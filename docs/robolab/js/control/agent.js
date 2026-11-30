@@ -94,8 +94,24 @@ export class Agent {
     return { reply: r, results, images, done: !!r.done, planned: actions.length };
   }
 
-  // Снимка на паметта за менюто и за панела на агента
-  snapshot() {
-    return { goal: this.goal, lastMessage: this.lastMessage, plan: this.plan, progress: this.progress, notes: this.memory, turns: this.turnNo, actions: this.actionsDone, history: this.history.slice(-8) };
+  // Снимка на паметта за менюто и за панела на агента (full – с целия дневник, за износ)
+  snapshot(full = false) {
+    return { goal: this.goal, lastMessage: this.lastMessage, plan: this.plan.map(p => ({ ...p })), progress: this.progress, notes: this.memory, turns: this.turnNo, actions: this.actionsDone, history: full ? this.history.slice() : this.history.slice(-8) };
+  }
+  // Връща паметта от изнесен файл. Проверява всяко поле – файлът идва отвън.
+  restore(m) {
+    if (!m || typeof m !== 'object') throw new Error('bad memory');
+    const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+    this.goal = str(m.goal, 500);
+    this.lastMessage = str(m.lastMessage, 500);
+    this.plan = (Array.isArray(m.plan) ? m.plan : []).slice(0, MAX_STEPS).map(p => ({ step: str(p && p.step, 200), done: !!(p && p.done) })).filter(p => p.step);
+    this.progress = str(m.progress, 1200);
+    this.memory = str(m.notes, 600);
+    this.turnNo = Math.max(0, Math.floor(+m.turns || 0));
+    this.actionsDone = Math.max(0, Math.floor(+m.actions || 0));
+    this.history = (Array.isArray(m.history) ? m.history : []).slice(-40).map(h => ({
+      turn: Math.floor(+h.turn || 0), see: str(h && h.see, 300),
+      results: (Array.isArray(h && h.results) ? h.results : []).slice(0, MAX_STEPS).map(r => ({ action: r && typeof r.action === 'object' ? r.action : {}, result: str(r && r.result, 300) }))
+    }));
   }
 }

@@ -1,6 +1,6 @@
 // Робо-лаборатория: зареждане, цикъл на физиката, интерфейс.
 import { loadMujoco, Sim } from './sim.js';
-import { buildXML } from './world.js';
+import { buildXML, ROOMS, ROOM_IDS } from './world.js';
 import { ROBOTS } from './robots/index.js';
 import { Renderer, Orbit } from './render.js';
 import { Manual } from './control/manual.js';
@@ -23,6 +23,7 @@ const app = {
   robots: [], active: null,
   running: true, speed: 1, thinking: false, capturing: false,
   camMode: 'orbit', eyeCam: null, tab: store.get('tab', 'manual'),
+  scene: ROOM_IDS.includes(store.get('scene', 'cubes')) ? store.get('scene', 'cubes') : 'cubes',
   stepCost: 0.05, rtf: 1
 };
 window.robolab = app;          // за тестове и отстраняване на грешки
@@ -54,9 +55,10 @@ async function boot() {
 function build() {
   if (app.sim) app.sim.free();
   const list = ROBOTS.map((def, i) => ({ def, prefix: def.id + '/', pose: def.spawn }));
-  app.sim = new Sim(app.mj, buildXML(list));
+  app.sim = new Sim(app.mj, buildXML(list, { scene: app.scene }));
   app.robots = list.map(r => ({ ...r, ctrl: r.def.create(app.sim, r.prefix, r.pose) }));
   app.render.build(app.sim);
+  app.render.clearTrails();
   app.render.showTrails(!!store.get('path', false));
   const want = store.get('robot', 'car');
   setActive(app.robots.find(r => r.def.id === want) || app.robots[0]);
@@ -161,7 +163,7 @@ function setLang(l) {
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-checked', b.dataset.lang === l));
   renderPhysics();
   if (app.active) setActive(app.active);
-  renderRobotButtons(); updateCamLabel(); updatePlay();
+  renderRobotButtons(); updateCamLabel(); updatePlay(); renderRooms();
   if (app.agent) updateMemory();
   if (app.sim && $('infoDlg').open && infoKind) openInfo(infoKind);
 }
@@ -305,9 +307,12 @@ function bindUI() {
   ['apiFormat', 'apiUrl', 'apiModel', 'apiRemember'].forEach(id => $(id).addEventListener('change', () => { apiPlaceholders(); saveApi(); }));
   $('apiKey').addEventListener('change', saveApi);
   $('menuBtn').onclick = e => { e.stopPropagation(); toggleMenu(); };
-  document.addEventListener('click', e => { if (!$('menu').hidden && !e.target.closest('#menu, #menuBtn')) toggleMenu(false); });
+  document.addEventListener('click', e => { if (e.isTrusted && !$('menu').hidden && !e.target.closest('#menu, #menuBtn')) toggleMenu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { toggleMenu(false); $('menuBtn').focus(); } });
   $('menu').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { toggleMenu(false); openInfo(b.dataset.open); });
+  $('memExport').onclick = exportMemory;
+  $('memImportBtn').onclick = () => $('memFile').click();
+  $('memFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) importMemory(f); e.target.value = ''; };
   $('pathOn').checked = !!store.get('path', false);
   $('pathOn').onchange = e => { store.set('path', e.target.checked); app.render.showTrails(e.target.checked); };
   $('infoClose').onclick = () => $('infoDlg').close();
@@ -327,7 +332,7 @@ let infoKind = null;
 function toggleMenu(open) {
   const m = $('menu'), want = open ?? m.hidden;
   m.hidden = !want; $('menuBtn').setAttribute('aria-expanded', want);
-  if (want) { updatePathLen(); m.querySelector('button').focus(); }
+  if (want) { updatePathLen(); renderRooms(); $('menuNote').textContent = ''; m.querySelector('button').focus(); }
 }
 function updatePathLen() {
   const fmt = v => app.lang === 'en' ? v.toFixed(2) : v.toFixed(2).replace('.', ',');
@@ -336,7 +341,7 @@ function updatePathLen() {
 async function openInfo(kind) {
   infoKind = kind;
   const dlg = $('infoDlg');
-  $('infoTitle').textContent = kind === 'robot' ? `${app.active.def.icon} ${app.active.def.name[app.lang]}` : app.t.menuEnv;
+  $('infoTitle').textContent = kind === 'robot' ? `${app.active.def.icon} ${app.active.def.name[app.lang]}` : `${app.t.menuEnv}: ${ROOMS[app.scene].name[app.lang]}`;
   if (kind === 'robot') {
     $('infoBody').innerHTML = robotHtml(app, app.lang, null);
     if (!dlg.open) dlg.showModal();
@@ -354,6 +359,56 @@ async function openInfo(kind) {
     if (!dlg.open) dlg.showModal();
   }
 }
+// --- стаи ---
+function renderRooms() {
+  $('rooms').innerHTML = ROOM_IDS.map(id => `<label class="mi room"><input type="radio" name="room" value="${id}"${id === app.scene ? ' checked' : ''}> <span>${escapeHtml(ROOMS[id].name[app.lang])}</span></label>`).join('');
+  $('rooms').querySelectorAll('input').forEach(i => i.onchange = () => setScene(i.value));
+}
+function setScene(id) {
+  if (!ROOMS[id] || id === app.scene) return;
+  stopAgent();
+  app.scene = id; store.set('scene', id);
+  build();
+  $('log').innerHTML = ''; setStatus(''); updateMemory();
+  $('menuNote').textContent = app.t.roomChanged;
+}
+
+// --- износ и внос на паметта ---
+async function exportMemory() {
+  const r = app.active, d = new Date(), pad = n => String(n).padStart(2, '0');
+  const data = {
+    format: 'robolab-memory', version: 1, exported: d.toISOString(),
+    room: app.scene, robot: r.def.id, simTime: +app.sim.time.toFixed(3),
+    memory: app.agent.snapshot(true),
+    body: r.ctrl.proprio(),
+    path_m: +app.render.trailLength(r.def.id).toFixed(3)
+  };
+  const text = JSON.stringify(data, null, 2);
+  const name = `robolab-${r.def.id}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  try {
+    const dl = IN_ARTIFACT ? await window.claude.use('downloads') : null;   // в claude.ai връзките за изтегляне не работят
+    if (dl) await dl.save({ filename: name, data: text });
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    $('menuNote').textContent = app.t.memSaved;
+  } catch (e) { $('menuNote').textContent = app.t.errGeneric + (e && (e.message || e.code) || e); }
+}
+async function importMemory(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data || data.format !== 'robolab-memory' || !data.memory) throw new Error('format');
+    const robot = app.robots.find(r => r.def.id === data.robot);
+    if (robot && robot !== app.active) setActive(robot);
+    app.agent.restore(data.memory);
+    updateMemory();
+    $('menuNote').textContent = app.t.memLoaded + (data.room && data.room !== app.scene ? ' ' + app.t.memOtherRoom : '');
+  } catch (e) { $('menuNote').textContent = app.t.memBad; }
+}
+
 function updateMemory() {
   const html = memoryHtml(app.agent.snapshot(), app.lang);
   $('memPanel').innerHTML = html;
