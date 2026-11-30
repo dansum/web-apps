@@ -307,7 +307,7 @@ function bindUI() {
   ['apiFormat', 'apiUrl', 'apiModel', 'apiRemember'].forEach(id => $(id).addEventListener('change', () => { apiPlaceholders(); saveApi(); }));
   $('apiKey').addEventListener('change', saveApi);
   $('menuBtn').onclick = e => { e.stopPropagation(); toggleMenu(); };
-  document.addEventListener('click', e => { if (!$('menu').hidden && !e.target.closest('#menu, #menuBtn')) toggleMenu(false); });
+  document.addEventListener('click', e => { if (e.isTrusted && !$('menu').hidden && !e.target.closest('#menu, #menuBtn')) toggleMenu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { toggleMenu(false); $('menuBtn').focus(); } });
   $('menu').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { toggleMenu(false); openInfo(b.dataset.open); });
   $('memExport').onclick = exportMemory;

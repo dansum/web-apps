@@ -17,8 +17,8 @@ export const COLORS = {
 export const ROOM = { hx: 2.5, hy: 2.0, wallH: 0.5, wallT: 0.05 };
 
 // ---------- общи части ----------
-const cube10 = (out, name, x, y, z, color) => out.push(
-  `<body name="${name}" pos="${(+x).toFixed(4)} ${(+y).toFixed(4)} ${(+z).toFixed(4)}"><freejoint/>` +
+const cube10 = (out, name, x, y, z, color, extra = '') => out.push(
+  `<body name="${name}"${extra} pos="${(+x).toFixed(4)} ${(+y).toFixed(4)} ${(+z).toFixed(4)}"><freejoint/>` +
   `<geom name="${name}" type="box" size="0.05 0.05 0.05" rgba="${rgba(color)}" ${geomAttrs('beech', { condim: 4 })}/></body>`);
 const cube5 = (out, name, x, y, z, color) => out.push(
   `<body name="${name}" pos="${x} ${y} ${z}"><freejoint/>` +
@@ -158,7 +158,8 @@ export const ROOMS = {
     },
     structures: [
       { bg: 'Пирамида: 200 кубчета по 10 cm в 7 реда – 8×8, 7×7, 6×6, 5×5, 4×4, 3×3 и 1 отгоре. Основа 81 cm, височина 70 cm, маса 142 kg.', en: 'Pyramid: 200 cubes of 10 cm in 7 layers – 8×8, 7×7, 6×6, 5×5, 4×4, 3×3 and 1 on top. Base 81 cm, height 70 cm, mass 142 kg.', de: 'Pyramide: 200 Würfel zu 10 cm in 7 Lagen – 8×8, 7×7, 6×6, 5×5, 4×4, 3×3 und 1 oben. Grundfläche 81 cm, Höhe 70 cm, Masse 142 kg.' },
-      { bg: 'Между съседните кубчета има 1 mm луфт.', en: 'There is a 1 mm gap between neighbouring cubes.', de: 'Zwischen benachbarten Würfeln ist 1 mm Spiel.' }
+      { bg: 'Между съседните кубчета има 1 mm луфт.', en: 'There is a 1 mm gap between neighbouring cubes.', de: 'Zwischen benachbarten Würfeln ist 1 mm Spiel.' },
+      { bg: 'Неподвижните кубчета „спят“ (функция на MuJoCo) и се будят при допир. Ако пирамидата се срути, сметките са тежки: времето тече по-бавно, но физиката е същата.', en: 'Cubes at rest “sleep” (a MuJoCo feature) and wake up on contact. If the pyramid collapses, the computation is heavy: time runs slower, but the physics is the same.', de: 'Ruhende Würfel „schlafen“ (eine MuJoCo-Funktion) und wachen bei Berührung auf. Stürzt die Pyramide ein, ist die Rechnung aufwendig: Die Zeit läuft langsamer, die Physik bleibt gleich.' }
     ],
     objects: [
       { ids: pyramidIds, mat: 'beech', name: { bg: 'Кубчета 10 cm в пирамидата', en: '10 cm cubes in the pyramid', de: '10-cm-Würfel in der Pyramide' } },
@@ -167,12 +168,13 @@ export const ROOMS = {
       ...TABLE_OBJECTS
     ],
     memory: '160M',
+    sleep: true,       // вграденият „сън“ на MuJoCo: неподвижните кубчета не се смятат, докато нещо не ги докосне
     xml() {
       const out = tableSet();
       let k = 0;
       PYR.layers.forEach((w, layer) => {
         for (let i = 0; i < w; i++) for (let j = 0; j < w; j++)
-          cube10(out, 'p' + k++, PYR.x + (i - (w - 1) / 2) * PYR.pitch, PYR.y + (j - (w - 1) / 2) * PYR.pitch, 0.05 + layer * 0.1, PYR_COLORS[layer]);
+          cube10(out, 'p' + k++, PYR.x + (i - (w - 1) / 2) * PYR.pitch, PYR.y + (j - (w - 1) / 2) * PYR.pitch, 0.05 + layer * 0.1, PYR_COLORS[layer], ' sleep="init"');
       });
       ball(out, 0.3, 0.6);
       box(out, 'box0', -0.6, -1.4, 0, 0.3, 0.2, 0.15, 0.12, 0.35);
@@ -204,7 +206,7 @@ export function buildXML(robots, opt = {}) {
   return `<mujoco model="robolab">
   <compiler angle="radian" autolimits="true"/>
   <option timestep="${opt.timestep || TIMESTEP}" integrator="implicitfast" cone="elliptic" impratio="10" noslip_iterations="${opt.noslip ?? NOSLIP}"
-          gravity="0 0 ${-G}" density="${AIR.density}" viscosity="${AIR.viscosity}"/>
+          gravity="0 0 ${-G}" density="${AIR.density}" viscosity="${AIR.viscosity}"${scene.sleep && opt.objects !== false ? '><flag sleep="enable"/></option>' : '/>'}
   <size memory="${scene.memory || '48M'}"/>
   <worldbody>
 ${opt.room === false ? `<geom name="floor" type="plane" size="20 20 0.05" rgba="${rgba('#C8A27A')}" ${geomAttrs('oak')}/>` : room()}
