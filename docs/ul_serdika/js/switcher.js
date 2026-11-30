@@ -1,11 +1,13 @@
 // Style switcher for the 20 Serdika St walk: realistic, after Van Gogh, after the Master.
 // Each style is its own page; when you switch, your place, view, time and season travel in the URL (#x=…&z=…).
 
+import { PLACE, placeUrl } from './places.js';
+
 const PAGES = [
-  { id: 'real', dir: 'ul_serdika', bg: 'Истински', en: 'Realistic' },
-  { id: 'vangogh', dir: 'ul_serdika_vangogh', bg: 'Ван Гог', en: 'Van Gogh' },
-  { id: 'maistora', dir: 'ul_serdika_maistora', bg: 'Майстора', en: 'The Master' },
-];
+  { id: 'real', bg: 'Истински', en: 'Realistic' },
+  { id: 'vangogh', bg: 'Ван Гог', en: 'Van Gogh' },
+  { id: 'maistora', bg: 'Майстора', en: 'The Master' },
+].map((p) => ({ ...p, href: placeUrl(PLACE.pages[p.id]) }));
 const LABEL = { bg: 'Стил', en: 'Style' };
 
 // Fills every element with a data-styles attribute. getState() returns the walk's state, or null before it is ready.
@@ -21,7 +23,7 @@ export function mountSwitcher(current, lang, getState) {
     group.setAttribute('aria-label', label.textContent);
     for (const p of PAGES) {
       const a = document.createElement('a');
-      a.href = `../${p.dir}/`;
+      a.href = p.href;
       a.textContent = p[lang] || p.bg;
       if (p.id === current) a.setAttribute('aria-current', 'page');
       a.addEventListener('click', (e) => {
@@ -40,7 +42,7 @@ export function goStyle(current, delta, getState) {
   const i = PAGES.findIndex((p) => p.id === current);
   const p = PAGES[(i + delta + PAGES.length) % PAGES.length];
   const st = getState && getState();
-  location.href = `../${p.dir}/` + (st ? '#' + new URLSearchParams(st).toString() : '');
+  location.href = p.href + (st ? '#' + new URLSearchParams(st).toString() : '');
 }
 
 export function readState() {

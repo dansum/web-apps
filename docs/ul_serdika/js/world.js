@@ -93,8 +93,42 @@ class Batch {
     }
     for (let i = 0; i < pos.count; i += 3) this.t(base + i, base + i + 1, base + i + 2, owner);
   }
-  mesh(mat, { cast = true, receive = true } = {}) {
+  mesh(mat, opts = {}) {
     if (!this.vc) return null;
+    if (Batch.tile > 0) return this.tiled(mat, opts);
+    return this.one(mat, opts);
+  }
+  // Big areas: one mesh per tile, so far tiles can be hidden and the rest is culled by the camera.
+  tiled(mat, opts) {
+    const T = Batch.tile, parts = new Map(), P = this.p, I = this.i;
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t] * 3;
+      const k = Math.floor(P[a] / T) + ',' + Math.floor(P[a + 2] / T);
+      let q = parts.get(k); if (!q) parts.set(k, (q = []));
+      q.push(t);
+    }
+    const grp = new THREE.Group();
+    for (const tris of parts.values()) {
+      const sub = new Batch(), map = new Map();
+      for (const t of tris) {
+        const ids = [I[t], I[t + 1], I[t + 2]].map((v) => {
+          let n = map.get(v);
+          if (n === undefined) {
+            n = sub.vc++; map.set(v, n);
+            sub.p.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); sub.n.push(this.n[v * 3], this.n[v * 3 + 1], this.n[v * 3 + 2]);
+            sub.u.push(this.u[v * 2], this.u[v * 2 + 1]); sub.c.push(this.c[v * 3], this.c[v * 3 + 1], this.c[v * 3 + 2]);
+          }
+          return n;
+        });
+        sub.i.push(...ids); sub.o.push(this.o[t / 3]);
+      }
+      const m = sub.one(mat, opts);
+      Batch.tiles.push(m);
+      grp.add(m);
+    }
+    return grp;
+  }
+  one(mat, { cast = true, receive = true } = {}) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
@@ -126,8 +160,24 @@ function mergeGeos(list) {
 }
 const M4 = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sx, sy, sz));
 
-function instanced(geo, mat, list, { cast = true, receive = false, colors = null } = {}) {
+function instanced(geo, mat, list, opts = {}) {
   if (!list.length) return null;
+  if (Batch.tile > 0) {
+    // big areas: one instanced mesh per tile; each keeps the indices of its instances in userData.idx
+    const T = Batch.tile, parts = new Map(), v = new THREE.Vector3();
+    list.forEach((mx, i) => { v.setFromMatrixPosition(mx); const k = Math.floor(v.x / T) + ',' + Math.floor(v.z / T); let q = parts.get(k); if (!q) parts.set(k, (q = [])); q.push(i); });
+    const grp = new THREE.Group();
+    for (const idx of parts.values()) {
+      const m = instancedOne(geo, mat, idx.map((i) => list[i]), { ...opts, colors: opts.colors ? idx.map((i) => opts.colors[i]) : null });
+      m.userData.idx = idx;
+      Batch.tiles.push(m);
+      grp.add(m);
+    }
+    return grp;
+  }
+  return instancedOne(geo, mat, list, opts);
+}
+function instancedOne(geo, mat, list, { cast = true, receive = false, colors = null } = {}) {
   const m = new THREE.InstancedMesh(geo, mat, list.length);
   list.forEach((mx, i) => m.setMatrixAt(i, mx));
   if (colors) colors.forEach((c, i) => m.setColorAt(i, c));
@@ -177,6 +227,7 @@ export function buildWorld(F, ctx) {
   const buildingGrid = new Grid(12);
   const edgeGrid = new Grid(8);
   const r0 = rng('serdika20');
+  Batch.tile = ctx.tile || 0; Batch.tiles = [];
 
   // ---------- materials
   const lam = (o) => new THREE.MeshLambertMaterial(o);
@@ -499,7 +550,8 @@ export function buildWorld(F, ctx) {
     if (!(roofH > 0) && roofLevels > 0) roofH = roofLevels * 2.6;
     // roof:height is part of height in OSM
     let wallTop = H;
-    const isTarget = rec.isTarget || hotTarget === b.id;
+    const tm = target && target.match;
+    const isTarget = rec.isTarget || hotTarget === b.id || !!(tm && t['addr:housenumber'] === tm.number && (t['addr:street'] || '') === tm.street && !isPart);
     if (isTarget) targetIndex = idx;
 
     // facade style and colour
@@ -529,7 +581,8 @@ export function buildWorld(F, ctx) {
     }
     const roofCol = parseColour(t['roof:colour'] || t['roof:color'], pitched || roofShape === 'pyramidal' ? ['#9a4a32', '#8d4630', '#a5553a', '#7f3f2b', '#6a6764'][hash(b.id + 'r') % 5] : ['#8a8884', '#7b7a77', '#94918b'][hash(b.id + 'r') % 3]);
 
-    const name = t.name || (rec.parent && rec.parent.b.tags.name) || '';
+    let name = t.name || (rec.parent && rec.parent.b.tags.name) || '';
+    if (/^\d+[А-Яа-я]?$/.test(name)) name = 'бл. ' + name;
     let addr = '';
     if (!t['addr:housenumber'] && rec.parent && rec.parent.b.tags['addr:housenumber']) addr = `${displayStreet(rec.parent.b.tags['addr:street'] || '')} ${rec.parent.b.tags['addr:housenumber']}`.trim();
     if (t['addr:housenumber']) addr = `${displayStreet(t['addr:street'] || '')} ${t['addr:housenumber']}`.trim();
@@ -686,7 +739,7 @@ export function buildWorld(F, ctx) {
     const m = b.mesh(mats[k], { cast: !isGround, receive: true });
     if (!m) continue;
     group.add(m);
-    if (['classic', 'panel', 'glass', 'brick', 'shop', 'plain', 'roofTiles', 'roofFlat', 'dome'].includes(k)) buildingMeshes.push(m);
+    if (['classic', 'panel', 'glass', 'brick', 'shop', 'plain', 'roofTiles', 'roofFlat', 'dome'].includes(k)) buildingMeshes.push(...(m.isGroup ? m.children : [m]));
   }
 
   // ---------- signs (shop names, street names, house numbers, doors)
@@ -782,10 +835,10 @@ export function buildWorld(F, ctx) {
     const t = rec.b.tags;
     const list = t['addr:housenumber'] ? [[t['addr:street'] || t['addr:place'], t['addr:housenumber']]] : (rec.addrNodes || []).map((n) => [n.tags['addr:street'] || n.tags['addr:place'], n.tags['addr:housenumber']]);
     for (const [street, num] of list.slice(0, 2)) {
-      if (!street || !num) continue;
-      const k = normName(street) + '|' + num; if (plateDone.has(k)) continue; plateDone.add(k);
+      if (!num) continue;
+      const k = normName(street || '') + '|' + num + (street ? '' : '|' + rec.b.id); if (plateDone.has(k)) continue; plateDone.add(k);
       const res = plateFor(rec, street, num, rec.isTarget);
-      if (res && (rec.isTarget || bldgs.indexOf(rec) === targetIndex) && /сердика/i.test(street)) targetFront = res;
+      if (res && info[rec.owner] && info[rec.owner].isTarget && (!targetFront || rec.b.id === hotTarget)) targetFront = res;
     }
   }
 
@@ -822,10 +875,14 @@ export function buildWorld(F, ctx) {
     }
     return false;
   }
+  // quick look-ups by place: road segments, lamps and trees in grids (big areas have thousands of each)
+  const roadGrid = new Grid(16);
+  for (const l of roadInfo) for (let i = 0; i < l.pts.length - 1; i++) { const a = l.pts[i], b = l.pts[i + 1]; roadGrid.add([a, b, l.width / 2], a[0], a[1], b[0], b[1]); }
   function onRoad(x, z, pad = 0) {
-    for (const l of roadInfo) { const d = polyDist([x, z], l.pts); if (d.d < l.width / 2 + pad) return true; }
+    for (const [a, b, h] of roadGrid.query(x, z, 16)) if (segDist([x, z], a, b).d < h + pad) return true;
     return false;
   }
+  const pointGrid = () => { const g = new Grid(10); return { add(p) { g.add(p, p[0], p[1], p[0], p[1]); }, near(x, z, d) { for (const q of g.query(x, z, d)) if (Math.hypot(q[0] - x, q[1] - z) < d) return true; return false; } }; };
   const nearTram = (x, z, d) => tramPolys.some((p) => polyDist([x, z], p).d < d);
 
   // ---------- trees
@@ -871,12 +928,14 @@ export function buildWorld(F, ctx) {
   const trunkGeo = new THREE.CylinderGeometry(0.12, 0.2, 1, 7); trunkGeo.translate(0, 0.5, 0);
   const trunk = instanced(trunkGeo, lam({ map: T.bark }), trunkMx, { cast: true });
   if (trunk) group.add(trunk);
+  // many trees (big areas): simpler crowns, hardly visible from the street but much lighter to draw
+  const crownDetail = treeColliders.length > 1500 ? 1 : 2;
   const crownGeos = [0, 1, 2].map((k) => {
     const rr = rng('crown' + k);
     const list = [];
     const n = 5 + k;
     for (let i = 0; i < n; i++) {
-      const g = new THREE.IcosahedronGeometry(0.5 + rr() * 0.18, 2);
+      const g = new THREE.IcosahedronGeometry(0.5 + rr() * 0.18, crownDetail);
       const p = g.attributes.position, uv = g.attributes.uv;
       const ph = rr() * 10;
       for (let j = 0; j < p.count; j++) {
@@ -898,11 +957,18 @@ export function buildWorld(F, ctx) {
   });
   const crownMat = lam({ map: T.leaves, alphaTest: 0.3 });
   const crowns = [];
-  crownGeos.forEach((g, k) => { const m = instanced(g, crownMat, crownMx[k], { cast: true, colors: crownCol[k].map(() => new THREE.Color()) }); if (m) { m.userData.r = crownCol[k]; crowns.push(m); group.add(m); } });
+  crownGeos.forEach((g, k) => {
+    const m = instanced(g, crownMat, crownMx[k], { cast: true, colors: crownCol[k].map(() => new THREE.Color()) });
+    if (!m) return;
+    for (const c of m.isGroup ? m.children : [m]) { c.userData.r = c.userData.idx ? c.userData.idx.map((i) => crownCol[k][i]) : crownCol[k]; crowns.push(c); }
+    group.add(m);
+  });
 
   // ---------- street lamps
+  // lamps from OSM, and more along the streets wherever the map has none nearby
   const lampSpots = F.nodes.filter((n) => n.tags.highway === 'street_lamp').map((n) => n.p);
-  if (lampSpots.length < 8) {
+  const lampNear = pointGrid(); lampSpots.forEach((p) => lampNear.add(p));
+  {
     for (const l of roadInfo) {
       if (l.width < 6 || l.tags.highway === 'service') continue;
       let k = 0;
@@ -911,8 +977,8 @@ export function buildWorld(F, ctx) {
         for (let s = 4; s < L; s += 26) {
           const side = (k++ % 2) ? 1 : -1, o = l.width / 2 + 0.55;
           const p = [a[0] + dx * s - dz * side * o, a[1] + dz * s + dx * side * o];
-          if (insideBuilding(p[0], p[1], 0.6) || lampSpots.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 12) || onRoad(p[0], p[1], 0.2)) continue;
-          lampSpots.push(p);
+          if (lampNear.near(p[0], p[1], 12) || onRoad(p[0], p[1], 0.2) || insideBuilding(p[0], p[1], 0.6)) continue;
+          lampSpots.push(p); lampNear.add(p);
         }
       }
     }
@@ -1098,6 +1164,7 @@ export function buildWorld(F, ctx) {
     const F0 = [targetFront.s.x, targetFront.s.z], R0 = targetFront.roadPt;
     viewLine = [F0, [2 * R0[0] - F0[0], 2 * R0[1] - F0[1]]];
   }
+  const treeNear = pointGrid(); treeColliders.forEach((p) => treeNear.add(p));
   const crossingNear = (x, z, d) => crossings.some((c) => Math.hypot(c[0] - x, c[1] - z) < d);
   for (const l of roadInfo) {
     const t = l.tags, hw = t.highway;
@@ -1108,7 +1175,7 @@ export function buildWorld(F, ctx) {
       const tag = t[`parking:${sideName}`] || t['parking:both'] || t[`parking:lane:${sideName}`] || t['parking:lane:both'] || '';
       if (/^(no|no_parking|no_stopping|separate|fire_lane)$/.test(tag)) continue;
       const tagged = /^(lane|street_side|parallel|diagonal|perpendicular|half_on_kerb|on_kerb|marked|yes)$/.test(tag) || /half_on_kerb|on_kerb/.test(t[`parking:${sideName}:position`] || t[`parking:both:position`] || '');
-      const prob = tagged ? 0.85 : hw === 'secondary' ? 0.25 : 0.7;
+      const prob = (tagged ? 0.85 : hw === 'secondary' ? 0.25 : 0.7) * (ctx.carDensity ?? 1);
       const pos = t[`parking:${sideName}:position`] || t['parking:both:position'] || (tag === 'half_on_kerb' ? 'half_on_kerb' : '');
       const off = pos === 'on_kerb' ? l.width / 2 + 1.0 : pos === 'half_on_kerb' || (!tagged && l.width < 7) ? l.width / 2 - 0.1 : l.width / 2 - 1.05;
       for (const [a, b, dx, dz] of trimmed(l, l.width / 2 + 7)) {
@@ -1119,7 +1186,7 @@ export function buildWorld(F, ctx) {
           const nx = -dz * side, nz = dx * side;
           const p = [a[0] + dx * s + nx * off, a[1] + dz * s + nz * off];
           if (viewLine && segDist(p, viewLine[0], viewLine[1]).d < 4.5) continue;
-          if (insideBuilding(p[0], p[1], 1.2) || crossingNear(p[0], p[1], 7) || nearTram(p[0], p[1], 3.2) || treeColliders.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.2)) continue;
+          if (insideBuilding(p[0], p[1], 1.2) || crossingNear(p[0], p[1], 7) || nearTram(p[0], p[1], 3.2) || treeNear.near(p[0], p[1], 2.2)) continue;
           const ry = Math.atan2(dx, dz) + (rr() < 0.5 ? Math.PI : 0) + (rr() - 0.5) * 0.04;
           const sc = 0.92 + rr() * 0.18;
           carMx.push(M4(p[0], pos === 'half_on_kerb' ? 0.07 : 0, p[1], ry, sc, 1, sc));
@@ -1162,6 +1229,7 @@ export function buildWorld(F, ctx) {
 
   return {
     group, info, buildingMeshes, colliders, insideBuilding, crowns, lampGlass, mapData, streetsForHud, stats,
+    tiles: Batch.tiles.map((m) => { const s = m.isInstancedMesh ? m.boundingSphere : (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere); return { obj: m, x: s.center.x, z: s.center.z, r: s.radius }; }),
     labelSpots: bldgs.filter((r) => !r.isPart && r.owner != null && (info[r.owner].addr || info[r.owner].name))
       .map((r) => ({ ring: r.outer, bb: r.bb, id: r.owner, H: r.wallTop || r.H, addr: info[r.owner].addr, name: info[r.owner].name })),
     tramLines: trams.map((l) => ({ pts: l.pts, keys: l.keys })),

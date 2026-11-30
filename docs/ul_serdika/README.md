@@ -106,3 +106,15 @@ node tools/fetch-osm.mjs
 | Кръстче наляво / надясно | предишен / следващ стил |
 | Start / Options | пауза |
 | Back / Share | карта |
+
+## Места
+
+Кодът работи за различни места. Местата са описани в `js/places.js` (данни, радиус, начален адрес,
+хълмове, текстове). Страницата избира място с `<html data-place="…">`.
+
+| Място | Страници |
+| --- | --- |
+| ул. „Сердика“ 20, София (200 м) | `ul_serdika/`, `ul_serdika_vangogh/`, `ul_serdika_maistora/` |
+| бл. 142, ж.к. „Младост“, Варна (1 км) | `razhodka/`, `razhodka/vangogh/`, `razhodka/maistora/` |
+
+Данни за ново място: `node tools/fetch-osm.mjs <място>`.

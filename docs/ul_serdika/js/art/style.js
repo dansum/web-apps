@@ -23,13 +23,13 @@ const VANGOGH = {
   text: {
     bg: {
       kicker: 'Разходка в 3D · по Ван Гог',
-      lede: 'Същите улици в радиус 200 метра около ул. „Сердика“ №20, но нарисувани с маслени бои, както би ги нарисувал Винсент ван Гог: накривени стени, вихрено небе, мазки по всичко, кипариси и кафенета с жълти тенти. Сградите, улиците и надписите са от реалните данни на OpenStreetMap. Плъзни часа към вечерта за звездна нощ.',
-      title: 'ул. „Сердика“ 20 · по Ван Гог',
+      lede: (p) => `Същите улици в радиус ${p.radius} около ${p.near}, но нарисувани с маслени бои, както би ги нарисувал Винсент ван Гог: накривени стени, вихрено небе, мазки по всичко, кипариси и кафенета с жълти тенти. Сградите, улиците и надписите са от реалните данни на OpenStreetMap. Плъзни часа към вечерта за звездна нощ.`,
+      after: 'по Ван Гог',
     },
     en: {
       kicker: '3D walk · after Van Gogh',
-      lede: 'The same streets within 200 metres of 20 Serdika Street, painted in oils the way Vincent van Gogh might have painted them: leaning walls, a swirling sky, brush strokes on everything, cypresses and cafés with yellow awnings. Buildings, streets and signs come from real OpenStreetMap data. Slide the time towards evening for a starry night.',
-      title: '20 Serdika St · after Van Gogh',
+      lede: (p) => `The same streets within ${p.radius} of ${p.near}, painted in oils the way Vincent van Gogh might have painted them: leaning walls, a swirling sky, brush strokes on everything, cypresses and cafés with yellow awnings. Buildings, streets and signs come from real OpenStreetMap data. Slide the time towards evening for a starry night.`,
+      after: 'after Van Gogh',
     },
   },
 };
@@ -58,13 +58,13 @@ const MAISTORA = {
   text: {
     bg: {
       kicker: 'Разходка в 3D · по Майстора',
-      lede: 'Същите улици в радиус 200 метра около ул. „Сердика“ №20, нарисувани в духа на Владимир Димитров – Майстора: чисти ярки цветове, плътни тъмни контури, шевици по фасадите, ябълки по дърветата и цветя в тревата. Сградите, улиците и надписите са от реалните данни на OpenStreetMap. Вечер небето се обсипва с осмолъчни звезди.',
-      title: 'ул. „Сердика“ 20 · по Майстора',
+      lede: (p) => `Същите улици в радиус ${p.radius} около ${p.near}, нарисувани в духа на Владимир Димитров – Майстора: чисти ярки цветове, плътни тъмни контури, шевици по фасадите, ябълки по дърветата и цветя в тревата. Сградите, улиците и надписите са от реалните данни на OpenStreetMap. Вечер небето се обсипва с осмолъчни звезди.`,
+      after: 'по Майстора',
     },
     en: {
       kicker: '3D walk · after the Master',
-      lede: 'The same streets within 200 metres of 20 Serdika Street, painted in the spirit of Vladimir Dimitrov – the Master: pure bright colours, firm dark outlines, folk embroidery on the facades, apples on the trees and flowers in the grass. Buildings, streets and signs come from real OpenStreetMap data. In the evening the sky fills with eight-pointed stars.',
-      title: '20 Serdika St · after the Master',
+      lede: (p) => `The same streets within ${p.radius} of ${p.near}, painted in the spirit of Vladimir Dimitrov – the Master: pure bright colours, firm dark outlines, folk embroidery on the facades, apples on the trees and flowers in the grass. Buildings, streets and signs come from real OpenStreetMap data. In the evening the sky fills with eight-pointed stars.`,
+      after: 'after the Master',
     },
   },
 };

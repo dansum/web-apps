@@ -4,6 +4,8 @@ import { geocode, fetchArea, parse, makeProjection, readCache, writeCache, clear
 import { buildWorld, paintTrees, displayStreet } from './world.js';
 import { mountSwitcher, readState, clearState, goStyle } from './switcher.js';
 import { createGamepad } from './gamepad.js';
+import { PLACE, placeUrl } from './places.js';
+const P = PLACE.text;
 const STYLE_ID = 'real';
 import { createLabels } from './labels.js';
 import { createTrams } from './trams.js';
@@ -15,52 +17,52 @@ const $ = (id) => document.getElementById(id);
 // ---------------------------------------------------------------- language
 const I18N = {
   bg: {
-    kicker: 'Разходка в 3D · София, център',
-    title: 'ул. „Сердика“ 20',
-    lede: 'Сградите, улиците, дърветата, магазините и адресите в радиус 200 метра около ул. „Сердика“ №20 са построени от реалните данни на OpenStreetMap. Височините идват от броя етажи в картата. Където етажите не са въведени, височината е приблизителна.',
-    keys: [['W A S D / стрелки', 'ходене'], ['мишка', 'оглеждане (щракни в картината)'], ['Shift', 'по-бързо'], ['Интервал', 'скок'], ['N', 'адреси на сградите'], ['R', 'дъжд'], ['M', 'карта'], ['H', 'обратно пред №20'], ['Esc', 'пауза']],
+    kicker: `Разходка в 3D · ${P.bg.where}`,
+    title: P.bg.title,
+    lede: `Сградите, улиците, дърветата, магазините и адресите в радиус ${P.bg.radius} около ${P.bg.near} са построени от реалните данни на OpenStreetMap. Височините идват от броя етажи в картата. Където етажите не са въведени, височината е приблизителна.`,
+    keys: [['W A S D / стрелки', 'ходене'], ['мишка', 'оглеждане (щракни в картината)'], ['Shift', 'по-бързо'], ['Интервал', 'скок'], ['N', 'адреси на сградите'], ['R', 'дъжд'], ['M', 'карта'], ['H', P.bg.keyH], ['Esc', 'пауза']],
     touch: 'На телефон: левият палец ходи, плъзгането вдясно оглежда.',
     start: 'Тръгни', resume: 'Продължи', loading: 'Зареждам…',
     st: { geo: 'Търся адреса в OpenStreetMap…', data: 'Тегля сградите и улиците наоколо…', build: 'Строя града…', fonts: 'Подготвям надписите…', snap: 'Чета запазените данни…', mirror: (h) => `Сървър: ${h}` },
     err: 'Не успях да изтегля данните от OpenStreetMap. Провери интернет връзката и опитай пак след малко.', retry: 'Опитай пак',
-    from: (d) => `на ${d} м от №20`, here: 'пред №20',
-    edge: 'Тук свършва зоната от 200 метра.',
+    from: P.bg.from, here: P.bg.here,
+    edge: P.bg.edge,
     floors: (n, est) => (est ? `≈ ${n} ${n === 1 ? 'етаж' : 'етажа'} (приблизително)` : `${n} ${n === 1 ? 'етаж' : 'етажа'}`),
-    built: 'Построена', arch: 'Архитект', heritage: 'Паметник на културата', target: 'Това е №20',
+    built: 'Построена', arch: 'Архитект', heritage: 'Паметник на културата', target: P.bg.target,
     kinds: { apartments: 'жилищна сграда', residential: 'жилищна сграда', house: 'къща', commercial: 'търговска сграда', retail: 'магазин', office: 'офис сграда', church: 'църква', mosque: 'джамия', synagogue: 'синагога', hotel: 'хотел', school: 'училище', university: 'университет', public: 'обществена сграда', government: 'държавна институция', civic: 'обществена сграда', hospital: 'болница', garage: 'гараж', garages: 'гаражи', kiosk: 'павилион', industrial: 'производствена сграда', warehouse: 'склад', yes: 'сграда', roof: 'навес', construction: 'строеж', cathedral: 'катедрала', train_station: 'гара', transportation: 'транспортна сграда', mall: 'търговски център', marketplace: 'пазар', kindergarten: 'детска градина', tower: 'кула', bank: 'банка', museum: 'музей' },
     hour: 'Час', season: 'Сезон', seasons: { summer: 'лято', autumn: 'есен', winter: 'зима' }, shadows: 'Сенки', refresh: 'Изтегли данните наново',
-    mapTitle: 'Карта', home: 'Към №20', settings: 'Настройки', help: 'Помощ', fullscreen: 'Цял екран', close: 'Затвори',
+    mapTitle: 'Карта', home: P.bg.home, settings: 'Настройки', help: 'Помощ', fullscreen: 'Цял екран', close: 'Затвори',
     stats: (s) => `${s.buildings} сгради · ${s.trees} дървета · ${s.signs} табели на магазини · ${s.cars} паркирани коли`,
-    source: { address: 'Адресът е намерен в OpenStreetMap.', street: 'Номер 20 липсва в OpenStreetMap, затова тръгваш от средата на ул. „Сердика“.', fallback: 'Адресът не беше намерен; тръгваш от ул. „Сердика“.' },
+    source: P.bg.source,
     attribution: 'Данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">сътрудниците на OpenStreetMap</a>',
     lockHint: 'Щракни, за да оглеждаш с мишката',
-    pad: 'С джойпад: левият стик ходи, десният оглежда, A – скок, X – адреси, Y – дъжд, B – към №20, кръстчето – час и стил, Start – пауза.',
+    pad: `С джойпад: левият стик ходи, десният оглежда, A – скок, X – адреси, Y – дъжд, B – ${P.bg.toHome}, кръстчето – час и стил, Start – пауза.`,
     padOn: 'Джойпадът е свързан.',
     addresses: 'Адреси на сградите', rainL: 'Дъжд', soundL: 'Звуци', jumpL: 'Скок',
     addrOn: 'Адресите са включени.', addrOff: 'Адресите са изключени.', rainOn: 'Вали.', rainOff: 'Спря да вали.',
     donate: 'Стани дарител', donateUrl: 'https://obr.education/stani-daritel/',
   },
   en: {
-    kicker: '3D walk · Sofia city centre',
-    title: '20 Serdika Street',
-    lede: 'Buildings, streets, trees, shops and addresses within 200 metres of 20 Serdika Street are built from real OpenStreetMap data. Heights come from the number of floors in the map. Where floors are missing, the height is an estimate.',
-    keys: [['W A S D / arrows', 'walk'], ['mouse', 'look around (click the picture)'], ['Shift', 'faster'], ['Space', 'jump'], ['N', 'building addresses'], ['R', 'rain'], ['M', 'map'], ['H', 'back to No. 20'], ['Esc', 'pause']],
+    kicker: `3D walk · ${P.en.where}`,
+    title: P.en.title,
+    lede: `Buildings, streets, trees, shops and addresses within ${P.en.radius} of ${P.en.near} are built from real OpenStreetMap data. Heights come from the number of floors in the map. Where floors are missing, the height is an estimate.`,
+    keys: [['W A S D / arrows', 'walk'], ['mouse', 'look around (click the picture)'], ['Shift', 'faster'], ['Space', 'jump'], ['N', 'building addresses'], ['R', 'rain'], ['M', 'map'], ['H', P.en.keyH], ['Esc', 'pause']],
     touch: 'On a phone: the left thumb walks, dragging on the right looks around.',
     start: 'Start walking', resume: 'Resume', loading: 'Loading…',
     st: { geo: 'Looking up the address in OpenStreetMap…', data: 'Downloading the buildings and streets around it…', build: 'Building the city…', fonts: 'Preparing the signs…', snap: 'Reading saved data…', mirror: (h) => `Server: ${h}` },
     err: 'Could not download the data from OpenStreetMap. Check the internet connection and try again in a moment.', retry: 'Try again',
-    from: (d) => `${d} m from No. 20`, here: 'in front of No. 20',
-    edge: 'This is the edge of the 200 m area.',
+    from: P.en.from, here: P.en.here,
+    edge: P.en.edge,
     floors: (n, est) => (est ? `≈ ${n} floor${n === 1 ? '' : 's'} (estimated)` : `${n} floor${n === 1 ? '' : 's'}`),
-    built: 'Built', arch: 'Architect', heritage: 'Listed monument', target: 'This is No. 20',
+    built: 'Built', arch: 'Architect', heritage: 'Listed monument', target: P.en.target,
     kinds: { apartments: 'apartment building', residential: 'residential building', house: 'house', commercial: 'commercial building', retail: 'shop', office: 'office building', church: 'church', mosque: 'mosque', synagogue: 'synagogue', hotel: 'hotel', school: 'school', university: 'university', public: 'public building', government: 'government building', civic: 'public building', hospital: 'hospital', garage: 'garage', garages: 'garages', kiosk: 'kiosk', industrial: 'industrial building', warehouse: 'warehouse', yes: 'building', roof: 'canopy', construction: 'construction site', cathedral: 'cathedral', train_station: 'station', transportation: 'transport building', mall: 'shopping centre', marketplace: 'market hall', kindergarten: 'kindergarten', tower: 'tower', bank: 'bank', museum: 'museum' },
     hour: 'Time', season: 'Season', seasons: { summer: 'summer', autumn: 'autumn', winter: 'winter' }, shadows: 'Shadows', refresh: 'Download the data again',
-    mapTitle: 'Map', home: 'To No. 20', settings: 'Settings', help: 'Help', fullscreen: 'Full screen', close: 'Close',
+    mapTitle: 'Map', home: P.en.home, settings: 'Settings', help: 'Help', fullscreen: 'Full screen', close: 'Close',
     stats: (s) => `${s.buildings} buildings · ${s.trees} trees · ${s.signs} shop signs · ${s.cars} parked cars`,
-    source: { address: 'The address was found in OpenStreetMap.', street: 'No. 20 is not in OpenStreetMap, so you start in the middle of Serdika Street.', fallback: 'The address was not found; you start on Serdika Street.' },
+    source: P.en.source,
     attribution: 'Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',
     lockHint: 'Click to look around with the mouse',
-    pad: 'With a gamepad: the left stick walks, the right one looks around, A jumps, X addresses, Y rain, B back to No. 20, the cross changes time and style, Start pauses.',
+    pad: `With a gamepad: the left stick walks, the right one looks around, A jumps, X addresses, Y rain, B ${P.en.toHome}, the cross changes time and style, Start pauses.`,
     padOn: 'Gamepad connected.',
     addresses: 'Building addresses', rainL: 'Rain', soundL: 'Sounds', jumpL: 'Jump',
     addrOn: 'Addresses on.', addrOff: 'Addresses off.', rainOn: 'It is raining.', rainOff: 'The rain has stopped.',
@@ -99,7 +101,7 @@ function applyLang() {
   $('donate').textContent = t().donate; $('donate').href = t().donateUrl;
   mountSwitcher('real', lang, saveState);
   if (world) { $('stats').textContent = t().stats(world.stats); $('source').textContent = t().source[center.source] || ''; }
-  document.title = lang === 'bg' ? 'ул. „Сердика“ 20 · 3D разходка' : '20 Serdika St · 3D walk';
+  document.title = `${P[lang].title} · ${lang === 'bg' ? '3D разходка' : '3D walk'}`;
 }
 
 // ---------------------------------------------------------------- renderer & scene
@@ -150,13 +152,15 @@ scene.add(sky);
 
 // Vitosha to the south, Lyulin to the south-west, Stara Planina to the north, Lozen to the south-east.
 // Bearings and heights above Sofia (≈550 m) are approximate.
+// Hills and mountains on the horizon (bearings and heights above the town are approximate, see places.js).
+const HILL_SHAPES = {
+  vitosha: (u) => Math.pow(Math.sin(Math.PI * u), 0.7) * (0.82 + 0.18 * Math.sin(u * 9.0)),
+  round: (u) => Math.pow(Math.sin(Math.PI * u), 1.2),
+  soft: (u) => Math.pow(Math.sin(Math.PI * u), 1.0),
+  range: (u) => 0.55 + 0.45 * Math.pow(Math.sin(Math.PI * u), 0.5) * (0.85 + 0.15 * Math.sin(u * 23.0)),
+};
 function makeMountains() {
-  const ranges = [
-    { from: 150, to: 238, dist: 15000, peak: 1740, shape: (u) => Math.pow(Math.sin(Math.PI * u), 0.7) * (0.82 + 0.18 * Math.sin(u * 9.0)) },  // Vitosha
-    { from: 236, to: 285, dist: 12000, peak: 700, shape: (u) => Math.pow(Math.sin(Math.PI * u), 1.2) },                                     // Lyulin
-    { from: 110, to: 152, dist: 17000, peak: 650, shape: (u) => Math.pow(Math.sin(Math.PI * u), 1.0) },                                     // Lozen
-    { from: 290, to: 420, dist: 30000, peak: 1400, shape: (u) => 0.55 + 0.45 * Math.pow(Math.sin(Math.PI * u), 0.5) * (0.85 + 0.15 * Math.sin(u * 23.0)) }, // Stara Planina
-  ];
+  const ranges = PLACE.hills.map((h) => ({ ...h, shape: HILL_SHAPES[h.shape] || HILL_SHAPES.soft }));
   const Rm = 4200, g = new THREE.Group();
   ranges.forEach((r, ri) => {
     const pos = [], colA = [], n = Math.round((r.to - r.from) * 2);
@@ -186,7 +190,7 @@ const mountains = makeMountains();
 scene.add(mountains);
 
 // ---------------------------------------------------------------- sun position for Sofia
-const LAT = 42.70, LON = 23.32;
+const LAT = PLACE.lat, LON = PLACE.lon;
 function sofiaOffsetHours(date) {
   try {
     const s = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Sofia', timeZoneName: 'shortOffset' }).formatToParts(date).find((p) => p.type === 'timeZoneName').value;
@@ -261,7 +265,7 @@ async function load(force = false) {
     if (force) clearCache();
     if (!force) {
       setStatus(t().st.snap);
-      const snap = await readSnapshot();
+      const snap = await readSnapshot(placeUrl(PLACE.data));
       if (snap) { center = snap.center; data = snap.data; }
       else { const c = readCache(); if (c) { center = c.center; data = c.data; } }
     }
@@ -295,7 +299,7 @@ function build(data) {
   const proj = makeProjection(center.lat, center.lon);
   const F = parse(data, proj);
   if (!textures) textures = makeTextures(renderer.capabilities.getMaxAnisotropy());
-  world = buildWorld(F, { textures, target: center, loadRadius: LOAD_RADIUS });
+  world = buildWorld(F, { textures, target: center, loadRadius: LOAD_RADIUS, tile: PLACE.tile, carDensity: PLACE.carDensity, subdivide: PLACE.subdivide });
   scene.add(world.group);
   paintTrees(world.crowns, $('season').value);
   applyTime();
@@ -305,17 +309,19 @@ function build(data) {
   if (fr) {
     const n = fr.edge.n, F0 = [fr.s.x, fr.s.z];
     let D = fr.roadPt ? (fr.roadPt[0] - F0[0]) * n[0] + (fr.roadPt[1] - F0[1]) * n[1] : 5;
-    if (!(D > 1 && D < 30)) D = 5;
+    if (!(D > 1 && D < 30)) D = fr.roadPt ? 5 : 12; // no street in front (a block in a district): step back to see it whole
     let placed = false;
     // prefer the opposite sidewalk, a little to the side if a car, tree or lamp is in the way
     const ea = fr.edge.a, eb = fr.edge.b, eL = Math.hypot(eb[0] - ea[0], eb[1] - ea[1]) || 1, ex = (eb[0] - ea[0]) / eL, ez = (eb[1] - ea[1]) / eL;
     const tries = [];
-    for (const k of [2 * D - 2, 2 * D - 2.8, 2 * D - 1.3]) for (const s of [0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6, -6]) tries.push([k, s]);
+    // with a street: the opposite sidewalk; without one (a block in a district): far enough to see the block whole
+    for (const k of fr.roadPt ? [2 * D - 2, 2 * D - 2.8, 2 * D - 1.3] : [24, 21, 18, 15, 12, 9]) for (const s of [0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6, -6]) tries.push([k, s]);
     for (const k of [D + 1.5, D, 3.5, 2.5]) for (const s of [0, 2, -2]) tries.push([k, s]);
     for (const [k, s] of tries) {
       if (k < 1.5) continue;
       const x = F0[0] + n[0] * k + ex * s, z = F0[1] + n[1] * k + ez * s;
-      if (!world.insideBuilding(x, z, 0.6) && !blocked(x, z, 0.55)) {
+      const seen = [0.2, 0.35, 0.5, 0.65, 0.8].every((q) => !world.insideBuilding(x + (F0[0] + n[0] - x) * q, z + (F0[1] + n[1] - z) * q));
+      if (seen && !world.insideBuilding(x, z, 0.6) && !blocked(x, z, 0.55)) {
         home = { x, z, yaw: Math.atan2(x - F0[0], z - F0[1]) }; placed = true; break;
       }
     }
@@ -323,11 +329,11 @@ function build(data) {
   } else if (world.target.rec) {
     const r = world.target.rec.outer;
     let c = [0, 0]; r.forEach((p) => { c[0] += p[0] / r.length; c[1] += p[1] / r.length; });
-    const lines = world.streetLines('Сердика');
+    const lines = world.streetLines(PLACE.street);
     home = { x: c[0], z: c[1] + 10, yaw: 0 };
     if (lines.length) { let best = null; for (const l of lines) for (const p of l.pts) { const d = Math.hypot(p[0] - c[0], p[1] - c[1]); if (!best || d < best.d) best = { d, p }; } home = { x: best.p[0], z: best.p[1], yaw: Math.atan2(best.p[0] - c[0], best.p[1] - c[1]) }; }
   } else {
-    const lines = world.streetLines('Сердика');
+    const lines = world.streetLines(PLACE.street);
     if (lines.length) { const p = lines[0].pts[Math.floor(lines[0].pts.length / 2)]; home = { x: p[0], z: p[1], yaw: 0 }; }
   }
   if (world.insideBuilding(home.x, home.z, 0.2)) { home.x = 0; home.z = 0; }
@@ -340,6 +346,15 @@ function build(data) {
   goHome();
   applyState();
   drawStaticMap();
+}
+
+// ---------------------------------------------------------------- big places: hide tiles beyond the fog
+let cullT = 0;
+function cullTiles(dt) {
+  if (!world || !world.tiles.length) return;
+  cullT -= dt; if (cullT > 0) return; cullT = 0.4;
+  const far = scene.fog.far + 60;
+  for (const t of world.tiles) t.obj.visible = Math.hypot(t.x - camera.position.x, t.z - camera.position.z) - t.r < far;
 }
 
 // ---------------------------------------------------------------- rain, sounds, trams, addresses
@@ -552,7 +567,7 @@ $('hour').value = hour;
 // ---------------------------------------------------------------- maps
 const MAP_SPAN = 2 * (WALK_RADIUS + 50); // metres shown on the big map
 const mapCanvas = document.createElement('canvas');
-const MAP_PX = 1400;
+const MAP_PX = Math.min(3200, Math.max(1400, Math.round(LOAD_RADIUS * 2.8)));
 function drawStaticMap() {
   mapCanvas.width = mapCanvas.height = MAP_PX;
   const g = mapCanvas.getContext('2d'), s = MAP_PX / (2 * LOAD_RADIUS), o = MAP_PX / 2;
@@ -623,7 +638,7 @@ function updateHud() {
     const [d] = segDist(player.x, player.z, s.pts[i], s.pts[i + 1]);
     if (!best || d < best.d) best = { d, name: s.name };
   }
-  $('place').textContent = best && best.d < 30 ? best.name : 'София';
+  $('place').textContent = best && best.d < 30 ? best.name : P[lang].city;
   const dist = Math.round(Math.hypot(player.x - home.x, player.z - home.z));
   $('place-sub').textContent = dist < 6 ? t().here : t().from(dist);
   // what am I looking at
@@ -697,6 +712,7 @@ function frame() {
   }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
   if (trams) trams.update(dt);
+  cullTiles(dt);
   rain.update(dt, camera.position);
   weather();
   // camera

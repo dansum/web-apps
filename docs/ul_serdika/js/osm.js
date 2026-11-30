@@ -8,20 +8,18 @@ export const MIRRORS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 
-// Search window for the address: the centre of Sofia.
-const SOFIA_BBOX = '42.680,23.295,42.715,23.350';
-// Used only when the address cannot be found in OSM.
-export const FALLBACK_CENTER = { lat: 42.69991, lon: 23.32464 }; // building way/303883064
+// The place (start address, radius, data file) comes from places.js.
+import { PLACE } from './places.js';
 
-export const LOAD_RADIUS = 300; // metres of data around the address
-export const WALK_RADIUS = 200; // metres you may walk away from the address
+export const LOAD_RADIUS = PLACE.loadRadius; // metres of data around the address
+export const WALK_RADIUS = PLACE.walkRadius; // metres you may walk away from the address
 
 async function overpass(query, onMirror) {
   let lastErr;
   for (const url of MIRRORS) {
     onMirror && onMirror(new URL(url).host);
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 60000);
+    const timer = setTimeout(() => ctl.abort(), 150000);
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -50,26 +48,36 @@ export function wayCenter(geom) {
 }
 
 // Finds Serdika 20. Returns { lat, lon, building (OSM way/relation or null), street: [ {lat,lon}... ], source }
-export async function geocode(onMirror) {
+// Finds the start address of the place. Returns { lat, lon, osmId, match, source }.
+// match = { number, street } lets the world builder mark every part of the target building.
+export async function geocode(onMirror, place = PLACE) {
+  const { bbox, street, number } = place.geocode;
+  // a plain number also finds 20А, 20Б…; anything else ("бл. 142") must match exactly
+  const num = /^\d+$/.test(number) ? `["addr:housenumber"~"^${number}([^0-9]|$)"]` : `["addr:housenumber"="${number.replace(/"/g, '')}"]`;
   const q = `[out:json][timeout:30];
 (
-  nwr["addr:street"~"Сердика"]["addr:housenumber"~"^20([^0-9]|$)"](${SOFIA_BBOX});
-  way["highway"]["name"~"Сердика"](${SOFIA_BBOX});
+  nwr${street ? `["addr:street"~"${street.replace(/"/g, '')}"]` : ''}${num}(${bbox});
+  ${street ? `way["highway"]["name"~"${street.replace(/"/g, '')}"](${bbox});` : ''}
 );
 out geom;`;
   const j = await overpass(q, onMirror);
   const addr = j.elements.filter((e) => e.tags && e.tags['addr:housenumber']);
-  addr.sort((a, b) => (a.tags['addr:housenumber'] === '20' ? 0 : 1) - (b.tags['addr:housenumber'] === '20' ? 0 : 1)
+  addr.sort((a, b) => (a.tags['addr:housenumber'] === number ? 0 : 1) - (b.tags['addr:housenumber'] === number ? 0 : 1)
     || (a.tags.building ? 0 : 1) - (b.tags.building ? 0 : 1));
-  const streets = j.elements.filter((e) => e.type === 'way' && e.tags && e.tags.highway && /Сердика/.test(e.tags.name || ''));
+  const streets = street ? j.elements.filter((e) => e.type === 'way' && e.tags && e.tags.highway && (e.tags.name || '').includes(street)) : [];
+  const centre = (a) => {
+    if (a.type === 'node') return { lat: a.lat, lon: a.lon };
+    if (a.geometry) return wayCenter(a.geometry);
+    if (a.members) return wayCenter(a.members.flatMap((m) => m.geometry || []));
+    if (a.bounds) return { lat: (a.bounds.minlat + a.bounds.maxlat) / 2, lon: (a.bounds.minlon + a.bounds.maxlon) / 2 };
+    return null;
+  };
   let pt = null, osmId = null;
   if (addr.length) {
-    const a = addr[0];
-    osmId = a.type + '/' + a.id;
-    if (a.type === 'node') pt = { lat: a.lat, lon: a.lon };
-    else if (a.geometry) pt = wayCenter(a.geometry);
-    else if (a.members) pt = wayCenter(a.members.flatMap((m) => m.geometry || []));
-    else if (a.bounds) pt = { lat: (a.bounds.minlat + a.bounds.maxlat) / 2, lon: (a.bounds.minlon + a.bounds.maxlon) / 2 };
+    osmId = addr[0].type + '/' + addr[0].id;
+    // a block in several sections: start from the middle of all buildings with the exact number
+    const same = addr.filter((a) => a.tags.building && a.tags['addr:housenumber'] === addr[0].tags['addr:housenumber']).map(centre).filter(Boolean);
+    pt = same.length > 1 ? { lat: same.reduce((s, p) => s + p.lat, 0) / same.length, lon: same.reduce((s, p) => s + p.lon, 0) / same.length } : centre(addr[0]);
   }
   let source = 'address';
   if (!pt && streets.length) {
@@ -78,17 +86,19 @@ out geom;`;
     pt = all[Math.floor(all.length / 2)];
     source = 'street';
   }
-  if (!pt) { pt = FALLBACK_CENTER; source = 'fallback'; }
-  return { lat: pt.lat, lon: pt.lon, osmId, source };
+  if (!pt) { pt = place.fallback; source = 'fallback'; }
+  const match = addr.length ? { number: addr[0].tags['addr:housenumber'], street: addr[0].tags['addr:street'] || '' } : null;
+  return { lat: pt.lat, lon: pt.lon, osmId, match, source };
 }
 
-export async function fetchArea(lat, lon, onMirror) {
-  const R = LOAD_RADIUS;
-  const a = `(around:${R},${lat},${lon})`;
+export async function fetchArea(lat, lon, onMirror, R = LOAD_RADIUS) {
+  const box = (m) => { const dLat = m / 111320, dLon = m / (111320 * Math.cos(lat * Math.PI / 180)); return `${(lat - dLat).toFixed(6)},${(lon - dLon).toFixed(6)},${(lat + dLat).toFixed(6)},${(lon + dLon).toFixed(6)}`; };
+  // small areas: a circle; big areas: a box, which the servers answer much faster
+  const big = R > 600;
+  const a = big ? '' : `(around:${R},${lat},${lon})`;
   // geometry is clipped to a wider box so that huge areas do not blow up the download
-  const dLat = 700 / 111320, dLon = 700 / (111320 * Math.cos(lat * Math.PI / 180));
-  const bb = `${(lat - dLat).toFixed(6)},${(lon - dLon).toFixed(6)},${(lat + dLat).toFixed(6)},${(lon + dLon).toFixed(6)}`;
-  const q = `[out:json][timeout:120];
+  const bb = box(Math.max(700, R + 500));
+  const q = `[out:json][timeout:${big ? 240 : 120}]${big ? `[bbox:${box(R)}]` : ''};
 (
   way["building"]${a};
   way["building:part"]${a};
@@ -223,7 +233,7 @@ export function pointInRing(p, ring) {
 }
 
 // ---------------------------------------------------------------- cache
-const CACHE_KEY = 'serdika20-osm-v1';
+const CACHE_KEY = PLACE.key + '-osm-v1';
 export function readCache() {
   try {
     const s = localStorage.getItem(CACHE_KEY);
@@ -238,10 +248,10 @@ export function writeCache(center, data) {
 }
 export function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch { /* ignore */ } }
 
-// A snapshot shipped next to the page (data/osm.json), made with tools/fetch-osm.sh. Optional.
-export async function readSnapshot() {
+// A snapshot of the data shipped with the site (see places.js), made with tools/fetch-osm.mjs. Optional.
+export async function readSnapshot(url) {
   try {
-    const r = await fetch('data/osm.json', { cache: 'no-cache' });
+    const r = await fetch(url, { cache: 'no-cache' });
     if (!r.ok) return null;
     const j = await r.json();
     return j && j.center && j.data ? j : null;
