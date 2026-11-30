@@ -1,7 +1,7 @@
 // Съдържание на менюто: „Роботът“ и „Средата“, и изгледът на паметта на робота.
 import { DICT } from './i18n.js';
 import { MAT, AIR, G, TIMESTEP } from './materials.js';
-import { OBJECTS, ROOM } from './world.js';
+import { ROOMS, ROOM } from './world.js';
 import { escapeHtml as esc } from './util.js';
 
 // десетична запетая за БГ и DE, точка за EN
@@ -58,7 +58,7 @@ export function robotHtml(app, lang, camUrls) {
 
 // ---------- средата ----------
 export function envHtml(app, lang) {
-  const t = DICT[lang], sim = app.sim, mj = sim.mj, m = sim.m;
+  const t = DICT[lang], sim = app.sim, m = sim.m, room = ROOMS[app.scene] || ROOMS.cubes;
   const mass = id => { const b = sim.id('BODY', id); return b < 0 ? 0 : m.body_mass[b]; };
   const size = id => {                       // размер от първата форма на тялото, в cm
     const b = sim.id('BODY', id); if (b < 0) return '';
@@ -71,7 +71,7 @@ export function envHtml(app, lang) {
     if (ty === 6) return `${cm(2 * s[0])} × ${cm(2 * s[1])} × ${cm(2 * s[2])}`;
     return '';
   };
-  const objRows = OBJECTS.map(o => {
+  const objRows = room.objects.map(o => {
     const ms = o.ids.map(mass), lo = Math.min(...ms), hi = Math.max(...ms);
     const sizes = [...new Set(o.ids.map(size))];
     const kg = lo === hi ? num(lo, lo < 1 ? 3 : 1, lang) : `${num(lo, 2, lang)}–${num(hi, 2, lang)}`;
@@ -81,7 +81,8 @@ export function envHtml(app, lang) {
   const surfRows = surf.map(([k, label]) => { const s = MAT[k]; return `<tr><td>${esc(label)}</td><td>${esc(s.name[lang])}</td><td class="n">${num(s.mu, 2, lang)} (${num(s.range[0], 2, lang)}–${num(s.range[1], 2, lang)})</td></tr>`; }).join('');
   const touch = [['rubber', t.envRubber], ['beech', t.envWood], ['cardboard', t.envCard], ['tennis', t.envBall]].map(([k, label]) => `<tr><td>${esc(label)}</td><td class="n">${num(MAT[k].mu, 2, lang)}</td></tr>`).join('');
   return `
-    <p class="lead">${esc(t.envText)}</p>
+    <p class="lead">${esc(room.text[lang])}</p>
+    ${room.structures.length ? `<h3>${esc(t.envStructures)}</h3>${list(room.structures.map(x => x[lang]))}` : ''}
     <h3>${esc(t.envPhys)}</h3>
     <table class="kvt">
       <tr><th>${esc(t.envRoom)}</th><td>${num(2 * ROOM.hx, 0, lang)} × ${num(2 * ROOM.hy, 0, lang)} m · ${esc(t.envWallH)} ${num(ROOM.wallH * 100, 0, lang)} cm</td></tr>
