@@ -58,8 +58,8 @@ export const MAT = {
   },
   eps: {
     name: { bg: 'стиропор (EPS)', en: 'polystyrene foam (EPS)', de: 'Styropor (EPS)' },
-    density: 20, mu: 0.60, range: [0.50, 0.70], cor: 0.30, priority: 1,
-    src: 'Плътност 15–25 kg/m³ (EPS 70–EPS 150): EN 13163. Триене EPS–EPS и EPS–дърво 0,5–0,7: NCHRP Report 529, Guideline and Recommended Standard for Geofoam Applications (2004).'
+    density: 12, mu: 0.60, range: [0.50, 0.70], cor: 0.30, priority: 1,
+    src: 'Плътност 12 kg/m³ – лек опаковъчен стиропор (EPS 30–50; строителният е 15–35 kg/m³): EN 13163. Триене EPS–EPS и EPS–дърво 0,5–0,7: NCHRP Report 529, Guideline and Recommended Standard for Geofoam Applications (2004).'
   },
   mdf: {
     name: { bg: 'МДФ', en: 'MDF', de: 'MDF' },

@@ -97,13 +97,13 @@ export const ROOMS = {
   cubes: {
     name: { bg: 'Стая с кубчета', en: 'Room with blocks', de: 'Raum mit Klötzen' },
     text: {
-      bg: 'Стая 5 × 4 m с дъбов паркет и ниски стени. Пред ръката има маса с кубчета, две кутийки и тава. На пода има кула и стена от дървени кубчета, картонени кутии, кутийка и тенис топка. Нищо не е закрепено освен ръката: предметите падат, плъзгат се и се бутат по законите на физиката.',
-      en: 'A 5 × 4 m room with oak parquet and low walls. In front of the arm stands a table with cubes, two cans and a tray. On the floor are a tower and a wall of wooden cubes, cardboard boxes, a can and a tennis ball. Nothing is fixed except the arm: objects fall, slide and get pushed by the laws of physics.',
-      de: 'Ein Raum von 5 × 4 m mit Eichenparkett und niedrigen Wänden. Vor dem Arm steht ein Tisch mit Würfeln, zwei Dosen und einer Schale. Auf dem Boden stehen ein Turm und eine Mauer aus Holzwürfeln, Kartons, eine Dose und ein Tennisball. Nichts ist befestigt außer dem Arm: Gegenstände fallen, rutschen und werden nach den Gesetzen der Physik geschoben.'
+      bg: 'Стая 5 × 4 m с дъбов паркет и ниски стени. Пред ръката има маса с кубчета, две кутийки и тава. На пода има кула от стиропорени кубчета, стена от дървени кубчета, картонени кутии, кутийка и тенис топка. Нищо не е закрепено освен ръката: предметите падат, плъзгат се и се бутат по законите на физиката.',
+      en: 'A 5 × 4 m room with oak parquet and low walls. In front of the arm stands a table with cubes, two cans and a tray. On the floor are a tower of foam cubes, a wall of wooden cubes, cardboard boxes, a can and a tennis ball. Nothing is fixed except the arm: objects fall, slide and get pushed by the laws of physics.',
+      de: 'Ein Raum von 5 × 4 m mit Eichenparkett und niedrigen Wänden. Vor dem Arm steht ein Tisch mit Würfeln, zwei Dosen und einer Schale. Auf dem Boden stehen ein Turm aus Styroporwürfeln, eine Mauer aus Holzwürfeln, Kartons, eine Dose und ein Tennisball. Nichts ist befestigt außer dem Arm: Gegenstände fallen, rutschen und werden nach den Gesetzen der Physik geschoben.'
     },
     structures: [],
     objects: [
-      { ids: ['tower0', 'tower1', 'tower2', 'tower3', 'tower4', 'tower5'], mat: 'beech', name: { bg: 'Кула от кубчета 10 cm', en: 'Tower of 10 cm cubes', de: 'Turm aus 10-cm-Würfeln' } },
+      { ids: ['tower0', 'tower1', 'tower2', 'tower3', 'tower4', 'tower5'], mat: 'eps', name: { bg: 'Кула от кубчета 10 cm от стиропор', en: 'Tower of 10 cm foam cubes', de: 'Turm aus 10-cm-Styroporwürfeln' } },
       { ids: ['wall0', 'wall1', 'wall2', 'wall3', 'wall4', 'wall5', 'wall6', 'wall7', 'wall8', 'wall9'], mat: 'beech', name: { bg: 'Стена 4-3-2-1 от кубчета 10 cm', en: '4-3-2-1 wall of 10 cm cubes', de: '4-3-2-1-Mauer aus 10-cm-Würfeln' } },
       { ids: ['box0', 'box1', 'box2'], mat: 'cardboard', name: N_BOXES },
       { ids: ['ball'], mat: 'tennis', name: N_BALL },
@@ -112,7 +112,7 @@ export const ROOMS = {
     ],
     xml() {
       const out = tableSet();
-      for (let i = 0; i < 6; i++) cube10(out, `tower${i}`, 1.3, -0.6, 0.05 + i * 0.1, i % 2 ? COLORS.orange : COLORS.beech);
+      for (let i = 0; i < 6; i++) cube(out, `tower${i}`, 1.3, -0.6, 0.05 + i * 0.1, i % 2 ? COLORS.orange : COLORS.beech, 0.05, 'eps');
       let k = 0;                                   // стена 4-3-2-1, на 1 mm едно от друго
       for (let row = 0; row < 4; row++) for (let i = 0; i < 4 - row; i++)
         cube10(out, `wall${k++}`, 0.9, 1.0 + (i - (3 - row) / 2) * 0.101, 0.05 + row * 0.1, row % 2 ? COLORS.beech : COLORS.teal);

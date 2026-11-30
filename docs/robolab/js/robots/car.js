@@ -12,7 +12,9 @@ const P = {
   // Същият двигател като във версия 1.2, но редукторът е с 2 пъти по-малко предавателно число:
   // скоростта се удвоява, моментът пада наполовина, инерцията на ротора – 4 пъти (∝ число²).
   w0: 41.89,            // скорост на празен ход на колелото: 400 об/мин → rad/s
-  tauStall: 0.3,        // въртящ момент при блокиране на колелото, N·m
+  // Версия 1.4: количката е 2 пъти по-тежка (стоманена тежест 1,6 kg), затова двигателят е 2 пъти по-силен
+  // при същите обороти – ускорението и скоростта остават същите.
+  tauStall: 0.6,        // въртящ момент при блокиране на колелото, N·m
   gearFriction: 0.005,  // сухо триене в редуктора, N·m
   armature: 1.125e-4,   // инерция на ротора × предавателно число², kg·m²
   viscous: 0.000125,    // вискозно триене в редуктора, N·m·s/rad
@@ -55,10 +57,10 @@ export const car = {
       de: ['Odometrie: wo er glaubt zu sein, bezogen auf den Start (x, y, Richtung). Der Fehler wächst mit jedem Durchrutschen.']
     },
     specs: [
-      [{ bg: 'Маса', en: 'Mass', de: 'Masse' }, '1,6 kg'],
+      [{ bg: 'Маса', en: 'Mass', de: 'Masse' }, '3,3 kg'],
       [{ bg: 'Размер', en: 'Size', de: 'Größe' }, '24 × 15 × 9 cm'],
       [{ bg: 'Колела', en: 'Wheels', de: 'Räder' }, 'Ø 8 cm · 19 cm'],
-      [{ bg: 'Двигатели', en: 'Motors', de: 'Motoren' }, '0,3 N·m · 400 min⁻¹'],
+      [{ bg: 'Двигатели', en: 'Motors', de: 'Motoren' }, '0,6 N·m · 400 min⁻¹'],
       [{ bg: 'Управление', en: 'Control loop', de: 'Regelung' }, '100 Hz']
     ]
   },
@@ -78,6 +80,7 @@ export const car = {
       body: `<body name="${p}base" pos="${cx} ${cy} ${P.r + 0.002}" euler="0 0 ${yaw}">
       <freejoint name="${p}root"/>
       <geom name="${p}chassis" type="box" size="0.12 0.075 0.025" pos="0 0 0.022" rgba="${rgba(COLORS.robot)}" ${geomAttrs('abs', { mass: 1.4 })}/>
+      <geom name="${p}ballast" type="box" size="0.1 0.06 0.0051" pos="0 0 0.0021" rgba="${rgba(COLORS.dark)}" contype="0" conaffinity="0" mass="1.6"/>
       <geom name="${p}deck" type="box" size="0.07 0.06 0.012" pos="-0.02 0 0.058" rgba="${rgba(COLORS.navy)}" ${geomAttrs('abs', { mass: 0.05 })}/>
       <geom name="${p}mast" type="box" size="0.012 0.03 0.022" pos="0.105 0 0.068" rgba="${rgba(COLORS.dark)}" ${geomAttrs('abs', { mass: 0.03 })}/>
       <geom name="${p}bumper" type="box" size="0.006 0.08 0.018" pos="0.127 0 0.015" rgba="${rgba(COLORS.orange)}" ${geomAttrs('rubber', { mass: 0.02 })}/>
@@ -179,7 +182,7 @@ class CarController {
   }
   selfDescription() {
     return [
-      'You are a small differential-drive robot car on a floor. Body 24 cm long, 15 cm wide, 9 cm tall (camera at 11.5 cm height). Mass 1.6 kg.',
+      'You are a small differential-drive robot car on a floor. Body 24 cm long, 15 cm wide, 9 cm tall (camera at 11.5 cm height). Mass 3.3 kg.',
       'Two rubber wheels (radius 4 cm, 19 cm apart) with DC gear motors; the controller allows up to 1.6 m/s (motors 1.68 m/s), acceleration 1.5 m/s²; a steel ball caster at the back.',
       `Camera: front, ${this.def.cameras[0].fovy}° vertical field of view, 4:3, tilted 10° down. Things look smaller with distance; the floor meets the image bottom about 25 cm ahead.`,
       'Sensors: wheel encoders (odometry, drifts with wheel slip), gyroscope (heading), front bumper switch, ultrasonic range sensor pointing forward (2 cm – 4 m, narrow beam at 4 cm height, so it misses things lower than that).',
