@@ -9,6 +9,8 @@ import { ClaudeSeat, ApiModel } from './control/providers.js';
 import { DICT, pickLang, applyLang } from './i18n.js';
 import { MAT } from './materials.js';
 import { store, escapeHtml } from './util.js';
+import { robotHtml, envHtml, memoryHtml, bodyRowsHtml } from './info.js';
+import { MAX_STEPS } from './control/agent.js';
 
 // Публичният адрес на версията за Claude (артефакт в claude.ai)
 const ARTIFACT_URL = 'https://claude.ai/artifact/F5DAdYyFPyKBRVEd3ZeKqQ';
@@ -55,6 +57,7 @@ function build() {
   app.sim = new Sim(app.mj, buildXML(list));
   app.robots = list.map(r => ({ ...r, ctrl: r.def.create(app.sim, r.prefix, r.pose) }));
   app.render.build(app.sim);
+  app.render.showTrails(!!store.get('path', false));
   const want = store.get('robot', 'car');
   setActive(app.robots.find(r => r.def.id === want) || app.robots[0]);
   renderRobotButtons();
@@ -65,9 +68,11 @@ function resetWorld() {
   app.sim.reset();
   app.robots.forEach(r => r.ctrl.reset());
   app.agent.reset();
+  app.render.clearTrails();
   $('log').innerHTML = '';
   setStatus('');
   app.render.sync();
+  updateMemory();
 }
 
 function setActive(r) {
@@ -81,7 +86,8 @@ function setActive(r) {
   $('padKeys').textContent = r.def.id === 'car' ? app.t.padCar : app.t.padArm;
   if (!$('goal').dataset.edited) $('goal').value = r.def.id === 'car' ? app.t.goalCar : app.t.goalArm;
   document.querySelectorAll('#robots button').forEach(b => b.setAttribute('aria-checked', b.dataset.id === r.def.id));
-  if (app.agent) { app.agent.reset(); }
+  if (app.agent) { app.agent.reset(); updateMemory(); }
+  if ($('infoDlg').open && infoKind === 'robot') openInfo('robot');
 }
 
 // ---------------- цикъл ----------------
@@ -112,6 +118,8 @@ function loop(now) {
     }
     if (acc > 0.1) acc = 0;                      // не можем да догоним: времето тече по-бавно
   }
+  // изминат път (истинската позиция; вижда се само в изгледа за хората)
+  for (const r of app.robots) app.render.pushTrail(r.def.id, r.ctrl.trailPoint());
   // рендер
   app.render.sync();
   const pose = app.active.ctrl.truePose();
@@ -133,6 +141,8 @@ function loop(now) {
     rt.textContent = frozen ? (app.thinking ? app.t.stThink : app.t.pause) : `${(app.rtf).toFixed(2)}× ${app.lang === 'bg' ? 'реално време' : app.lang === 'de' ? 'Echtzeit' : 'real time'}`;
     rt.classList.toggle('warn', !frozen && app.rtf < 0.9 * app.speed);
     updateSensors();
+    if (!$('menu').hidden) updatePathLen();
+    if ($('infoDlg').open && infoKind === 'robot') { const b = $('bodyNow'); if (b) b.innerHTML = bodyRowsHtml(app.active.ctrl); }
     const pad = app.manual.padName;
     $('padState').textContent = pad ? app.t.gamepadOn + pad.slice(0, 48) : app.t.gamepadOff;
   }
@@ -152,6 +162,8 @@ function setLang(l) {
   renderPhysics();
   if (app.active) setActive(app.active);
   renderRobotButtons(); updateCamLabel(); updatePlay();
+  if (app.agent) updateMemory();
+  if (app.sim && $('infoDlg').open && infoKind) openInfo(infoKind);
 }
 
 function renderRobotButtons() {
@@ -255,10 +267,11 @@ async function runAgent() {
   try {
     for (let i = 0; i < n && !ctl.signal.aborted; i++) {
       const res = await app.agent.turn(provider, $('goal').value.trim(), {
-        signal: ctl.signal, lang: app.lang, tier: $('tier').value,
+        signal: ctl.signal, lang: app.lang, tier: $('tier').value, maxSteps: +$('nSteps').value || 5,
         onStatus: s => setStatus({ look: app.t.stLook, think: app.t.stThink, act: app.t.stAct }[s])
       });
       $('log').prepend(turnCard(app.agent.turnNo, res));
+      updateMemory();
       if (res.done) { setStatus(app.t.stGoal); break; }
       setStatus(app.t.stDone);
     }
@@ -287,15 +300,64 @@ function bindUI() {
   $('speed').onchange = e => { app.speed = +e.target.value; };
   $('turnBtn').onclick = runAgent;
   $('stopBtn').onclick = stopAgent;
-  $('clearLog').onclick = () => { $('log').innerHTML = ''; app.agent.reset(); setStatus(''); };
+  $('clearLog').onclick = () => { $('log').innerHTML = ''; app.agent.reset(); setStatus(''); updateMemory(); };
   $('goal').addEventListener('input', () => { $('goal').dataset.edited = '1'; });
   ['apiFormat', 'apiUrl', 'apiModel', 'apiRemember'].forEach(id => $(id).addEventListener('change', () => { apiPlaceholders(); saveApi(); }));
   $('apiKey').addEventListener('change', saveApi);
+  $('menuBtn').onclick = e => { e.stopPropagation(); toggleMenu(); };
+  document.addEventListener('click', e => { if (!$('menu').hidden && !e.target.closest('#menu, #menuBtn')) toggleMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { toggleMenu(false); $('menuBtn').focus(); } });
+  $('menu').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { toggleMenu(false); openInfo(b.dataset.open); });
+  $('pathOn').checked = !!store.get('path', false);
+  $('pathOn').onchange = e => { store.set('path', e.target.checked); app.render.showTrails(e.target.checked); };
+  $('infoClose').onclick = () => $('infoDlg').close();
+  $('infoDlg').addEventListener('close', () => { infoKind = null; });
+  $('infoDlg').addEventListener('click', e => { if (e.target === $('infoDlg')) $('infoDlg').close(); });
+  $('nSteps').value = store.get('steps', 5);
+  $('nSteps').addEventListener('change', () => { const v = Math.max(1, Math.min(MAX_STEPS, Math.round(+$('nSteps').value || 5))); $('nSteps').value = v; store.set('steps', v); });
   app.manual.bindJoystick($('joy'));
   app.manual.bindButtons($('manualPad'));
   loadApi();
   selectTab(['manual', 'claude', 'api', 'physics'].includes(app.tab) ? app.tab : 'manual');
   updateCamLabel(); updatePlay();
+}
+
+// --- меню: роботът, средата, изминат път ---
+let infoKind = null;
+function toggleMenu(open) {
+  const m = $('menu'), want = open ?? m.hidden;
+  m.hidden = !want; $('menuBtn').setAttribute('aria-expanded', want);
+  if (want) { updatePathLen(); m.querySelector('button').focus(); }
+}
+function updatePathLen() {
+  const fmt = v => app.lang === 'en' ? v.toFixed(2) : v.toFixed(2).replace('.', ',');
+  $('pathLen').textContent = app.robots.map(r => `${r.def.name[app.lang]}: ${fmt(app.render.trailLength(r.def.id))} m`).join(' · ');
+}
+async function openInfo(kind) {
+  infoKind = kind;
+  const dlg = $('infoDlg');
+  $('infoTitle').textContent = kind === 'robot' ? `${app.active.def.icon} ${app.active.def.name[app.lang]}` : app.t.menuEnv;
+  if (kind === 'robot') {
+    $('infoBody').innerHTML = robotHtml(app, app.lang, null);
+    if (!dlg.open) dlg.showModal();
+    // снимки от камерите – същите, които получава езиковият модел
+    const blobs = await app.capture(app.active);
+    if (infoKind === 'robot' && dlg.open) {
+      (app._infoUrls || []).forEach(u => URL.revokeObjectURL(u));
+      app._infoUrls = blobs.map(b => URL.createObjectURL(b));
+      const top = $('infoBody').scrollTop;
+      $('infoBody').innerHTML = robotHtml(app, app.lang, app._infoUrls);
+      $('infoBody').scrollTop = top;
+    }
+  } else {
+    $('infoBody').innerHTML = envHtml(app, app.lang);
+    if (!dlg.open) dlg.showModal();
+  }
+}
+function updateMemory() {
+  const html = memoryHtml(app.agent.snapshot(), app.lang);
+  $('memPanel').innerHTML = html;
+  const m = $('memNow'); if (m) m.innerHTML = html;
 }
 
 function resize() {

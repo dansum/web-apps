@@ -28,9 +28,37 @@ export const arm = {
   },
   spawn: { x: -1.48, y: 1.15, yaw: 0 },
   cameras: [
-    { id: 'head', label: { bg: 'Камера на главата', en: 'Head camera', de: 'Kopfkamera' }, fovy: 45 },
-    { id: 'wrist', label: { bg: 'Камера на китката', en: 'Wrist camera', de: 'Handgelenkkamera' }, fovy: 80 }
+    { id: 'head', label: { bg: 'Камера на главата', en: 'Head camera', de: 'Kopfkamera' }, fovy: 45,
+      where: { bg: 'На стойка зад ръката, на 1,20 m от пода. Гледа напред и 58° надолу към масата.', en: 'On a mast behind the arm, 1.20 m above the floor. Looks forward and 58° down at the table.', de: 'Auf einem Mast hinter dem Arm, 1,20 m über dem Boden. Blickt nach vorne und 58° nach unten auf den Tisch.' } },
+    { id: 'wrist', label: { bg: 'Камера на китката', en: 'Wrist camera', de: 'Handgelenkkamera' }, fovy: 80,
+      where: { bg: 'На дланта. Гледа покрай пръстите – удобна за точно хващане.', en: 'On the palm. Looks along the fingers – handy for precise grasping.', de: 'Auf der Handfläche. Blickt an den Fingern entlang – praktisch für genaues Greifen.' } }
   ],
+  // Описание за менюто „Роботът“
+  info: {
+    move: {
+      bg: ['Основата е закрепена за пода. Роботът не се мести.', '5 стави: завъртане на основата, рамо, лакът, китка нагоре-надолу и завъртане на китката.', 'Обхват: от 15 до 62 cm от оста на колоната.', 'Движи върха на ръката по права линия, до 0,25 m/s.', 'Захват с два пръста: отваря до 8 cm и стиска до 15 N (около 7,5 N на пръст).', 'Вдига до около 1 kg. Ставите имат ограничен момент: при тежък товар или пречка спира.'],
+      en: ['The base is fixed to the floor. The robot does not move around.', '5 joints: base rotation, shoulder, elbow, wrist up-down and wrist rotation.', 'Reach: 15 to 62 cm from the pedestal axis.', 'Moves the fingertip in a straight line, up to 0.25 m/s.', 'Two-finger gripper: opens up to 8 cm and squeezes up to 15 N (about 7.5 N per finger).', 'Lifts up to about 1 kg. Joint torque is limited: with a heavy load or an obstacle it stops.'],
+      de: ['Die Basis ist am Boden befestigt. Der Roboter bewegt sich nicht von der Stelle.', '5 Gelenke: Drehung der Basis, Schulter, Ellbogen, Handgelenk hoch-runter und Drehung des Handgelenks.', 'Reichweite: 15 bis 62 cm von der Säulenachse.', 'Bewegt die Fingerspitze geradlinig, bis 0,25 m/s.', 'Zweifinger-Greifer: öffnet bis 8 cm und drückt bis 15 N (etwa 7,5 N pro Finger).', 'Hebt bis etwa 1 kg. Das Gelenkmoment ist begrenzt: bei schwerer Last oder einem Hindernis bleibt er stehen.']
+    },
+    sensors: {
+      bg: ['Абсолютни енкодери на ставите (14 бита). От тях и собствения модел знае точно къде е върхът.', 'Разстояние между пръстите.', 'Сила на допир по гумените накладки на пръстите.'],
+      en: ['Absolute joint encoders (14 bit). With its own model it knows exactly where the fingertip is.', 'Gap between the fingers.', 'Touch force on the rubber finger pads.'],
+      de: ['Absolute Gelenkencoder (14 Bit). Mit dem eigenen Modell weiß er genau, wo die Fingerspitze ist.', 'Abstand zwischen den Fingern.', 'Berührungskraft an den Gummipolstern der Finger.']
+    },
+    body: {
+      bg: ['Позата на ставите и последната цел на върха. Не помни къде са предметите.'],
+      en: ['The joint pose and the last fingertip target. It does not remember where objects are.'],
+      de: ['Die Gelenkstellung und das letzte Ziel der Fingerspitze. Er merkt sich nicht, wo Gegenstände sind.']
+    },
+    specs: [
+      [{ bg: 'Колона', en: 'Pedestal', de: 'Säule' }, '40 cm · 40 kg'],
+      [{ bg: 'Рамо / предмишница', en: 'Upper arm / forearm', de: 'Oberarm / Unterarm' }, '32 cm / 30 cm'],
+      [{ bg: 'Маса на ръката', en: 'Arm mass', de: 'Masse des Arms' }, '≈ 3,4 kg'],
+      [{ bg: 'Моменти на ставите', en: 'Joint torques', de: 'Gelenkmomente' }, '12 / 35 / 18 / 6 / 2,5 N·m'],
+      [{ bg: 'Скорост на ставите', en: 'Joint speed', de: 'Gelenkgeschwindigkeit' }, '1,0 – 2,5 rad/s'],
+      [{ bg: 'Управление', en: 'Control loop', de: 'Regelung' }, '100 Hz']
+    ]
+  },
 
   xml(p, pose) {
     const link = (name, mat = COLORS.robot) => rgba(mat);
@@ -379,5 +407,6 @@ class ArmController {
       this.job = job;
     });
   }
+  trailPoint() { const i = this.tcp, x = this.sim.d.site_xpos; return [x[3 * i], x[3 * i + 1], x[3 * i + 2]]; }
   truePose() { return { x: this.pose.x, y: this.pose.y, z: BASE_H, yaw: this.pose.yaw || 0 }; }
 }

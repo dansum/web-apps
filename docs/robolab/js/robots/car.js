@@ -32,7 +32,33 @@ export const car = {
     de: 'Zwei Motorräder und eine Stützkugel. Fährt vor und zurück, lenkt und dreht sich auf der Stelle. Frontkamera, Stoßfänger und Ultraschall-Abstandssensor.'
   },
   spawn: { x: -0.2, y: -0.6, yaw: 0 },
-  cameras: [{ id: 'front', label: { bg: 'Предна камера', en: 'Front camera', de: 'Frontkamera' }, fovy: 55 }],
+  cameras: [{ id: 'front', label: { bg: 'Предна камера', en: 'Front camera', de: 'Frontkamera' }, fovy: 55,
+    where: { bg: 'Отпред, на 11,5 cm от пода, наклонена 10° надолу.', en: 'At the front, 11.5 cm above the floor, tilted 10° down.', de: 'Vorne, 11,5 cm über dem Boden, 10° nach unten geneigt.' } }],
+  // Описание за менюто „Роботът“
+  info: {
+    move: {
+      bg: ['Кара напред и назад до 0,6 m/s. Двигателите стигат до 0,84 m/s.', 'Завива в движение и се обръща на място до 2,5 rad/s (около 140° в секунда).', 'Ускорява плавно, до 0,8 m/s².', 'Спира сам, ако бронята удари нещо.', 'Може да бута леки предмети. Не може да вдига, да скача или да се качва по стъпала.'],
+      en: ['Drives forward and back at up to 0.6 m/s. The motors can reach 0.84 m/s.', 'Turns while driving and spins on the spot at up to 2.5 rad/s (about 140° per second).', 'Accelerates smoothly, up to 0.8 m/s².', 'Stops by itself when the bumper hits something.', 'Can push light objects. Cannot lift, jump or climb steps.'],
+      de: ['Fährt vor und zurück mit bis zu 0,6 m/s. Die Motoren schaffen 0,84 m/s.', 'Lenkt während der Fahrt und dreht sich auf der Stelle mit bis zu 2,5 rad/s (etwa 140° pro Sekunde).', 'Beschleunigt sanft, bis 0,8 m/s².', 'Hält von selbst an, wenn der Stoßfänger etwas trifft.', 'Kann leichte Gegenstände schieben. Kann nicht heben, springen oder Stufen steigen.']
+    },
+    sensors: {
+      bg: ['Енкодери на колелата: 1440 импулса на оборот. От тях идва одометрията.', 'Жироскоп: посоката на завиване, с шум 0,05 °/s.', 'Броня отпред: усеща удар.', 'Ултразвуков далекомер напред: от 2 cm до 4 m, ±3 mm, на 4 cm от пода.'],
+      en: ['Wheel encoders: 1440 counts per turn. Odometry comes from them.', 'Gyroscope: turning rate, with 0.05 °/s noise.', 'Front bumper: feels a hit.', 'Ultrasonic range sensor facing forward: 2 cm to 4 m, ±3 mm, 4 cm above the floor.'],
+      de: ['Radencoder: 1440 Impulse pro Umdrehung. Daraus kommt die Odometrie.', 'Gyroskop: Drehrate, mit 0,05 °/s Rauschen.', 'Stoßfänger vorne: spürt einen Aufprall.', 'Ultraschall-Abstandssensor nach vorne: 2 cm bis 4 m, ±3 mm, 4 cm über dem Boden.']
+    },
+    body: {
+      bg: ['Одометрия: къде мисли, че е спрямо началото (x, y, посока). Грешката расте с всяко приплъзване.'],
+      en: ['Odometry: where it thinks it is relative to the start (x, y, heading). The error grows with every wheel slip.'],
+      de: ['Odometrie: wo er glaubt zu sein, bezogen auf den Start (x, y, Richtung). Der Fehler wächst mit jedem Durchrutschen.']
+    },
+    specs: [
+      [{ bg: 'Маса', en: 'Mass', de: 'Masse' }, '1,6 kg'],
+      [{ bg: 'Размер', en: 'Size', de: 'Größe' }, '24 × 15 × 9 cm'],
+      [{ bg: 'Колела', en: 'Wheels', de: 'Räder' }, 'Ø 8 cm · 19 cm'],
+      [{ bg: 'Двигатели', en: 'Motors', de: 'Motoren' }, '0,6 N·m · 200 min⁻¹'],
+      [{ bg: 'Управление', en: 'Control loop', de: 'Regelung' }, '100 Hz']
+    ]
+  },
 
   xml(p, pose) {
     const cx = (pose.x).toFixed(3), cy = (pose.y).toFixed(3), yaw = pose.yaw || 0;
@@ -204,6 +230,8 @@ class CarController {
       this.job = job;
     });
   }
+  // Точка за линията на изминатия път (истинската позиция, само за изгледа)
+  trailPoint() { const p = this.truePose(); return [p.x, p.y, 0.004]; }
   // Истинска поза (само за рендера и „следи“ камерата; роботът не я вижда)
   truePose() {
     const pos = this.sim.sensor(this.p + 'true_pos'), q = this.sim.sensor(this.p + 'true_quat');
