@@ -9,14 +9,17 @@ import { Rng, clamp, wrapPi, deg, rad } from '../util.js';
 const P = {
   r: 0.04,              // радиус на колелото, m
   track: 0.19,          // разстояние между колелата, m
-  w0: 20.94,            // скорост на празен ход на колелото: 200 об/мин → rad/s
-  tauStall: 0.6,        // въртящ момент при блокиране на колелото, N·m
-  gearFriction: 0.01,   // сухо триене в редуктора, N·m
-  armature: 4.5e-4,     // инерция на ротора × предавателно число², kg·m²
-  viscous: 0.0005,      // вискозно триене в редуктора, N·m·s/rad
+  // Същият двигател като във версия 1.2, но редукторът е с 2 пъти по-малко предавателно число:
+  // скоростта се удвоява, моментът пада наполовина, инерцията на ротора – 4 пъти (∝ число²).
+  w0: 41.89,            // скорост на празен ход на колелото: 400 об/мин → rad/s
+  tauStall: 0.3,        // въртящ момент при блокиране на колелото, N·m
+  gearFriction: 0.005,  // сухо триене в редуктора, N·m
+  armature: 1.125e-4,   // инерция на ротора × предавателно число², kg·m²
+  viscous: 0.000125,    // вискозно триене в редуктора, N·m·s/rad
   cpr: 1440,            // импулса на енкодера за оборот на колелото
-  vMax: 0.6, wMax: 2.5, // ограничения на контролера: m/s, rad/s
-  aMax: 0.8, alphaMax: 4.0,
+  vMax: 1.2, wMax: 3.0, // ограничения на контролера: m/s, rad/s
+  aMax: 1.5, alphaMax: 6.0,
+  decel: 1.0,           // забавяне при спиране в края на „move“, m/s²
   ctrlHz: 100
 };
 
@@ -37,9 +40,9 @@ export const car = {
   // Описание за менюто „Роботът“
   info: {
     move: {
-      bg: ['Кара напред и назад до 0,6 m/s. Двигателите стигат до 0,84 m/s.', 'Завива в движение и се обръща на място до 2,5 rad/s (около 140° в секунда).', 'Ускорява плавно, до 0,8 m/s².', 'Спира сам, ако бронята удари нещо.', 'Може да бута леки предмети. Не може да вдига, да скача или да се качва по стъпала.'],
-      en: ['Drives forward and back at up to 0.6 m/s. The motors can reach 0.84 m/s.', 'Turns while driving and spins on the spot at up to 2.5 rad/s (about 140° per second).', 'Accelerates smoothly, up to 0.8 m/s².', 'Stops by itself when the bumper hits something.', 'Can push light objects. Cannot lift, jump or climb steps.'],
-      de: ['Fährt vor und zurück mit bis zu 0,6 m/s. Die Motoren schaffen 0,84 m/s.', 'Lenkt während der Fahrt und dreht sich auf der Stelle mit bis zu 2,5 rad/s (etwa 140° pro Sekunde).', 'Beschleunigt sanft, bis 0,8 m/s².', 'Hält von selbst an, wenn der Stoßfänger etwas trifft.', 'Kann leichte Gegenstände schieben. Kann nicht heben, springen oder Stufen steigen.']
+      bg: ['Кара напред и назад до 1,2 m/s. Двигателите стигат до 1,68 m/s.', 'Завива в движение и се обръща на място до 3 rad/s (около 170° в секунда).', 'Ускорява до 1,5 m/s²: от място до 1,2 m/s за 0,8 s.', 'Спира сам, ако бронята удари нещо.', 'Може да бута леки предмети. Не може да вдига, да скача или да се качва по стъпала.'],
+      en: ['Drives forward and back at up to 1.2 m/s. The motors can reach 1.68 m/s.', 'Turns while driving and spins on the spot at up to 3 rad/s (about 170° per second).', 'Accelerates at up to 1.5 m/s²: from standstill to 1.2 m/s in 0.8 s.', 'Stops by itself when the bumper hits something.', 'Can push light objects. Cannot lift, jump or climb steps.'],
+      de: ['Fährt vor und zurück mit bis zu 1,2 m/s. Die Motoren schaffen 1,68 m/s.', 'Lenkt während der Fahrt und dreht sich auf der Stelle mit bis zu 3 rad/s (etwa 170° pro Sekunde).', 'Beschleunigt mit bis zu 1,5 m/s²: aus dem Stand auf 1,2 m/s in 0,8 s.', 'Hält von selbst an, wenn der Stoßfänger etwas trifft.', 'Kann leichte Gegenstände schieben. Kann nicht heben, springen oder Stufen steigen.']
     },
     sensors: {
       bg: ['Енкодери на колелата: 1440 импулса на оборот. От тях идва одометрията.', 'Жироскоп: посоката на завиване, с шум 0,05 °/s.', 'Броня отпред: усеща удар.', 'Ултразвуков далекомер напред: от 2 cm до 4 m, ±3 mm, на 4 cm от пода.'],
@@ -55,7 +58,7 @@ export const car = {
       [{ bg: 'Маса', en: 'Mass', de: 'Masse' }, '1,6 kg'],
       [{ bg: 'Размер', en: 'Size', de: 'Größe' }, '24 × 15 × 9 cm'],
       [{ bg: 'Колела', en: 'Wheels', de: 'Räder' }, 'Ø 8 cm · 19 cm'],
-      [{ bg: 'Двигатели', en: 'Motors', de: 'Motoren' }, '0,6 N·m · 200 min⁻¹'],
+      [{ bg: 'Двигатели', en: 'Motors', de: 'Motoren' }, '0,3 N·m · 400 min⁻¹'],
       [{ bg: 'Управление', en: 'Control loop', de: 'Regelung' }, '100 Hz']
     ]
   },
@@ -150,7 +153,7 @@ class CarController {
       const e = target - meas;
       this[iKey] = clamp(this[iKey] + e * dt, -2, 2);
       if (Math.abs(target) < 1e-3 && Math.abs(meas) < 0.05) this[iKey] *= 0.9;
-      return clamp(target / P.w0 + 0.04 * e + 0.6 * this[iKey], -1, 1);
+      return clamp(target / P.w0 + 0.08 * e + 1.2 * this[iKey], -1, 1);   // усилването е удвоено заедно с ω0
     };
     s.d.ctrl[this.aL] = pi(tL, this.wL, 'iL');
     s.d.ctrl[this.aR] = pi(tR, this.wR, 'iR');
@@ -169,7 +172,7 @@ class CarController {
   // ---------- действия за езиковия модел ----------
   actionsSpec() {
     return [
-      '{"do":"move","m":0.5,"speed":0.25}  drive straight; m in metres, negative = backwards (max 3); speed 0.05–0.6 m/s (optional). Stops early if the bumper touches something.',
+      '{"do":"move","m":0.5,"speed":0.25}  drive straight; m in metres, negative = backwards (max 3); speed 0.05–1.2 m/s (optional, default 0.25). Stops early if the bumper touches something (at full speed the car still hits hard).',
       '{"do":"turn","deg":90}  turn on the spot; positive = left (counter-clockwise), negative = right; -180…180.',
       '{"do":"wait","s":1}  do nothing for s seconds (max 5).'
     ];
@@ -177,7 +180,7 @@ class CarController {
   selfDescription() {
     return [
       'You are a small differential-drive robot car on a floor. Body 24 cm long, 15 cm wide, 9 cm tall (camera at 11.5 cm height). Mass 1.6 kg.',
-      'Two rubber wheels (radius 4 cm, 19 cm apart) with DC gear motors, top speed 0.84 m/s; a steel ball caster at the back.',
+      'Two rubber wheels (radius 4 cm, 19 cm apart) with DC gear motors; the controller allows up to 1.2 m/s (motors 1.68 m/s), acceleration 1.5 m/s²; a steel ball caster at the back.',
       `Camera: front, ${this.def.cameras[0].fovy}° vertical field of view, 4:3, tilted 10° down. Things look smaller with distance; the floor meets the image bottom about 25 cm ahead.`,
       'Sensors: wheel encoders (odometry, drifts with wheel slip), gyroscope (heading), front bumper switch, ultrasonic range sensor pointing forward (2 cm – 4 m, narrow beam at 4 cm height, so it misses things lower than that).',
       'Odometry starts at x=0, y=0, heading 0° where you were when the episode started; x is forward at the start, y is left.'
@@ -207,7 +210,7 @@ class CarController {
           if (dir > 0 && self.bump > 0.5) return finish(`bumper hit after ${done.toFixed(3)} m (asked ${m} m)`);
           if (rem <= 0.002) { self.vCmd = 0; self.wCmd = 0; if ((settle += dt) > 0.3) return finish(`moved ${(done * dir).toFixed(3)} m (asked ${m} m)`); return; }
           if (t > timeout) return finish(`timeout: moved only ${(done * dir).toFixed(3)} m of ${m} m (wheels blocked or slipping?)`);
-          self.vCmd = dir * Math.min(vmax, Math.sqrt(2 * 0.6 * rem) + 0.02);
+          self.vCmd = dir * Math.min(vmax, Math.sqrt(2 * P.decel * rem) + 0.02);
           self.wCmd = clamp(3 * wrapPi(start.th - self.odo.th), -0.8, 0.8);
         };
       } else if (a.do === 'turn') {

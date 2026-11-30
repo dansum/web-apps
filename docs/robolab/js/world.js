@@ -20,6 +20,10 @@ export const ROOM = { hx: 2.5, hy: 2.0, wallH: 0.5, wallT: 0.05 };
 const cube10 = (out, name, x, y, z, color, extra = '') => out.push(
   `<body name="${name}"${extra} pos="${(+x).toFixed(4)} ${(+y).toFixed(4)} ${(+z).toFixed(4)}"><freejoint/>` +
   `<geom name="${name}" type="box" size="0.05 0.05 0.05" rgba="${rgba(color)}" ${geomAttrs('beech', { condim: 4 })}/></body>`);
+// кубче с ръб 2·h от материал mat
+const cube = (out, name, x, y, z, color, h, mat, extra = '') => out.push(
+  `<body name="${name}"${extra} pos="${(+x).toFixed(4)} ${(+y).toFixed(4)} ${(+z).toFixed(4)}"><freejoint/>` +
+  `<geom name="${name}" type="box" size="${h} ${h} ${h}" rgba="${rgba(color)}" ${geomAttrs(mat, { condim: 4 })}/></body>`);
 const cube5 = (out, name, x, y, z, color) => out.push(
   `<body name="${name}" pos="${x} ${y} ${z}"><freejoint/>` +
   `<geom name="${name}" type="box" size="0.025 0.025 0.025" rgba="${rgba(color)}" ${geomAttrs('beech', { condim: 4 })}/></body>`);
@@ -72,7 +76,8 @@ const N_CANS = { bg: 'Кутийки 330 ml (пълни)', en: '330 ml cans (ful
 // ---------- стаите ----------
 // Всяка стая: име, описание, неподвижни части (за менюто), предмети (за менюто) и xml().
 // Роботите не знаят коя е стаята: виждат я само през камерите.
-const PYR = { x: 1.0, y: -0.45, layers: [8, 7, 6, 5, 4, 3, 1], pitch: 0.101 };
+// Пирамидата е точно срещу количката (y = −0,6) и на 1 m пред нея, за да има засилване.
+export const PYR = { x: 1.2, y: -0.6, layers: [8, 7, 6, 5, 4, 3, 1], h: 0.025, gap: 0.001, mat: 'balsa' };
 const PYR_COLORS = [COLORS.beech, COLORS.orange, COLORS.beech, COLORS.teal, COLORS.beech, COLORS.orange, COLORS.yellow];
 const pyramidIds = (() => { let n = 0; PYR.layers.forEach(w => { n += w * w; }); return Array.from({ length: n }, (_, i) => 'p' + i); })();
 
@@ -170,11 +175,11 @@ export const ROOMS = {
     memory: '160M',
     sleep: true,       // вграденият „сън“ на MuJoCo: неподвижните кубчета не се смятат, докато нещо не ги докосне
     xml() {
-      const out = tableSet();
+      const out = tableSet(), pitch = 2 * PYR.h + PYR.gap;
       let k = 0;
       PYR.layers.forEach((w, layer) => {
         for (let i = 0; i < w; i++) for (let j = 0; j < w; j++)
-          cube10(out, 'p' + k++, PYR.x + (i - (w - 1) / 2) * PYR.pitch, PYR.y + (j - (w - 1) / 2) * PYR.pitch, 0.05 + layer * 0.1, PYR_COLORS[layer], ' sleep="init"');
+          cube(out, 'p' + k++, PYR.x + (i - (w - 1) / 2) * pitch, PYR.y + (j - (w - 1) / 2) * pitch, PYR.h + layer * 2 * PYR.h, PYR_COLORS[layer], PYR.h, PYR.mat, ' sleep="init"');
       });
       ball(out, 0.3, 0.6);
       box(out, 'box0', -0.6, -1.4, 0, 0.3, 0.2, 0.15, 0.12, 0.35);
