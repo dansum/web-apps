@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Хиляда кубчета – фигура от кубчета и една топка</title>
+<meta name="description" content="Построй фигура от 20 до 20 000 кубчета, избери масата им и я удари с топка. 3D симулация с 15 фигури, звук, два изгледа и запис на клип.">
+<meta name="theme-color" content="#0A2A66">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+@font-face { font-family: 'Lato'; src: url('fonts/lato-regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('fonts/lato-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+/* Един екран: горе лентата на ОбР, под нея сцената, а управлението е отдолу на телефон и отстрани на широк екран.
+   Цветовете са от логото и сайта на „Образование без раници“. */
+:root {
+  color-scheme: light;
+  --navy: #0A2A66;
+  --paper: #F7F7F7;        /* страница */
+  --panel: #FFFFFF;        /* табло с управлението */
+  --veil: rgba(255, 255, 255, .9);
+  --ink: #0A2A66;          /* заглавия, рамки, избраното */
+  --body: #333333;
+  --muted: #666666;
+  --rule: #E6E6E6;
+  --chip: #F1F3F6;
+  --stage: #EDF1F7;        /* небе зад пода */
+  --floor: #FBFCFE;
+  --grid: #C5D0E3;         /* линии през 10 cm и 1 m */
+  --grid-bold: #7E93BB;    /* линии през 5 m, кръгове за разстояние */
+  --accent: #FA961E;       /* топката, бутонът за дарения */
+  --mark: #A85A00;         /* оранжево, достатъчно тъмно за дребен текст */
+  --ok: #267A34;           /* трите оценки на иконката */
+  --warn: #A85A00;
+  --bad: #B3261E;
+  --bar: #0A2A66;          /* горната лента */
+  --on-bar: #FFFFFF;
+  --on-bar-2: #C9D4E8;
+  --shade: .2;             /* сила на сенките */
+  --lift: rgba(10, 42, 102, .18);
+  --font: 'Lato', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #051633; --panel: #0A2A66; --veil: rgba(10, 42, 102, .9);
+    --ink: #FFFFFF; --body: #F1F3F6; --muted: #C9D4E8; --rule: #27488A; --chip: #143A80;
+    --stage: #04122B; --floor: #0A2452; --grid: #23427F; --grid-bold: #5C7DBB;
+    --mark: #FDB95E; --ok: #6FD39A; --warn: #FDB95E; --bad: #FF9A8C;
+    --bar: #051633; --shade: .5; --lift: rgba(0, 0, 0, .45);
+  }
+}
+
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--body); font: 400 15px/1.4 var(--font); overflow: hidden; }
+*, *::before, *::after { box-sizing: border-box; }
+button, input, select { font: inherit; color: inherit; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+
+.shell { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+/* ---- лентата на ОбР ---- */
+.site { flex: none; display: flex; align-items: center; gap: 14px; min-height: 46px; background: var(--bar); color: var(--on-bar);
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.site .logo img { display: block; height: 28px; width: auto; }
+.site .home { color: var(--on-bar-2); text-decoration: none; font-size: 14px; white-space: nowrap; }
+.site .home:hover { color: var(--on-bar); }
+.site .donate { margin-left: auto; background: var(--accent); color: var(--navy); font-weight: 700; font-size: 14px; text-decoration: none; padding: 7px 14px; border-radius: 999px; white-space: nowrap; }
+.site a:focus-visible { outline: 2px solid var(--on-bar); outline-offset: 2px; border-radius: 4px; }
+.site .donate:focus-visible { border-radius: 999px; }
+
+.app { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* ---- сцена ---- */
+.stage { position: relative; flex: 1 1 0; min-height: 40vh; background: var(--stage); overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: crosshair; }
+.stage canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
+.over { position: absolute; pointer-events: none; }
+.brand { top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand h1 { margin: 0; padding-top: 5px; color: var(--ink); font: 700 22px/1.1 var(--font); }
+.brand .sub { margin: 3px 0 0; font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+.readout { margin: 6px 0 0; font: 400 13px/1.35 var(--font); font-variant-numeric: tabular-nums; }
+.readout b { font-weight: 700; color: var(--ink); }
+.readout.hint { max-width: 34ch; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* долу вляво: показателят за скоростта, а над него съобщенията за клипа */
+.meters { left: max(16px, env(safe-area-inset-left, 0px)); bottom: 56px; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 6px; }
+.meter { font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums; padding: 5px 8px; border: 1px solid var(--rule); color: var(--muted); background: var(--veil); border-radius: 6px; }
+.meter[data-slow="true"] { border-color: var(--mark); color: var(--mark); }
+.meter.clip { display: flex; align-items: center; gap: 6px; color: var(--ink); border-color: var(--ink); }
+.meter.clip[data-live="true"]::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
+.meters .btn { pointer-events: auto; }
+.rec .rec-dot { fill: var(--bad); }
+.rec .rec-stop { display: none; fill: currentColor; }
+.rec[data-state="armed"] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+.rec[data-state="recording"] .rec-dot { display: none; }
+.rec[data-state="recording"] .rec-stop { display: inline; }
+@media (prefers-reduced-motion: no-preference) {
+  .rec[data-state="armed"] .rec-dot, .meter.clip[data-live="true"]::before { animation: blink 1.1s steps(2, jump-none) infinite; }
+  @keyframes blink { to { opacity: .25; } }
+}
+.actions { right: max(16px, env(safe-area-inset-right, 0px)); bottom: 10px; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 8px; max-width: calc(100% - 32px); pointer-events: auto; }
+.btn.toggle[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.snd .snd-off, .snd[aria-pressed="false"] .snd-on { display: none; }
+.snd[aria-pressed="false"] .snd-off { display: inline; }
+/* линията между два изгледа */
+.divide { background: var(--ink); opacity: .55; }
+.divide.side { top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; }
+.divide.stack { left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 8px; background: var(--veil); color: var(--ink); font: 700 13.5px/1 var(--font); cursor: pointer; }
+.btn svg { width: 15px; height: 15px; flex: none; }
+.btn.icon { padding: 0; width: 38px; justify-content: center; }
+.btn:disabled { opacity: .5; cursor: default; }
+@media (hover: hover) { .btn:not(.lamp):not(.rec):hover { background: var(--ink); color: var(--panel); } }
+.btn:focus-visible, .lang button:focus-visible, select:focus-visible, .num:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.loading { inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
+.loading.error { color: var(--body); background: var(--veil); font-size: 15px; }
+
+/* езици и иконката за състоянието, горе вдясно */
+.tools { float: right; position: relative; display: flex; gap: 8px; margin: 0 0 4px 12px; pointer-events: auto; }
+.lang { display: flex; border: 1px solid var(--ink); border-radius: 8px; overflow: hidden; background: var(--veil); }
+.lang button { min-width: 32px; height: 32px; padding: 0 5px; border: 0; border-left: 1px solid var(--rule); background: none; color: var(--ink); font: 700 12.5px/1 var(--font); cursor: pointer; }
+.lang button:first-child { border-left: 0; }
+.lang button:focus-visible { outline-offset: -3px; }
+.lang button[aria-checked="true"] { background: var(--ink); color: var(--panel); }
+.btn.lamp { width: 34px; min-height: 34px; }
+.lamp svg { width: 20px; height: 20px; }
+.lamp g { display: none; }
+.lamp[data-level="wait"] .lv-wait, .lamp[data-level="ok"] .lv-ok, .lamp[data-level="warn"] .lv-warn, .lamp[data-level="bad"] .lv-bad { display: inline; }
+.lamp[data-level="wait"] { color: var(--muted); }
+.lamp[data-level="ok"] { color: var(--ok); }
+.lamp[data-level="warn"] { color: var(--warn); }
+.lamp[data-level="bad"] { color: var(--bad); }
+.lamp .cut { stroke: var(--panel); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lamp .dot { fill: var(--panel); }
+@media (prefers-reduced-motion: no-preference) {
+  .lamp[data-level="wait"] svg { animation: turn 2.4s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+}
+.pop { position: absolute; z-index: 3; top: calc(100% + 8px); right: 0; width: max-content; max-width: min(312px, calc(100vw - 32px)); padding: 13px 15px 12px; background: var(--panel); color: var(--body);
+  border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 8px 22px var(--lift); font-size: 13.5px; line-height: 1.4; }
+.pop h2 { margin: 0 0 9px; color: var(--ink); font: 700 17px/1.15 var(--font); }
+.pop h2[data-level="0"] { color: var(--ok); }
+.pop h2[data-level="1"] { color: var(--warn); }
+.pop h2[data-level="2"] { color: var(--bad); }
+.pop dl { margin: 0; display: grid; gap: 6px; }
+.pop dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
+.pop dt { font: 700 11.5px/1.2 var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.pop dd { margin: 0; text-align: right; font: 400 13px/1.3 var(--font); font-variant-numeric: tabular-nums; }
+.pop dd[data-level="1"] { color: var(--warn); }
+.pop dd[data-level="2"] { color: var(--bad); }
+.pop p { margin: 9px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; max-width: 36ch; }
+
+/* ---- табло ---- */
+.panel { flex: 0 0 auto; max-height: 58%; overflow-y: auto; background: var(--panel); border-top: 1px solid var(--rule);
+  padding-block: 10px 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 10px; }
+.label { font: 700 11.5px/1 var(--font); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+/* петнайсет фигури: лента за плъзгане на телефон, решетка на широк екран */
+.seg { flex: none; display: flex; gap: 1px; background: var(--rule); border: 1px solid var(--ink); border-radius: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: 0 0 calc((100% - 5px) / 5.5); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 1px 5px; min-width: 0; min-height: 46px; border: 0; background: var(--panel); color: var(--ink); cursor: pointer;
+  font: 700 11.5px/1.1 var(--font); white-space: nowrap; overflow: hidden; }
+.seg button svg { width: 18px; height: 18px; flex: none; }
+.seg button[aria-checked="true"] { background: var(--ink); color: var(--panel); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.field { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.val { display: inline-flex; align-items: baseline; gap: 4px; color: var(--ink); font: 700 14px/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.num { width: 5.4ch; padding: 1px 0; border: 0; border-bottom: 1px dashed var(--muted); border-radius: 0; background: none; text-align: right; font: inherit; }
+.num.wide { width: 6.4ch; }
+.unit { color: var(--muted); font-weight: 400; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; min-height: 22px; font-size: 12.5px; color: var(--muted); }
+.foot output, .foot .calc { font: 400 12.5px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+select { max-width: 100%; padding: 3px 5px; border: 1px solid var(--rule); border-radius: 6px; background: var(--chip); color: var(--body); font-size: 12.5px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--rule); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; border: 2px solid var(--panel); background: var(--ink); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rule); }
+input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--panel); background: var(--ink); }
+input[type=range]:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; border-radius: 4px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; }
+.note { display: none; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.note p { margin: 0 0 12px; max-width: 44ch; }
+.note dl { margin: 0; display: grid; gap: 6px; }
+.note dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.note dt { font: 700 11.5px/1 var(--font); letter-spacing: .05em; text-transform: uppercase; }
+.note dt .f { font: 400 12.5px/1 var(--font); letter-spacing: 0; text-transform: none; margin-left: 4px; }
+.note dd { margin: 0; color: var(--ink); font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 720px) {
+  .app { flex-direction: row; }
+  .stage { min-height: 0; }
+  .panel { flex: 0 0 clamp(290px, 34vw, 360px); max-height: none; border-top: 0; border-left: 1px solid var(--rule); padding-block: 16px; gap: 14px; }
+  .pair { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; }
+  .seg button { min-height: 44px; }
+  .site { min-height: 50px; }
+  .site .logo img { height: 32px; }
+}
+@media (min-width: 1040px) {
+  .seg { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .meters { bottom: 18px; }
+}
+@media (min-width: 720px) and (min-height: 640px) {
+  .brand { top: 16px; }
+  .brand h1 { font-size: 28px; padding-top: 0; }
+  .brand .sub, .readout { font-size: 13.5px; }
+}
+@media (min-width: 1040px) and (min-height: 740px) {
+  .panel { padding-block: 20px; gap: 17px; }
+  .pair { gap: 17px; }
+  .seg button { min-height: 52px; }
+}
+@media (min-width: 1040px) and (min-height: 850px) {
+  .note { display: block; }
+}
+@media (max-height: 560px) {
+  .brand .sub { display: none; }
+}
+.app.stacked .brand .sub { display: none; }                /* два изгледа един над друг: горният е нисък */
+@media (max-width: 379px) {
+  #rebuild { width: 38px; padding: 0; justify-content: center; }
+  #rebuild span { display: none; }
+  .site { gap: 10px; }
+  .site .logo img { height: 24px; }
+  .site .donate { padding: 6px 11px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="site">
+  <a class="logo" href="https://obr.education/" target="_blank" rel="noopener"><img src="obr-logo-light.svg" alt="Образование без раници" height="28"></a>
+  <a class="home" href="../" data-t="home" data-t-label="homeAria">← ДЧ</a>
+  <a class="donate" id="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener" data-t="donate">Стани дарител</a>
+</header>
+<div class="app" id="app" lang="bg">
+  <div class="stage" id="stage">
+    <canvas id="view" tabindex="0" role="img" aria-label="Тримерна сцена"></canvas>
+    <div class="over divide" id="divide" hidden></div>
+    <div class="over brand">
+      <div class="tools">
+        <div class="lang" id="lang" role="radiogroup" aria-label="Език · Language · Sprache">
+          <button type="button" role="radio" data-lang="bg" lang="bg" aria-label="Български" title="Български">BG</button>
+          <button type="button" role="radio" data-lang="en" lang="en" aria-label="English" title="English">EN</button>
+          <button type="button" role="radio" data-lang="de" lang="de" aria-label="Deutsch" title="Deutsch">DE</button>
+        </div>
+        <button class="btn icon lamp" id="lamp" type="button" data-level="wait" aria-expanded="false" aria-controls="lampPanel">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <g class="lv-wait"><circle cx="10" cy="10" r="7.4" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4.2 3.55"/></g>
+            <g class="lv-ok"><circle cx="10" cy="10" r="8.6" fill="currentColor"/><path class="cut" d="M5.9 10.4l2.8 2.8 5.5-6.2"/></g>
+            <g class="lv-warn"><path d="M10 1.4 19.3 17.8H.7z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path class="cut" d="M10 7.4v4.6"/><circle class="dot" cx="10" cy="14.9" r="1.15"/></g>
+            <g class="lv-bad"><path d="M6.4 1.4h7.2l5 5v7.2l-5 5H6.4l-5-5V6.4z" fill="currentColor"/><path class="cut" d="M6.9 6.9l6.2 6.2M13.1 6.9l-6.2 6.2"/></g>
+          </svg>
+        </button>
+        <div class="pop" id="lampPanel" role="group" aria-labelledby="lampTitle" hidden>
+          <h2 id="lampTitle"></h2>
+          <dl>
+            <div><dt data-t="hHit"></dt><dd id="hHit"></dd></div>
+            <div><dt data-t="hAll"></dt><dd id="hAll"></dd></div>
+            <div><dt data-t="hGfx"></dt><dd id="hGfx"></dd></div>
+            <div><dt data-t="hMem"></dt><dd id="hMem"></dd></div>
+          </dl>
+          <p id="hAdvice"></p>
+        </div>
+      </div>
+      <h1 id="title">Хиляда кубчета</h1>
+      <p class="sub" data-t="sub"></p>
+      <p class="readout" id="readout"></p>
+      <p class="sr" id="status" role="status"></p>
+    </div>
+    <div class="over meters">
+      <div class="meter" id="pace"></div>
+      <div class="meter clip" id="recInfo" hidden></div>
+      <button class="btn" id="saveClip" type="button" hidden>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8.4M4.6 7.2 8 10.6l3.4-3.400M2.500 13.600h11"/></svg>
+        <span id="saveClipText"></span>
+      </button>
+      <p class="sr" id="recStatus" role="status"></p>
+    </div>
+    <div class="over actions">
+      <button class="btn icon rec" id="rec" type="button" aria-pressed="false" data-state="idle" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle class="rec-dot" cx="8" cy="8" r="4.6"/><rect class="rec-stop" x="4.200" y="4.200" width="7.600" height="7.600" rx="1"/></svg>
+      </button>
+      <button class="btn icon snd" id="sound" type="button" aria-pressed="true" data-t-label="sound">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6v4h2.600L8.200 13V3L4.600 6z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path class="snd-on" d="M10.600 5.800a3.100 3.100 0 0 1 0 4.400M12.500 4a5.700 5.700 0 0 1 0 8"/><path class="snd-off" d="M10.800 6l3.700 4M14.500 6l-3.700 4"/></g></svg>
+      </button>
+      <button class="btn icon toggle" id="split" type="button" aria-pressed="false" data-t-label="split">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.800" y="3" width="5.200" height="10" rx="1"/><rect x="9" y="3" width="5.200" height="10" rx="1"/></svg>
+      </button>
+      <button class="btn icon" id="recenter" type="button" data-t-label="showAll">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="4.2"/><path d="M8 .8v3M8 12.2v3M.8 8h3M12.2 8h3"/></svg>
+      </button>
+      <button class="btn" id="rebuild" type="button" data-t-label="rebuild">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13.3 8a5.3 5.3 0 1 1-1.6-3.8"/><path d="M12.2 1.4v3.2H9"/></svg>
+        <span data-t="rebuild"></span>
+      </button>
+    </div>
+    <div class="over loading" id="loading">Зареждам физиката…</div>
+  </div>
+
+  <div class="panel">
+    <div class="seg" role="radiogroup" id="figures" data-t-label="figures"></div>
+
+    <div class="pair">
+      <div class="field">
+        <div class="head">
+          <label class="label" for="count" data-t="count"></label>
+          <span class="val"><input class="num wide" id="countNum" type="text" inputmode="numeric" autocomplete="off" data-t-label="countAria"></span>
+        </div>
+        <input type="range" id="count" min="0" max="1000" step="1" data-t-label="countAria">
+        <div class="foot"><span class="calc" id="totalMass"></span></div>
+      </div>
+      <div class="field">
+        <div class="head">
+          <label class="label" for="cubeMass" data-t="cubeMass"></label>
+          <span class="val"><input class="num" id="cubeMassNum" type="text" inputmode="decimal" autocomplete="off" data-t-label="cubeMassAria"><span class="unit">kg</span></span>
+        </div>
+        <input type="range" id="cubeMass" min="0" max="1000" step="1" data-t-label="cubeMassAria">
+        <div class="foot"><select id="cubeMat" data-t-label="matAria"></select></div>
+      </div>
+    </div>
+
+    <div class="pair">
+      <div class="field">
+        <div class="head">
+          <label class="label" for="ballMass" data-t="ball"></label>
+          <span class="val"><input class="num" id="ballMassNum" type="text" inputmode="decimal" autocomplete="off" data-t-label="ballAria"><span class="unit">kg</span></span>
+        </div>
+        <input type="range" id="ballMass" min="0" max="1000" step="1" data-t-label="ballAria">
+        <div class="foot"><select id="ballKind" data-t-label="ballKind"></select></div>
+      </div>
+      <div class="field">
+        <div class="head">
+          <label class="label" for="ballSpeed" data-t="speed"></label>
+          <span class="val"><output id="ballSpeedOut" for="ballSpeed"></output><span class="unit">m/s</span></span>
+        </div>
+        <input type="range" id="ballSpeed" min="2" max="40" step="0.5" data-t-label="speedAria">
+        <div class="foot"><span class="calc" id="kmh"></span><span class="calc" id="energy"></span></div>
+      </div>
+    </div>
+
+    <div class="note">
+      <p data-t="note"></p>
+      <dl>
+        <div><dt><span data-t="momentum"></span> <span class="f">m·v</span></dt><dd id="noteP"></dd></div>
+        <div><dt><span data-t="energy"></span> <span class="f">½·m·v²</span></dt><dd id="noteE"></dd></div>
+      </dl>
+    </div>
+  </div>
+</div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/mp4-muxer.js"></script>
+<script>
+// The physics engine keeps everything in one block of memory whose size is fixed the moment it loads.
+// Twenty thousand cubes in full collapse need far more than its default 64 MB, so ask for more before it loads.
+window.__heap = {
+  want: (function () { try { return (navigator.deviceMemory || 8) < 4 || window.matchMedia('(pointer: coarse)').matches ? 128 : 384; } catch (e) { return 128; } })(),
+  set: function (mb) { try { Object.defineProperty(Object.prototype, 'TOTAL_MEMORY', { value: mb * 1048576, configurable: true, writable: true, enumerable: false }); } catch (e) {} },
+  clear: function () { try { delete Object.prototype.TOTAL_MEMORY; } catch (e) {} }
+};
+window.__heap.set(window.__heap.want);
+</script>
+<script src="lib/ammo.js"></script>
+<script>window.__heap.clear();</script>
+<script src="figures.js"></script>
+<script src="sim.js"></script>
+<script src="app.js"></script>
+<script src="../consent.js" defer></script>
+</body>
+</html>
