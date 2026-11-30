@@ -40,9 +40,9 @@ export const car = {
   // Описание за менюто „Роботът“
   info: {
     move: {
-      bg: ['Кара напред и назад до 1,2 m/s. Двигателите стигат до 1,68 m/s.', 'Завива в движение и се обръща на място до 3 rad/s (около 170° в секунда).', 'Ускорява до 1,5 m/s²: от място до 1,2 m/s за 0,8 s.', 'Спира сам, ако бронята удари нещо.', 'Може да бута леки предмети. Не може да вдига, да скача или да се качва по стъпала.'],
-      en: ['Drives forward and back at up to 1.2 m/s. The motors can reach 1.68 m/s.', 'Turns while driving and spins on the spot at up to 3 rad/s (about 170° per second).', 'Accelerates at up to 1.5 m/s²: from standstill to 1.2 m/s in 0.8 s.', 'Stops by itself when the bumper hits something.', 'Can push light objects. Cannot lift, jump or climb steps.'],
-      de: ['Fährt vor und zurück mit bis zu 1,2 m/s. Die Motoren schaffen 1,68 m/s.', 'Lenkt während der Fahrt und dreht sich auf der Stelle mit bis zu 3 rad/s (etwa 170° pro Sekunde).', 'Beschleunigt mit bis zu 1,5 m/s²: aus dem Stand auf 1,2 m/s in 0,8 s.', 'Hält von selbst an, wenn der Stoßfänger etwas trifft.', 'Kann leichte Gegenstände schieben. Kann nicht heben, springen oder Stufen steigen.']
+      bg: ['Кара напред и назад до 1,6 m/s – два пъти по-бързо от версия 1.2. Двигателите стигат до 1,68 m/s.', 'Завива в движение и се обръща на място до 3 rad/s (около 170° в секунда).', 'Ускорява до 1,5 m/s²: от място до 1,6 m/s за около 1,1 s и 0,85 m.', 'Спира сам, ако бронята удари нещо.', 'Може да бута леки предмети. Не може да вдига, да скача или да се качва по стъпала.'],
+      en: ['Drives forward and back at up to 1.6 m/s – twice as fast as version 1.2. The motors can reach 1.68 m/s.', 'Turns while driving and spins on the spot at up to 3 rad/s (about 170° per second).', 'Accelerates at up to 1.5 m/s²: from standstill to 1.6 m/s in about 1.1 s and 0.85 m.', 'Stops by itself when the bumper hits something.', 'Can push light objects. Cannot lift, jump or climb steps.'],
+      de: ['Fährt vor und zurück mit bis zu 1,6 m/s – doppelt so schnell wie Version 1.2. Die Motoren schaffen 1,68 m/s.', 'Lenkt während der Fahrt und dreht sich auf der Stelle mit bis zu 3 rad/s (etwa 170° pro Sekunde).', 'Beschleunigt mit bis zu 1,5 m/s²: aus dem Stand auf 1,6 m/s in etwa 1,1 s und 0,85 m.', 'Hält von selbst an, wenn der Stoßfänger etwas trifft.', 'Kann leichte Gegenstände schieben. Kann nicht heben, springen oder Stufen steigen.']
     },
     sensors: {
       bg: ['Енкодери на колелата: 1440 импулса на оборот. От тях идва одометрията.', 'Жироскоп: посоката на завиване, с шум 0,05 °/s.', 'Броня отпред: усеща удар.', 'Ултразвуков далекомер напред: от 2 cm до 4 m, ±3 mm, на 4 cm от пода.'],
@@ -172,7 +172,7 @@ class CarController {
   // ---------- действия за езиковия модел ----------
   actionsSpec() {
     return [
-      '{"do":"move","m":0.5,"speed":0.25}  drive straight; m in metres, negative = backwards (max 3); speed 0.05–1.2 m/s (optional, default 0.25). Stops early if the bumper touches something (at full speed the car still hits hard).',
+      '{"do":"move","m":0.5,"speed":0.25}  drive straight; m in metres, negative = backwards (max 3); speed 0.05–1.6 m/s (optional, default 0.25). Stops early if the bumper touches something (at full speed the car still hits hard).',
       '{"do":"turn","deg":90}  turn on the spot; positive = left (counter-clockwise), negative = right; -180…180.',
       '{"do":"wait","s":1}  do nothing for s seconds (max 5).'
     ];
@@ -180,7 +180,7 @@ class CarController {
   selfDescription() {
     return [
       'You are a small differential-drive robot car on a floor. Body 24 cm long, 15 cm wide, 9 cm tall (camera at 11.5 cm height). Mass 1.6 kg.',
-      'Two rubber wheels (radius 4 cm, 19 cm apart) with DC gear motors; the controller allows up to 1.2 m/s (motors 1.68 m/s), acceleration 1.5 m/s²; a steel ball caster at the back.',
+      'Two rubber wheels (radius 4 cm, 19 cm apart) with DC gear motors; the controller allows up to 1.6 m/s (motors 1.68 m/s), acceleration 1.5 m/s²; a steel ball caster at the back.',
       `Camera: front, ${this.def.cameras[0].fovy}° vertical field of view, 4:3, tilted 10° down. Things look smaller with distance; the floor meets the image bottom about 25 cm ahead.`,
       'Sensors: wheel encoders (odometry, drifts with wheel slip), gyroscope (heading), front bumper switch, ultrasonic range sensor pointing forward (2 cm – 4 m, narrow beam at 4 cm height, so it misses things lower than that).',
       'Odometry starts at x=0, y=0, heading 0° where you were when the episode started; x is forward at the start, y is left.'

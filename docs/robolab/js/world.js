@@ -77,7 +77,7 @@ const N_CANS = { bg: 'Кутийки 330 ml (пълни)', en: '330 ml cans (ful
 // Всяка стая: име, описание, неподвижни части (за менюто), предмети (за менюто) и xml().
 // Роботите не знаят коя е стаята: виждат я само през камерите.
 // Пирамидата е точно срещу количката (y = −0,6) и на 1 m пред нея, за да има засилване.
-export const PYR = { x: 1.2, y: -0.6, layers: [8, 7, 6, 5, 4, 3, 1], h: 0.025, gap: 0.001, mat: 'balsa' };
+export const PYR = { x: 1.2, y: -0.6, layers: [8, 7, 6, 5, 4, 3, 1], h: 0.025, gap: 0.001, mat: 'eps' };   // стиропор: при удар с пълна скорост пирамидата се разпада
 const PYR_COLORS = [COLORS.beech, COLORS.orange, COLORS.beech, COLORS.teal, COLORS.beech, COLORS.orange, COLORS.yellow];
 // Описание на пирамидата, сметнато от PYR и материала
 function pyramidText() {
@@ -169,9 +169,9 @@ export const ROOMS = {
   pyramid: {
     name: { bg: 'Стая с пирамида', en: 'Room with a pyramid', de: 'Raum mit Pyramide' },
     text: {
-      bg: 'Същата стая с пирамида от 200 дървени кубчета в средата. Всяко кубче е свободно: пирамидата се държи само от тежестта и триенето. Ако я бутнеш, се руши по законите на физиката. Ръката и масата са на същото място.',
-      en: 'The same room with a pyramid of 200 wooden cubes in the middle. Every cube is free: the pyramid holds only by weight and friction. Push it and it collapses by the laws of physics. The arm and the table are in the same place.',
-      de: 'Derselbe Raum mit einer Pyramide aus 200 Holzwürfeln in der Mitte. Jeder Würfel ist frei: Die Pyramide hält nur durch Gewicht und Reibung. Stößt man sie an, stürzt sie nach den Gesetzen der Physik ein. Arm und Tisch stehen am selben Ort.'
+      bg: 'Същата стая с пирамида от 200 леки кубчета от стиропор, точно пред количката. Всяко кубче е свободно: пирамидата се държи само от тежестта и триенето. Ако количката я удари с пълна скорост, тя се разпада. Ръката и масата са на същото място.',
+      en: 'The same room with a pyramid of 200 light foam cubes right in front of the car. Every cube is free: the pyramid holds only by weight and friction. If the car hits it at full speed, it falls apart. The arm and the table are in the same place.',
+      de: 'Derselbe Raum mit einer Pyramide aus 200 leichten Styroporwürfeln direkt vor dem Wagen. Jeder Würfel ist frei: Die Pyramide hält nur durch Gewicht und Reibung. Trifft der Wagen sie mit voller Geschwindigkeit, fällt sie auseinander. Arm und Tisch stehen am selben Ort.'
     },
     structures: [
       pyramidText(),
