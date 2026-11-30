@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Проверки на физиката – Робо-лаборатория</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:'Lato';src:url('../fonts/lato-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Lato';src:url('../fonts/lato-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{--navy:#0A2A66;--accent:#FA961E;--text:#333333;--text-2:#666666;--bg:#F7F7F7;--card:#FFFFFF;--line:#E6E6E6;--link:#0B7A60;--ok:#267A34;--bad:#B3261E;--on-navy:#FFFFFF;--on-navy-2:#C9D4E8;--orange-text:#C76A00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 'Lato',system-ui,sans-serif}
+a{color:var(--link)}
+.top{background:var(--navy);color:var(--on-navy);display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px}
+.top img{height:30px;display:block}
+.top h1{color:var(--on-navy);font-size:20px;margin:0;flex:1 1 200px}
+.donate{background:var(--accent);color:var(--navy);font-weight:700;text-decoration:none;padding:8px 14px;border-radius:999px;font-size:15px}
+main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+h2{color:var(--navy);font-size:20px;margin:0 0 8px}
+p{max-width:70ch}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:14.5px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--navy)}
+td.r{font-weight:700;white-space:nowrap}
+td.r.ok{color:var(--ok)}
+td.r.bad{color:var(--bad)}
+td.r.info{color:var(--orange-text)}
+.exp{color:var(--text-2);font-size:13px}
+.scroll{overflow-x:auto}
+footer{padding:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);background:var(--card)}
+footer img{height:32px;display:block}
+footer a.d{color:var(--orange-text);font-weight:700}
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="https://obr.education/" target="_blank" rel="noopener"><img src="../media/obr-logo-light.svg" alt="Образование без раници"></a>
+  <h1>Проверки на физиката</h1>
+  <a class="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Дари</a>
+</header>
+<main>
+  <p>Всеки тест пуска малка сцена в MuJoCo и сравнява резултата с формула или с измерване. Тестовете вървят в браузъра, без сървър. <a href="../">Назад към лабораторията</a></p>
+  <p id="state">Пускам тестовете…</p>
+  <div class="scroll"><table id="t"><tr><th>Тест</th><th>Резултат</th><th>Бележка</th></tr></table></div>
+</main>
+<footer>
+  <a href="https://obr.education/" target="_blank" rel="noopener"><img src="../media/obr-logo.svg" alt="Образование без раници"></a>
+  <a class="d" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Подкрепи „Образование без раници“</a>
+</footer>
+<script src="../consent.js" defer></script>
+<script type="module">
+import { runAll } from '../js/checks.js';
+const t = document.getElementById('t');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let pass = 0, n = 0;
+const rows = await runAll((c, r) => {
+  if (!c.info) { n++; if (r.ok) pass++; }
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><b>${esc(c.name.bg)}</b><div class="exp">${esc(c.expect)}</div></td><td class="r ${c.info ? 'info' : r.ok ? 'ok' : 'bad'}">${c.info ? 'ⓘ' : r.ok ? '✓' : '✗'} ${esc(r.value)}</td><td class="exp">${esc(r.note || '')}</td>`;
+  t.appendChild(tr);
+});
+document.getElementById('state').textContent = `Минаха ${pass} от ${n} теста.`;
+window.checkResults = rows; document.title = 'done';
+</script>
+</body>
+</html>
