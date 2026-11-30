@@ -16,6 +16,22 @@ export const COLORS = {
 
 export const ROOM = { hx: 2.5, hy: 2.0, wallH: 0.5, wallT: 0.05 };
 
+// Предметите за менюто „Средата“. Масата и размерът се четат от модела на MuJoCo.
+export const OBJECTS = [
+  { ids: ['tower0', 'tower1', 'tower2', 'tower3', 'tower4', 'tower5'], mat: 'beech',
+    name: { bg: 'Кула от кубчета 10 cm', en: 'Tower of 10 cm cubes', de: 'Turm aus 10-cm-Würfeln' } },
+  { ids: ['wall0', 'wall1', 'wall2', 'wall3', 'wall4', 'wall5', 'wall6', 'wall7', 'wall8', 'wall9'], mat: 'beech',
+    name: { bg: 'Стена 4-3-2-1 от кубчета 10 cm', en: '4-3-2-1 wall of 10 cm cubes', de: '4-3-2-1-Mauer aus 10-cm-Würfeln' } },
+  { ids: ['box0', 'box1', 'box2'], mat: 'cardboard',
+    name: { bg: 'Празни картонени кутии', en: 'Empty cardboard boxes', de: 'Leere Kartons' } },
+  { ids: ['ball'], mat: 'tennis', name: { bg: 'Тенис топка', en: 'Tennis ball', de: 'Tennisball' } },
+  { ids: ['can0', 'can1'], mat: 'aluminium', name: { bg: 'Кутийки 330 ml (пълни)', en: '330 ml cans (full)', de: '330-ml-Dosen (voll)' } },
+  { ids: ['table'], mat: 'mdf', name: { bg: 'Маса: плот от МДФ, крака от бук', en: 'Table: MDF top, beech legs', de: 'Tisch: MDF-Platte, Buchenbeine' } },
+  { ids: ['red', 'blue', 'green', 'yellow'], mat: 'beech',
+    name: { bg: 'Кубчета 5 cm на масата (червено, синьо, зелено, жълто)', en: '5 cm cubes on the table (red, blue, green, yellow)', de: '5-cm-Würfel auf dem Tisch (rot, blau, grün, gelb)' } },
+  { ids: ['tray'], mat: 'abs', name: { bg: 'Тава 16 × 12 × 3 cm', en: 'Tray 16 × 12 × 3 cm', de: 'Schale 16 × 12 × 3 cm' } }
+];
+
 // Предметите в стаята. Всеки има име (по него рендерът и тестовете го намират).
 function objects() {
   const out = [];

@@ -133,6 +133,49 @@ export class Renderer {
     this.robotCam.aspect = 4 / 3; this.robotCam.updateProjectionMatrix();
   }
   showMarker(p) { if (!p) { this.marker.visible = false; return; } this.marker.visible = true; this.marker.position.set(p[0], p[1], p[2]); this.marker.updateMatrix(); }
+
+  // Изминат път: червена линия на слой 1 (вижда се само в изгледа за хората, не в камерите на робота)
+  trail(id) {
+    this.trails = this.trails || new Map();
+    let t = this.trails.get(id);
+    if (!t) {
+      const MAX = 40000, geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(MAX * 3);
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setDrawRange(0, 0);
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: '#E0261B' }));
+      line.layers.set(1); line.frustumCulled = false; line.visible = !!this.trailsOn;
+      this.scene.add(line);
+      t = { line, geo, pos, n: 0, max: MAX, len: 0, last: null };
+      this.trails.set(id, t);
+    }
+    return t;
+  }
+  // Добавя точка, ако роботът се е преместил поне с min метра. Връща изминатото разстояние.
+  pushTrail(id, p, min = 0.004) {
+    const t = this.trail(id);
+    if (t.last) {
+      const d = Math.hypot(p[0] - t.last[0], p[1] - t.last[1], p[2] - t.last[2]);
+      if (d < min) return t.len;
+      t.len += d;
+    }
+    if (t.n >= t.max) {                       // пълно: махаме по-старата половина
+      t.pos.copyWithin(0, (t.max / 2) * 3); t.n = t.max / 2;
+    }
+    t.pos.set(p, t.n * 3); t.n++; t.last = [p[0], p[1], p[2]];
+    t.geo.attributes.position.needsUpdate = true;
+    t.geo.setDrawRange(0, t.n);
+    return t.len;
+  }
+  clearTrails() {
+    if (!this.trails) return;
+    for (const t of this.trails.values()) { t.n = 0; t.len = 0; t.last = null; t.geo.setDrawRange(0, 0); }
+  }
+  showTrails(on) {
+    this.trailsOn = on;
+    if (this.trails) for (const t of this.trails.values()) t.line.visible = on;
+  }
+  trailLength(id) { return this.trails && this.trails.get(id) ? this.trails.get(id).len : 0; }
 }
 
 // Въртене, приближаване и местене на изгледа с мишка или пръсти (z е нагоре)

@@ -127,6 +127,39 @@ details summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:32px
 .src{font-size:12.5px;color:var(--text-2);padding-left:18px;margin:6px 0 0}
 .lim{font-size:14px;padding-left:20px;margin:0}
 
+/* меню и прозорец */
+.menu{position:absolute;left:10px;bottom:58px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px var(--shadow);padding:6px;display:flex;flex-direction:column;min-width:230px;max-width:calc(100% - 20px);z-index:5}
+.menu button,.menu .mi{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--navy);font-weight:700;font-size:15px;cursor:pointer;text-align:left}
+.menu button:hover,.menu .mi:hover{background:var(--bg)}
+.menu .mi input{width:18px;height:18px;accent-color:var(--btn)}
+.menu .note{padding:0 10px 4px;font-size:13px}
+dialog{border:0;border-radius:12px;padding:0;width:min(680px,calc(100% - 24px));max-height:88svh;color:var(--text);background:var(--card);box-shadow:0 20px 50px var(--shadow)}
+dialog::backdrop{background:rgba(10,42,102,.35)}
+.dlghead{position:sticky;top:0;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);z-index:1}
+.dlghead h2{font-size:20px}
+.x{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--navy);font-size:22px;line-height:1;cursor:pointer;flex:none}
+.dlgbody{padding:4px 16px 20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.dlgbody h3{font-size:17px;margin-top:14px}
+.dlgbody h4{font-size:15px;color:var(--navy);margin:10px 0 0}
+.dlgbody ul{margin:0;padding-left:20px}
+.dlgbody .lead{margin:8px 0 0;color:var(--text)}
+.cams{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,320px));gap:10px}
+.cam{margin:0;font-size:13.5px;color:var(--text-2)}
+.cam img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);display:block;margin-bottom:4px}
+.cam b{color:var(--navy)}
+.kvt{width:100%;border-collapse:collapse;font-size:14px}
+.kvt th,.kvt td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.kvt th{color:var(--navy);font-weight:700;width:42%}
+.kvt td{font-variant-numeric:tabular-nums}
+.mem{display:grid;grid-template-columns:max-content 1fr;gap:6px 12px;margin:0;font-size:14px}
+.mem dt{font-weight:700;color:var(--navy)}
+.mem dd{margin:0;overflow-wrap:anywhere}
+.plan{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+.plan li.done{color:var(--text-2);text-decoration:line-through}
+.plan li span{display:inline-block;width:1.2em;color:var(--btn);text-decoration:none}
+.memwrap{border-top:1px solid var(--line);padding-top:8px}
+@media (max-width:520px){ .mem{grid-template-columns:1fr} .mem dd{margin-bottom:6px} }
+
 footer{background:var(--card);border-top:1px solid var(--line);padding:18px 16px 28px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;font-size:14px;color:var(--text-2)}
 footer img{height:34px;width:auto;display:block}
 footer .donate2{color:var(--orange-text);font-weight:700}
@@ -171,9 +204,16 @@ footer .donate2{color:var(--orange-text);font-weight:700}
     </figure>
     <div class="hud"><span class="chip" id="clock"></span><span class="chip" id="rtf"></span><span class="chip" id="agentChip" hidden></span></div>
     <div class="sbtns">
+      <button class="sbtn" id="menuBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg><span data-t="menu"></span></button>
       <button class="sbtn" id="camBtn" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="4" width="10" height="8" rx="1.5"/><path d="M11.5 7l3-2v6l-3-2"/></svg><span id="camLabel"></span></button>
       <button class="sbtn" id="playBtn" type="button"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="icPause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path id="icPlay" d="M4 2.5l9 5.5-9 5.5z" hidden/></svg><span id="playLabel"></span></button>
       <button class="sbtn" id="resetBtn" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13.3 8a5.3 5.3 0 1 1-1.6-3.8"/><path d="M12.2 1.4v3.2H9"/></svg><span data-t="reset"></span></button>
+    </div>
+    <div class="menu" id="menu" role="menu" hidden>
+      <button type="button" role="menuitem" data-open="robot"><span aria-hidden="true">🤖</span> <span data-t="menuRobot"></span></button>
+      <button type="button" role="menuitem" data-open="env"><span aria-hidden="true">🏠</span> <span data-t="menuEnv"></span></button>
+      <label class="mi" role="menuitemcheckbox"><input type="checkbox" id="pathOn"> <span data-t="menuPath"></span></label>
+      <p class="note" id="pathLen"></p>
     </div>
     <div class="loading" id="loading" data-t="loading">Зареждам физиката…</div>
   </section>
@@ -230,16 +270,21 @@ footer .donate2{color:var(--orange-text);font-weight:700}
     </div>
 
     <div class="box" id="agentBox" hidden>
-      <label class="f"><span data-t="goal"></span><textarea id="goal" rows="2"></textarea></label>
+      <label class="f"><span data-t="goalLabel"></span><textarea id="goal" rows="2"></textarea></label>
       <div class="row">
+        <label class="f"><span data-t="steps"></span>
+          <input id="nSteps" type="number" min="1" max="50" step="1" value="5" inputmode="numeric">
+        </label>
         <label class="f"><span data-t="turns"></span>
-          <select id="nTurns"><option>1</option><option>3</option><option>5</option><option>10</option></select>
+          <select id="nTurns"><option>1</option><option>3</option><option>5</option><option>10</option><option>20</option><option>50</option></select>
         </label>
         <button class="btn" id="turnBtn" type="button" data-t="turnBtn"></button>
         <button class="btn sec" id="stopBtn" type="button" data-t="stop" disabled></button>
       </div>
       <label class="c"><input type="checkbox" id="pauseThink" checked><span data-t="pauseThink"></span></label>
+      <p class="note" data-t="stepsHelp"></p>
       <p class="status" id="agentStatus" role="status"></p>
+      <details class="memwrap" id="memWrap"><summary data-t="memPanel"></summary><div id="memPanel"></div></details>
       <div class="log" id="log"></div>
       <button class="btn sec" id="clearLog" type="button" data-t="clearLog"></button>
     </div>
@@ -271,6 +316,11 @@ footer .donate2{color:var(--orange-text);font-weight:700}
     </details>
   </section>
 </main>
+
+<dialog id="infoDlg" aria-labelledby="infoTitle">
+  <div class="dlghead"><h2 id="infoTitle"></h2><button type="button" class="x" id="infoClose" data-t-aria="close">×</button></div>
+  <div class="dlgbody" id="infoBody"></div>
+</dialog>
 
 <footer>
   <a href="https://obr.education/" target="_blank" rel="noopener"><img src="media/obr-logo.svg" alt="Образование без раници" width="136" height="34"></a>
