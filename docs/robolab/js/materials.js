@@ -56,6 +56,11 @@ export const MAT = {
     density: 160, mu: 0.40, range: [0.25, 0.50], cor: 0.50, priority: 1,
     src: 'Плътност 160 kg/m³ (средно; 100–250): The Wood Database, „Balsa“. Триене като дърво–дърво: Engineering ToolBox.'
   },
+  eps: {
+    name: { bg: 'стиропор (EPS)', en: 'polystyrene foam (EPS)', de: 'Styropor (EPS)' },
+    density: 20, mu: 0.60, range: [0.50, 0.70], cor: 0.30, priority: 1,
+    src: 'Плътност 15–25 kg/m³ (EPS 70–EPS 150): EN 13163. Триене EPS–EPS и EPS–дърво 0,5–0,7: NCHRP Report 529, Guideline and Recommended Standard for Geofoam Applications (2004).'
+  },
   mdf: {
     name: { bg: 'МДФ', en: 'MDF', de: 'MDF' },
     density: 750, mu: 0.40, range: [0.3, 0.5], cor: 0.45, priority: 1,

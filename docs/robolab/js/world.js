@@ -1,7 +1,7 @@
 // Сглобява MJCF модела: стая, предмети и избраните роботи.
 // Assembles the MJCF model: room, objects and the chosen robots.
 // Координати: x – изток, y – север, z – нагоре; метри.
-import { G, AIR, TIMESTEP, NOSLIP, geomAttrs } from './materials.js';
+import { G, AIR, TIMESTEP, NOSLIP, MAT, geomAttrs } from './materials.js';
 
 export function rgba(hex, a = 1) {
   const n = parseInt(hex.slice(1), 16);
@@ -79,6 +79,18 @@ const N_CANS = { bg: 'Кутийки 330 ml (пълни)', en: '330 ml cans (ful
 // Пирамидата е точно срещу количката (y = −0,6) и на 1 m пред нея, за да има засилване.
 export const PYR = { x: 1.2, y: -0.6, layers: [8, 7, 6, 5, 4, 3, 1], h: 0.025, gap: 0.001, mat: 'balsa' };
 const PYR_COLORS = [COLORS.beech, COLORS.orange, COLORS.beech, COLORS.teal, COLORS.beech, COLORS.orange, COLORS.yellow];
+// Описание на пирамидата, сметнато от PYR и материала
+function pyramidText() {
+  const a = 2 * PYR.h, n = PYR.layers.reduce((s, w) => s + w * w, 0), m = n * a * a * a * MAT[PYR.mat].density;
+  const base = (PYR.layers[0] * (a + PYR.gap) - PYR.gap) * 100, hgt = PYR.layers.length * a * 100, cm = Math.round(a * 100);
+  const f = (v, d) => v.toFixed(d).replace('.', ','), e = (v, d) => v.toFixed(d), L = PYR.layers.map(w => w > 1 ? `${w}×${w}` : '').filter(Boolean).join(', ');
+  const mat = MAT[PYR.mat].name;
+  return {
+    bg: `Пирамида: ${n} кубчета по ${cm} cm от ${mat.bg}, в ${PYR.layers.length} реда – ${L} и 1 отгоре. Основа ${f(base, 1)} cm, височина ${f(hgt, 0)} cm, кубче ${f(m / n * 1000, 1)} g, общо ${f(m, 2)} kg.`,
+    en: `Pyramid: ${n} cubes of ${cm} cm made of ${mat.en}, in ${PYR.layers.length} layers – ${L} and 1 on top. Base ${e(base, 1)} cm, height ${e(hgt, 0)} cm, cube ${e(m / n * 1000, 1)} g, total ${e(m, 2)} kg.`,
+    de: `Pyramide: ${n} Würfel zu ${cm} cm aus ${mat.de}, in ${PYR.layers.length} Lagen – ${L} und 1 oben. Grundfläche ${f(base, 1)} cm, Höhe ${f(hgt, 0)} cm, Würfel ${f(m / n * 1000, 1)} g, insgesamt ${f(m, 2)} kg.`
+  };
+}
 const pyramidIds = (() => { let n = 0; PYR.layers.forEach(w => { n += w * w; }); return Array.from({ length: n }, (_, i) => 'p' + i); })();
 
 export const ROOMS = {
@@ -162,12 +174,12 @@ export const ROOMS = {
       de: 'Derselbe Raum mit einer Pyramide aus 200 Holzwürfeln in der Mitte. Jeder Würfel ist frei: Die Pyramide hält nur durch Gewicht und Reibung. Stößt man sie an, stürzt sie nach den Gesetzen der Physik ein. Arm und Tisch stehen am selben Ort.'
     },
     structures: [
-      { bg: 'Пирамида: 200 кубчета по 10 cm в 7 реда – 8×8, 7×7, 6×6, 5×5, 4×4, 3×3 и 1 отгоре. Основа 81 cm, височина 70 cm, маса 142 kg.', en: 'Pyramid: 200 cubes of 10 cm in 7 layers – 8×8, 7×7, 6×6, 5×5, 4×4, 3×3 and 1 on top. Base 81 cm, height 70 cm, mass 142 kg.', de: 'Pyramide: 200 Würfel zu 10 cm in 7 Lagen – 8×8, 7×7, 6×6, 5×5, 4×4, 3×3 und 1 oben. Grundfläche 81 cm, Höhe 70 cm, Masse 142 kg.' },
+      pyramidText(),
       { bg: 'Между съседните кубчета има 1 mm луфт.', en: 'There is a 1 mm gap between neighbouring cubes.', de: 'Zwischen benachbarten Würfeln ist 1 mm Spiel.' },
       { bg: 'Неподвижните кубчета „спят“ (функция на MuJoCo) и се будят при допир. Ако пирамидата се срути, сметките са тежки: времето тече по-бавно, но физиката е същата.', en: 'Cubes at rest “sleep” (a MuJoCo feature) and wake up on contact. If the pyramid collapses, the computation is heavy: time runs slower, but the physics is the same.', de: 'Ruhende Würfel „schlafen“ (eine MuJoCo-Funktion) und wachen bei Berührung auf. Stürzt die Pyramide ein, ist die Rechnung aufwendig: Die Zeit läuft langsamer, die Physik bleibt gleich.' }
     ],
     objects: [
-      { ids: pyramidIds, mat: 'beech', name: { bg: 'Кубчета 10 cm в пирамидата', en: '10 cm cubes in the pyramid', de: '10-cm-Würfel in der Pyramide' } },
+      { ids: pyramidIds, mat: PYR.mat, name: { bg: `Кубчета ${PYR.h * 200} cm в пирамидата`, en: `${PYR.h * 200} cm cubes in the pyramid`, de: `${PYR.h * 200}-cm-Würfel in der Pyramide` } },
       { ids: ['ball'], mat: 'tennis', name: N_BALL },
       { ids: ['box0', 'box2'], mat: 'cardboard', name: N_BOXES },
       ...TABLE_OBJECTS
