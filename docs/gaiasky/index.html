@@ -79,6 +79,8 @@
   .hint { font-size: 13px; color: var(--muted); }
   footer { font-size: 13px; color: var(--muted); display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
   footer a { color: var(--muted); }
+  #original { color: var(--text); font-size: 14px; }
+  #original a { color: var(--star); font-weight: 700; }
   .brandrow { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   .brandrow img { height: 40px; width: auto; display: block; }
   footer a.donate { color: var(--navy); background: var(--star); padding: 7px 14px; border-radius: 999px; text-decoration: none; font-weight: 700; }
@@ -199,6 +201,7 @@
         <a href="https://obr.education/" target="_blank" rel="noopener"><img src="obr-logo-light.svg" alt="Образование без раници"></a>
         <a class="donate" id="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener" data-t="donate"></a>
       </div>
+      <p id="original"></p>
       <p id="credits"></p>
     </footer>
   </div>
@@ -219,6 +222,7 @@ const $ = id => document.getElementById(id);
 
 // ───────────────────────── Езици ─────────────────────────
 const HYG = '<a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG v4.0</a>';
+const GAIA = '<a href="https://gaiasky.space/" target="_blank" rel="noopener">Gaia Sky</a>';
 const SKY = '<a href="https://github.com/Stellarium/stellarium/tree/master/skycultures" target="_blank" rel="noopener">Stellarium</a>';
 const CC = '<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>';
 const T = {
@@ -242,6 +246,7 @@ const T = {
     setHint: "Ако виждаш двойно, намали силата на 3D ефекта или промени разстоянието между лещите. Ако краищата са извити, промени корекцията на изкривяването. Настройките се запомнят на този телефон.",
     fsHint: "За цял екран без ленти: меню <b>⋮</b> на Chrome → <b>Добави към началния екран</b>, после го отвори от иконата.",
     donate: "Стани дарител", donateUrl: "https://obr.education/stani-daritel/",
+    original: `Направено по идея на ${GAIA} („Гая небе“), оригиналната свободна програма за полет в 3D из Млечния път с данните от спътника Gaia. Тя е за компютър и е от Хайделбергския университет.`,
     credits: `Звезден каталог: ${HYG}, David Nash / astronexus, лиценз ${CC}. Разстоянията са до 1000 парсека (около 3260 светлинни години). Съзвездия: ${SKY}, {c} култури, лиценз ${CC}.`,
     flying: "летя към {name}", fwd: "напред {v} св. г./с", speed: "скорост {v} св. г./с", atSun: "при Слънцето", fromSun: "от Слънцето {d}",
     ly: "св. г.", au: "АЕ", sun: "Слънцето",
@@ -266,6 +271,7 @@ const T = {
     setHint: "If you see double, lower the 3D effect or change the distance between the lenses. If the edges look bent, change the distortion correction. The settings are saved on this phone.",
     fsHint: "For full screen without bars: Chrome menu <b>⋮</b> → <b>Add to Home screen</b>, then open it from the icon.",
     donate: "Donate", donateUrl: "https://obr.education/en/donate/",
+    original: `Based on the idea of ${GAIA}, the original free program for flying in 3D through the Milky Way with data from the Gaia satellite. It runs on computers and comes from Heidelberg University.`,
     credits: `Star catalogue: ${HYG}, David Nash / astronexus, licence ${CC}. Distances go up to 1000 parsecs (about 3260 light years). Constellations: ${SKY}, {c} cultures, licence ${CC}.`,
     flying: "flying to {name}", fwd: "forward {v} ly/s", speed: "speed {v} ly/s", atSun: "at the Sun", fromSun: "{d} from the Sun",
     ly: "ly", au: "AU", sun: "the Sun",
@@ -290,6 +296,7 @@ const T = {
     setHint: "Wenn du doppelt siehst, verringere den 3D-Effekt oder ändere den Abstand der Linsen. Wenn die Ränder gebogen wirken, ändere die Verzerrungskorrektur. Die Einstellungen werden auf diesem Handy gespeichert.",
     fsHint: "Für Vollbild ohne Leisten: Chrome-Menü <b>⋮</b> → <b>Zum Startbildschirm hinzufügen</b>, dann über das Symbol öffnen.",
     donate: "Spenden", donateUrl: "https://obr.education/en/donate/",
+    original: `Nach der Idee von ${GAIA}, dem originalen freien Programm für einen 3D-Flug durch die Milchstraße mit den Daten des Satelliten Gaia. Es läuft auf dem Computer und kommt von der Universität Heidelberg.`,
     credits: `Sternkatalog: ${HYG}, David Nash / astronexus, Lizenz ${CC}. Die Entfernungen reichen bis 1000 Parsec (etwa 3260 Lichtjahre). Sternbilder: ${SKY}, {c} Kulturen, Lizenz ${CC}.`,
     flying: "Ziel: {name}", fwd: "vorwärts {v} Lj/s", speed: "Tempo {v} Lj/s", atSun: "bei der Sonne", fromSun: "{d} von der Sonne",
     ly: "Lj", au: "AE", sun: "Sonne",
@@ -331,6 +338,7 @@ function applyLanguage() {
   fillTable("tPad", t("pad")); fillTable("tTouch", t("touch")); fillTable("tPc", t("pc")); fillTable("tPhone", t("phone"));
   for (const el of document.querySelectorAll("[data-ta]")) { el.setAttribute("aria-label", t(el.dataset.ta)); el.title = t(el.dataset.ta); }
   $("fsHint").innerHTML = t("fsHint");
+  $("original").innerHTML = t("original");
   $("credits").innerHTML = t("credits", { c: CON.cultures || 29 });
   $("lvlAllOpt").textContent = t("lvlAll", { n: (CON.count || 1883).toLocaleString(T[lang].locale) });
   $("conHint").textContent = t("conHint", { c: CON.cultures || 29 });
