@@ -65,6 +65,13 @@
   .brandrow { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   .brandrow img { height: 40px; width: auto; display: block; }
   footer a.donate { color: var(--navy); background: var(--star); padding: 7px 14px; border-radius: 999px; text-decoration: none; font-weight: 700; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lang button { min-width: 40px; height: 34px; padding: 0 6px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--text); font: 700 13px/1 var(--font); cursor: pointer; }
+  .lang button:first-child { border-left: 0; }
+  .lang button[aria-checked="true"] { background: var(--text); color: var(--space); }
+  .lang button:focus-visible { outline: 2px solid var(--star); outline-offset: -3px; }
+  h2.gap { margin-top: 14px; }
   @media (prefers-reduced-motion: no-preference) { #start:not(:disabled):hover { filter: brightness(1.08); } }
 </style>
 </head>
@@ -73,76 +80,64 @@
 
 <div id="menu">
   <div class="wrap">
-    <h1>Звезден <span>полет</span></h1>
-    <p class="lead" id="lead">109 401 истински звезди от каталога HYG, с реалните им разстояния. Сложи телефона в Cardboard, огледай се и лети между тях с джойпада.</p>
-    <p class="warn" id="insecure" hidden>Страницата не е отворена през https://, затова браузърът няма да даде жироскопа и джойпада. Отвори я от адреса dansum.github.io/web-apps/gaiasky/.</p>
-    <button id="start" disabled>Зареждам звездите…</button>
+    <div class="top">
+      <h1 id="title"></h1>
+      <div class="lang" id="lang" role="radiogroup" aria-label="Език · Language · Sprache">
+        <button type="button" role="radio" data-lang="bg" lang="bg" aria-label="Български" title="Български">BG</button>
+        <button type="button" role="radio" data-lang="en" lang="en" aria-label="English" title="English">EN</button>
+        <button type="button" role="radio" data-lang="de" lang="de" aria-label="Deutsch" title="Deutsch">DE</button>
+      </div>
+    </div>
+    <p class="lead" id="lead"></p>
+    <p class="warn" id="insecure" data-t="insecure" hidden></p>
+    <button id="start" disabled></button>
 
     <div class="cols">
       <section>
-        <h2>С джойпад</h2>
-        <table>
-          <tr><td>Ляв стик</td><td>напред, назад и встрани, натам, накъдето гледаш</td></tr>
-          <tr><td>Десен стик</td><td>завърта те, без да въртиш главата</td></tr>
-          <tr><td>RT / LT</td><td>по-бързо / по-бавно</td></tr>
-          <tr><td>LB</td><td>лети до звездата в мерника</td></tr>
-          <tr><td>A</td><td>центрирай погледа напред</td></tr>
-          <tr><td>B</td><td>спри</td></tr>
-          <tr><td>X</td><td>покажи / скрий надписите</td></tr>
-          <tr><td>Y</td><td>обратно при Слънцето</td></tr>
-        </table>
+        <h2 data-t="hPad"></h2>
+        <table id="tPad"></table>
       </section>
       <section>
-        <h2>Без джойпад</h2>
-        <table>
-          <tr><td>Едно докосване</td><td>(или бутонът на Cardboard) тръгни / спри напред</td></tr>
-          <tr><td>Задържане</td><td>центрирай погледа</td></tr>
-          <tr><td>Два пръста</td><td>обратно в това меню</td></tr>
-          <tr><td>Бутон „Назад“</td><td>обратно в това меню</td></tr>
-        </table>
-        <h2 style="margin-top:14px">На компютър</h2>
-        <table>
-          <tr><td>W A S D</td><td>движение</td></tr>
-          <tr><td>Мишка / стрелки</td><td>оглеждане</td></tr>
-          <tr><td>Q / E</td><td>по-бавно / по-бързо</td></tr>
-          <tr><td>F · R · H · N · M</td><td>лети до звезда · центрирай · Слънце · надписи · една/две картини</td></tr>
-        </table>
+        <h2 data-t="hTouch"></h2>
+        <table id="tTouch"></table>
+        <h2 class="gap" data-t="hPc"></h2>
+        <table id="tPc"></table>
       </section>
     </div>
 
     <details id="settings">
-      <summary>Настройки на очилата</summary>
+      <summary data-t="settings"></summary>
       <div class="set">
-        <label for="mode">Режим
+        <label for="mode"><span data-t="mode"></span>
           <select id="mode">
-            <option value="cardboard">Cardboard: две картини с корекция за лещите</option>
-            <option value="mono">Една картина на цял екран</option>
+            <option value="cardboard" data-t="modeCb"></option>
+            <option value="mono" data-t="modeMono"></option>
           </select>
         </label>
-        <label for="ipd"><span class="row">Разстояние между лещите <output id="ipdOut"></output></span>
+        <label for="ipd"><span class="row"><span data-t="ipd"></span> <output id="ipdOut"></output></span>
           <input type="range" id="ipd" min="50" max="75" step="0.5"></label>
-        <label for="lens"><span class="row">Разстояние от екрана до лещите <output id="lensOut"></output></span>
+        <label for="lens"><span class="row"><span data-t="lens"></span> <output id="lensOut"></output></span>
           <input type="range" id="lens" min="28" max="50" step="0.5"></label>
-        <label for="dist"><span class="row">Корекция на изкривяването <output id="distOut"></output></span>
+        <label for="dist"><span class="row"><span data-t="dist"></span> <output id="distOut"></output></span>
           <input type="range" id="dist" min="0" max="2" step="0.05"></label>
-        <label for="vshift"><span class="row">Вертикално отместване <output id="vshiftOut"></output></span>
+        <label for="vshift"><span class="row"><span data-t="vshift"></span> <output id="vshiftOut"></output></span>
           <input type="range" id="vshift" min="-15" max="15" step="0.5"></label>
-        <label for="depth"><span class="row">Сила на 3D ефекта <output id="depthOut"></output></span>
+        <label for="depth"><span class="row"><span data-t="depth"></span> <output id="depthOut"></output></span>
           <input type="range" id="depth" min="0" max="4" step="0.1"></label>
-        <label for="lim"><span class="row">Колко слаби звезди да се виждат <output id="limOut"></output></span>
+        <label for="lim"><span class="row"><span data-t="lim"></span> <output id="limOut"></output></span>
           <input type="range" id="lim" min="4" max="10" step="0.1"></label>
-        <p class="hint">Ако виждаш двойно, намали силата на 3D ефекта или промени разстоянието между лещите. Ако краищата са извити, промени корекцията на изкривяването. Настройките се запомнят на този телефон.</p>
+        <p class="hint" data-t="setHint"></p>
       </div>
     </details>
 
-    <p class="hint">За цял екран без ленти: меню <b>⋮</b> на Chrome → <b>Добави към началния екран</b>, после го отвори от иконата.</p>
+    <p class="hint" id="fsHint"></p>
 
     <footer>
       <div class="brandrow">
         <a href="https://obr.education/" target="_blank" rel="noopener"><img src="obr-logo-light.svg" alt="Образование без раници"></a>
-        <a class="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a>
+        <a class="donate" id="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener" data-t="donate"></a>
       </div>
-      <p>Звезден каталог: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG v4.0</a>, David Nash / astronexus, лиценз <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Разстоянията са до 1000 парсека (около 3260 светлинни години).</p>
+      <p id="credits"></p>
     </footer>
   </div>
 </div>
@@ -157,12 +152,132 @@ const DEFAULTS = {
 const S = Object.assign({}, DEFAULTS);
 try { Object.assign(S, JSON.parse(localStorage.getItem("zvezden-polet") || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem("zvezden-polet", JSON.stringify(S)); } catch (e) {} };
-const fmt = (x, d) => x.toLocaleString("bg-BG", { minimumFractionDigits: d, maximumFractionDigits: d });
-const SET_FMT = {
-  ipd: v => fmt(v, 1) + " мм", lens: v => fmt(v, 1) + " мм", dist: v => "×" + fmt(v, 2),
-  vshift: v => fmt(v, 1) + " мм", depth: v => "×" + fmt(v, 1), lim: v => "до " + fmt(v, 1) + " зв. в.",
-};
 const $ = id => document.getElementById(id);
+
+// ───────────────────────── Езици ─────────────────────────
+const HYG = '<a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG v4.0</a>';
+const CC = '<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>';
+const T = {
+  bg: {
+    locale: "bg-BG", docTitle: "Звезден полет", title: "Звезден <span>полет</span>",
+    lead: "{n} истински звезди от каталога HYG, с реалните им разстояния. Сложи телефона в Cardboard, огледай се и лети между тях с джойпада.",
+    insecure: "Страницата не е отворена през https://, затова браузърът няма да даде жироскопа и джойпада. Отвори я от адреса dansum.github.io/web-apps/gaiasky/.",
+    loading: "Зареждам звездите…", loadingPct: "Зареждам звездите… {p}%", start: "Влез в космоса",
+    loadFail: "Звездите не се заредиха", loadFailLead: "Не успях да заредя stars.bin ({e}). Страницата трябва да се отвори през уеб сървър, а не като файл.",
+    noGL: "Този браузър няма WebGL, а без него звездите не могат да се нарисуват.",
+    hPad: "С джойпад", pad: [["Ляв стик", "напред, назад и встрани, натам, накъдето гледаш"], ["Десен стик", "завърта те, без да въртиш главата"], ["RT / LT", "по-бързо / по-бавно"], ["LB", "лети до звездата в мерника"], ["A", "центрирай погледа напред"], ["B", "спри"], ["X", "покажи / скрий надписите"], ["Y", "обратно при Слънцето"]],
+    hTouch: "Без джойпад", touch: [["Едно докосване", "(или бутонът на Cardboard) тръгни / спри напред"], ["Задържане", "центрирай погледа"], ["Два пръста", "обратно в това меню"], ["Бутон „Назад“", "обратно в това меню"]],
+    hPc: "На компютър", pc: [["W A S D", "движение"], ["Мишка / стрелки", "оглеждане"], ["Q / E", "по-бавно / по-бързо"], ["F · R · H · N · M", "лети до звезда · центрирай · Слънце · надписи · една/две картини"]],
+    settings: "Настройки на очилата", mode: "Режим", modeCb: "Cardboard: две картини с корекция за лещите", modeMono: "Една картина на цял екран",
+    ipd: "Разстояние между лещите", lens: "Разстояние от екрана до лещите", dist: "Корекция на изкривяването", vshift: "Вертикално отместване",
+    depth: "Сила на 3D ефекта", lim: "Колко слаби звезди да се виждат", mm: "мм", limVal: "до {v} зв. в.",
+    setHint: "Ако виждаш двойно, намали силата на 3D ефекта или промени разстоянието между лещите. Ако краищата са извити, промени корекцията на изкривяването. Настройките се запомнят на този телефон.",
+    fsHint: "За цял екран без ленти: меню <b>⋮</b> на Chrome → <b>Добави към началния екран</b>, после го отвори от иконата.",
+    donate: "Стани дарител", donateUrl: "https://obr.education/stani-daritel/",
+    credits: `Звезден каталог: ${HYG}, David Nash / astronexus, лиценз ${CC}. Разстоянията са до 1000 парсека (около 3260 светлинни години).`,
+    flying: "летя към {name}", fwd: "напред {v} св. г./с", speed: "скорост {v} св. г./с", atSun: "при Слънцето", fromSun: "от Слънцето {d}",
+    ly: "св. г.", au: "АЕ", sun: "Слънцето",
+  },
+  en: {
+    locale: "en-GB", docTitle: "Star Flight", title: "Star <span>Flight</span>",
+    lead: "{n} real stars from the HYG catalogue, at their real distances. Put your phone in a Cardboard headset, look around and fly between them with a gamepad.",
+    insecure: "This page is not open over https://, so the browser will not give it the gyroscope and the gamepad. Open it at dansum.github.io/web-apps/gaiasky/.",
+    loading: "Loading the stars…", loadingPct: "Loading the stars… {p}%", start: "Enter space",
+    loadFail: "The stars did not load", loadFailLead: "Could not load stars.bin ({e}). Open the page through a web server, not as a file.",
+    noGL: "This browser has no WebGL, and the stars cannot be drawn without it.",
+    hPad: "With a gamepad", pad: [["Left stick", "forward, back and sideways, where you look"], ["Right stick", "turns you without turning your head"], ["RT / LT", "faster / slower"], ["LB", "fly to the star in the sight"], ["A", "reset the view to forward"], ["B", "stop"], ["X", "show / hide the labels"], ["Y", "back to the Sun"]],
+    hTouch: "Without a gamepad", touch: [["One tap", "(or the Cardboard button) start / stop flying forward"], ["Hold", "reset the view"], ["Two fingers", "back to this menu"], ["Back button", "back to this menu"]],
+    hPc: "On a computer", pc: [["W A S D", "move"], ["Mouse / arrows", "look around"], ["Q / E", "slower / faster"], ["F · R · H · N · M", "fly to star · reset view · Sun · labels · one/two pictures"]],
+    settings: "Headset settings", mode: "Mode", modeCb: "Cardboard: two pictures with lens correction", modeMono: "One full-screen picture",
+    ipd: "Distance between the lenses", lens: "Distance from the screen to the lenses", dist: "Distortion correction", vshift: "Vertical offset",
+    depth: "Strength of the 3D effect", lim: "How faint the visible stars are", mm: "mm", limVal: "to mag {v}",
+    setHint: "If you see double, lower the 3D effect or change the distance between the lenses. If the edges look bent, change the distortion correction. The settings are saved on this phone.",
+    fsHint: "For full screen without bars: Chrome menu <b>⋮</b> → <b>Add to Home screen</b>, then open it from the icon.",
+    donate: "Donate", donateUrl: "https://obr.education/en/donate/",
+    credits: `Star catalogue: ${HYG}, David Nash / astronexus, licence ${CC}. Distances go up to 1000 parsecs (about 3260 light years).`,
+    flying: "flying to {name}", fwd: "forward {v} ly/s", speed: "speed {v} ly/s", atSun: "at the Sun", fromSun: "{d} from the Sun",
+    ly: "ly", au: "AU", sun: "the Sun",
+  },
+  de: {
+    locale: "de-DE", docTitle: "Sternenflug", title: "Sternen<span>flug</span>",
+    lead: "{n} echte Sterne aus dem HYG-Katalog, in ihren echten Entfernungen. Steck dein Handy in eine Cardboard-Brille, schau dich um und flieg mit dem Gamepad zwischen ihnen.",
+    insecure: "Die Seite ist nicht über https:// geöffnet, deshalb gibt der Browser weder Gyroskop noch Gamepad frei. Öffne sie unter dansum.github.io/web-apps/gaiasky/.",
+    loading: "Sterne werden geladen …", loadingPct: "Sterne werden geladen … {p} %", start: "Ab ins All",
+    loadFail: "Die Sterne wurden nicht geladen", loadFailLead: "stars.bin konnte nicht geladen werden ({e}). Öffne die Seite über einen Webserver, nicht als Datei.",
+    noGL: "Dieser Browser hat kein WebGL. Ohne WebGL können die Sterne nicht gezeichnet werden.",
+    hPad: "Mit Gamepad", pad: [["Linker Stick", "vor, zurück und seitwärts, dorthin, wohin du schaust"], ["Rechter Stick", "dreht dich, ohne dass du den Kopf drehst"], ["RT / LT", "schneller / langsamer"], ["LB", "zum Stern im Visier fliegen"], ["A", "Blick nach vorn ausrichten"], ["B", "anhalten"], ["X", "Beschriftung ein / aus"], ["Y", "zurück zur Sonne"]],
+    hTouch: "Ohne Gamepad", touch: [["Einmal tippen", "(oder der Cardboard-Knopf) vorwärts fliegen / anhalten"], ["Halten", "Blick ausrichten"], ["Zwei Finger", "zurück zu diesem Menü"], ["Zurück-Taste", "zurück zu diesem Menü"]],
+    hPc: "Am Computer", pc: [["W A S D", "bewegen"], ["Maus / Pfeiltasten", "umschauen"], ["Q / E", "langsamer / schneller"], ["F · R · H · N · M", "zum Stern · ausrichten · Sonne · Beschriftung · ein/zwei Bilder"]],
+    settings: "Brillen-Einstellungen", mode: "Modus", modeCb: "Cardboard: zwei Bilder mit Linsenkorrektur", modeMono: "Ein Bild im Vollbild",
+    ipd: "Abstand der Linsen", lens: "Abstand vom Bildschirm zu den Linsen", dist: "Verzerrungskorrektur", vshift: "Vertikale Verschiebung",
+    depth: "Stärke des 3D-Effekts", lim: "Wie schwache Sterne sichtbar sind", mm: "mm", limVal: "bis {v} mag",
+    setHint: "Wenn du doppelt siehst, verringere den 3D-Effekt oder ändere den Abstand der Linsen. Wenn die Ränder gebogen wirken, ändere die Verzerrungskorrektur. Die Einstellungen werden auf diesem Handy gespeichert.",
+    fsHint: "Für Vollbild ohne Leisten: Chrome-Menü <b>⋮</b> → <b>Zum Startbildschirm hinzufügen</b>, dann über das Symbol öffnen.",
+    donate: "Spenden", donateUrl: "https://obr.education/en/donate/",
+    credits: `Sternkatalog: ${HYG}, David Nash / astronexus, Lizenz ${CC}. Die Entfernungen reichen bis 1000 Parsec (etwa 3260 Lichtjahre).`,
+    flying: "Ziel: {name}", fwd: "vorwärts {v} Lj/s", speed: "Tempo {v} Lj/s", atSun: "bei der Sonne", fromSun: "{d} von der Sonne",
+    ly: "Lj", au: "AE", sun: "Sonne",
+  },
+};
+// Имената на звездите: на български от каталога, на английски и немски латинските с няколко изключения.
+const STAR_NAMES = {
+  en: { "Sol": "Sun", "Rigil Kentaurus": "Alpha Centauri A", "Toliman": "Alpha Centauri B" },
+  de: { "Sol": "Sonne", "Rigil Kentaurus": "Alpha Centauri A", "Toliman": "Alpha Centauri B", "Polaris": "Polarstern", "Barnard's Star": "Barnards Pfeilstern" },
+};
+let lang = "bg";
+try { const l = S.lang || localStorage.getItem("d4-lang"); if (T[l]) lang = l; } catch (e) {}
+let loadError = null, glMissing = false;
+const t = (key, vars) => { let s = T[lang][key]; if (s === undefined) s = T.bg[key]; return vars ? s.replace(/\{(\w+)\}/g, (m, k) => vars[k]) : s; };
+const fmt = (x, d) => x.toLocaleString(T[lang].locale, { minimumFractionDigits: d, maximumFractionDigits: d });
+const SET_FMT = {
+  ipd: v => fmt(v, 1) + " " + t("mm"), lens: v => fmt(v, 1) + " " + t("mm"), dist: v => "×" + fmt(v, 2),
+  vshift: v => fmt(v, 1) + " " + t("mm"), depth: v => "×" + fmt(v, 1), lim: v => t("limVal", { v: fmt(v, 1) }),
+};
+let nameMap = null;
+function starName(i) {
+  if (!nameMap) nameMap = new Map(names.map(n => [n[0], n]));
+  const [, latin, bg] = nameMap.get(i);
+  if (lang === "bg") return bg || latin;
+  return STAR_NAMES[lang][latin] || latin;
+}
+function fillTable(id, rows) {
+  const tb = $(id); tb.textContent = "";
+  for (const [k, v] of rows) {
+    const tr = tb.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = v;
+  }
+}
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.title = t("docTitle");
+  $("title").innerHTML = t("title");
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  fillTable("tPad", t("pad")); fillTable("tTouch", t("touch")); fillTable("tPc", t("pc"));
+  $("fsHint").innerHTML = t("fsHint");
+  $("credits").innerHTML = t("credits");
+  $("donate").href = t("donateUrl");
+  $("lead").textContent = glMissing ? t("noGL") : loadError ? t("loadFailLead", { e: loadError })
+    : t("lead", { n: (N || 109401).toLocaleString(T[lang].locale) });
+  $("start").textContent = loadError ? t("loadFail") : N ? t("start") : t("loading");
+  for (const k of Object.keys(SET_FMT)) { const out = $(k + "Out"); if (out) out.textContent = SET_FMT[k](S[k]); }
+  for (const b of langButtons) { const on = b.dataset.lang === lang; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
+}
+const langButtons = [...document.querySelectorAll("#lang button")];
+function pickLanguage(code, focus) {
+  lang = code; S.lang = code; save();
+  try { localStorage.setItem("d4-lang", code); } catch (e) {}
+  applyLanguage();
+  // Прозорчето за бисквитки, ако още чака отговор, се показва наново на новия език.
+  if ($("d4c") && window.d4Consent) { $("d4c").remove(); window.d4Consent.reset(); }
+  if (focus) langButtons.find(b => b.dataset.lang === code).focus();
+}
+for (const b of langButtons) b.addEventListener("click", () => pickLanguage(b.dataset.lang));
+$("lang").addEventListener("keydown", e => {
+  const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+  if (!d) return;
+  e.preventDefault();
+  const i = langButtons.findIndex(b => b.dataset.lang === lang);
+  pickLanguage(langButtons[(i + d + langButtons.length) % langButtons.length].dataset.lang, true);
+});
 $("mode").value = S.mode;
 $("mode").onchange = e => { S.mode = e.target.value; save(); layoutDirty = true; };
 for (const k of Object.keys(SET_FMT)) {
@@ -205,7 +320,7 @@ const PC_TO_LY = 3.26156;
 // ───────────────────────── WebGL ─────────────────────────
 const canvas = $("gl");
 const gl = canvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: false });
-if (!gl) { $("lead").textContent = "Този браузър няма WebGL, а без него звездите не могат да се нарисуват."; }
+if (!gl) { glMissing = true; $("lead").textContent = t("noGL"); }
 gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
 
 function program(vs, fs) {
@@ -286,6 +401,7 @@ function makeTex(w, h) {
 
 // ───────────────────────── Данни ─────────────────────────
 let N = 0, names = [], posArr = null, magArr = null;
+applyLanguage();
 const buf = { pos: gl.createBuffer(), mag: gl.createBuffer(), col: gl.createBuffer() };
 
 function bvToRGB(bv) {
@@ -306,7 +422,7 @@ async function loadStars() {
   for (;;) {
     const { done, value } = await reader.read(); if (done) break;
     parts.push(value); got += value.length;
-    $("start").textContent = total ? `Зареждам звездите… ${Math.round(got / total * 100)}%` : `Зареждам звездите… ${(got / 1e6).toFixed(1)} MB`;
+    $("start").textContent = total ? t("loadingPct", { p: Math.round(got / total * 100) }) : t("loading");
   }
   const bytes = new Uint8Array(got); let o = 0; for (const p of parts) { bytes.set(p, o); o += p.length; }
   const dv = new DataView(bytes.buffer);
@@ -315,14 +431,14 @@ async function loadStars() {
   posArr = new Float32Array(bytes.buffer, 16, 3 * N);
   magArr = bytes.subarray(16 + 12 * N, 16 + 13 * N);
   const ciArr = bytes.subarray(16 + 13 * N, 16 + 14 * N);
-  names = JSON.parse(new TextDecoder().decode(bytes.subarray(16 + 14 * N, 16 + 14 * N + nameLen)));
+  names = JSON.parse(new TextDecoder().decode(bytes.subarray(16 + 14 * N, 16 + 14 * N + nameLen))); // [[i, латинско, българско]]
   const lut = []; for (let i = 0; i < 256; i++) lut.push(bvToRGB(i / 75 - 0.5));
   const col = new Uint8Array(3 * N);
   for (let i = 0; i < N; i++) col.set(lut[ciArr[i]], 3 * i);
   gl.bindBuffer(gl.ARRAY_BUFFER, buf.pos); gl.bufferData(gl.ARRAY_BUFFER, posArr, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, buf.mag); gl.bufferData(gl.ARRAY_BUFFER, magArr, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, buf.col); gl.bufferData(gl.ARRAY_BUFFER, col, gl.STATIC_DRAW);
-  $("lead").textContent = `${N.toLocaleString("bg-BG")} истински звезди от каталога HYG, с реалните им разстояния. Сложи телефона в Cardboard, огледай се и лети между тях с джойпада.`;
+  applyLanguage();
 }
 
 // ───────────────────────── Състояние ─────────────────────────
@@ -429,13 +545,13 @@ canvas.addEventListener("pointerup", () => {
 canvas.addEventListener("touchstart", e => { if (e.touches.length >= 2) { drag = null; exitVR(); } }, { passive: true });
 
 // ───────────────────────── Полет ─────────────────────────
-function goHome() { cam.flyTo = { target: [0, 0, 0], stop: 0, name: "Слънцето" }; cam.cruise = false; }
+function goHome() { cam.flyTo = { target: [0, 0, 0], stop: 0, i: -1 }; cam.cruise = false; }
 function flyToTarget() {
   if (!target) return;
   // Спираме там, където звездата е видима величина -12 (ярка колкото пълнолуние).
   const M = magArr[target.i] / 8 - 16;
   const stop = Math.max(0.001, Math.min(1, Math.pow(10, (-7 - M) / 5)));
-  cam.flyTo = { target: starPos(target.i), stop, name: target.name };
+  cam.flyTo = { target: starPos(target.i), stop, i: target.i };
   cam.cruise = false;
 }
 function step(dt, pad) {
@@ -479,14 +595,14 @@ function findNearest() {
 function findTarget() {
   const fwd = qRot(camQuat(), [0, 0, -1]);
   let best = null;
-  for (const [i, name] of names) {
+  for (const [i] of names) {
     const p = starPos(i), rel = [p[0] - cam.pos[0], p[1] - cam.pos[1], p[2] - cam.pos[2]];
     const d = Math.hypot(...rel); if (d < 0.0005) continue;
     const c = (rel[0] * fwd[0] + rel[1] * fwd[1] + rel[2] * fwd[2]) / d;
     if (c < 0.9962) continue;
     const m = magArr[i] / 8 - 16 + 5 * Math.log10(d) - 5;
     const score = m + (1 - c) * 400;
-    if (m < S.lim + 1 && (!best || score < best.score)) best = { i, name, d, score };
+    if (m < S.lim + 1 && (!best || score < best.score)) best = { i, d, score };
   }
   target = best;
 }
@@ -506,8 +622,8 @@ gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, retCv);
 
 function lyText(pc) {
   const ly = pc * PC_TO_LY;
-  if (ly < 0.01) return fmt(pc * 206265, 0) + " АЕ";
-  return fmt(ly, ly < 10 ? 2 : ly < 100 ? 1 : 0) + " св. г.";
+  if (ly < 0.01) return fmt(pc * 206265, 0) + " " + t("au");
+  return fmt(ly, ly < 10 ? 2 : ly < 100 ? 1 : 0) + " " + t("ly");
 }
 function drawHud() {
   const c = hudCtx; c.clearRect(0, 0, 1024, 192);
@@ -515,14 +631,15 @@ function drawHud() {
   c.shadowColor = "#000"; c.shadowBlur = 8;
   if (target) {
     c.font = "bold 54px Lato, system-ui, sans-serif"; c.fillStyle = "#FA961E";
-    c.fillText(`${target.name} · ${lyText(target.d)}`, 512, 50);
+    c.fillText(`${starName(target.i)} · ${lyText(target.d)}`, 512, 50);
   }
   const speedLy = Math.pow(10, cam.speedExp) * PC_TO_LY;
-  const what = cam.flyTo ? `летя към ${cam.flyTo.name}`
-    : `${cam.cruise ? "напред" : "скорост"} ${fmt(speedLy, speedLy < 0.1 ? 4 : speedLy < 10 ? 2 : 0)} св. г./с`;
+  const v = fmt(speedLy, speedLy < 0.1 ? 4 : speedLy < 10 ? 2 : 0);
+  const what = cam.flyTo ? t("flying", { name: cam.flyTo.i < 0 ? t("sun") : starName(cam.flyTo.i) })
+    : t(cam.cruise ? "fwd" : "speed", { v });
   c.font = "40px Lato, system-ui, sans-serif"; c.fillStyle = "#E8F1FF";
   const fromSun = Math.hypot(...cam.pos);
-  c.fillText(`${what} · ${fromSun < 1e-4 ? "при Слънцето" : "от Слънцето " + lyText(fromSun)}`, 512, 135);
+  c.fillText(`${what} · ${fromSun < 1e-4 ? t("atSun") : t("fromSun", { d: lyText(fromSun) })}`, 512, 135);
   gl.bindTexture(gl.TEXTURE_2D, hudTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, hudCv);
 }
@@ -694,11 +811,10 @@ document.addEventListener("visibilitychange", async () => {
 $("start").onclick = enterVR;
 
 loadStars().then(() => {
-  $("start").disabled = false; $("start").textContent = "Влез в космоса";
+  $("start").disabled = false; applyLanguage();
   requestAnimationFrame(frame);
 }).catch(err => {
-  $("start").textContent = "Звездите не се заредиха";
-  $("lead").textContent = "Не успях да заредя stars.bin (" + err.message + "). Страницата трябва да се отвори през уеб сървър, а не като файл.";
+  loadError = err.message; applyLanguage();
 });
 </script>
 <script src="../consent.js" defer></script>
