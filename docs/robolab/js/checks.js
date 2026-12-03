@@ -109,7 +109,7 @@ export const CHECKS = [
   },
   {
     id: 'car_speed', name: { bg: 'Количка: максимална скорост', en: 'Car: top speed', de: 'Wagen: Höchstgeschwindigkeit' },
-    expect: 'пълна мощност: τ_stall(1 − ω/ω0) = τ_сухо + b·ω → v = ω·r = 0,810 m/s',
+    expect: `пълна мощност: τ_stall(1 − ω/ω0) = τ_сухо + b·ω → v = ω·r = ${(CP.r * (CP.tauStall - CP.gearFriction) / (CP.tauStall / CP.w0 + CP.viscous)).toFixed(3).replace('.', ',')} m/s`,
     run(mj) {
       const car = robotById('car');
       const s = new Sim(mj, buildXML([{ def: car, prefix: 'car/', pose: { x: -8, y: 0, yaw: 0 } }], { room: false, objects: false }));

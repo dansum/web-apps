@@ -1,7 +1,7 @@
 // Сглобява MJCF модела: стая, предмети и избраните роботи.
 // Assembles the MJCF model: room, objects and the chosen robots.
 // Координати: x – изток, y – север, z – нагоре; метри.
-import { G, AIR, TIMESTEP, NOSLIP, geomAttrs } from './materials.js';
+import { G, AIR, TIMESTEP, NOSLIP, MAT, geomAttrs } from './materials.js';
 
 export function rgba(hex, a = 1) {
   const n = parseInt(hex.slice(1), 16);
@@ -20,6 +20,10 @@ export const ROOM = { hx: 2.5, hy: 2.0, wallH: 0.5, wallT: 0.05 };
 const cube10 = (out, name, x, y, z, color, extra = '') => out.push(
   `<body name="${name}"${extra} pos="${(+x).toFixed(4)} ${(+y).toFixed(4)} ${(+z).toFixed(4)}"><freejoint/>` +
   `<geom name="${name}" type="box" size="0.05 0.05 0.05" rgba="${rgba(color)}" ${geomAttrs('beech', { condim: 4 })}/></body>`);
+// кубче с ръб 2·h от материал mat
+const cube = (out, name, x, y, z, color, h, mat, extra = '') => out.push(
+  `<body name="${name}"${extra} pos="${(+x).toFixed(4)} ${(+y).toFixed(4)} ${(+z).toFixed(4)}"><freejoint/>` +
+  `<geom name="${name}" type="box" size="${h} ${h} ${h}" rgba="${rgba(color)}" ${geomAttrs(mat, { condim: 4 })}/></body>`);
 const cube5 = (out, name, x, y, z, color) => out.push(
   `<body name="${name}" pos="${x} ${y} ${z}"><freejoint/>` +
   `<geom name="${name}" type="box" size="0.025 0.025 0.025" rgba="${rgba(color)}" ${geomAttrs('beech', { condim: 4 })}/></body>`);
@@ -72,21 +76,34 @@ const N_CANS = { bg: 'Кутийки 330 ml (пълни)', en: '330 ml cans (ful
 // ---------- стаите ----------
 // Всяка стая: име, описание, неподвижни части (за менюто), предмети (за менюто) и xml().
 // Роботите не знаят коя е стаята: виждат я само през камерите.
-const PYR = { x: 1.0, y: -0.45, layers: [8, 7, 6, 5, 4, 3, 1], pitch: 0.101 };
+// Пирамидата е точно срещу количката (y = −0,6) и на 1 m пред нея, за да има засилване.
+export const PYR = { x: 1.2, y: -0.6, layers: [8, 7, 6, 5, 4, 3, 1], h: 0.025, gap: 0.001, mat: 'eps' };   // стиропор: при удар с пълна скорост пирамидата се разпада
 const PYR_COLORS = [COLORS.beech, COLORS.orange, COLORS.beech, COLORS.teal, COLORS.beech, COLORS.orange, COLORS.yellow];
+// Описание на пирамидата, сметнато от PYR и материала
+function pyramidText() {
+  const a = 2 * PYR.h, n = PYR.layers.reduce((s, w) => s + w * w, 0), m = n * a * a * a * MAT[PYR.mat].density;
+  const base = (PYR.layers[0] * (a + PYR.gap) - PYR.gap) * 100, hgt = PYR.layers.length * a * 100, cm = Math.round(a * 100);
+  const f = (v, d) => v.toFixed(d).replace('.', ','), e = (v, d) => v.toFixed(d), L = PYR.layers.map(w => w > 1 ? `${w}×${w}` : '').filter(Boolean).join(', ');
+  const mat = MAT[PYR.mat].name;
+  return {
+    bg: `Пирамида: ${n} кубчета по ${cm} cm от ${mat.bg}, в ${PYR.layers.length} реда – ${L} и 1 отгоре. Основа ${f(base, 1)} cm, височина ${f(hgt, 0)} cm, кубче ${f(m / n * 1000, 1)} g, общо ${f(m, 2)} kg.`,
+    en: `Pyramid: ${n} cubes of ${cm} cm made of ${mat.en}, in ${PYR.layers.length} layers – ${L} and 1 on top. Base ${e(base, 1)} cm, height ${e(hgt, 0)} cm, cube ${e(m / n * 1000, 1)} g, total ${e(m, 2)} kg.`,
+    de: `Pyramide: ${n} Würfel zu ${cm} cm aus ${mat.de}, in ${PYR.layers.length} Lagen – ${L} und 1 oben. Grundfläche ${f(base, 1)} cm, Höhe ${f(hgt, 0)} cm, Würfel ${f(m / n * 1000, 1)} g, insgesamt ${f(m, 2)} kg.`
+  };
+}
 const pyramidIds = (() => { let n = 0; PYR.layers.forEach(w => { n += w * w; }); return Array.from({ length: n }, (_, i) => 'p' + i); })();
 
 export const ROOMS = {
   cubes: {
     name: { bg: 'Стая с кубчета', en: 'Room with blocks', de: 'Raum mit Klötzen' },
     text: {
-      bg: 'Стая 5 × 4 m с дъбов паркет и ниски стени. Пред ръката има маса с кубчета, две кутийки и тава. На пода има кула и стена от дървени кубчета, картонени кутии, кутийка и тенис топка. Нищо не е закрепено освен ръката: предметите падат, плъзгат се и се бутат по законите на физиката.',
-      en: 'A 5 × 4 m room with oak parquet and low walls. In front of the arm stands a table with cubes, two cans and a tray. On the floor are a tower and a wall of wooden cubes, cardboard boxes, a can and a tennis ball. Nothing is fixed except the arm: objects fall, slide and get pushed by the laws of physics.',
-      de: 'Ein Raum von 5 × 4 m mit Eichenparkett und niedrigen Wänden. Vor dem Arm steht ein Tisch mit Würfeln, zwei Dosen und einer Schale. Auf dem Boden stehen ein Turm und eine Mauer aus Holzwürfeln, Kartons, eine Dose und ein Tennisball. Nichts ist befestigt außer dem Arm: Gegenstände fallen, rutschen und werden nach den Gesetzen der Physik geschoben.'
+      bg: 'Стая 5 × 4 m с дъбов паркет и ниски стени. Пред ръката има маса с кубчета, две кутийки и тава. На пода има кула от стиропорени кубчета, стена от дървени кубчета, картонени кутии, кутийка и тенис топка. Нищо не е закрепено освен ръката: предметите падат, плъзгат се и се бутат по законите на физиката.',
+      en: 'A 5 × 4 m room with oak parquet and low walls. In front of the arm stands a table with cubes, two cans and a tray. On the floor are a tower of foam cubes, a wall of wooden cubes, cardboard boxes, a can and a tennis ball. Nothing is fixed except the arm: objects fall, slide and get pushed by the laws of physics.',
+      de: 'Ein Raum von 5 × 4 m mit Eichenparkett und niedrigen Wänden. Vor dem Arm steht ein Tisch mit Würfeln, zwei Dosen und einer Schale. Auf dem Boden stehen ein Turm aus Styroporwürfeln, eine Mauer aus Holzwürfeln, Kartons, eine Dose und ein Tennisball. Nichts ist befestigt außer dem Arm: Gegenstände fallen, rutschen und werden nach den Gesetzen der Physik geschoben.'
     },
     structures: [],
     objects: [
-      { ids: ['tower0', 'tower1', 'tower2', 'tower3', 'tower4', 'tower5'], mat: 'beech', name: { bg: 'Кула от кубчета 10 cm', en: 'Tower of 10 cm cubes', de: 'Turm aus 10-cm-Würfeln' } },
+      { ids: ['tower0', 'tower1', 'tower2', 'tower3', 'tower4', 'tower5'], mat: 'eps', name: { bg: 'Кула от кубчета 10 cm от стиропор', en: 'Tower of 10 cm foam cubes', de: 'Turm aus 10-cm-Styroporwürfeln' } },
       { ids: ['wall0', 'wall1', 'wall2', 'wall3', 'wall4', 'wall5', 'wall6', 'wall7', 'wall8', 'wall9'], mat: 'beech', name: { bg: 'Стена 4-3-2-1 от кубчета 10 cm', en: '4-3-2-1 wall of 10 cm cubes', de: '4-3-2-1-Mauer aus 10-cm-Würfeln' } },
       { ids: ['box0', 'box1', 'box2'], mat: 'cardboard', name: N_BOXES },
       { ids: ['ball'], mat: 'tennis', name: N_BALL },
@@ -95,7 +112,7 @@ export const ROOMS = {
     ],
     xml() {
       const out = tableSet();
-      for (let i = 0; i < 6; i++) cube10(out, `tower${i}`, 1.3, -0.6, 0.05 + i * 0.1, i % 2 ? COLORS.orange : COLORS.beech);
+      for (let i = 0; i < 6; i++) cube(out, `tower${i}`, 1.3, -0.6, 0.05 + i * 0.1, i % 2 ? COLORS.orange : COLORS.beech, 0.05, 'eps');
       let k = 0;                                   // стена 4-3-2-1, на 1 mm едно от друго
       for (let row = 0; row < 4; row++) for (let i = 0; i < 4 - row; i++)
         cube10(out, `wall${k++}`, 0.9, 1.0 + (i - (3 - row) / 2) * 0.101, 0.05 + row * 0.1, row % 2 ? COLORS.beech : COLORS.teal);
@@ -152,17 +169,17 @@ export const ROOMS = {
   pyramid: {
     name: { bg: 'Стая с пирамида', en: 'Room with a pyramid', de: 'Raum mit Pyramide' },
     text: {
-      bg: 'Същата стая с пирамида от 200 дървени кубчета в средата. Всяко кубче е свободно: пирамидата се държи само от тежестта и триенето. Ако я бутнеш, се руши по законите на физиката. Ръката и масата са на същото място.',
-      en: 'The same room with a pyramid of 200 wooden cubes in the middle. Every cube is free: the pyramid holds only by weight and friction. Push it and it collapses by the laws of physics. The arm and the table are in the same place.',
-      de: 'Derselbe Raum mit einer Pyramide aus 200 Holzwürfeln in der Mitte. Jeder Würfel ist frei: Die Pyramide hält nur durch Gewicht und Reibung. Stößt man sie an, stürzt sie nach den Gesetzen der Physik ein. Arm und Tisch stehen am selben Ort.'
+      bg: 'Същата стая с пирамида от 200 леки кубчета от стиропор, точно пред количката. Всяко кубче е свободно: пирамидата се държи само от тежестта и триенето. Ако количката я удари с пълна скорост, тя се разпада. Ръката и масата са на същото място.',
+      en: 'The same room with a pyramid of 200 light foam cubes right in front of the car. Every cube is free: the pyramid holds only by weight and friction. If the car hits it at full speed, it falls apart. The arm and the table are in the same place.',
+      de: 'Derselbe Raum mit einer Pyramide aus 200 leichten Styroporwürfeln direkt vor dem Wagen. Jeder Würfel ist frei: Die Pyramide hält nur durch Gewicht und Reibung. Trifft der Wagen sie mit voller Geschwindigkeit, fällt sie auseinander. Arm und Tisch stehen am selben Ort.'
     },
     structures: [
-      { bg: 'Пирамида: 200 кубчета по 10 cm в 7 реда – 8×8, 7×7, 6×6, 5×5, 4×4, 3×3 и 1 отгоре. Основа 81 cm, височина 70 cm, маса 142 kg.', en: 'Pyramid: 200 cubes of 10 cm in 7 layers – 8×8, 7×7, 6×6, 5×5, 4×4, 3×3 and 1 on top. Base 81 cm, height 70 cm, mass 142 kg.', de: 'Pyramide: 200 Würfel zu 10 cm in 7 Lagen – 8×8, 7×7, 6×6, 5×5, 4×4, 3×3 und 1 oben. Grundfläche 81 cm, Höhe 70 cm, Masse 142 kg.' },
+      pyramidText(),
       { bg: 'Между съседните кубчета има 1 mm луфт.', en: 'There is a 1 mm gap between neighbouring cubes.', de: 'Zwischen benachbarten Würfeln ist 1 mm Spiel.' },
       { bg: 'Неподвижните кубчета „спят“ (функция на MuJoCo) и се будят при допир. Ако пирамидата се срути, сметките са тежки: времето тече по-бавно, но физиката е същата.', en: 'Cubes at rest “sleep” (a MuJoCo feature) and wake up on contact. If the pyramid collapses, the computation is heavy: time runs slower, but the physics is the same.', de: 'Ruhende Würfel „schlafen“ (eine MuJoCo-Funktion) und wachen bei Berührung auf. Stürzt die Pyramide ein, ist die Rechnung aufwendig: Die Zeit läuft langsamer, die Physik bleibt gleich.' }
     ],
     objects: [
-      { ids: pyramidIds, mat: 'beech', name: { bg: 'Кубчета 10 cm в пирамидата', en: '10 cm cubes in the pyramid', de: '10-cm-Würfel in der Pyramide' } },
+      { ids: pyramidIds, mat: PYR.mat, name: { bg: `Кубчета ${PYR.h * 200} cm в пирамидата`, en: `${PYR.h * 200} cm cubes in the pyramid`, de: `${PYR.h * 200}-cm-Würfel in der Pyramide` } },
       { ids: ['ball'], mat: 'tennis', name: N_BALL },
       { ids: ['box0', 'box2'], mat: 'cardboard', name: N_BOXES },
       ...TABLE_OBJECTS
@@ -170,11 +187,11 @@ export const ROOMS = {
     memory: '160M',
     sleep: true,       // вграденият „сън“ на MuJoCo: неподвижните кубчета не се смятат, докато нещо не ги докосне
     xml() {
-      const out = tableSet();
+      const out = tableSet(), pitch = 2 * PYR.h + PYR.gap;
       let k = 0;
       PYR.layers.forEach((w, layer) => {
         for (let i = 0; i < w; i++) for (let j = 0; j < w; j++)
-          cube10(out, 'p' + k++, PYR.x + (i - (w - 1) / 2) * PYR.pitch, PYR.y + (j - (w - 1) / 2) * PYR.pitch, 0.05 + layer * 0.1, PYR_COLORS[layer], ' sleep="init"');
+          cube(out, 'p' + k++, PYR.x + (i - (w - 1) / 2) * pitch, PYR.y + (j - (w - 1) / 2) * pitch, PYR.h + layer * 2 * PYR.h, PYR_COLORS[layer], PYR.h, PYR.mat, ' sleep="init"');
       });
       ball(out, 0.3, 0.6);
       box(out, 'box0', -0.6, -1.4, 0, 0.3, 0.2, 0.15, 0.12, 0.35);
