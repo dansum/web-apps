@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#01020a">
+<title>Звезден полет</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  @font-face { font-family: 'Lato'; src: url('fonts/lato-regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+  @font-face { font-family: 'Lato'; src: url('fonts/lato-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+  /* Едно тъмно оформление: това е прозорец към космоса. Цветовете са от логото на ОбР. */
+  :root {
+    --space: #01020a;
+    --navy: #0A2A66;
+    --panel: #0b1430;
+    --line: rgba(255, 255, 255, 0.16);
+    --text: #E8F1FF;
+    --muted: #B4C6DA;
+    --star: #FA961E;
+    --btn: #267A34;
+    --btn-text: #FFFFFF;
+    --warn: #FFC37A;
+    --font: 'Lato', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--space); color: var(--text); font: 15px/1.5 var(--font); }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #menu {
+    position: fixed; inset: 0; overflow-y: auto; z-index: 2;
+    background: radial-gradient(ellipse at 70% 20%, var(--navy) 0%, transparent 60%), var(--space);
+    padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 18px; }
+  h1 { margin: 0; font-size: clamp(28px, 6vw, 44px); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+  h1 span { color: var(--star); }
+  h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  p { margin: 0; max-width: 62ch; }
+  .lead { color: var(--muted); }
+  #start {
+    justify-self: start; font: 700 18px var(--font); color: var(--btn-text); background: var(--btn);
+    border: 0; border-radius: 999px; padding: 14px 28px; cursor: pointer;
+  }
+  #start:disabled { background: var(--line); color: var(--muted); cursor: wait; }
+  #start:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--star); outline-offset: 3px; }
+  .warn { border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 10px 14px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:first-child { color: var(--star); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  summary { cursor: pointer; font-weight: 600; }
+  .set { display: grid; gap: 14px; margin-top: 14px; }
+  label { display: grid; gap: 4px; font-size: 14px; }
+  label output { color: var(--star); font-variant-numeric: tabular-nums; }
+  .row { display: flex; justify-content: space-between; gap: 8px; }
+  input[type=range] { width: 100%; accent-color: var(--star); }
+  select { font: inherit; color: var(--text); background: var(--space); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .hint { font-size: 13px; color: var(--muted); }
+  footer { font-size: 13px; color: var(--muted); display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
+  footer a { color: var(--muted); }
+  .brandrow { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .brandrow img { height: 40px; width: auto; display: block; }
+  footer a.donate { color: var(--navy); background: var(--star); padding: 7px 14px; border-radius: 999px; text-decoration: none; font-weight: 700; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lang button { min-width: 40px; height: 34px; padding: 0 6px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--text); font: 700 13px/1 var(--font); cursor: pointer; }
+  .lang button:first-child { border-left: 0; }
+  .lang button[aria-checked="true"] { background: var(--text); color: var(--space); }
+  .lang button:focus-visible { outline: 2px solid var(--star); outline-offset: -3px; }
+  h2.gap { margin-top: 14px; }
+  @media (prefers-reduced-motion: no-preference) { #start:not(:disabled):hover { filter: brightness(1.08); } }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="menu">
+  <div class="wrap">
+    <div class="top">
+      <h1 id="title"></h1>
+      <div class="lang" id="lang" role="radiogroup" aria-label="Език · Language · Sprache">
+        <button type="button" role="radio" data-lang="bg" lang="bg" aria-label="Български" title="Български">BG</button>
+        <button type="button" role="radio" data-lang="en" lang="en" aria-label="English" title="English">EN</button>
+        <button type="button" role="radio" data-lang="de" lang="de" aria-label="Deutsch" title="Deutsch">DE</button>
+      </div>
+    </div>
+    <p class="lead" id="lead"></p>
+    <p class="warn" id="insecure" data-t="insecure" hidden></p>
+    <button id="start" disabled></button>
+
+    <div class="cols">
+      <section>
+        <h2 data-t="hPad"></h2>
+        <table id="tPad"></table>
+      </section>
+      <section>
+        <h2 data-t="hTouch"></h2>
+        <table id="tTouch"></table>
+        <h2 class="gap" data-t="hPc"></h2>
+        <table id="tPc"></table>
+      </section>
+    </div>
+
+    <details id="settings">
+      <summary data-t="settings"></summary>
+      <div class="set">
+        <label for="mode"><span data-t="mode"></span>
+          <select id="mode">
+            <option value="cardboard" data-t="modeCb"></option>
+            <option value="mono" data-t="modeMono"></option>
+          </select>
+        </label>
+        <label for="ipd"><span class="row"><span data-t="ipd"></span> <output id="ipdOut"></output></span>
+          <input type="range" id="ipd" min="50" max="75" step="0.5"></label>
+        <label for="lens"><span class="row"><span data-t="lens"></span> <output id="lensOut"></output></span>
+          <input type="range" id="lens" min="28" max="50" step="0.5"></label>
+        <label for="dist"><span class="row"><span data-t="dist"></span> <output id="distOut"></output></span>
+          <input type="range" id="dist" min="0" max="2" step="0.05"></label>
+        <label for="vshift"><span class="row"><span data-t="vshift"></span> <output id="vshiftOut"></output></span>
+          <input type="range" id="vshift" min="-15" max="15" step="0.5"></label>
+        <label for="depth"><span class="row"><span data-t="depth"></span> <output id="depthOut"></output></span>
+          <input type="range" id="depth" min="0" max="4" step="0.1"></label>
+        <label for="lim"><span class="row"><span data-t="lim"></span> <output id="limOut"></output></span>
+          <input type="range" id="lim" min="4" max="10" step="0.1"></label>
+        <p class="hint" data-t="setHint"></p>
+      </div>
+    </details>
+
+    <p class="hint" id="fsHint"></p>
+
+    <footer>
+      <div class="brandrow">
+        <a href="https://obr.education/" target="_blank" rel="noopener"><img src="obr-logo-light.svg" alt="Образование без раници"></a>
+        <a class="donate" id="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener" data-t="donate"></a>
+      </div>
+      <p id="credits"></p>
+    </footer>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ───────────────────────── Настройки ─────────────────────────
+const DEFAULTS = {
+  mode: matchMedia("(pointer: coarse)").matches ? "cardboard" : "mono",
+  ipd: 64, lens: 39, dist: 1, vshift: 0, depth: 1, lim: 7.5,
+};
+const S = Object.assign({}, DEFAULTS);
+try { Object.assign(S, JSON.parse(localStorage.getItem("zvezden-polet") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("zvezden-polet", JSON.stringify(S)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+
+// ───────────────────────── Езици ─────────────────────────
+const HYG = '<a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG v4.0</a>';
+const CC = '<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>';
+const T = {
+  bg: {
+    locale: "bg-BG", docTitle: "Звезден полет", title: "Звезден <span>полет</span>",
+    lead: "{n} истински звезди от каталога HYG, с реалните им разстояния. Сложи телефона в Cardboard, огледай се и лети между тях с джойпада.",
+    insecure: "Страницата не е отворена през https://, затова браузърът няма да даде жироскопа и джойпада. Отвори я от адреса dansum.github.io/web-apps/gaiasky/.",
+    loading: "Зареждам звездите…", loadingPct: "Зареждам звездите… {p}%", start: "Влез в космоса",
+    loadFail: "Звездите не се заредиха", loadFailLead: "Не успях да заредя stars.bin ({e}). Страницата трябва да се отвори през уеб сървър, а не като файл.",
+    noGL: "Този браузър няма WebGL, а без него звездите не могат да се нарисуват.",
+    hPad: "С джойпад", pad: [["Ляв стик", "напред, назад и встрани, натам, накъдето гледаш"], ["Десен стик", "завърта те, без да въртиш главата"], ["RT / LT", "по-бързо / по-бавно"], ["LB", "лети до звездата в мерника"], ["A", "центрирай погледа напред"], ["B", "спри"], ["X", "покажи / скрий надписите"], ["Y", "обратно при Слънцето"]],
+    hTouch: "Без джойпад", touch: [["Едно докосване", "(или бутонът на Cardboard) тръгни / спри напред"], ["Задържане", "центрирай погледа"], ["Два пръста", "обратно в това меню"], ["Бутон „Назад“", "обратно в това меню"]],
+    hPc: "На компютър", pc: [["W A S D", "движение"], ["Мишка / стрелки", "оглеждане"], ["Q / E", "по-бавно / по-бързо"], ["F · R · H · N · M", "лети до звезда · центрирай · Слънце · надписи · една/две картини"]],
+    settings: "Настройки на очилата", mode: "Режим", modeCb: "Cardboard: две картини с корекция за лещите", modeMono: "Една картина на цял екран",
+    ipd: "Разстояние между лещите", lens: "Разстояние от екрана до лещите", dist: "Корекция на изкривяването", vshift: "Вертикално отместване",
+    depth: "Сила на 3D ефекта", lim: "Колко слаби звезди да се виждат", mm: "мм", limVal: "до {v} зв. в.",
+    setHint: "Ако виждаш двойно, намали силата на 3D ефекта или промени разстоянието между лещите. Ако краищата са извити, промени корекцията на изкривяването. Настройките се запомнят на този телефон.",
+    fsHint: "За цял екран без ленти: меню <b>⋮</b> на Chrome → <b>Добави към началния екран</b>, после го отвори от иконата.",
+    donate: "Стани дарител", donateUrl: "https://obr.education/stani-daritel/",
+    credits: `Звезден каталог: ${HYG}, David Nash / astronexus, лиценз ${CC}. Разстоянията са до 1000 парсека (около 3260 светлинни години).`,
+    flying: "летя към {name}", fwd: "напред {v} св. г./с", speed: "скорост {v} св. г./с", atSun: "при Слънцето", fromSun: "от Слънцето {d}",
+    ly: "св. г.", au: "АЕ", sun: "Слънцето",
+  },
+  en: {
+    locale: "en-GB", docTitle: "Star Flight", title: "Star <span>Flight</span>",
+    lead: "{n} real stars from the HYG catalogue, at their real distances. Put your phone in a Cardboard headset, look around and fly between them with a gamepad.",
+    insecure: "This page is not open over https://, so the browser will not give it the gyroscope and the gamepad. Open it at dansum.github.io/web-apps/gaiasky/.",
+    loading: "Loading the stars…", loadingPct: "Loading the stars… {p}%", start: "Enter space",
+    loadFail: "The stars did not load", loadFailLead: "Could not load stars.bin ({e}). Open the page through a web server, not as a file.",
+    noGL: "This browser has no WebGL, and the stars cannot be drawn without it.",
+    hPad: "With a gamepad", pad: [["Left stick", "forward, back and sideways, where you look"], ["Right stick", "turns you without turning your head"], ["RT / LT", "faster / slower"], ["LB", "fly to the star in the sight"], ["A", "reset the view to forward"], ["B", "stop"], ["X", "show / hide the labels"], ["Y", "back to the Sun"]],
+    hTouch: "Without a gamepad", touch: [["One tap", "(or the Cardboard button) start / stop flying forward"], ["Hold", "reset the view"], ["Two fingers", "back to this menu"], ["Back button", "back to this menu"]],
+    hPc: "On a computer", pc: [["W A S D", "move"], ["Mouse / arrows", "look around"], ["Q / E", "slower / faster"], ["F · R · H · N · M", "fly to star · reset view · Sun · labels · one/two pictures"]],
+    settings: "Headset settings", mode: "Mode", modeCb: "Cardboard: two pictures with lens correction", modeMono: "One full-screen picture",
+    ipd: "Distance between the lenses", lens: "Distance from the screen to the lenses", dist: "Distortion correction", vshift: "Vertical offset",
+    depth: "Strength of the 3D effect", lim: "How faint the visible stars are", mm: "mm", limVal: "to mag {v}",
+    setHint: "If you see double, lower the 3D effect or change the distance between the lenses. If the edges look bent, change the distortion correction. The settings are saved on this phone.",
+    fsHint: "For full screen without bars: Chrome menu <b>⋮</b> → <b>Add to Home screen</b>, then open it from the icon.",
+    donate: "Donate", donateUrl: "https://obr.education/en/donate/",
+    credits: `Star catalogue: ${HYG}, David Nash / astronexus, licence ${CC}. Distances go up to 1000 parsecs (about 3260 light years).`,
+    flying: "flying to {name}", fwd: "forward {v} ly/s", speed: "speed {v} ly/s", atSun: "at the Sun", fromSun: "{d} from the Sun",
+    ly: "ly", au: "AU", sun: "the Sun",
+  },
+  de: {
+    locale: "de-DE", docTitle: "Sternenflug", title: "Sternen<span>flug</span>",
+    lead: "{n} echte Sterne aus dem HYG-Katalog, in ihren echten Entfernungen. Steck dein Handy in eine Cardboard-Brille, schau dich um und flieg mit dem Gamepad zwischen ihnen.",
+    insecure: "Die Seite ist nicht über https:// geöffnet, deshalb gibt der Browser weder Gyroskop noch Gamepad frei. Öffne sie unter dansum.github.io/web-apps/gaiasky/.",
+    loading: "Sterne werden geladen …", loadingPct: "Sterne werden geladen … {p} %", start: "Ab ins All",
+    loadFail: "Die Sterne wurden nicht geladen", loadFailLead: "stars.bin konnte nicht geladen werden ({e}). Öffne die Seite über einen Webserver, nicht als Datei.",
+    noGL: "Dieser Browser hat kein WebGL. Ohne WebGL können die Sterne nicht gezeichnet werden.",
+    hPad: "Mit Gamepad", pad: [["Linker Stick", "vor, zurück und seitwärts, dorthin, wohin du schaust"], ["Rechter Stick", "dreht dich, ohne dass du den Kopf drehst"], ["RT / LT", "schneller / langsamer"], ["LB", "zum Stern im Visier fliegen"], ["A", "Blick nach vorn ausrichten"], ["B", "anhalten"], ["X", "Beschriftung ein / aus"], ["Y", "zurück zur Sonne"]],
+    hTouch: "Ohne Gamepad", touch: [["Einmal tippen", "(oder der Cardboard-Knopf) vorwärts fliegen / anhalten"], ["Halten", "Blick ausrichten"], ["Zwei Finger", "zurück zu diesem Menü"], ["Zurück-Taste", "zurück zu diesem Menü"]],
+    hPc: "Am Computer", pc: [["W A S D", "bewegen"], ["Maus / Pfeiltasten", "umschauen"], ["Q / E", "langsamer / schneller"], ["F · R · H · N · M", "zum Stern · ausrichten · Sonne · Beschriftung · ein/zwei Bilder"]],
+    settings: "Brillen-Einstellungen", mode: "Modus", modeCb: "Cardboard: zwei Bilder mit Linsenkorrektur", modeMono: "Ein Bild im Vollbild",
+    ipd: "Abstand der Linsen", lens: "Abstand vom Bildschirm zu den Linsen", dist: "Verzerrungskorrektur", vshift: "Vertikale Verschiebung",
+    depth: "Stärke des 3D-Effekts", lim: "Wie schwache Sterne sichtbar sind", mm: "mm", limVal: "bis {v} mag",
+    setHint: "Wenn du doppelt siehst, verringere den 3D-Effekt oder ändere den Abstand der Linsen. Wenn die Ränder gebogen wirken, ändere die Verzerrungskorrektur. Die Einstellungen werden auf diesem Handy gespeichert.",
+    fsHint: "Für Vollbild ohne Leisten: Chrome-Menü <b>⋮</b> → <b>Zum Startbildschirm hinzufügen</b>, dann über das Symbol öffnen.",
+    donate: "Spenden", donateUrl: "https://obr.education/en/donate/",
+    credits: `Sternkatalog: ${HYG}, David Nash / astronexus, Lizenz ${CC}. Die Entfernungen reichen bis 1000 Parsec (etwa 3260 Lichtjahre).`,
+    flying: "Ziel: {name}", fwd: "vorwärts {v} Lj/s", speed: "Tempo {v} Lj/s", atSun: "bei der Sonne", fromSun: "{d} von der Sonne",
+    ly: "Lj", au: "AE", sun: "Sonne",
+  },
+};
+// Имената на звездите: на български от каталога, на английски и немски латинските с няколко изключения.
+const STAR_NAMES = {
+  en: { "Sol": "Sun", "Rigil Kentaurus": "Alpha Centauri A", "Toliman": "Alpha Centauri B" },
+  de: { "Sol": "Sonne", "Rigil Kentaurus": "Alpha Centauri A", "Toliman": "Alpha Centauri B", "Polaris": "Polarstern", "Barnard's Star": "Barnards Pfeilstern" },
+};
+let lang = "bg";
+try { const l = S.lang || localStorage.getItem("d4-lang"); if (T[l]) lang = l; } catch (e) {}
+let loadError = null, glMissing = false;
+const t = (key, vars) => { let s = T[lang][key]; if (s === undefined) s = T.bg[key]; return vars ? s.replace(/\{(\w+)\}/g, (m, k) => vars[k]) : s; };
+const fmt = (x, d) => x.toLocaleString(T[lang].locale, { minimumFractionDigits: d, maximumFractionDigits: d });
+const SET_FMT = {
+  ipd: v => fmt(v, 1) + " " + t("mm"), lens: v => fmt(v, 1) + " " + t("mm"), dist: v => "×" + fmt(v, 2),
+  vshift: v => fmt(v, 1) + " " + t("mm"), depth: v => "×" + fmt(v, 1), lim: v => t("limVal", { v: fmt(v, 1) }),
+};
+let nameMap = null;
+function starName(i) {
+  if (!nameMap) nameMap = new Map(names.map(n => [n[0], n]));
+  const [, latin, bg] = nameMap.get(i);
+  if (lang === "bg") return bg || latin;
+  return STAR_NAMES[lang][latin] || latin;
+}
+function fillTable(id, rows) {
+  const tb = $(id); tb.textContent = "";
+  for (const [k, v] of rows) {
+    const tr = tb.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = v;
+  }
+}
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.title = t("docTitle");
+  $("title").innerHTML = t("title");
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  fillTable("tPad", t("pad")); fillTable("tTouch", t("touch")); fillTable("tPc", t("pc"));
+  $("fsHint").innerHTML = t("fsHint");
+  $("credits").innerHTML = t("credits");
+  $("donate").href = t("donateUrl");
+  $("lead").textContent = glMissing ? t("noGL") : loadError ? t("loadFailLead", { e: loadError })
+    : t("lead", { n: (N || 109401).toLocaleString(T[lang].locale) });
+  $("start").textContent = loadError ? t("loadFail") : N ? t("start") : t("loading");
+  for (const k of Object.keys(SET_FMT)) { const out = $(k + "Out"); if (out) out.textContent = SET_FMT[k](S[k]); }
+  for (const b of langButtons) { const on = b.dataset.lang === lang; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
+}
+const langButtons = [...document.querySelectorAll("#lang button")];
+function pickLanguage(code, focus) {
+  lang = code; S.lang = code; save();
+  try { localStorage.setItem("d4-lang", code); } catch (e) {}
+  applyLanguage();
+  // Прозорчето за бисквитки, ако още чака отговор, се показва наново на новия език.
+  if ($("d4c") && window.d4Consent) { $("d4c").remove(); window.d4Consent.reset(); }
+  if (focus) langButtons.find(b => b.dataset.lang === code).focus();
+}
+for (const b of langButtons) b.addEventListener("click", () => pickLanguage(b.dataset.lang));
+$("lang").addEventListener("keydown", e => {
+  const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+  if (!d) return;
+  e.preventDefault();
+  const i = langButtons.findIndex(b => b.dataset.lang === lang);
+  pickLanguage(langButtons[(i + d + langButtons.length) % langButtons.length].dataset.lang, true);
+});
+$("mode").value = S.mode;
+$("mode").onchange = e => { S.mode = e.target.value; save(); layoutDirty = true; };
+for (const k of Object.keys(SET_FMT)) {
+  const el = $(k), out = $(k + "Out");
+  el.value = S[k]; out.textContent = SET_FMT[k](S[k]);
+  el.oninput = () => { S[k] = parseFloat(el.value); out.textContent = SET_FMT[k](S[k]); save(); layoutDirty = true; };
+}
+if (!window.isSecureContext) $("insecure").hidden = false;
+
+// ───────────────────────── Математика ─────────────────────────
+// Кватернион [x, y, z, w]. Светът: y е нагоре, камерата гледа към -z.
+const qMul = (a, b) => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+];
+const qAxis = (x, y, z, ang) => { const s = Math.sin(ang / 2); return [x * s, y * s, z * s, Math.cos(ang / 2)]; };
+const qNorm = q => { const l = Math.hypot(...q) || 1; return q.map(v => v / l); };
+function qEulerYXZ(x, y, z) {
+  const c1 = Math.cos(x / 2), c2 = Math.cos(y / 2), c3 = Math.cos(z / 2);
+  const s1 = Math.sin(x / 2), s2 = Math.sin(y / 2), s3 = Math.sin(z / 2);
+  return [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 - s1 * s2 * c3, c1 * c2 * c3 + s1 * s2 * s3];
+}
+function qRot(q, v) {
+  const [x, y, z, w] = q;
+  const ix = w * v[0] + y * v[2] - z * v[1], iy = w * v[1] + z * v[0] - x * v[2];
+  const iz = w * v[2] + x * v[1] - y * v[0], iw = -x * v[0] - y * v[1] - z * v[2];
+  return [ix * w + iw * -x + iy * -z - iz * -y, iy * w + iw * -y + iz * -x - ix * -z, iz * w + iw * -z + ix * -y - iy * -x];
+}
+// Матрица 3×3 (по колони) за обратното завъртане: от света към камерата.
+function viewMat3(q) {
+  const r = qRot([-q[0], -q[1], -q[2], q[3]], [1, 0, 0]);
+  const u = qRot([-q[0], -q[1], -q[2], q[3]], [0, 1, 0]);
+  const f = qRot([-q[0], -q[1], -q[2], q[3]], [0, 0, 1]);
+  return new Float32Array([...r, ...u, ...f]);
+}
+const PC_TO_LY = 3.26156;
+
+// ───────────────────────── WebGL ─────────────────────────
+const canvas = $("gl");
+const gl = canvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: false });
+if (!gl) { glMissing = true; $("lead").textContent = t("noGL"); }
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
+  return { p, u, a: name => gl.getAttribLocation(p, name) };
+}
+
+// Звезди: видимата звездна величина се смята наново за всяка звезда спрямо мястото на окото.
+const starProg = program(`
+attribute vec3 aPos; attribute float aMag; attribute vec3 aCol;
+uniform vec3 uEye; uniform mat3 uRot; uniform vec2 uProj; uniform float uLim, uPx, uMax;
+varying vec3 vCol;
+void main() {
+  vec3 rel = aPos - uEye;
+  float d = length(rel);
+  vec3 v = uRot * rel;
+  float m = (aMag / 8.0 - 16.0) + 5.0 * 0.30103 * log2(max(d, 1e-6)) - 5.0;
+  float b = uLim - m;
+  if (d < 0.0005 || b < -1.5 || v.z > -1e-7) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vCol = vec3(0.0); return; }
+  gl_Position = vec4(v.x * uProj.x, v.y * uProj.y, 0.0, -v.z);
+  float a = clamp((b + 1.5) / 2.0, 0.0, 1.0);
+  gl_PointSize = min(uPx * (2.2 + 1.5 * max(b, 0.0)), uMax);
+  vCol = aCol * a * (1.0 + 0.1 * max(b - 3.0, 0.0));
+}`, `
+precision mediump float;
+varying vec3 vCol;
+void main() {
+  float r = length(gl_PointCoord - 0.5) * 2.0;
+  float g = exp(-r * r * 5.0) + 0.25 * exp(-r * r * 1.2) * max(0.0, 1.0 - r * r);
+  gl_FragColor = vec4(vCol * g, 1.0);
+}`);
+
+// Надписи и мерник: правоъгълник с текстура от 2D платно.
+const quadProg = program(`
+attribute vec2 aXY; uniform vec4 uRect; varying vec2 vUV;
+void main() { vUV = vec2(aXY.x, 1.0 - aXY.y); gl_Position = vec4(uRect.xy + aXY * uRect.zw, 0.0, 1.0); }`, `
+precision mediump float; uniform sampler2D uTex; varying vec2 vUV;
+void main() { gl_FragColor = texture2D(uTex, vUV); }`);
+
+// Корекция за лещите: всеки пиксел от екрана взима цвят от по-далечна точка (бъчвовидно изкривяване).
+const warpProg = program(`
+attribute vec2 aXY; void main() { gl_Position = vec4(aXY * 2.0 - 1.0, 0.0, 1.0); }`, `
+precision highp float;
+uniform sampler2D uTex; uniform vec2 uOrigin, uLens, uK, uTanMax; uniform float uPxToTan;
+void main() {
+  vec2 q = (gl_FragCoord.xy - uOrigin - uLens) * uPxToTan;
+  float r2 = dot(q, q);
+  vec2 src = q * (1.0 + uK.x * r2 + uK.y * r2 * r2);
+  vec2 uv = src / uTanMax * 0.5 + 0.5;
+  vec2 e = min(uv, 1.0 - uv);
+  float fade = clamp(min(e.x, e.y) * 40.0, 0.0, 1.0);
+  gl_FragColor = vec4(texture2D(uTex, uv).rgb * fade, 1.0);
+}`);
+
+const quadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+
+function makeTex(w, h) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  return t;
+}
+
+// ───────────────────────── Данни ─────────────────────────
+let N = 0, names = [], posArr = null, magArr = null;
+applyLanguage();
+const buf = { pos: gl.createBuffer(), mag: gl.createBuffer(), col: gl.createBuffer() };
+
+function bvToRGB(bv) {
+  // B-V -> температура (Ballesteros) -> цвят (приближение на Tanner Helland).
+  const T = 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)) / 100;
+  let r, g, b;
+  if (T <= 66) { r = 255; g = 99.47 * Math.log(T) - 161.12; b = T <= 19 ? 0 : 138.52 * Math.log(T - 10) - 305.04; }
+  else { r = 329.7 * Math.pow(T - 60, -0.1332); g = 288.12 * Math.pow(T - 60, -0.0755); b = 255; }
+  const c = v => Math.max(0, Math.min(255, v));
+  return [c(r), c(g), c(b)].map(v => Math.round(v * 0.65 + 255 * 0.35));
+}
+
+async function loadStars() {
+  const res = await fetch("stars.bin");
+  if (!res.ok) throw new Error("stars.bin: HTTP " + res.status);
+  const total = +res.headers.get("Content-Length") || 0;
+  const reader = res.body.getReader(); const parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    parts.push(value); got += value.length;
+    $("start").textContent = total ? t("loadingPct", { p: Math.round(got / total * 100) }) : t("loading");
+  }
+  const bytes = new Uint8Array(got); let o = 0; for (const p of parts) { bytes.set(p, o); o += p.length; }
+  const dv = new DataView(bytes.buffer);
+  if (String.fromCharCode(...bytes.subarray(0, 4)) !== "STAR") throw new Error("stars.bin е повреден");
+  N = dv.getUint32(8, true); const nameLen = dv.getUint32(12, true);
+  posArr = new Float32Array(bytes.buffer, 16, 3 * N);
+  magArr = bytes.subarray(16 + 12 * N, 16 + 13 * N);
+  const ciArr = bytes.subarray(16 + 13 * N, 16 + 14 * N);
+  names = JSON.parse(new TextDecoder().decode(bytes.subarray(16 + 14 * N, 16 + 14 * N + nameLen))); // [[i, латинско, българско]]
+  const lut = []; for (let i = 0; i < 256; i++) lut.push(bvToRGB(i / 75 - 0.5));
+  const col = new Uint8Array(3 * N);
+  for (let i = 0; i < N; i++) col.set(lut[ciArr[i]], 3 * i);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.pos); gl.bufferData(gl.ARRAY_BUFFER, posArr, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.mag); gl.bufferData(gl.ARRAY_BUFFER, magArr, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.col); gl.bufferData(gl.ARRAY_BUFFER, col, gl.STATIC_DRAW);
+  applyLanguage();
+}
+
+// ───────────────────────── Състояние ─────────────────────────
+const cam = {
+  pos: [0, 0, 0],
+  body: [0, 0, 0, 1],    // завъртане от десния стик
+  yaw: [0, 0, 0, 1],     // центриране на погледа
+  head: [0, 0, 0, 1],    // жироскоп или мишка
+  speedExp: -1,          // скорост = 10^speedExp парсека в секунда
+  cruise: false,
+  flyTo: null,           // {target:[x,y,z], name}
+};
+let showHud = true, inVR = false, layoutDirty = true;
+let target = null;       // звездата в мерника: {i, name, d}
+let nearest = 1.3;       // разстояние до най-близката звезда, от него зависи силата на 3D
+let baseline = 0.01;     // разстояние между двете „очи“ в парсеки
+
+function camQuat() { return qNorm(qMul(qMul(cam.body, cam.yaw), cam.head)); }
+function recenter() {
+  const f = qRot(cam.head, [0, 0, -1]);
+  cam.yaw = qAxis(0, 1, 0, -Math.atan2(-f[0], -f[2]));
+}
+const starPos = i => [posArr[3 * i], posArr[3 * i + 1], posArr[3 * i + 2]];
+
+// ───────────────────────── Жироскоп ─────────────────────────
+let gyroSeen = false;
+const Q_CAM = [-Math.SQRT1_2, 0, 0, Math.SQRT1_2]; // телефонът гледа с гърба си, не нагоре
+function onOrient(e) {
+  if (e.alpha == null) return;
+  const firstEvent = !gyroSeen;
+  gyroSeen = true;
+  const d = Math.PI / 180;
+  const orient = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * d;
+  let q = qEulerYXZ(e.beta * d, e.alpha * d, -e.gamma * d);
+  q = qMul(q, Q_CAM);
+  q = qMul(q, qAxis(0, 0, 1, -orient));
+  cam.head = q;
+  if (firstEvent) recenter();
+}
+addEventListener("deviceorientation", onOrient);
+
+// ───────────────────────── Джойпад ─────────────────────────
+const prevBtn = [];
+function pollPad(dt) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const p = Array.from(pads || []).find(g => g && g.connected);
+  if (!p) return null;
+  const dz = v => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
+  const ax = i => dz(p.axes[i] || 0);
+  const btn = i => (p.buttons[i] ? p.buttons[i].value || (p.buttons[i].pressed ? 1 : 0) : 0);
+  const pressed = i => { const now = btn(i) > 0.5, was = prevBtn[i]; prevBtn[i] = now; return now && !was; };
+  if (pressed(0)) recenter();
+  if (pressed(1)) { cam.cruise = false; cam.flyTo = null; }
+  if (pressed(2)) showHud = !showHud;
+  if (pressed(3)) goHome();
+  if (pressed(4)) flyToTarget();
+  cam.speedExp = Math.max(-4, Math.min(2.5, cam.speedExp + (btn(7) - btn(6)) * dt * 1.2));
+  // Десен стик: завърта „тялото“ около собствените му оси.
+  const rx = ax(2), ry = ax(3);
+  if (rx || ry) {
+    cam.body = qNorm(qMul(qMul(cam.body, qAxis(0, 1, 0, -rx * dt * 1.6)), qAxis(1, 0, 0, -ry * dt * 1.2)));
+  }
+  return { mx: ax(0), my: -ax(1) };
+}
+
+// ───────────────────────── Клавиатура, мишка, допир ─────────────────────────
+const keys = new Set();
+let look = { yaw: 0, pitch: 0 };
+addEventListener("keydown", e => {
+  if (!inVR) return;
+  keys.add(e.code);
+  if (e.code === "KeyR") recenter();
+  if (e.code === "KeyH") goHome();
+  if (e.code === "KeyF") flyToTarget();
+  if (e.code === "KeyN") showHud = !showHud;
+  if (e.code === "KeyM") { S.mode = S.mode === "mono" ? "cardboard" : "mono"; $("mode").value = S.mode; save(); layoutDirty = true; }
+  if (e.code === "Space") cam.cruise = !cam.cruise;
+  if (e.code === "Escape") exitVR();
+});
+addEventListener("keyup", e => keys.delete(e.code));
+
+function lookBy(dx, dy) {
+  look.yaw -= dx * 0.004; look.pitch = Math.max(-1.5, Math.min(1.5, look.pitch - dy * 0.004));
+  cam.head = qEulerYXZ(look.pitch, look.yaw, 0);
+}
+let drag = null, pressTimer = 0;
+canvas.addEventListener("pointerdown", e => {
+  drag = { x: e.clientX, y: e.clientY, moved: false, t: performance.now(), id: e.pointerId };
+  canvas.setPointerCapture(e.pointerId);
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => { if (drag && !drag.moved) { recenter(); drag.long = true; } }, 600);
+});
+canvas.addEventListener("pointermove", e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.hypot(dx, dy) > 8) drag.moved = true;
+  if (drag.moved && !gyroSeen) { lookBy(dx, dy); drag.x = e.clientX; drag.y = e.clientY; }
+});
+canvas.addEventListener("pointerup", () => {
+  clearTimeout(pressTimer);
+  if (drag && !drag.moved && !drag.long) cam.cruise = !cam.cruise;
+  drag = null;
+});
+canvas.addEventListener("touchstart", e => { if (e.touches.length >= 2) { drag = null; exitVR(); } }, { passive: true });
+
+// ───────────────────────── Полет ─────────────────────────
+function goHome() { cam.flyTo = { target: [0, 0, 0], stop: 0, i: -1 }; cam.cruise = false; }
+function flyToTarget() {
+  if (!target) return;
+  // Спираме там, където звездата е видима величина -12 (ярка колкото пълнолуние).
+  const M = magArr[target.i] / 8 - 16;
+  const stop = Math.max(0.001, Math.min(1, Math.pow(10, (-7 - M) / 5)));
+  cam.flyTo = { target: starPos(target.i), stop, i: target.i };
+  cam.cruise = false;
+}
+function step(dt, pad) {
+  const speed = Math.pow(10, cam.speedExp);
+  const q = camQuat();
+  const fwd = qRot(q, [0, 0, -1]), right = qRot(q, [1, 0, 0]);
+  if (cam.flyTo) {
+    const t = cam.flyTo.target, rel = t.map((v, i) => v - cam.pos[i]);
+    const d = Math.hypot(...rel), left = d - cam.flyTo.stop;
+    if (left < 1e-6) { cam.flyTo = null; return; }
+    const k = 1 - Math.exp(-dt * 2); // плавно забавяне към края
+    const move = Math.min(left, Math.max(left * k, 1e-5));
+    for (let i = 0; i < 3; i++) cam.pos[i] += rel[i] / d * move;
+    return;
+  }
+  let mf = 0, ms = 0;
+  if (pad) { mf += pad.my; ms += pad.mx; }
+  if (keys.has("KeyW")) mf += 1; if (keys.has("KeyS")) mf -= 1;
+  if (keys.has("KeyD")) ms += 1; if (keys.has("KeyA")) ms -= 1;
+  if (keys.has("KeyE")) cam.speedExp = Math.min(2.5, cam.speedExp + dt * 1.2);
+  if (keys.has("KeyQ")) cam.speedExp = Math.max(-4, cam.speedExp - dt * 1.2);
+  const kl = (keys.has("ArrowLeft") ? 1 : 0) - (keys.has("ArrowRight") ? 1 : 0);
+  const ku = (keys.has("ArrowUp") ? 1 : 0) - (keys.has("ArrowDown") ? 1 : 0);
+  if (kl || ku) lookBy(-kl * 300 * dt, -ku * 300 * dt);
+  if (cam.cruise) mf = Math.max(mf, 1);
+  if (mf || ms) { mf = Math.max(-1, Math.min(1, mf)); ms = Math.max(-1, Math.min(1, ms)); cam.flyTo = null; }
+  for (let i = 0; i < 3; i++) cam.pos[i] += (fwd[i] * mf + right[i] * ms) * speed * dt;
+}
+
+// Най-близката звезда: 3D ефектът се мащабира по нея, иначе отблизо картините се разминават.
+function findNearest() {
+  let best = 1e9; const [cx, cy, cz] = cam.pos;
+  for (let i = 0; i < N; i++) {
+    const dx = posArr[3 * i] - cx, dy = posArr[3 * i + 1] - cy, dz = posArr[3 * i + 2] - cz;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 < best && d2 > 0.0005 * 0.0005) best = d2;
+  }
+  nearest = Math.sqrt(best);
+}
+// Звездата в мерника: най-ярката звезда с име в рамките на 5° от центъра.
+function findTarget() {
+  const fwd = qRot(camQuat(), [0, 0, -1]);
+  let best = null;
+  for (const [i] of names) {
+    const p = starPos(i), rel = [p[0] - cam.pos[0], p[1] - cam.pos[1], p[2] - cam.pos[2]];
+    const d = Math.hypot(...rel); if (d < 0.0005) continue;
+    const c = (rel[0] * fwd[0] + rel[1] * fwd[1] + rel[2] * fwd[2]) / d;
+    if (c < 0.9962) continue;
+    const m = magArr[i] / 8 - 16 + 5 * Math.log10(d) - 5;
+    const score = m + (1 - c) * 400;
+    if (m < S.lim + 1 && (!best || score < best.score)) best = { i, d, score };
+  }
+  target = best;
+}
+
+// ───────────────────────── Надписи (HUD) ─────────────────────────
+const hudCv = document.createElement("canvas"); hudCv.width = 1024; hudCv.height = 192;
+const hudCtx = hudCv.getContext("2d");
+const hudTex = makeTex();
+const retCv = document.createElement("canvas"); retCv.width = retCv.height = 64;
+{
+  const c = retCv.getContext("2d"); c.strokeStyle = "rgba(250,150,30,0.8)"; c.lineWidth = 3;
+  c.beginPath(); c.arc(32, 32, 22, 0, Math.PI * 2); c.stroke();
+}
+const retTex = makeTex();
+gl.bindTexture(gl.TEXTURE_2D, retTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, retCv);
+
+function lyText(pc) {
+  const ly = pc * PC_TO_LY;
+  if (ly < 0.01) return fmt(pc * 206265, 0) + " " + t("au");
+  return fmt(ly, ly < 10 ? 2 : ly < 100 ? 1 : 0) + " " + t("ly");
+}
+function drawHud() {
+  const c = hudCtx; c.clearRect(0, 0, 1024, 192);
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.shadowColor = "#000"; c.shadowBlur = 8;
+  if (target) {
+    c.font = "bold 54px Lato, system-ui, sans-serif"; c.fillStyle = "#FA961E";
+    c.fillText(`${starName(target.i)} · ${lyText(target.d)}`, 512, 50);
+  }
+  const speedLy = Math.pow(10, cam.speedExp) * PC_TO_LY;
+  const v = fmt(speedLy, speedLy < 0.1 ? 4 : speedLy < 10 ? 2 : 0);
+  const what = cam.flyTo ? t("flying", { name: cam.flyTo.i < 0 ? t("sun") : starName(cam.flyTo.i) })
+    : t(cam.cruise ? "fwd" : "speed", { v });
+  c.font = "40px Lato, system-ui, sans-serif"; c.fillStyle = "#E8F1FF";
+  const fromSun = Math.hypot(...cam.pos);
+  c.fillText(`${what} · ${fromSun < 1e-4 ? t("atSun") : t("fromSun", { d: lyText(fromSun) })}`, 512, 135);
+  gl.bindTexture(gl.TEXTURE_2D, hudTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, hudCv);
+}
+
+// ───────────────────────── Разположение на екрана ─────────────────────────
+let L = null; // изчислено разположение за текущия размер и настройки
+let fbo = null, fboTex = null;
+function layout() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  // Приемаме, че 1 CSS пиксел на Android е 1/160 инча, така получаваме размера на екрана в метри.
+  const mPerPx = 0.0254 / 160 / dpr;
+  const pxToTan = mPerPx / (S.lens / 1000);
+  const k = [0.34 * S.dist, 0.55 * S.dist];
+  const eyeW = Math.floor(W / 2);
+  const ipdPx = S.ipd / 1000 / mPerPx;
+  const lensY = H / 2 + S.vshift / 1000 / mPerPx;
+  const eyes = [
+    { origin: [0, 0], lens: [W / 2 - ipdPx / 2, lensY], side: -1 },
+    { origin: [eyeW, 0], lens: [ipdPx / 2, lensY], side: 1 },
+  ];
+  // Колко широко трябва да рисуваме, за да покрием цялата половина след изкривяването.
+  let tx = 0.3, ty = 0.3;
+  for (const e of eyes) for (const [x, y] of [[0, 0], [eyeW, 0], [0, H], [eyeW, H], [e.lens[0], 0], [e.lens[0], H], [0, e.lens[1]], [eyeW, e.lens[1]]]) {
+    const q = [(x - e.lens[0]) * pxToTan, (y - e.lens[1]) * pxToTan], r2 = q[0] * q[0] + q[1] * q[1];
+    const f = 1 + k[0] * r2 + k[1] * r2 * r2;
+    tx = Math.max(tx, Math.abs(q[0] * f)); ty = Math.max(ty, Math.abs(q[1] * f));
+  }
+  // През лещата така или иначе се вижда около ±55°, затова не рисуваме по-широко.
+  tx = Math.min(tx, 1.45); ty = Math.min(ty, 1.45);
+  const maxTex = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 2048);
+  let fw = Math.min(maxTex, Math.round(eyeW * 1.3)), fh = Math.round(fw * ty / tx);
+  if (fh > maxTex) { fw = Math.round(fw * maxTex / fh); fh = maxTex; }
+  if (!fbo || fbo.w !== fw || fbo.h !== fh) {
+    if (fbo) { gl.deleteFramebuffer(fbo.f); gl.deleteTexture(fboTex); }
+    fboTex = makeTex(fw, fh);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    fbo = { f, w: fw, h: fh };
+  }
+  L = { W, H, eyeW, eyes, tx, ty, k, pxToTan, dpr };
+  layoutDirty = false;
+}
+addEventListener("resize", () => { layoutDirty = true; });
+
+// ───────────────────────── Рисуване ─────────────────────────
+const pointMax = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+function drawStars(eye, q, tanX, tanY, pxH) {
+  const s = starProg; gl.useProgram(s.p);
+  gl.uniform3fv(s.u.uEye, eye);
+  gl.uniformMatrix3fv(s.u.uRot, false, viewMat3(q));
+  gl.uniform2f(s.u.uProj, 1 / tanX, 1 / tanY);
+  gl.uniform1f(s.u.uLim, S.lim);
+  const px = pxH / (2 * tanY) / 600; // пиксели на единица ъгъл, нормирани
+  gl.uniform1f(s.u.uPx, Math.max(px, 0.6));
+  gl.uniform1f(s.u.uMax, Math.min(pointMax, 60 * px + 4));
+  const bind = (b, name, size, type, norm) => {
+    const loc = s.a(name); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); return loc;
+  };
+  const l1 = bind(buf.pos, "aPos", 3, gl.FLOAT, false);
+  const l2 = bind(buf.mag, "aMag", 1, gl.UNSIGNED_BYTE, false);
+  const l3 = bind(buf.col, "aCol", 3, gl.UNSIGNED_BYTE, true);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  gl.drawArrays(gl.POINTS, 0, N);
+  for (const l of [l1, l2, l3]) gl.disableVertexAttribArray(l);
+}
+function drawQuad(tex, x, y, w, h) {
+  const s = quadProg; gl.useProgram(s.p);
+  gl.uniform4f(s.u.uRect, x, y, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(s.u.uTex, 0);
+  const loc = s.a("aXY"); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.disableVertexAttribArray(loc);
+}
+// Надписите стоят на фиксиран ъгъл под центъра, затова се виждат еднакво през лещата.
+function drawOverlay(tanX, tanY) {
+  if (!showHud) return;
+  const rw = 0.06 / tanX, rh = 0.06 / tanY;
+  drawQuad(retTex, -rw / 2, -rh / 2, rw, rh);
+  const hw = 1.2 / tanX, hh = hw * tanX / tanY * (192 / 1024);
+  drawQuad(hudTex, -hw / 2, -0.42 / tanY - hh, hw, hh);
+}
+
+function render() {
+  if (layoutDirty || !L) layout();
+  const q = camQuat();
+  const right = qRot(q, [1, 0, 0]);
+  gl.disable(gl.DEPTH_TEST);
+  if (S.mode === "mono") {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, L.W, L.H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    const tanY = Math.tan(35 * Math.PI / 180), tanX = tanY * L.W / L.H;
+    drawStars(cam.pos, q, tanX, tanY, L.H);
+    drawOverlay(tanX, tanY);
+    return;
+  }
+  const base = baseline; // умишлено преувеличено: при истинските 6 см звездите нямат дълбочина
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, L.W, L.H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  for (const e of L.eyes) {
+    const eye = cam.pos.map((v, i) => v + right[i] * e.side * base / 2);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.f); gl.viewport(0, 0, fbo.w, fbo.h);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    drawStars(eye, q, L.tx, L.ty, fbo.h);
+    drawOverlay(L.tx, L.ty);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(e.origin[0], e.origin[1], L.eyeW, L.H);
+    const w = warpProg; gl.useProgram(w.p);
+    gl.uniform2f(w.u.uOrigin, e.origin[0], e.origin[1]);
+    gl.uniform2f(w.u.uLens, e.lens[0], e.lens[1]);
+    gl.uniform2f(w.u.uK, L.k[0], L.k[1]);
+    gl.uniform2f(w.u.uTanMax, L.tx, L.ty);
+    gl.uniform1f(w.u.uPxToTan, L.pxToTan);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex); gl.uniform1i(w.u.uTex, 0);
+    const loc = w.a("aXY"); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.disable(gl.BLEND);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.disableVertexAttribArray(loc);
+  }
+}
+
+let last = performance.now(), hudT = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (inVR && N) {
+    const pad = pollPad(dt);
+    step(dt, pad);
+    hudT -= dt;
+    if (hudT <= 0) { findNearest(); findTarget(); drawHud(); hudT = 0.2; }
+    const want = S.depth * Math.min(0.01, nearest * 0.008);
+    baseline += (want - baseline) * Math.min(1, dt * 3);
+    render();
+  } else if (N) {
+    // Зад менюто небето бавно се върти.
+    look.yaw += dt * 0.01; if (!gyroSeen) cam.head = qEulerYXZ(look.pitch, look.yaw, 0);
+    render();
+  }
+  requestAnimationFrame(frame);
+}
+
+// ───────────────────────── Влизане и излизане ─────────────────────────
+let wakeLock = null;
+async function enterVR() {
+  if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) {
+    try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  }
+  try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch (e) {}
+  try { await screen.orientation.lock("landscape"); } catch (e) {}
+  try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
+  $("menu").hidden = true; inVR = true; layoutDirty = true;
+  const ck = $("d4c"); if (ck) ck.style.visibility = "hidden"; // прозорчето за бисквитки пречи в очилата
+  if (gyroSeen) recenter();
+}
+function exitVR() {
+  inVR = false; cam.cruise = false; $("menu").hidden = false;
+  const ck = $("d4c"); if (ck) ck.style.visibility = "";
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && inVR) exitVR(); layoutDirty = true; });
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "visible" && inVR && !wakeLock) { try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+});
+$("start").onclick = enterVR;
+
+loadStars().then(() => {
+  $("start").disabled = false; applyLanguage();
+  requestAnimationFrame(frame);
+}).catch(err => {
+  loadError = err.message; applyLanguage();
+});
+</script>
+<script src="../consent.js" defer></script>
+</body>
+</html>
