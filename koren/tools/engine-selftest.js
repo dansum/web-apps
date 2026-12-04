@@ -1,0 +1,323 @@
+#!/usr/bin/env node
+/* Корен — бърз самотест на KOREN.engine с изкуствено съдържание.
+ * Пускане: node tools/engine-selftest.js        Собственик: агент Ядро. */
+"use strict";
+var fs = require("fs");
+var path = require("path");
+var vm = require("vm");
+
+var ROOT = path.join(__dirname, "..", "..", "docs", "koren");
+var failed = 0, passed = 0;
+function ok(cond, msg) { if (cond) passed++; else { failed++; console.log("  ✗ " + msg); } }
+function eq(a, b, msg) { ok(JSON.stringify(a) === JSON.stringify(b), msg + " (очаквах " + JSON.stringify(b) + ", получих " + JSON.stringify(a) + ")"); }
+
+function fakeStorage(broken) {
+  var data = {};
+  return {
+    _data: data,
+    getItem: function (k) { if (broken) throw new Error("блокиран"); return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+    setItem: function (k, v) { if (broken) throw new Error("блокиран"); data[k] = String(v); },
+    removeItem: function (k) { delete data[k]; }
+  };
+}
+
+// Създава нов контекст: registry + engine + изкуствено съдържание.
+function makeCtx(storage) {
+  var warnings = [];
+  var ctx = { localStorage: storage, console: { log: function () {}, warn: function (m) { warnings.push(m); }, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
+  ctx.window = ctx;
+  var win = ctx;
+  vm.createContext(ctx);
+  ["js/registry.js", "js/engine.js"].forEach(function (f) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+  });
+  var K = win.KOREN;
+  function ex(i) {
+    return { type: "choice", prompt: "Задача " + i, choices: ["А", "Б", "В"], answer: i % 3, hints: ["п1", "п2"], explanation: "обяснение" };
+  }
+  function six(prefix) { var a = []; for (var i = 0; i < 6; i++) { var e = ex(i); e.prompt = prefix + " " + i; a.push(e); } return a; }
+  K.registerSubject({ id: "math", name: "Математика", color: "#2E7D32", icon: "➗" });
+  K.registerSubject({ id: "physics", name: "Физика", color: "#1565C0", icon: "⚛" });
+  K.registerUnits([
+    { id: "math.a", subject: "math", title: "А", grade: 5, order: 1 },
+    { id: "math.b", subject: "math", title: "Б", grade: 6, order: 2 },
+    { id: "physics.m", subject: "physics", title: "Движение", grade: 7, order: 1 }
+  ]);
+  K.registerSkills([
+    { id: "math.a.one", subject: "math", unitId: "math.a", grade: 5, title: "Едно", prereqs: [], exercises: six("one") },
+    { id: "math.a.two", subject: "math", unitId: "math.a", grade: 5, title: "Две", prereqs: ["math.a.one"], exercises: six("two") },
+    { id: "math.b.three", subject: "math", unitId: "math.b", grade: 6, title: "Три", prereqs: ["math.a.one", "math.a.two"], exercises: six("three").slice(0, 3), generator: "gAdd" },
+    { id: "math.a.solo", subject: "math", unitId: "math.a", grade: 4, title: "Самостоятелно", prereqs: [], exercises: six("solo") },
+    { id: "physics.m.speed", subject: "physics", unitId: "physics.m", grade: 7, title: "Скорост", prereqs: ["math.b.three"], exercises: six("speed") }
+  ]);
+  K.registerGenerator("gAdd", function (rng) {
+    var a = 1 + Math.floor(rng() * 50), b = 1 + Math.floor(rng() * 50);
+    return { type: "number", prompt: a + " + " + b + " = ?", answer: a + b, hints: ["Събери", "Отговорът е " + (a + b)], explanation: "Сбор" };
+  });
+  return { K: K, E: K.engine, warnings: warnings };
+}
+
+function answerAll(E, ses, mode) {
+  // mode: "right" | "wrong" | функция(i) → true/false
+  while (ses.index < ses.items.length) {
+    var ex = ses.items[ses.index].exercise, i = ses.index;
+    var right = typeof mode === "function" ? mode(i) : mode === "right";
+    var ua;
+    if (ex.type === "choice") ua = right ? ex.answer : (ex.answer + 1) % ex.choices.length;
+    else if (ex.type === "number") ua = right ? String(ex.answer).replace(".", ",") : "-99999";
+    else ua = right ? ex.answer : "грешно";
+    E.submitAnswer(ses, ua, { usedHint: false, timeMs: 5000 });
+  }
+  return E.finishSession(ses);
+}
+
+var t0 = Date.UTC(2026, 11, 4, 10, 0, 0), clock = t0, DAY = 86400000;
+
+console.log("Самотест на KOREN.engine");
+
+// 1. init, граф
+var storage = fakeStorage(false);
+var c = makeCtx(storage), E = c.E;
+E._setNow(function () { return clock; });
+var r = E.init();
+eq(r.errors.length, 0, "init без грешки в графа");
+ok(r.persistent, "localStorage се ползва");
+eq(E.getSubjects().map(function (s) { return s.id; }), ["math", "physics"], "ред на предметите");
+eq(E.prereqsOf("math.b.three"), ["math.a.one", "math.a.two"], "prereqsOf");
+eq(E.dependentsOf("math.a.one").sort(), ["math.a.two", "math.b.three"], "dependentsOf");
+ok(E.isUnlocked("math.a.one"), "умение без предпоставки е отключено");
+ok(!E.isUnlocked("math.a.two"), "math.a.two е заключено в началото");
+
+// 2. checkAnswer
+var nEx = { type: "number", prompt: "x", answer: 3.5, tolerance: 0.001, hints: ["a", "b"], explanation: "e" };
+ok(E.checkAnswer(nEx, "3,5").correct, "число със запетая");
+ok(E.checkAnswer(nEx, " 3.5 ").correct, "число с точка и интервали");
+ok(E.checkAnswer(nEx, "7/2").correct, "число като дроб 7/2");
+ok(!E.checkAnswer(nEx, "3,6").correct, "грешно число");
+ok(!E.checkAnswer(nEx, "").correct, "празен отговор е грешен");
+eq(E.checkAnswer(nEx, "1").expected, "3,5", "expected със запетая");
+var tEx = { type: "text", prompt: "x", answer: ["Търново", "Велико Търново"], hints: ["a", "b"], explanation: "e" };
+ok(E.checkAnswer(tEx, "  велико   търново ").correct, "текст без значение от главни/интервали");
+ok(E.checkAnswer({ type: "text", answer: "ёж" }, "ЕЖ").correct, "ё/е");
+ok(!E.checkAnswer(tEx, "София").correct, "грешен текст");
+var mEx = { type: "multi", prompt: "x", choices: ["a", "b", "c"], answer: [2, 0], hints: ["a", "b"], explanation: "e" };
+ok(E.checkAnswer(mEx, [0, 2]).correct, "multi в друг ред");
+ok(!E.checkAnswer(mEx, [0]).correct, "multi непълен");
+ok(E.checkAnswer({ type: "choice", choices: ["x", "y"], answer: 1 }, 1).correct, "choice по индекс");
+ok(E.checkAnswer({ type: "choice", choices: ["x", "y"], answer: 1 }, "Y").correct, "choice по текст");
+eq(E.validateExercise({ type: "choice", prompt: "p", choices: ["a", "b"], answer: 2, hints: ["1"], explanation: "" }).length, 3, "validateExercise хваща 3 грешки");
+ok(E.checkHtml("<p onclick='x'>a</p><script>").length === 2, "checkHtml хваща on* и <script>");
+
+// 3. Сесия: без повторения, смесване с генератор
+var ses = E.startPractice("math.a.one", 6);
+var prompts = ses.items.map(function (it) { return it.exercise.prompt; });
+eq(prompts.length, 6, "6 задачи в упражнението");
+eq(Object.keys(prompts.reduce(function (o, p) { o[p] = 1; return o; }, {})).length, 6, "без повторения в сесията");
+var ses3 = E.startPractice("math.b.three", 7);
+var gen = ses3.items.filter(function (it) { return it.exercise._source === "generated"; }).length;
+ok(gen >= 3 && gen <= 7 && ses3.items.length === 7, "генерирани + статични задачи (" + gen + " генерирани от 7)");
+eq(ses3.items.length - gen <= 3, true, "статичните не се повтарят");
+var sesSeed1 = E.startPractice("math.b.three", 7, { seed: 42 }), sesSeed2 = E.startPractice("math.b.three", 7, { seed: 42 });
+eq(sesSeed1.items.map(function (i) { return i.exercise.prompt; }), sesSeed2.items.map(function (i) { return i.exercise.prompt; }), "еднакъв seed → еднаква сесия");
+
+// 4. Нива от упражнение
+var res = answerAll(E, ses, function (i) { return i < 3; });   // 3/6 = 50%
+eq(E.getSkillState("math.a.one").level, 1, "<70% → Опитано");
+eq(res.score, 50, "score 50");
+res = answerAll(E, E.startPractice("math.a.one", 6), function (i) { return i < 5; }); // 83%
+eq(E.getSkillState("math.a.one").level, 2, "≥70% → Запознат");
+eq(res.changes, [{ skillId: "math.a.one", oldLevel: 1, newLevel: 2, pointsDelta: 50 }], "changes при ново ниво");
+ok(!E.isUnlocked("math.b.three"), "math.b.three още е заключено (math.a.two не е Запознат)");
+ok(E.isUnlocked("math.a.two"), "math.a.two се отключи");
+res = answerAll(E, E.startPractice("math.a.one", 6), "wrong");
+eq(E.getSkillState("math.a.one").level, 2, "упражнението не сваля ниво");
+// подсказка = грешно за нивото
+var sh = E.startPractice("math.a.one", 6);
+while (sh.index < sh.items.length) E.submitAnswer(sh, sh.items[sh.index].exercise.answer, { usedHint: sh.index === 0, timeMs: 1000 });
+E.finishSession(sh);
+eq(E.getSkillState("math.a.one").level, 2, "5/6 без подсказка → не става Владее");
+res = answerAll(E, E.startPractice("math.a.one", 6), "right");
+eq(E.getSkillState("math.a.one").level, 3, "100% → Владее");
+var stOne = E.getSkillState("math.a.one");
+eq(stOne.streak, 2, "поредица успехи = 2");
+eq(stOne.nextReview, clock + 3 * DAY, "следващ преговор след 3 дни");
+ok(E.finishSession(sh) === sh.result, "finishSession е идемпотентна");
+
+// 5. Смесен преглед: Владее → Усвоено; грешка сваля
+var quiz = E.startQuiz("math.a");
+eq(quiz.items.length, 6, "тест на раздел: по 2 задачи от 3 умения");
+res = answerAll(E, quiz, "right");
+eq(E.getSkillState("math.a.one").level, 4, "тест: Владее → Усвоено");
+eq(E.getSkillState("math.a.two").level, 2, "тест: Не е започнато → Запознат");
+var ch = E.startCourseChallenge("math");
+eq(ch.items.length, 4, "предизвикателство: по 1 от умение");
+res = answerAll(E, ch, function (i) { return ch.items[i].skillId !== "math.a.one"; });
+eq(E.getSkillState("math.a.one").level, 3, "грешка в смесен преглед сваля с едно ниво");
+eq(E.getSkillState("math.a.one").streak, 0, "грешка нулира поредицата");
+
+// 6. Преговор и препоръки
+var nrBefore = E.getSkillState("math.a.one").nextReview;
+ok(nrBefore > clock + 5 * DAY, "провалът не насрочва нов (по-ранен) преговор");
+clock += 2 * DAY;
+ok(E.dueForReview().indexOf("math.a.one") < 0, "math.a.one не е за преговор преди стария срок");
+clock = nrBefore;
+var due = E.dueForReview();
+ok(due.indexOf("math.a.one") >= 0, "math.a.one е за преговор на стария си срок");
+var nu = E.nextUp(null, 5);
+eq(nu[0].kind, "review", "nextUp: първо преговор");
+var nuNew = nu.filter(function (x) { return x.kind === "new"; }).map(function (x) { return x.skillId; });
+eq(nuNew, ["physics.m.speed"], "nextUp: отключеното ново умение (math.b.three стана Запознат в предизвикателството)");
+eq(E.nextUp("physics").map(function (x) { return x.skillId; }), ["physics.m.speed"], "nextUp по предмет");
+var c5 = makeCtx(fakeStorage(false)); c5.E.init();
+eq(c5.E.nextUp(null).map(function (x) { return x.skillId; }), ["math.a.solo", "math.a.one"], "nextUp: само отключени, най-нисък клас първо");
+var rv = E.startReview();
+ok(rv.items.length >= 1 && !rv.ahead, "преговор със задачи (" + rv.items.length + ")");
+answerAll(E, rv, "right");
+eq(E.dueForReview().length, 0, "след преговор няма просрочени");
+
+// 6б. S1: грешни отговори в смесена сесия не носят точки за ниво
+var c6 = makeCtx(fakeStorage(false)); c6.E.init();
+var lu6 = 0; c6.E.on("levelup", function () { lu6++; });
+var ch6 = c6.E.startCourseChallenge("math");
+var r6 = answerAll(c6.E, ch6, "wrong");
+eq(r6.changes, [], "S1: всичко грешно в предизвикателство → няма changes");
+eq(r6.attempted.length, 4, "S1: незапочнатите стават „Опитано“ в result.attempted");
+eq(r6.points, 0, "S1: 0 точки за 0 верни");
+eq(c6.E.totals().points, 0, "S1: общите точки са 0");
+eq(lu6, 0, "S1: няма събитие levelup");
+eq(c6.E.getSkillState("math.a.one").level, 1, "S1: нивото е Опитано");
+eq(c6.E.getSkillState("math.a.one").nextReview, null, "S1: няма насрочен преговор след провал");
+ok(c6.E.nextUp(null).some(function (x) { return x.kind === "continue"; }), "nextUp съдържа продължение на започнатото");
+var r6b = answerAll(c6.E, c6.E.startPractice("physics.m.speed", 6), "wrong");
+eq([r6b.changes.length, r6b.attempted, r6b.points], [0, ["physics.m.speed"], 0], "S1: 0% упражнение → Опитано без точки");
+var r6c = answerAll(c6.E, c6.E.startQuiz("math.a"), "right");
+eq(r6c.changes.map(function (c) { return c.oldLevel + ">" + c.newLevel + ":" + c.pointsDelta; }), ["1>2:50", "1>2:50", "1>2:50"], "S1: вярно след Опитано пак носи +50");
+
+// 6в. С2 / Н-С1: мерни единици — само единицата на задачата и нейните варианти
+var uEx = { type: "number", prompt: "P", answer: 35, unit: "см", hints: ["a", "b"], explanation: "e" };
+["35 см", "35см", "35 cm", " 35 СМ ", "35 см.", "35 сантиметра", "35", "35,0"].forEach(function (a) {
+  var r = E.checkAnswer(uEx, a); ok(r.correct && !r.wrongUnit, "С2: „" + a + "“ се приема");
+});
+["35 м", "35 мм", "35 км", "35 кг", "35 ябълки", "35 кв. см", "35 м²", "35 см²", "35 см 35", "35 m"].forEach(function (a) {
+  var r = E.checkAnswer(uEx, a); ok(!r.correct && r.wrongUnit, "Н-С1: „" + a + "“ е грешно с wrongUnit");
+});
+var r36 = E.checkAnswer(uEx, "36 см"); ok(!r36.correct && !r36.wrongUnit, "С2: грешно число с вярна единица → без wrongUnit");
+var r36b = E.checkAnswer(uEx, "36 кг"); ok(!r36b.correct && r36b.wrongUnit, "грешно число и грешна единица → wrongUnit");
+ok(!E.checkAnswer(uEx, "см").correct, "С2: само единица е грешно");
+var p60 = { type: "number", answer: 60, unit: "см" };
+ok(!E.checkAnswer(p60, "60 кг").correct && E.checkAnswer(p60, "60 кг").wrongUnit, "Н-С1: обиколка 60 см, „60 кг“ е грешно");
+var sq = { type: "number", answer: 2.5, unit: "кв. м" };
+["2,5 кв. м", "2,5 м²", "2,5 m2", "2,5 кв.м", "2.5"].forEach(function (a) { ok(E.checkAnswer(sq, a).correct, "квадратни: „" + a + "“"); });
+ok(E.checkAnswer(sq, "2,5 м").wrongUnit, "Н-С1: „2,5 м“ при „кв. м“ → wrongUnit");
+var sq2 = { type: "number", answer: 12, unit: "см²" };
+["12 см²", "12 кв. см", "12 cm2", "12 см2", "12 cm^2"].forEach(function (a) { ok(E.checkAnswer(sq2, a).correct, "см²: „" + a + "“"); });
+ok(E.checkAnswer(sq2, "12 см³").wrongUnit, "см³ ≠ см²");
+ok(E.checkAnswer({ type: "number", answer: 8, unit: "см³" }, "8 куб. см").correct, "„куб. см“ = см³");
+ok(E.checkAnswer({ type: "number", answer: 3.5, tolerance: 0.001, unit: "м/с" }, "3,5 м/с").correct, "„3,5 м/с“");
+ok(E.checkAnswer({ type: "number", answer: 25, unit: "%" }, "25%").correct, "„25%“");
+ok(E.checkAnswer({ type: "number", answer: 25, unit: "%" }, "25 процента").correct, "„25 процента“");
+ok(E.checkAnswer({ type: "number", answer: 90, unit: "°" }, "90°").correct, "„90°“");
+ok(E.checkAnswer({ type: "number", answer: 90, unit: "°" }, "90 градуса").correct, "„90 градуса“");
+ok(E.checkAnswer({ type: "number", answer: -5, unit: "°C" }, "−5 °C").correct, "„−5 °C“");
+ok(E.checkAnswer({ type: "number", answer: 12, unit: "евро" }, "12 €").correct, "„12 €“ = евро");
+ok(E.checkAnswer({ type: "number", answer: 3, unit: "книги" }, "3 книги").correct, "брой: „3 книги“");
+ok(E.checkAnswer({ type: "number", answer: 1, unit: "книги" }, "1 книга").correct, "брой: „1 книга“ (друго окончание)");
+ok(E.checkAnswer({ type: "number", answer: 4, unit: "бонбона" }, "4 бонбони").correct, "брой: „4 бонбони“");
+ok(E.checkAnswer({ type: "number", answer: 4, unit: "бонбона" }, "4 ябълки").wrongUnit, "брой: „4 ябълки“ при бонбона → wrongUnit");
+ok(E.checkAnswer({ type: "number", answer: 35 }, "35 ябълки").wrongUnit, "задача без единица: опашка → wrongUnit");
+ok(E.checkAnswer({ type: "number", answer: 35 }, "35").correct, "задача без единица: само число е вярно");
+ok(E.checkAnswer({ type: "number", answer: 100000 }, "1e5").correct, "С2: научният запис не се чупи");
+ok(E.checkAnswer({ type: "number", answer: 3.5 }, "7/2").correct, "С2: дробта не се чупи");
+ok(E.checkAnswer({ type: "number", answer: -3 }, "−3").correct, "Unicode минус");
+eq(E.checkAnswer(tEx, "София").wrongUnit, false, "wrongUnit е false за другите типове");
+var sesU = E.startPractice("math.b.three", 1, { seed: 3 });
+sesU.items[0].exercise = { type: "number", prompt: "P", answer: 35, unit: "см", hints: ["a", "b"], explanation: "e" };
+eq(E.submitAnswer(sesU, "35 кг", {}).wrongUnit, true, "submitAnswer предава wrongUnit");
+var fEx = { type: "text", answer: ["5/7"] };
+["5 / 7", "5/ 7", "5 /7"].forEach(function (a) { ok(E.checkAnswer(fEx, a).correct, "нисък 3: „" + a + "“"); });
+ok(E.checkAnswer({ type: "text", answer: "1 : 4" }, "1 :4").correct, "нисък 3: „1 :4“ = „1 : 4“");
+ok(E.checkAnswer({ type: "text", answer: "13, 30, 31" }, "13 ,30, 31").correct, "нисък 3: „13 ,30, 31“");
+
+// 7. Упадък: Усвоено → Владее при просрочие > 2 интервала
+answerAll(E, E.startQuiz("math.a"), "right");
+var lvl = E.getSkillState("math.a.one");
+eq(lvl.level, 4, "отново Усвоено");
+var interval = E.INTERVALS[Math.min(4, lvl.streak - 1)];
+clock = lvl.nextReview + (2 * interval + 1) * DAY;
+E.dueForReview();
+eq(E.getSkillState("math.a.one").level, 3, "просрочен преговор сваля Усвоено → Владее");
+
+// 8. Статистики
+var tot = E.totals();
+ok(tot.attempts > 30 && tot.correct > 0 && tot.points > 0, "totals: " + JSON.stringify(tot));
+eq(tot.activeDays, 2, "активни дни");
+eq(E.activity(7).length, 7, "activity(7)");
+var sm = E.subjectMastery("math");
+eq(sm.maxPoints, 400, "subjectMastery.maxPoints");
+eq(sm.counts.reduce(function (a, b) { return a + b; }, 0), 4, "subjectMastery.counts");
+
+// 9. Събития, storage, експорт/импорт/нулиране
+var got = [];
+var off = E.on("levelup", function (d) { got.push(d); });
+answerAll(E, E.startPractice("physics.m.speed", 6), "right");
+eq(got.length, 1, "събитие levelup");
+off();
+E.storage.set("mentor", { goals: [1, 2] });
+eq(E.storage.get("mentor"), { goals: [1, 2] }, "storage.get/set");
+var dump = E.exportProgress();
+E.resetProgress();
+eq(E.getSkillState("math.a.one").level, 0, "resetProgress");
+ok(E.importProgress(dump), "importProgress");
+eq(E.getSkillState("physics.m.speed").level, 3, "данните се върнаха след импорт");
+ok(!E.importProgress("{не е json"), "лош JSON се отказва");
+E._reload();
+eq(E.getSkillState("physics.m.speed").level, 3, "напредъкът оцелява презареждане (localStorage)");
+eq(E.storage.get("mentor"), { goals: [1, 2] }, "ext данните оцеляват презареждане");
+
+// 10. Повреден и липсващ localStorage
+storage._data["koren.v1"] = "{повредено";
+E._reload();
+eq(E.getSkillState("physics.m.speed").level, 0, "повреден запис → нов старт");
+ok(!!storage._data["koren.v1.backup"], "копие на повредения запис");
+var c2 = makeCtx(fakeStorage(true));
+c2.E.init();
+ok(!c2.E.isPersistent(), "блокиран localStorage → в паметта");
+answerAll(c2.E, c2.E.startPractice("math.a.one", 6), "right");
+eq(c2.E.getSkillState("math.a.one").level, 3, "работи и само в паметта");
+var c3 = makeCtx(undefined);
+c3.E.init();
+ok(c3.E.startPractice("math.a.one").items.length === 6, "без localStorage изобщо (6 задачи при n=7, без повторения)");
+
+// 11. Layout
+var L = E.layout(null);
+eq(L.nodes.length, 5, "layout: всички възли");
+var byId = {}; L.nodes.forEach(function (n) { byId[n.id] = n; });
+eq([byId["math.a.one"].layer, byId["math.a.two"].layer, byId["math.b.three"].layer, byId["physics.m.speed"].layer], [0, 1, 2, 3], "слой = най-дълга верига");
+var cross = L.edges.filter(function (e) { return e.cross; });
+eq(cross.length, 1, "едно ребро между предмети");
+eq(cross[0].from + ">" + cross[0].to, "math.b.three>physics.m.speed", "cross ребро");
+var overlap = false;
+L.nodes.forEach(function (a) { L.nodes.forEach(function (b) {
+  if (a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) overlap = true;
+}); });
+ok(!overlap, "без застъпване");
+ok(L.nodes.every(function (n) { return n.x >= 0 && n.y >= 0 && n.x + n.w <= L.width && n.y + n.h <= L.height; }), "възлите са в рамките на width/height");
+var Lp = E.layout("physics");
+eq(Lp.nodes.length, 2, "изглед физика: 1 умение + 1 външна предпоставка");
+ok(Lp.nodes.some(function (n) { return n.external && n.id === "math.b.three"; }), "външният възел е маркиран external");
+eq(Lp.edges.length === 1 && Lp.edges[0].cross, true, "ребро към външния възел е cross");
+
+// 12. Цикъл и липсващи данни → предупреждения
+var c4 = makeCtx(fakeStorage(false));
+c4.K.registerSkills([
+  { id: "math.a.x", subject: "math", unitId: "math.a", grade: 5, title: "X", prereqs: ["math.a.y"], exercises: [] },
+  { id: "math.a.y", subject: "math", unitId: "math.zzz", grade: 5, title: "Y", prereqs: ["math.a.x", "math.nope"], exercises: [] }
+]);
+var r4 = c4.E.init();
+ok(r4.errors.some(function (e) { return /Цикъл/.test(e); }), "открива цикъл");
+ok(r4.errors.some(function (e) { return /math.zzz/.test(e); }), "открива липсващ раздел");
+ok(r4.errors.some(function (e) { return /math.nope/.test(e); }), "открива липсваща предпоставка");
+ok(c4.E.layout(null).nodes.length === 7, "layout оцелява при цикъл");
+
+console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
+process.exit(failed ? 1 : 0);

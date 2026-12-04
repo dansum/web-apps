@@ -1,0 +1,1201 @@
+/* Корен — интерфейс (KOREN.ui). Собственик: агент Интерфейс.
+   Hash рутер, екрани, SVG карта на знанието, упражнения.
+   Правило: всеки динамичен текст минава през esc(); HTML от съдържанието — само през sanitize(). */
+window.KOREN = window.KOREN || {};
+(function (K) {
+  "use strict";
+
+  var ui = K.ui = K.ui || {};
+  var app;            // <div id="app">
+  var started = false;
+  var firstRender = true;
+  var mapCleanup = null;  // функция за махане на слушатели на картата
+
+  /* ================= Помощни ================= */
+
+  function esc(s) {
+    if (s === null || s === undefined) return "";
+    return String(s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  ui.esc = esc;
+
+  function eng() { return K.engine; }
+
+  function levels() {
+    var e = eng();
+    return (e && e.LEVELS) || [
+      { id: 0, name: "Не е започнато" }, { id: 1, name: "Опитано" }, { id: 2, name: "Запознат" },
+      { id: 3, name: "Владее" }, { id: 4, name: "Усвоено" }
+    ];
+  }
+  function levelName(n) { var L = levels()[n]; return L ? L.name : ""; }
+  ui.levelName = levelName;
+
+  function navigate(hash) {
+    if (location.hash === hash) render(); else location.hash = hash;
+  }
+  ui.navigate = navigate;
+
+  function subjectColor(id) {
+    var s = safe(function () { return eng().getSubject(id); });
+    return (s && s.color) || "#27AAE1";
+  }
+  ui.subjectColor = subjectColor;
+
+  // Цвят: приемаме само #RGB/#RRGGBB, за да е безопасно в style атрибут.
+  function cssColor(c) { return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(c || "") ? c : "#27AAE1"; }
+
+  function safe(fn, fallback) {
+    try { var v = fn(); return v === undefined ? fallback : v; }
+    catch (err) { console.warn("[Корен/Интерфейс]", err); return fallback; }
+  }
+
+  function skillState(id) {
+    return safe(function () { return eng().getSkillState(id); }, null) || { level: 0, points: 0 };
+  }
+  function isUnlocked(id) { return safe(function () { return eng().isUnlocked(id); }, true) !== false; }
+
+  function lvlPill(level, locked) {
+    if (locked) return '<span class="lvl lvl-locked"><span aria-hidden="true">🔒</span> Заключено</span>';
+    var n = Math.max(0, Math.min(4, level | 0));
+    return '<span class="lvl lvl-' + n + '">' + (n === 4 ? '<span aria-hidden="true">★</span> ' : "") + esc(levelName(n)) + "</span>";
+  }
+
+  function skillLink(id, cls) {
+    var sk = safe(function () { return eng().getSkill(id); });
+    var title = sk ? sk.title : id;
+    return '<a class="' + (cls || "") + '" href="#/skill/' + encodeURIComponent(id) + '">' + esc(title) + "</a>";
+  }
+
+  /* ---------- Санитайзер за доверено съдържание ---------- */
+  var LESSON_TAGS = { P:1, B:1, I:1, EM:1, STRONG:1, UL:1, OL:1, LI:1, BR:1, SUB:1, SUP:1, CODE:1, TABLE:1, TBODY:1, THEAD:1, TR:1, TD:1, TH:1 };
+  var INLINE_TAGS = { B:1, I:1, EM:1, STRONG:1, BR:1, SUB:1, SUP:1, CODE:1 };
+  var DROP_TAGS = { SCRIPT:1, STYLE:1, IFRAME:1, OBJECT:1, EMBED:1, TEMPLATE:1, NOSCRIPT:1, SVG:1, MATH:1, LINK:1, META:1 };
+
+  // Връща DocumentFragment само с разрешени тагове и без атрибути (освен colspan/rowspan с числа).
+  function sanitize(html, allowed) {
+    allowed = allowed || LESSON_TAGS;
+    var tpl = document.createElement("template");
+    tpl.innerHTML = String(html == null ? "" : html); // template е инертен: не изпълнява скриптове и не зарежда ресурси
+    var out = document.createDocumentFragment();
+    (function walk(src, dst) {
+      for (var n = src.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); continue; }
+        if (n.nodeType !== 1) continue;
+        var tag = n.tagName.toUpperCase();
+        if (DROP_TAGS[tag]) continue;
+        if (allowed[tag]) {
+          var el = document.createElement(tag.toLowerCase());
+          if (tag === "TD" || tag === "TH") {
+            ["colspan", "rowspan"].forEach(function (a) {
+              var v = n.getAttribute(a);
+              if (v && /^\d{1,2}$/.test(v)) el.setAttribute(a, v);
+            });
+          }
+          walk(n, el);
+          dst.appendChild(el);
+        } else {
+          walk(n, dst); // непознат таг: пазим само съдържанието
+        }
+      }
+    })(tpl.content, out);
+    return out;
+  }
+  ui.sanitize = sanitize;
+  function inline(html) { return sanitize(html, INLINE_TAGS); }
+
+  // Попълва <... data-slot="x"> с фрагменти.
+  function fill(root, slots) {
+    Object.keys(slots).forEach(function (k) {
+      var el = root.querySelector('[data-slot="' + k + '"]');
+      if (el) el.appendChild(slots[k]);
+    });
+  }
+
+  function setTitle(t) { document.title = (t ? t + " — " : "") + "Корен | Образование без раници"; }
+
+  function comingSoon(title) {
+    return '<h1 class="page-title">' + esc(title) + '</h1><div class="empty"><p><b>Скоро!</b></p><p>Този раздел се подготвя. Междувременно разгледай <a href="#/map">картата на знанието</a>.</p></div>';
+  }
+
+  function notFound(what) {
+    return '<div class="empty"><p><b>Не намерихме ' + esc(what) + '.</b></p><p><a class="btn btn-primary" href="#/">Към началото</a></p></div>';
+  }
+
+  /* ================= Рутер ================= */
+
+  var routes = [
+    [/^\/?$/, viewHome],
+    [/^\/subjects$/, viewSubjects],
+    [/^\/map$/, function () { viewMap(null); }],
+    [/^\/subject\/([^/]+)$/, function (m) { viewMap(m[1]); }],
+    [/^\/skill\/([^/]+)$/, function (m) { viewSkill(m[1]); }],
+    [/^\/practice\/([^/]+)$/, function (m) { viewSession("practice", m[1]); }],
+    [/^\/quiz\/([^/]+)$/, function (m) { viewSession("quiz", m[1]); }],
+    [/^\/challenge\/([^/]+)$/, function (m) { viewSession("challenge", m[1]); }],
+    [/^\/review$/, function () { viewSession("review", null); }],
+    [/^\/progress$/, function () { viewMentor("progress"); }],
+    [/^\/mentor$/, function () { viewMentor("mentor"); }],
+    [/^\/teacher$/, function () { viewMentor("teacher"); }]
+  ];
+
+  var NAV_FOR = { "": "home", subjects: "subjects", map: "map", subject: "subjects", skill: "map",
+    practice: "map", quiz: "map", challenge: "map", review: "home", progress: "progress", mentor: "mentor", teacher: "teacher" };
+
+  function currentPath() {
+    var h = location.hash || "#/";
+    if (h.indexOf("#/") !== 0) h = "#/";
+    var p = h.replace(/^#/, "");
+    if (p.charAt(0) !== "/") p = "/" + p;
+    return p;
+  }
+
+  function render() {
+    var rawHash = location.hash || "";
+    if (rawHash && rawHash.indexOf("#/") !== 0 && !firstRender) return; // напр. #main — не е маршрут
+    if (mapCleanup) { mapCleanup(); mapCleanup = null; }
+    hideTooltip();
+    var path = currentPath();
+    var first = path.split("/")[1] || "";
+    var navKey = NAV_FOR[first] || "";
+    document.querySelectorAll(".main-nav a").forEach(function (a) {
+      if (a.getAttribute("data-route") === navKey) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+    var nav = document.getElementById("main-nav");
+    var tgl = document.querySelector(".nav-toggle");
+    if (nav) nav.classList.remove("open");
+    if (tgl) tgl.setAttribute("aria-expanded", "false");
+
+    if (!eng()) {
+      app.innerHTML = '<div class="empty"><p><b>Ядрото на Корен още не е заредено.</b></p><p class="muted">Опитай да презаредиш страницата.</p></div>';
+      return;
+    }
+    var handled = false;
+    for (var i = 0; i < routes.length && !handled; i++) {
+      var m = path.match(routes[i][0]);
+      if (m) {
+        var args = m.map(function (x, j) { return j === 0 ? x : safeDecode(x); });
+        try { routes[i][1](args); }
+        catch (err) {
+          console.error("[Корен/Интерфейс] Грешка при показване на", path, err);
+          app.innerHTML = '<div class="empty"><p><b>Нещо се обърка при зареждането на тази страница.</b></p><p><a class="btn btn-primary" href="#/">Към началото</a></p></div>';
+        }
+        handled = true;
+      }
+    }
+    if (!handled) { setTitle("Няма такава страница"); app.innerHTML = notFound("тази страница"); }
+
+    if (!firstRender) {
+      window.scrollTo(0, 0);
+      var h1 = app.querySelector("h1");
+      if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }
+    }
+    firstRender = false;
+  }
+
+  function safeDecode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+
+  /* ================= Начало ================= */
+
+  function greeting() {
+    var h = new Date().getHours();
+    if (h < 11) return "Добро утро!";
+    if (h < 18) return "Добър ден!";
+    return "Добър вечер!";
+  }
+
+  function subjectCards() {
+    var subs = safe(function () { return eng().getSubjects(); }, []) || [];
+    if (!subs.length) return '<div class="empty">Предметите се подготвят.</div>';
+    return '<div class="card-grid">' + subs.map(function (s) {
+      var m = safe(function () { return eng().subjectMastery(s.id); }, null) || { percent: 0 };
+      var pct = Math.round(m.percent || 0);
+      var nSkills = (safe(function () { return eng().getSkills({ subject: s.id }); }, []) || []).length;
+      var c = cssColor(s.color);
+      return '<a class="card subject-card" style="--c:' + c + '" href="#/subject/' + encodeURIComponent(s.id) + '">' +
+        '<div class="subject-head"><span class="subject-icon" aria-hidden="true">' + esc(s.icon || "📘") + '</span>' +
+        '<div><h3>' + esc(s.name) + '</h3><span class="muted small">' + nSkills + ' умения</span></div></div>' +
+        '<div class="bar" style="--c:' + c + '" role="img" aria-label="Усвоено ' + pct + ' процента"><span style="width:' + pct + '%"></span></div>' +
+        '<div class="row small"><span class="percent">' + pct + '%</span><span class="muted">усвоено</span></div>' +
+        "</a>";
+    }).join("") + "</div>";
+  }
+
+  function nextItem(id, reason) {
+    var sk = safe(function () { return eng().getSkill(id); });
+    if (!sk) return "";
+    var st = skillState(id);
+    return '<a class="next-item" style="--c:' + cssColor(subjectColor(sk.subject)) + '" href="#/skill/' + encodeURIComponent(id) + '">' +
+      '<span class="dot" aria-hidden="true"></span><span class="ni-body"><span class="ni-title">' + esc(sk.title) + "</span>" +
+      (reason ? '<br><span class="ni-reason">' + esc(reason) + "</span>" : "") + "</span>" + lvlPill(st.level) + "</a>";
+  }
+
+  function viewHome() {
+    setTitle("");
+    var e = eng();
+    var t = safe(function () { return e.totals(); }, null) || {};
+    var next = safe(function () { return e.nextUp(null, 5); }, []) || [];
+    var due = safe(function () { return e.dueForReview(); }, []) || [];
+
+    var html = '<section class="hero"><h1>' + esc(greeting()) + " Какво ще научиш днес?</h1>" +
+      "<p>Всеки може да научи всичко — стъпка по стъпка. Избери умение от картата или продължи оттам, където спря.</p>" +
+      '<p><span class="stat-inline"><b>' + (t.points | 0) + '</b> точки</span>' +
+      '<span class="stat-inline"><b>' + (t.streakDays | 0) + '</b> ' + ((t.streakDays | 0) === 1 ? "ден" : "дни") + ' поред</span></p>' +
+      '<div class="row"><a class="btn btn-secondary" href="#/map">Към картата на знанието</a></div></section>';
+
+    if (e.isPersistent && e.isPersistent() === false) {
+      html += '<p class="lock-note" role="note">Този браузър не позволява запис — напредъкът ще се загуби, когато затвориш страницата.</p>';
+    }
+    // „Продължи оттук“: последно упражняваното незавършено умение (не повтаря „План за днес“).
+    var last = null, lastT = 0;
+    (safe(function () { return e.getSkills({}); }, []) || []).forEach(function (sk) {
+      var id = typeof sk === "string" ? sk : sk.id;
+      var st = skillState(id);
+      var t = st.lastPracticed ? +new Date(st.lastPracticed) : 0;
+      if (t > lastT && (st.level | 0) < 4) { lastT = t; last = id; }
+    });
+    var plan = (K.mentor && typeof K.mentor.todayPlan === "function") ? (safe(function () { return K.mentor.todayPlan(5); }, []) || []) : [];
+    plan = plan.filter(function (p) { return p && p.skillId && p.skillId !== last && safe(function () { return e.getSkill(p.skillId); }); }).slice(0, 5);
+    if (plan.length) {
+      var KIND = { review: "Преговор", "new": "Ново", "continue": "Продължи" };
+      html += '<section class="card today-plan"><div class="row"><h2 style="margin:0">План за днес</h2><span class="spacer"></span>' +
+        '<a class="btn btn-ghost btn-small" href="#/mentor">Към ментора →</a></div><ol class="list-plain plan-list">' +
+        plan.map(function (p) { return "<li>" + nextItem(p.skillId, p.why || KIND[p.kind] || "") + "</li>"; }).join("") +
+        "</ol></section>";
+    }
+    var cont = "";
+    if (last) {
+      var lsk = e.getSkill(last), lst = skillState(last);
+      cont = '<section class="card continue-card" style="--c:' + cssColor(subjectColor(lsk.subject)) + '"><h2>Продължи оттук</h2>' +
+        '<p class="continue-title">' + esc(lsk.title) + " " + lvlPill(lst.level) + "</p>" +
+        (lsk.summary ? '<p class="muted">' + esc(lsk.summary) + "</p>" : "") +
+        '<div class="row"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(last) + '">Упражнявай</a>' +
+        '<a class="btn btn-ghost" href="#/skill/' + encodeURIComponent(last) + '">Към урока</a></div></section>';
+    } else if (!plan.length) {
+      cont = '<section class="card"><h2>Продължи оттук</h2>' +
+        (next.length ? next.map(function (n) { return nextItem(n.skillId, n.reason); }).join("") :
+          '<p class="muted">Избери предмет по-долу и започни с първото умение.</p>') + "</section>";
+    }
+    html += '<div class="home-grid' + (cont ? "" : " single") + '">' + cont;
+    html += '<section class="card"><h2>За преговор днес</h2>';
+    if (due.length) {
+      html += due.slice(0, 5).map(function (id) { return nextItem(id, "Време е за преговор"); }).join("");
+      html += '<p style="margin-top:12px"><a class="btn btn-primary" href="#/review">Започни преговор (' + due.length + ")</a></p>";
+    } else {
+      html += '<p class="muted">Днес няма нищо за преговор. Чудесно! Когато усвоиш умения, тук ще ти напомняме да ги освежиш.</p>';
+    }
+    html += "</section></div>";
+
+    html += '<h2 class="section-title">Предмети</h2>' + subjectCards();
+    app.innerHTML = html;
+  }
+
+  function viewSubjects() {
+    setTitle("Предмети");
+    app.innerHTML = '<h1 class="page-title">Предмети</h1><p class="lead">Избери предмет, за да видиш дървото на уменията му.</p>' + subjectCards();
+  }
+
+  /* ================= Карта на знанието ================= */
+
+  function subjectTabs(active) {
+    var subs = safe(function () { return eng().getSubjects(); }, []) || [];
+    return '<nav class="subject-tabs" aria-label="Предмети">' +
+      '<a href="#/map"' + (active ? "" : ' aria-current="page"') + ' style="--c:#0B7BB0">Всички</a>' +
+      subs.map(function (s) {
+        return '<a href="#/subject/' + encodeURIComponent(s.id) + '" style="--c:' + cssColor(s.color) + '"' +
+          (active === s.id ? ' aria-current="page"' : "") + '><span aria-hidden="true">' + esc(s.icon || "") + "</span> " + esc(s.name) + "</a>";
+      }).join("") + "</nav>";
+  }
+
+  function legend() {
+    var items = [0, 1, 2, 3, 4].map(function (n) {
+      return '<span class="lg-item"><span class="swatch" style="background:var(--lvl' + n + ');border-color:var(--lvl' + n + '-line)"></span>' + esc(levelName(n)) + "</span>";
+    });
+    items.push('<span class="lg-item"><span class="swatch" style="background:var(--locked);border-color:var(--locked-line);border-style:dashed"></span>Заключено</span>');
+    items.push('<span class="lg-item"><span class="line-sample"></span>предпоставка</span>');
+    items.push('<span class="lg-item"><span class="line-sample dashed" style="border-color:#B07CC6"></span>връзка с друг предмет</span>');
+    return '<div class="map-legend" aria-label="Легенда">' + items.join("") + "</div>";
+  }
+
+  function viewMap(subjectId) {
+    var e = eng();
+    var subj = null;
+    if (subjectId) {
+      subj = safe(function () { return e.getSubject(subjectId); });
+      if (!subj) { setTitle("Няма такъв предмет"); app.innerHTML = notFound("такъв предмет"); return; }
+    }
+    setTitle(subj ? subj.name : "Карта на знанието");
+    var html = "";
+    if (subj) {
+      var m = safe(function () { return e.subjectMastery(subj.id); }, null) || { percent: 0 };
+      html += '<div class="breadcrumbs"><a href="#/subjects">Предмети</a> › ' + esc(subj.name) + "</div>";
+      html += '<div class="row"><h1 class="page-title"><span aria-hidden="true">' + esc(subj.icon || "") + "</span> " + esc(subj.name) + '</h1><span class="spacer"></span>' +
+        '<a class="btn btn-primary" href="#/challenge/' + encodeURIComponent(subj.id) + '">Предизвикателство за курса</a></div>';
+      html += '<p class="lead">Усвоено: <b>' + Math.round(m.percent || 0) + "%</b>. Всяко умение надгражда предишните — започни от отключените.</p>";
+    } else {
+      html += '<h1 class="page-title">Карта на знанието</h1><p class="lead">Всички умения и как се свързват. Пунктирът показва връзки между предметите.</p>';
+    }
+    html += subjectTabs(subjectId);
+    html += legend() + '<div class="map-wrap"><div class="map-controls" role="group" aria-label="Мащаб на картата">' +
+      '<button type="button" class="btn btn-icon" data-zoom="in" aria-label="Увеличи">+</button>' +
+      '<button type="button" class="btn btn-icon" data-zoom="out" aria-label="Намали">−</button>' +
+      '<button type="button" class="btn btn-icon" data-zoom="fit" aria-label="Покажи цялата карта" title="Цялата карта">⤢</button></div>' +
+      '<svg class="map-svg" role="group" aria-label="' + esc(subj ? "Дърво на уменията: " + subj.name : "Карта на знанието") + '"></svg>' +
+      '<span class="map-hint" aria-hidden="true">Влачи, за да местиш · колелце или щипване за мащаб</span>' + "</div>";
+    if (subj) html += unitList(subj.id);
+    app.innerHTML = html;
+
+    var layout = safe(function () { return e.layout(subjectId || null); }, null);
+    var svg = app.querySelector(".map-svg");
+    if (!layout || !layout.nodes || !layout.nodes.length) {
+      svg.outerHTML = '<div class="empty" style="margin:16px">Още няма умения за показване.</div>';
+      return;
+    }
+    drawMap(svg, layout, app.querySelector(".map-controls"));
+  }
+
+  function unitList(subjectId) {
+    var e = eng();
+    var units = (safe(function () { return e.getUnits(subjectId); }, []) || []).slice()
+      .sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a.grade || 0) - (b.grade || 0); });
+    if (!units.length) return "";
+    var html = '<section class="unit-list"><h2 class="section-title">Раздели</h2>';
+    units.forEach(function (u) {
+      var skills = safe(function () { return e.getSkills({ unitId: u.id }); }, []) || [];
+      var counts = [0, 0, 0, 0, 0];
+      skills.forEach(function (s) { counts[Math.max(0, Math.min(4, skillState(s.id).level | 0))]++; });
+      var total = skills.length || 1;
+      var bar = '<div class="stacked-bar" role="img" aria-label="' +
+        esc(counts.map(function (c, i) { return levelName(i) + ": " + c; }).join(", ")) + '">' +
+        [4, 3, 2, 1].map(function (i) { return counts[i] ? '<span style="width:' + (100 * counts[i] / total) + '%;background:var(--lvl' + i + ')"></span>' : ""; }).join("") + "</div>";
+      html += '<div class="card unit-row"><div class="unit-info"><h3>' + esc(u.title) + "</h3>" +
+        '<span class="muted small">' + (u.grade ? esc(u.grade) + " клас · " : "") + skills.length + " умения</span>" + bar +
+        '<div class="unit-skills">' + skills.map(function (s) {
+          var st = skillState(s.id);
+          var locked = !isUnlocked(s.id);
+          return '<a href="#/skill/' + encodeURIComponent(s.id) + '" title="' + esc(locked ? "Заключено" : levelName(st.level)) + '">' +
+            '<span class="lvl ' + (locked ? "lvl-locked" : "lvl-" + (st.level | 0)) + '">' + esc(s.title) + "</span></a>";
+        }).join("") + "</div></div>" +
+        '<a class="btn btn-secondary" href="#/quiz/' + encodeURIComponent(u.id) + '">Тест на раздела</a></div>';
+    });
+    html += '<div class="card unit-row" style="margin-top:12px"><div class="unit-info"><h3>Предизвикателство за курса</h3>' +
+      '<span class="muted small">Смесени задачи от целия предмет. Верните отговори на умения, които владееш, ги правят „Усвоено“.</span></div>' +
+      '<a class="btn btn-primary" href="#/challenge/' + encodeURIComponent(subjectId) + '">Започни предизвикателството</a></div>';
+    return html + "</section>";
+  }
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function sv(tag, attrs, parent) {
+    var el = document.createElementNS(SVGNS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  function wrapLabel(text, maxChars, maxLines) {
+    var words = String(text || "").split(/\s+/), lines = [], cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      var test = cur ? cur + " " + w : w;
+      if (test.length <= maxChars) { cur = test; continue; }
+      if (cur) lines.push(cur);
+      cur = w.length > maxChars ? w.slice(0, maxChars - 1) + "…" : w;
+      if (lines.length === maxLines) break;
+    }
+    if (lines.length < maxLines && cur) lines.push(cur);
+    if (lines.length > maxLines) lines.length = maxLines;
+    var used = lines.join(" ").length;
+    if (used < String(text).trim().length - 1) {
+      var last = lines[lines.length - 1];
+      lines[lines.length - 1] = (last.length >= maxChars ? last.slice(0, maxChars - 1) : last) + "…";
+    }
+    return lines;
+  }
+
+  function drawMap(svg, layout, controls) {
+    var e = eng();
+    // Ядрото дава x,y (горе вляво), w,h и cx,cy (център). Работим с центрове.
+    var W = 168, H = 60;
+    var nodes = layout.nodes.map(function (n) {
+      var w = n.w || W, h = n.h || H;
+      return { id: n.id, layer: n.layer, external: !!n.external, w: w, h: h,
+        x: typeof n.cx === "number" ? n.cx : n.x + w / 2, y: typeof n.cy === "number" ? n.cy : n.y + h / 2 };
+    });
+    if (nodes.length) { W = nodes[0].w; H = nodes[0].h; }
+    var byId = {};
+    nodes.forEach(function (n) { byId[n.id] = n; });
+    var vertical = true; // ядрото подрежда слоевете отгоре надолу
+    var maxChars = Math.max(8, Math.floor((W - 28) / 6.8));
+
+    var pad = 40;
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    nodes.forEach(function (n) { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x); maxY = Math.max(maxY, n.y); });
+    var worldW = maxX - minX + W + 2 * pad, worldH = maxY - minY + H + 2 * pad;
+    var offX = -minX + W / 2 + pad, offY = -minY + H / 2 + pad;
+
+    var defs = sv("defs", null, svg);
+    var mk = sv("marker", { id: "arr", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
+    sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "#8FA1AD" }, mk);
+    var mk2 = sv("marker", { id: "arr-x", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
+    sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "#B07CC6" }, mk2);
+
+    var world = sv("g", { "class": "map-world" }, svg);
+    var gEdges = sv("g", null, world);
+    var gNodes = sv("g", null, world);
+
+    var edgeEls = [];
+    (layout.edges || []).forEach(function (ed) {
+      var A = byId[ed.from], B = byId[ed.to];
+      if (!A || !B) return;
+      var x1, y1, x2, y2, d;
+      if (vertical) {
+        x1 = A.x + offX; y1 = A.y + offY + H / 2; x2 = B.x + offX; y2 = B.y + offY - H / 2 - 2;
+        if (y2 < y1) { y1 = A.y + offY - H / 2; y2 = B.y + offY + H / 2 + 2; }
+        var my = (y1 + y2) / 2;
+        d = "M" + x1 + "," + y1 + " C" + x1 + "," + my + " " + x2 + "," + my + " " + x2 + "," + y2;
+      } else {
+        x1 = A.x + offX + W / 2; y1 = A.y + offY; x2 = B.x + offX - W / 2 - 2; y2 = B.y + offY;
+        if (x2 < x1) { x1 = A.x + offX - W / 2; x2 = B.x + offX + W / 2 + 2; }
+        var mx = (x1 + x2) / 2;
+        d = "M" + x1 + "," + y1 + " C" + mx + "," + y1 + " " + mx + "," + y2 + " " + x2 + "," + y2;
+      }
+      var p = sv("path", { d: d, "class": "edge" + (ed.cross ? " cross" : ""), "marker-end": ed.cross ? "url(#arr-x)" : "url(#arr)" }, gEdges);
+      edgeEls.push({ el: p, from: ed.from, to: ed.to });
+    });
+
+    var nodeEls = {};
+    nodes.forEach(function (n) {
+      var sk = safe(function () { return e.getSkill(n.id); });
+      if (!sk) return;
+      var st = skillState(n.id);
+      var locked = !isUnlocked(n.id);
+      var lvl = Math.max(0, Math.min(4, st.level | 0));
+      var cx = n.x + offX, cy = n.y + offY;
+      var g = sv("g", {
+        "class": "node " + (locked ? "locked" : "lvl-n" + lvl) + (n.external ? " external" : ""),
+        transform: "translate(" + (cx - W / 2) + "," + (cy - H / 2) + ")",
+        tabindex: "0", role: "link",
+        "aria-label": sk.title + ", " + (locked ? "заключено" : levelName(lvl))
+      }, gNodes);
+      sv("rect", { width: W, height: H, rx: 11, ry: 11, "class": "node-box" }, g);
+      sv("rect", { width: 6, height: H - 14, x: 4, y: 7, rx: 3, fill: cssColor(subjectColor(sk.subject)), stroke: "none", "class": "subj-stripe" }, g);
+      var prefix = locked ? "🔒 " : (lvl === 4 ? "★ " : "");
+      var maxLines = H >= 56 ? 3 : H >= 40 ? 2 : 1;
+      var lines = wrapLabel(prefix + sk.title, maxChars, maxLines);
+      var fs = 12.5;
+      var startY = H / 2 - ((lines.length - 1) * (fs + 2)) / 2 + fs * 0.36;
+      lines.forEach(function (ln, k) {
+        var t = sv("text", { x: W / 2 + 4, y: startY + k * (fs + 2), "text-anchor": "middle", "font-size": fs, "class": "node-label" }, g);
+        t.textContent = ln;
+      });
+      nodeEls[n.id] = g;
+      g._skill = sk; g._locked = locked; g._lvl = lvl;
+    });
+
+    /* ----- Подсказка и осветяване ----- */
+    function highlight(id, on) {
+      edgeEls.forEach(function (x) {
+        var rel = x.from === id || x.to === id;
+        x.el.classList.toggle("hl", on && rel);
+      });
+    }
+    function showTip(g, clientX, clientY) {
+      var sk = g._skill;
+      var tip = document.getElementById("tooltip");
+      if (!tip) return;
+      tip.textContent = "";
+      var b = document.createElement("b"); b.textContent = sk.title; tip.appendChild(b);
+      if (sk.summary) { var s = document.createElement("div"); s.textContent = sk.summary; tip.appendChild(s); }
+      var meta = document.createElement("div"); meta.className = "tt-meta";
+      var subj = safe(function () { return e.getSubject(sk.subject); });
+      meta.textContent = (subj ? subj.name + " · " : "") + (sk.grade ? sk.grade + " клас · " : "") +
+        (g._locked ? "Заключено — първо упражни предпоставките" : levelName(g._lvl));
+      tip.appendChild(meta);
+      tip.hidden = false;
+      var r = tip.getBoundingClientRect();
+      var x = clientX + 14, y = clientY + 14;
+      if (x + r.width > window.innerWidth - 8) x = clientX - r.width - 14;
+      if (y + r.height > window.innerHeight - 8) y = clientY - r.height - 14;
+      tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+    }
+
+    gNodes.addEventListener("pointerover", function (ev) {
+      var g = ev.target.closest && ev.target.closest(".node");
+      if (!g || ev.pointerType === "touch") return;
+      highlight(idOf(g), true); showTip(g, ev.clientX, ev.clientY);
+    });
+    gNodes.addEventListener("pointermove", function (ev) {
+      var g = ev.target.closest && ev.target.closest(".node");
+      if (g && ev.pointerType !== "touch" && !drag) showTip(g, ev.clientX, ev.clientY);
+    });
+    gNodes.addEventListener("pointerout", function (ev) {
+      var g = ev.target.closest && ev.target.closest(".node");
+      if (!g) return;
+      highlight(idOf(g), false); hideTooltip();
+    });
+    gNodes.addEventListener("focusin", function (ev) {
+      var g = ev.target.closest(".node"); if (!g) return;
+      var r = g.getBoundingClientRect();
+      highlight(idOf(g), true); showTip(g, r.right, r.top);
+      ensureVisible(g);
+    });
+    gNodes.addEventListener("focusout", function (ev) {
+      var g = ev.target.closest(".node"); if (!g) return;
+      highlight(idOf(g), false); hideTooltip();
+    });
+    function idOf(g) { return g._skill && g._skill.id; }
+
+    function open(g) { navigate("#/skill/" + encodeURIComponent(idOf(g))); }
+    gNodes.addEventListener("keydown", function (ev) {
+      var g = ev.target.closest(".node");
+      if (g && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); open(g); }
+    });
+
+    /* ----- Мащаб и местене ----- */
+    var view = { k: 1, x: 0, y: 0 };
+    function apply() { world.setAttribute("transform", "translate(" + view.x + "," + view.y + ") scale(" + view.k + ")"); }
+    function fit() {
+      var r = svg.getBoundingClientRect();
+      var k = Math.min(r.width / worldW, r.height / worldH);
+      k = Math.min(1.1, k);
+      var MIN_READABLE = 0.45;            // под това текстът не се чете
+      if (k < MIN_READABLE) {             // показваме началото (горе, центрирано)
+        view.k = MIN_READABLE;
+        view.x = (r.width - worldW * view.k) / 2;
+        view.y = 10;
+        apply();
+        return;
+      }
+      view.k = k;
+      view.x = (r.width - worldW * k) / 2;
+      view.y = Math.max(0, (r.height - worldH * k) / 2);
+      apply();
+    }
+    function zoomAt(factor, px, py) {
+      var k2 = Math.max(0.1, Math.min(3, view.k * factor));
+      factor = k2 / view.k;
+      view.x = px - (px - view.x) * factor;
+      view.y = py - (py - view.y) * factor;
+      view.k = k2;
+      apply();
+    }
+    function ensureVisible(g) {
+      var r = svg.getBoundingClientRect(), b = g.getBoundingClientRect();
+      var dx = 0, dy = 0;
+      if (b.left < r.left + 10) dx = r.left + 10 - b.left; else if (b.right > r.right - 60) dx = r.right - 60 - b.right;
+      if (b.top < r.top + 10) dy = r.top + 10 - b.top; else if (b.bottom > r.bottom - 10) dy = r.bottom - 10 - b.bottom;
+      if (dx || dy) { view.x += dx; view.y += dy; apply(); }
+    }
+
+    function onWheel(ev) {
+      ev.preventDefault();
+      var r = svg.getBoundingClientRect();
+      zoomAt(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top);
+    }
+    svg.addEventListener("wheel", onWheel, { passive: false });
+
+    var pointers = {}, drag = null, moved = 0, pinch = null;
+    svg.addEventListener("pointerdown", function (ev) {
+      pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+      var ids = Object.keys(pointers);
+      if (ids.length === 1) {
+        drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, target: ev.target.closest && ev.target.closest(".node") };
+        moved = 0;
+      } else if (ids.length === 2) {
+        var p1 = pointers[ids[0]], p2 = pointers[ids[1]];
+        pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), k: view.k };
+        drag = null; moved = 99;
+      }
+    });
+    svg.addEventListener("pointermove", function (ev) {
+      if (!pointers[ev.pointerId]) return;
+      pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+      var ids = Object.keys(pointers);
+      if (pinch && ids.length === 2) {
+        var p1 = pointers[ids[0]], p2 = pointers[ids[1]];
+        var d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        var r = svg.getBoundingClientRect();
+        zoomAt((pinch.k * d / pinch.d) / view.k, (p1.x + p2.x) / 2 - r.left, (p1.y + p2.y) / 2 - r.top);
+        return;
+      }
+      if (!drag) return;
+      var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+      if (moved > 4) {
+        if (!svg.classList.contains("dragging")) { svg.classList.add("dragging"); try { svg.setPointerCapture(ev.pointerId); } catch (x) {} hideTooltip(); }
+        view.x = drag.vx + dx; view.y = drag.vy + dy; apply();
+      }
+    });
+    function endPointer(ev) {
+      var wasDrag = drag;
+      delete pointers[ev.pointerId];
+      if (Object.keys(pointers).length < 2) pinch = null;
+      svg.classList.remove("dragging");
+      if (ev.type === "pointerup" && wasDrag && moved <= 4 && wasDrag.target) open(wasDrag.target);
+      drag = null;
+    }
+    svg.addEventListener("pointerup", endPointer);
+    svg.addEventListener("pointercancel", endPointer);
+
+    controls.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-zoom]"); if (!b) return;
+      var r = svg.getBoundingClientRect();
+      var z = b.getAttribute("data-zoom");
+      if (z === "fit") fit(); else zoomAt(z === "in" ? 1.25 : 0.8, r.width / 2, r.height / 2);
+    });
+    function onKey(ev) {
+      if (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
+      if (!svg.contains(document.activeElement) && document.activeElement !== document.body) return;
+      if (ev.key === "+" || ev.key === "=") { var r = svg.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }
+      else if (ev.key === "-") { var r2 = svg.getBoundingClientRect(); zoomAt(0.8, r2.width / 2, r2.height / 2); }
+    }
+    document.addEventListener("keydown", onKey);
+    function onResize() { fit(); }
+    window.addEventListener("resize", onResize);
+    mapCleanup = function () {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+
+    fit();
+    // Голяма карта: вместо дребен текст — четим мащаб, центрирано отгоре (началните умения).
+    if (view.k < 0.7 && nodes.length > 12) {
+      var r0 = svg.getBoundingClientRect();
+      view.k = r0.width < 600 ? 0.75 : 0.85;
+      view.x = (r0.width - worldW * view.k) / 2;
+      view.y = 10;
+      apply();
+    }
+  }
+
+  function hideTooltip() { var t = document.getElementById("tooltip"); if (t) t.hidden = true; }
+
+  /* ================= Урок ================= */
+
+  var BLOCK_LABEL = { text: "", example: "Пример", tip: "Съвет" };
+
+  function viewSkill(id) {
+    var e = eng();
+    var sk = safe(function () { return e.getSkill(id); });
+    if (!sk) { setTitle("Няма такова умение"); app.innerHTML = notFound("такова умение"); return; }
+    setTitle(sk.title);
+    var subj = safe(function () { return e.getSubject(sk.subject); }) || { name: sk.subject };
+    var unit = safe(function () { return e.getUnit(sk.unitId); });
+    var st = skillState(id);
+    var locked = !isUnlocked(id);
+    var pre = safe(function () { return e.prereqsOf(id); }, null) || sk.prereqs || [];
+    var deps = safe(function () { return e.dependentsOf(id); }, []) || [];
+    pre = pre.map(function (p) { return typeof p === "string" ? p : p && p.id; }).filter(Boolean);
+    deps = deps.map(function (p) { return typeof p === "string" ? p : p && p.id; }).filter(Boolean);
+
+    var html = '<div class="breadcrumbs"><a href="#/subject/' + encodeURIComponent(sk.subject) + '">' + esc(subj.name) + "</a>" +
+      (unit ? " › " + esc(unit.title) : "") + "</div>";
+    html += '<div class="lesson-head"><h1 class="page-title" style="margin:0">' + esc(sk.title) + "</h1>" + lvlPill(st.level, locked) +
+      (sk.grade ? '<span class="pill">' + esc(sk.grade) + " клас</span>" : "") + "</div>";
+    if (sk.summary) html += '<p class="lead">' + esc(sk.summary) + "</p>";
+
+    html += '<div class="lesson-layout"><div>';
+    if (locked) {
+      html += '<p class="lock-note"><b>Това умение още е заключено.</b> Първо упражни предпоставките до ниво „' + esc(levelName(2)) +
+        '“. Можеш да прочетеш урока и сега.</p>';
+    }
+    (sk.lesson || []).forEach(function (b, i) {
+      var type = BLOCK_LABEL.hasOwnProperty(b.type) ? b.type : "text";
+      html += '<section class="lesson-block ' + type + '">' + (BLOCK_LABEL[type] ? '<div class="block-label">' + BLOCK_LABEL[type] + "</div>" : "") +
+        '<div data-slot="b' + i + '"></div></section>';
+    });
+    if (!(sk.lesson || []).length) html += '<div class="empty">Урокът се подготвя. Можеш да започнеш направо с упражненията.</div>';
+    html += '<div class="practice-actions"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(id) + '">' +
+      (locked ? "Все пак упражнявай" : "Упражнявай") + "</a>" +
+      (unit ? '<a class="btn btn-ghost" href="#/quiz/' + encodeURIComponent(unit.id) + '">Тест на раздела</a>' : "") + "</div>";
+    html += "</div><aside>";
+
+    html += '<div class="card side-card"><h3>Нужно е да знаеш</h3>';
+    if (pre.length) {
+      html += '<ul class="link-list">' + pre.map(function (p) {
+        var ps = skillState(p);
+        return "<li>" + skillLink(p) + " " + lvlPill(ps.level) + "</li>";
+      }).join("") + "</ul>";
+    } else html += '<p class="muted small">Нищо — това е начална стъпка.</p>';
+    html += "</div>";
+
+    html += '<div class="card side-card"><h3>Отключва</h3>';
+    if (deps.length) html += '<ul class="link-list">' + deps.map(function (d) { return "<li>" + skillLink(d) + "</li>"; }).join("") + "</ul>";
+    else html += '<p class="muted small">Засега нищо ново — ти си на върха на този клон!</p>';
+    html += "</div>";
+
+    if (st.attempts) {
+      html += '<div class="card side-card"><h3>Твоят напредък</h3><p class="small">Опити: <b>' + (st.attempts | 0) + "</b> · верни: <b>" +
+        (st.correct | 0) + "</b><br>Точки: <b>" + (st.points | 0) + "</b></p></div>";
+    }
+    html += "</aside></div>";
+    app.innerHTML = html;
+
+    var slots = {};
+    (sk.lesson || []).forEach(function (b, i) { slots["b" + i] = sanitize(b.html); });
+    fill(app, slots);
+  }
+
+  /* ================= Сесии: упражнение, тест, предизвикателство, преговор ================= */
+
+  var KIND_TITLE = { practice: "Упражнение", quiz: "Тест на раздела", challenge: "Предизвикателство за курса", review: "Преговор" };
+  var LETTERS = ["А", "Б", "В", "Г", "Д", "Е", "Ж", "З"];
+
+  function viewSession(kind, arg) {
+    var e = eng();
+    var session = null, back = "#/", title = KIND_TITLE[kind], subtitle = "";
+    if (kind === "practice") {
+      var sk = safe(function () { return e.getSkill(arg); });
+      if (!sk) { app.innerHTML = notFound("такова умение"); return; }
+      subtitle = sk.title; back = "#/skill/" + encodeURIComponent(arg);
+      session = safe(function () { return e.startPractice(arg, 7); });
+    } else if (kind === "quiz") {
+      var u = safe(function () { return e.getUnit(arg); });
+      if (!u) { app.innerHTML = notFound("такъв раздел"); return; }
+      subtitle = u.title; back = "#/subject/" + encodeURIComponent(u.subject);
+      session = safe(function () { return e.startQuiz(arg); });
+    } else if (kind === "challenge") {
+      var s = safe(function () { return e.getSubject(arg); });
+      if (!s) { app.innerHTML = notFound("такъв предмет"); return; }
+      subtitle = s.name; back = "#/subject/" + encodeURIComponent(arg);
+      session = safe(function () { return e.startCourseChallenge(arg); });
+    } else if (kind === "review") {
+      session = safe(function () { return e.startReview(); });
+    }
+    setTitle(title + (subtitle ? ": " + subtitle : ""));
+
+    if (!session || !session.items || !session.items.length) {
+      app.innerHTML = '<h1 class="page-title">' + esc(title) + "</h1>" +
+        '<div class="empty"><p><b>' + (kind === "review" ? "Днес няма нищо за преговор." : "Още няма задачи тук.") + "</b></p>" +
+        '<p><a class="btn btn-primary" href="' + esc(back) + '">Назад</a></p></div>';
+      return;
+    }
+    if (kind === "review" && session.ahead) subtitle = "напред (нищо не е просрочено)";
+    runSession(session, { kind: kind, title: title, subtitle: subtitle, back: back, arg: arg });
+  }
+
+  function runSession(session, meta) {
+    var e = eng();
+    var marks = []; // "ok" | "bad" | "hint"
+    var cur = typeof session.index === "number" ? session.index : 0;
+
+    function shell() {
+      var total = session.items.length;
+      var pct = Math.round(100 * cur / total);
+      var dots = session.items.map(function (_, i) {
+        return '<span class="' + (marks[i] || (i === cur ? "cur" : "")) + '"></span>';
+      }).join("");
+      return '<div class="practice">' +
+        '<div class="breadcrumbs"><a href="' + esc(meta.back) + '">← Назад</a></div>' +
+        '<h1 class="page-title" style="font-size:1.5rem">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + "</h1>" +
+        '<div class="practice-top"><div class="bar thick" role="progressbar" aria-label="Напредък в сесията" aria-valuemin="0" aria-valuemax="' + total +
+        '" aria-valuenow="' + cur + '"><span style="width:' + pct + '%"></span></div><span class="small muted"><b>' + Math.min(cur + 1, total) + "</b> от " + total + "</span></div>" +
+        '<div class="session-dots" aria-hidden="true">' + dots + "</div>" +
+        '<div data-slot="q"></div></div>';
+    }
+
+    function showQuestion() {
+      if (cur >= session.items.length) return finish();
+      app.innerHTML = shell();
+      var holder = app.querySelector('[data-slot="q"]');
+      holder.appendChild(questionCard(session.items[cur]));
+    }
+
+    function questionCard(item) {
+      var ex = item.exercise || {};
+      var sk = safe(function () { return e.getSkill(item.skillId); });
+      var state = { hintsShown: 0, checked: false, attemptNo: 0, start: Date.now(), graded: false };
+      var hints = ex.hints || [];
+      var qid = "q" + cur;
+
+      var card = document.createElement("form");
+      card.className = "card question-card pop";
+      card.setAttribute("novalidate", "");
+      card.setAttribute("aria-labelledby", qid + "-prompt");
+      var html = "";
+      if (sk && meta.kind !== "practice") html += '<div class="question-skill">' + esc(sk.title) + "</div>";
+      html += '<div class="prompt" id="' + qid + '-prompt" data-slot="prompt"></div>';
+
+      if (ex.type === "choice" || ex.type === "multi") {
+        if (ex.type === "multi") html += '<p class="multi-note">Избери всички верни отговори.</p>';
+        html += '<div class="choices" role="' + (ex.type === "choice" ? "radiogroup" : "group") + '" aria-labelledby="' + qid + '-prompt">';
+        (ex.choices || []).forEach(function (c, i) {
+          html += '<label class="choice" data-i="' + i + '"><input type="' + (ex.type === "choice" ? "radio" : "checkbox") +
+            '" name="' + qid + '" value="' + i + '"><span class="letter" aria-hidden="true">' + (LETTERS[i] || i + 1) + "</span>" +
+            '<span data-slot="c' + i + '"></span></label>';
+        });
+        html += "</div>";
+      } else {
+        var isNum = ex.type === "number";
+        html += '<div class="answer-input"><label class="sr-only" for="' + qid + '-in">Твоят отговор</label>' +
+          '<input id="' + qid + '-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+          (isNum ? 'inputmode="decimal" placeholder="Число"' : 'placeholder="Отговор"') + ">" +
+          (isNum ? '<button type="button" class="btn btn-ghost btn-icon sign-btn" data-act="sign" aria-label="Смени знака: плюс или минус" title="Смени знака (±)">±</button>' : "") +
+          (isNum && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>";
+      }
+      html += '<div class="hints" aria-live="polite"></div>';
+      html += '<div class="feedback" role="status" aria-live="polite"></div>';
+      html += '<div class="practice-actions">' +
+        '<button type="submit" class="btn btn-primary" data-act="check">Провери</button>' +
+        (hints.length ? '<button type="button" class="btn btn-ghost" data-act="hint">Подсказка (' + hints.length + ")</button>" : "") +
+        '<span class="spacer"></span><button type="button" class="btn btn-ghost btn-small" data-act="skip">Не знам</button></div>';
+      card.innerHTML = html;
+
+      var slots = { prompt: inline(ex.prompt) };
+      (ex.choices || []).forEach(function (c, i) { slots["c" + i] = inline(c); });
+      fill(card, slots);
+
+      var fb = card.querySelector(".feedback");
+      var hintBox = card.querySelector(".hints");
+      var actions = card.querySelector(".practice-actions");
+
+      function readAnswer() {
+        if (ex.type === "choice") {
+          var r = card.querySelector("input:checked");
+          return r ? parseInt(r.value, 10) : null;
+        }
+        if (ex.type === "multi") {
+          var arr = [];
+          card.querySelectorAll("input:checked").forEach(function (x) { arr.push(parseInt(x.value, 10)); });
+          return arr.length ? arr.sort(function (a, b) { return a - b; }) : null;
+        }
+        var v = card.querySelector(".answer-input input").value;
+        return v.trim() === "" ? null : v;
+      }
+
+      function setInputsDisabled(dis) {
+        card.querySelectorAll("input").forEach(function (x) { x.disabled = dis; });
+      }
+
+      function showHint() {
+        if (state.hintsShown >= hints.length) return;
+        var i = state.hintsShown++;
+        var d = document.createElement("div");
+        d.className = "hint pop";
+        var lab = document.createElement("div"); lab.className = "hint-n";
+        lab.textContent = "Подсказка " + (i + 1) + " от " + hints.length;
+        d.appendChild(lab);
+        var body = document.createElement("div"); body.appendChild(inline(hints[i])); d.appendChild(body);
+        hintBox.appendChild(d);
+        var hb = card.querySelector('[data-act="hint"]');
+        if (hb) {
+          var left = hints.length - state.hintsShown;
+          if (left <= 0) hb.disabled = true;
+          hb.textContent = left > 0 ? "Още подсказка (" + left + ")" : "Няма още подсказки";
+        }
+      }
+
+      function mentorMessage(ans) {
+        if (!K.mentor || typeof K.mentor.onWrongAnswer !== "function") return "";
+        var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId); }, null);
+        if (!r) return "";
+        return typeof r === "string" ? r : (r.message || "");
+      }
+
+      function renderFeedback(ok, res, ans, final) {
+        fb.className = "feedback pop " + (ok ? "ok" : "bad");
+        fb.textContent = "";
+        var t = document.createElement("div"); t.className = "fb-title";
+        t.textContent = ok ? pick(["Вярно! Браво!", "Точно така!", "Отлично!", "Супер, вярно е!"]) : (final ? "Не е вярно." : "Още не е вярно.");
+        fb.appendChild(t);
+        if (!ok && !final) {
+          var msg = mentorMessage(ans);
+          if (msg) {
+            var m = document.createElement("div"); m.className = "mentor-msg";
+            var av = document.createElement("span"); av.className = "avatar"; av.setAttribute("aria-hidden", "true"); av.textContent = "🦉";
+            var mt = document.createElement("div"); mt.textContent = msg;
+            m.appendChild(av); m.appendChild(mt); fb.appendChild(m);
+          } else {
+            var p = document.createElement("p"); p.style.margin = "6px 0 0";
+            p.textContent = "Помисли още веднъж или вземи подсказка.";
+            fb.appendChild(p);
+          }
+        }
+        if (ok || final) {
+          if (!ok && res && res.expected !== undefined && res.expected !== "") {
+            var exp = document.createElement("p"); exp.style.margin = "6px 0 0";
+            var b = document.createElement("b"); b.textContent = "Верен отговор: ";
+            exp.appendChild(b); exp.appendChild(document.createTextNode(String(res.expected)));
+            fb.appendChild(exp);
+          }
+          if (ex.explanation) {
+            var ed = document.createElement("div"); ed.className = "explanation";
+            var eb = document.createElement("b"); eb.textContent = "Защо: ";
+            ed.appendChild(eb); ed.appendChild(inline(ex.explanation));
+            fb.appendChild(ed);
+          }
+        }
+      }
+
+      function markChoices() {
+        if (ex.type !== "choice" && ex.type !== "multi") return;
+        var good = ex.type === "choice" ? [ex.answer] : (ex.answer || []);
+        card.querySelectorAll(".choice").forEach(function (lab) {
+          var i = parseInt(lab.getAttribute("data-i"), 10);
+          var checked = lab.querySelector("input").checked;
+          if (good.indexOf(i) >= 0) lab.classList.add("correct");
+          else if (checked) lab.classList.add("wrong");
+        });
+      }
+
+      function toNextButtons(ok) {
+        actions.innerHTML = "";
+        var next = document.createElement("button");
+        next.type = "button"; next.className = "btn btn-primary"; next.setAttribute("data-act", "next");
+        next.textContent = cur + 1 >= session.items.length ? "Виж резултата" : "Следваща задача →";
+        actions.appendChild(next);
+        state.checked = true;
+        setInputsDisabled(true);
+        setTimeout(function () { next.focus(); }, 30);
+      }
+
+      function toRetryButtons() {
+        actions.innerHTML = "";
+        var retry = document.createElement("button");
+        retry.type = "submit"; retry.className = "btn btn-primary"; retry.setAttribute("data-act", "check");
+        retry.textContent = "Провери пак";
+        actions.appendChild(retry);
+        if (state.hintsShown < hints.length) {
+          var h = document.createElement("button");
+          h.type = "button"; h.className = "btn btn-ghost"; h.setAttribute("data-act", "hint");
+          h.textContent = "Подсказка (" + (hints.length - state.hintsShown) + ")";
+          actions.appendChild(h);
+        }
+        var sol = document.createElement("button");
+        sol.type = "button"; sol.className = "btn btn-ghost"; sol.setAttribute("data-act", "solution");
+        sol.textContent = "Покажи решението";
+        actions.appendChild(sol);
+      }
+
+      // Първата проверка се записва в ядрото (оценява се); следващите опити са само за учене.
+      function check() {
+        if (state.checked) return;
+        var ans = readAnswer();
+        if (ans === null) {
+          fb.className = "feedback bad pop"; fb.textContent = "";
+          var t = document.createElement("div"); t.className = "fb-title";
+          t.textContent = ex.type === "choice" || ex.type === "multi" ? "Избери отговор." : "Напиши отговор.";
+          fb.appendChild(t);
+          return;
+        }
+        state.attemptNo++;
+        var res;
+        if (!state.graded) {
+          state.graded = true;
+          var usedHint = state.hintsShown > 0;
+          session.index = cur;
+          res = safe(function () { return e.submitAnswer(session, ans, { usedHint: usedHint, timeMs: Date.now() - state.start }); }, null) ||
+            safe(function () { return e.checkAnswer(ex, ans); }, { correct: false, expected: "" });
+          marks[cur] = res.correct ? (usedHint ? "hint" : "ok") : "bad";
+        } else {
+          res = safe(function () { return e.checkAnswer(ex, ans); }, { correct: false, expected: "" });
+        }
+        var dots = app.querySelectorAll(".session-dots span");
+        if (dots[cur]) dots[cur].className = marks[cur];
+
+        if (res.correct) {
+          renderFeedback(true, res, ans, true); markChoices(); toNextButtons(true);
+        } else if (state.attemptNo >= 3) {
+          renderFeedback(false, res, ans, true); markChoices(); toNextButtons(false);
+        } else {
+          renderFeedback(false, res, ans, false); toRetryButtons();
+        }
+      }
+
+      function giveUp() {
+        if (state.checked) return;
+        if (!state.graded) {
+          state.graded = true;
+          session.index = cur;
+          // „Не знам“ се записва като грешен опит с празен отговор.
+          safe(function () { return e.submitAnswer(session, ex.type === "multi" ? [] : (ex.type === "choice" ? -1 : ""), { usedHint: state.hintsShown > 0, timeMs: Date.now() - state.start }); });
+          marks[cur] = "bad";
+          var dots = app.querySelectorAll(".session-dots span");
+          if (dots[cur]) dots[cur].className = "bad";
+        }
+        var res = safe(function () { return e.checkAnswer(ex, ex.type === "multi" ? [] : ""); }, { correct: false, expected: "" });
+        renderFeedback(false, res, null, true); markChoices(); toNextButtons(false);
+      }
+
+      card.addEventListener("submit", function (ev) { ev.preventDefault(); if (!state.checked) check(); else goNext(); });
+      card.addEventListener("click", function (ev) {
+        var b = ev.target.closest("[data-act]"); if (!b) return;
+        var act = b.getAttribute("data-act");
+        if (act === "hint") showHint();
+        else if (act === "skip" || act === "solution") giveUp();
+        else if (act === "next") goNext();
+        else if (act === "sign" && !state.checked) {
+          var inp = card.querySelector(".answer-input input");
+          var v = inp.value.replace(/^\s+/, "");
+          inp.value = /^[-−–]/.test(v) ? v.replace(/^[-−–]\s*/, "") : "-" + v;
+          inp.focus();
+        }
+      });
+      // Enter върху избран отговор (радио/отметка) също проверява.
+      card.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" && ev.target.tagName === "INPUT" && (ev.target.type === "radio" || ev.target.type === "checkbox")) {
+          ev.preventDefault(); if (!state.checked) check(); else goNext();
+        }
+      });
+
+      setTimeout(function () {
+        var first = card.querySelector(".answer-input input") || card.querySelector(".choice input");
+        if (first && !firstRender) first.focus({ preventScroll: true });
+      }, 30);
+      return card;
+    }
+
+    function goNext() {
+      cur++;
+      if (typeof session.index !== "number" || session.index < cur) session.index = cur;
+      showQuestion();
+      var h1 = app.querySelector("h1"); if (h1) { h1.setAttribute("tabindex", "-1"); }
+      var inp = app.querySelector(".answer-input input, .choice input");
+      if (inp) inp.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+
+    function finish() {
+      var res = safe(function () { return e.finishSession(session); }, null) || { score: 0, correct: 0, total: session.items.length, changes: [] };
+      // „С подсказка“ = верни отговори с подсказка (броят се за грешни при нивото) — същото като в mentor.js.
+      var hinted = typeof res.hinted === "number" ? res.hinted :
+        (session.answers || []).filter(function (a) { return a && a.usedHint && a.correct; }).length;
+      showResult(res, meta, hinted, session);
+    }
+
+    showQuestion();
+  }
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function showResult(res, meta, hinted, session) {
+    hinted = hinted | 0;
+    if (res && typeof res === "object") res.hinted = hinted; // за KOREN.mentor.celebrate
+    var e = eng();
+    var total = res.total || 0, correct = res.correct || 0;
+    var pct = total ? Math.round(100 * correct / total) : 0; // ядрото дава score в проценти; смятаме същото
+    setTitle("Резултат");
+    var changes = (res.changes || []).filter(function (c) { return c && (c.newLevel !== c.oldLevel || c.pointsDelta); });
+
+    var html = '<div class="practice"><div class="card result-hero pop"><h1 class="page-title">Готово!</h1>' +
+      '<div class="result-score">' + correct + "/" + total + "</div>" +
+      '<p class="muted">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + " · " +
+      (hinted ? correct + "/" + total + " верни · " + hinted + " с подсказка" : pct + "% верни") +
+      (res.points ? ' · <span class="points-delta">+' + (res.points | 0) + " точки</span>" : "") + "</p>" +
+      '<p class="celebrate" aria-live="polite"></p></div>';
+
+    html += '<section class="card" style="margin-top:16px"><h2>Промени в нивата</h2>';
+    if (changes.length) {
+      html += '<ul class="change-list">' + changes.map(function (c) {
+        var sk = safe(function () { return e.getSkill(c.skillId); });
+        return '<li><span class="ch-title">' + (sk ? skillLink(c.skillId) : esc(c.skillId)) + "</span>" +
+          lvlPill(c.oldLevel) + '<span class="arrow" aria-label="става">→</span>' + lvlPill(c.newLevel) +
+          (c.pointsDelta ? '<span class="points-delta">+' + (c.pointsDelta | 0) + " т.</span>" : "") + "</li>";
+      }).join("") + "</ul>";
+    } else {
+      html += '<p class="muted">Този път нивата не се промениха. Опитай пак — с всеки опит ставаш по-добър!</p>';
+    }
+    html += "</section>";
+
+    var again = meta.kind === "practice" ? "#/practice/" + encodeURIComponent(meta.arg) :
+      meta.kind === "quiz" ? "#/quiz/" + encodeURIComponent(meta.arg) :
+      meta.kind === "challenge" ? "#/challenge/" + encodeURIComponent(meta.arg) : "#/review";
+    html += '<div class="practice-actions"><button type="button" class="btn btn-primary" data-again>Още веднъж</button>' +
+      '<a class="btn btn-secondary" href="' + esc(meta.back) + '">' + (meta.kind === "practice" ? "Към урока" : "Назад") + "</a>" +
+      '<a class="btn btn-ghost" href="#/">Начало</a></div></div>';
+    app.innerHTML = html;
+
+    var cel = "";
+    if (K.mentor && typeof K.mentor.celebrate === "function") cel = safe(function () { return K.mentor.celebrate(res, session); }, "") || "";
+    if (hinted && !cel) cel = "Подсказките помагат да научиш, но задачите с подсказка не вдигат нивото. Опитай следващия път без тях!";
+    if (!cel) cel = pct >= 80 ? "Страхотна работа! Продължавай така." : pct >= 50 ? "Добър напредък! Още малко упражнения и ще го владееш." : "Всеки опит те учи. Прочети урока пак и опитай отново!";
+    app.querySelector(".celebrate").textContent = String(cel);
+    app.querySelector("[data-again]").addEventListener("click", function () { navigate(again); });
+    var h1 = app.querySelector("h1"); if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }
+  }
+
+  /* ================= Ментор, напредък, учители ================= */
+
+  var MENTOR_VIEWS = {
+    progress: ["renderProgressView", "Моят напредък"],
+    mentor: ["renderMentorView", "Ментор"],
+    teacher: ["renderTeacherView", "За учители"]
+  };
+
+  function viewMentor(which) {
+    var v = MENTOR_VIEWS[which];
+    setTitle(v[1]);
+    var fn = K.mentor && K.mentor[v[0]];
+    if (typeof fn !== "function") { app.innerHTML = comingSoon(v[1]); return; }
+    app.innerHTML = "";
+    var el = document.createElement("div");
+    el.className = "mentor-root";
+    app.appendChild(el);
+    try { fn.call(K.mentor, el); }
+    catch (err) {
+      console.error("[Корен/Интерфейс] Грешка в " + v[0], err);
+      app.innerHTML = comingSoon(v[1]);
+    }
+  }
+
+  /* ================= Съгласие за статистика (GA4) ================= */
+
+  var CONSENT_KEY = "koren.analytics";
+  function getConsent() { try { return localStorage.getItem(CONSENT_KEY); } catch (e) { return "no"; } }
+  function setupConsent() {
+    var box = document.getElementById("consent");
+    if (!box) return;
+    function pad() { document.body.style.paddingBottom = box.hidden ? "" : box.offsetHeight + "px"; }
+    function show(v) { box.hidden = !v; pad(); }
+    window.addEventListener("resize", pad);
+    if (getConsent() !== "yes" && getConsent() !== "no") show(true);
+    box.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-consent]"); if (!b) return;
+      var v = b.getAttribute("data-consent") === "yes" ? "yes" : "no";
+      try { localStorage.setItem(CONSENT_KEY, v); } catch (e) { /* без запис — питаме пак следващия път */ }
+      show(false);
+      if (v === "yes" && typeof window.korenLoadAnalytics === "function") window.korenLoadAnalytics();
+      if (v === "no" && window.korenAnalyticsLoaded) location.reload(); // спира вече заредения GA
+    });
+    document.querySelectorAll("[data-consent-open]").forEach(function (b) {
+      b.addEventListener("click", function () { show(true); var y = box.querySelector("[data-consent=yes]"); if (y) y.focus(); });
+    });
+  }
+
+  /* ================= Старт ================= */
+
+  ui.start = function () {
+    if (started) return;
+    started = true;
+    app = document.getElementById("app");
+    var e = eng();
+    if (e && typeof e.init === "function" && !e._initialized) {
+      try { e.init(); } catch (err) { console.error("[Корен/Интерфейс] engine.init() се провали", err); }
+    }
+    var tgl = document.querySelector(".nav-toggle");
+    var nav = document.getElementById("main-nav");
+    if (tgl && nav) tgl.addEventListener("click", function () {
+      var open = nav.classList.toggle("open");
+      tgl.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    window.addEventListener("hashchange", render);
+    setupConsent();
+    // Прескачане към съдържанието: фокус без смяна на адреса (иначе #main стига до рутера).
+    var skip = document.querySelector(".skip-link");
+    var main = document.getElementById("main");
+    if (skip && main) skip.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      main.focus();
+      main.scrollIntoView();
+    });
+    if (e && typeof e.on === "function") {
+      // При внос/нулиране на напредъка (извън сесия) — опресни екрана.
+      safe(function () { e.on("reset", render); });
+    }
+    render();
+  };
+  ui.render = render;
+})(window.KOREN);
