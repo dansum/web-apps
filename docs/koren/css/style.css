@@ -12,6 +12,11 @@
   src: url("../fonts/lato-bold.woff2") format("woff2");
   font-weight: 700; font-style: normal; font-display: swap;
 }
+@font-face {
+  font-family: "Lato";
+  src: url("../fonts/lato-italic.woff2") format("woff2");
+  font-weight: 400; font-style: italic; font-display: swap;
+}
 
 :root {
   /* Палитра на ОбР */
@@ -64,6 +69,12 @@
   --subj-history: #8D6E63;
   --subj-bulgarian: #C62828;
   --subj-geography: #EF6C00;
+  --subj-nature: #3CB44B;
+
+  /* Планирани умения („скоро“): бледи, с пунктир */
+  --planned-bg: #FBFBFB;
+  --planned-line: #B5B5B5;
+  --planned-ink: #666666;
 
   --cross: #8E44AD;         /* връзка между предмети */
   --edge: #A8A8A8;
@@ -100,7 +111,7 @@ body {
   flex-direction: column;
   min-height: 100vh;
   overflow-x: hidden;
-  /* Има само Lato 400 и 700: курсивът се наклонява от браузъра (позволено), удебеляването — не. */
+  /* Lato 400, 400 курсив и 700. Удебелен курсив се наклонява от браузъра (позволено), удебеляването — не. */
   font-synthesis: style;
 }
 img, svg { max-width: 100%; }

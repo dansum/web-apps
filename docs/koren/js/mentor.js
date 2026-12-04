@@ -733,6 +733,14 @@ window.KOREN = window.KOREN || {};
           var hd = document.getElementById("mn-h-grid");
           if (hd) { hd.setAttribute("tabindex", "-1"); hd.scrollIntoView({ block: "start" }); hd.focus({ preventScroll: true }); }
         } }, "Раздели");
+      if (!n) {
+        grid.appendChild(h("div", { class: "mn-course" },
+          h("div", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name)),
+          h("div", { class: "mn-big" }, "скоро", h("small", null, m.planned ? m.planned + " умения предстоят" : "")),
+          h("p", { class: "mn-muted", style: { margin: "4px 0" } }, "Уроците се подготвят. Уменията вече се виждат в картата на знанието."),
+          gradesGrid(s)));
+        return;
+      }
       grid.appendChild(h("div", { class: "mn-course" },
         h("div", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name)),
         h("div", { class: "mn-big" }, (m.percent || 0) + "%", h("small", null, plural(n, "умение с урок", "умения с урок") + (m.planned ? " · " + m.planned + " предстоят" : ""))),
@@ -767,7 +775,7 @@ window.KOREN = window.KOREN || {};
         h("b", null, g.grade + " кл."),
         h("span", { class: "mn-gp" }, g.skills ? g.percent + "%" : "скоро"),
         h("span", { class: "mn-bar mn-thin", "aria-hidden": "true" }, g.skills ? h("i", { class: "mn-fill", style: { width: g.percent + "%" } }) : null),
-        h("small", null, g.skills + (g.planned ? " + " + g.planned + " скоро" : " с урок"))));
+        h("small", null, g.skills + " с урок"), g.planned ? h("small", null, "+" + g.planned + " скоро") : null));
     });
     return box;
   }
@@ -1211,8 +1219,9 @@ window.KOREN = window.KOREN || {};
       var reason = (x && x.reason) ? plain(x.reason) : "Следваща стъпка в дървото.";
       var kind = x && (x.kind === "continue" || x.kind === "path") ? x.kind : "new";
       var sk = skillById(id), hasPre = sk && sk.prereqs && sk.prereqs.length;
+      reason = reason.replace(/[.\s]+$/, "");
       if (kind === "path") reason += ". Следва по избрания път.";
-      else if (kind === "new") reason += hasPre ? ". Предпоставките вече са ти познати — сега е най-лесно да надградиш." : ". Добро начало — не изисква нищо предварително.";
+      else if (kind === "new") reason += hasPre ? ". Предпоставките са готови — сега е най-лесно да надградиш." : ". Не изисква нищо предварително.";
       else reason += ". Да довършиш започнатото, докато е прясно, пести време.";
       return { skillId: id, kind: kind, why: reason };
     });
@@ -2465,7 +2474,7 @@ window.KOREN = window.KOREN || {};
 
     var selG = h("select", { id: "mn-t-grade" });
     tg.forEach(function (x) {
-      var o = h("option", { value: String(x.grade) }, gradeLabel(x.grade) + " (" + plural(x.skills, "умение", "умения") + " с урок)");
+      var o = h("option", { value: String(x.grade) }, gradeLabel(x.grade) + " (" + x.skills + ")");
       if (x.grade === teacherSel.grade) o.selected = true; selG.appendChild(o);
     });
     selG.addEventListener("change", function () { teacherSel.grade = gradeNum(selG.value); teacherSel.unit = ""; M.renderTeacherView(el); var f = el.querySelector("#mn-t-grade"); if (f) f.focus(); });

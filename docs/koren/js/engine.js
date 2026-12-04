@@ -1349,7 +1349,10 @@ window.KOREN = window.KOREN || {};
       points: sessionPoints, changes: changes, attempted: attempted, kind: kind,
       unlocked: unlocked
     };
-    if (placement) session.result.placement = plc;
+    if (placement) {
+      session.result.placement = plc;
+      session.result.inferred = plc.inferred.map(function (c) { return c.skillId; });
+    }
     if (kind === "retest" || kind === "review") session.result.retest = rt;
     save();
     changes.forEach(function (c) { if (c.newLevel > c.oldLevel && !c.inferred) emit("levelup", c); });
