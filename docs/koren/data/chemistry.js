@@ -206,7 +206,7 @@
     var it = pick(rng, MIXES);
     return { type: "choice", prompt: "Какво е „" + it[0] + "“?", choices: MIX_NAMES.slice(), answer: it[1],
       hints: ["Първо реши: от едно вещество ли е, или от няколко?", "Ако е смес: виждаш ли отделните съставки? Ако да — нееднородна, ако не — еднородна."],
-      explanation: "„" + it[0] + "“ е " + MIX_NAMES[it[1]] + ". " + MIX_WHY[it[1]] };
+      explanation: "„" + it[0].charAt(0).toUpperCase() + it[0].slice(1) + "“ е " + MIX_NAMES[it[1]] + ". " + MIX_WHY[it[1]] };
   });
 
   /* --- разделяне на смеси --- */
@@ -364,7 +364,7 @@
       var t = c.join(", ");
       if (t !== lay && wrong.indexOf(t) < 0) wrong.push(t);
     });
-    return choiceEx(rng, "Как са разпределени по слоеве електроните на " + who + "?", lay, shuffle(rng, wrong),
+    return choiceEx(rng, "Как са разпределени по слоеве електроните на " + elDef(s) + " (" + s + ", Z = " + Z + ")?", lay, shuffle(rng, wrong),
       ["Първият слой побира до 2 електрона, вторият до 8, третият (при първите 20 елемента) до 8.", "Общият брой трябва да е " + Z + ". Запълни първо 2, после до 8…"],
       "Z = " + Z + " → " + lay + ". Сборът е " + Z + ".");
   });
