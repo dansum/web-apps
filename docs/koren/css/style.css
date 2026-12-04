@@ -845,3 +845,6 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .kmap-top + .map-legend-box { margin-bottom: 10px; }
 .kmap.is-matrix .klink.cross { opacity: .35; stroke-width: 1.2; }
 .kmap.is-matrix .klink.hl { opacity: 1; }
+.place-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; max-width: 520px; margin-left: auto; margin-right: auto; }
+.place-stats .stat { min-width: 0; padding: 10px 6px; }
+.retest-card { margin-bottom: 18px; }

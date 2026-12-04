@@ -591,7 +591,11 @@ window.KOREN = window.KOREN || {};
     var e = eng();
     var t = safe(function () { return e.totals(); }, null) || {};
     var next = safe(function () { return e.nextUp(null, 5); }, []) || [];
-    var due = safe(function () { return e.dueForReview(); }, []) || [];
+    // Препитването е отделна карта горе; от „За преговор“ махаме уменията, които чакат препитване.
+    var rt = dueRetest();
+    var rtSet = {};
+    rt.forEach(function (id) { rtSet[id] = 1; });
+    var due = (safe(function () { return e.dueForReview(); }, []) || []).filter(function (id) { return !rtSet[id]; });
 
     var html = '<section class="hero"><h1>' + esc(greeting()) + " Какво ще научиш днес?</h1>" +
       "<p>Всеки може да научи всичко — стъпка по стъпка. Избери умение от картата или продължи оттам, където спря.</p>" +
@@ -601,6 +605,13 @@ window.KOREN = window.KOREN || {};
 
     if (e.isPersistent && e.isPersistent() === false) {
       html += '<p class="lock-note" role="note">Този браузър не позволява запис — напредъкът ще се загуби, когато затвориш страницата.</p>';
+    }
+    if (rt.length) {
+      html += '<section class="card retest-card"><h2><span aria-hidden="true">🔁</span> Препитване</h2>' +
+        "<p>" + (rt.length === 1 ? "1 доказано умение чака да покажеш, че още го помниш." : rt.length + " доказани умения чакат да покажеш, че още ги помниш.") + "</p>" +
+        '<p class="small calm">Спокойно: грешен отговор сваля умението само с едно ниво. После лесно си го връщаш с упражнение.</p>' +
+        '<ul class="list-plain retest-list">' + rt.slice(0, 3).map(function (id) { return "<li>" + nextItem(id, "") + "</li>"; }).join("") + "</ul>" +
+        '<p style="margin:12px 0 0"><a class="btn btn-primary" href="#/retest">Започни препитване (' + Math.min(rt.length, 10) + ")</a></p></section>";
     }
     // „Продължи оттук“: последно упражняваното незавършено умение (не повтаря „План за днес“).
     var last = null, lastT = 0;
@@ -636,23 +647,15 @@ window.KOREN = window.KOREN || {};
     html += '<section class="card"><h2>За преговор днес</h2>';
     if (due.length) {
       html += due.slice(0, 5).map(function (id) { return nextItem(id, "Време е за преговор"); }).join("");
-      html += '<p style="margin-top:12px"><a class="btn btn-primary" href="#/review">Започни преговор (' + due.length + ")</a></p>";
+      html += '<p style="margin-top:12px"><a class="btn btn-primary" href="#/review">Започни преговор</a></p>';
     } else {
       html += '<p class="muted">Днес няма нищо за преговор. Чудесно! Когато усвоиш умения, тук ще ти напомняме да ги освежиш.</p>';
     }
     html += "</section></div>";
 
-    // Препитване (когато има чакащи), тест за ниво и класът на ученика.
-    var rt = dueRetest();
+    // Тест за ниво и класът на ученика.
     var mine = studentGrade();
     html += '<div class="home-grid home-v3">';
-    if (rt.length) {
-      html += '<section class="card retest-card"><h2><span aria-hidden="true">🔁</span> Препитване</h2>' +
-        "<p>" + rt.length + " " + (rt.length === 1 ? "доказано умение чака" : "доказани умения чакат") + " да покажеш, че още го помниш.</p>" +
-        '<p class="small calm">Спокойно: грешен отговор сваля умението само с едно ниво. После лесно си го връщаш с упражнение.</p>' +
-        '<ul class="list-plain retest-list">' + rt.slice(0, 3).map(function (id) { return "<li>" + nextItem(id, "") + "</li>"; }).join("") + "</ul>" +
-        '<p style="margin:12px 0 0"><a class="btn btn-primary" href="#/retest">Започни препитване (' + Math.min(rt.length, 10) + ")</a></p></section>";
-    }
     html += '<section class="card place-card"><h2>Тест за ниво</h2><p>Вече знаеш нещо? Покажи го и отключи много умения наведнъж. Грешките не свалят нивото.</p>' +
       '<div class="row"><a class="btn btn-secondary" href="#/placement' + qs({ g: mine || "" }) + '">Тествай ме</a>' +
       '<a class="btn btn-ghost" href="#/mybook">Мой учебник</a></div>' +
