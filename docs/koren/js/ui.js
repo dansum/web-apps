@@ -1188,7 +1188,12 @@ window.KOREN = window.KOREN || {};
     var g = validGrade(Q.g);
     if (gs.indexOf(g) < 0) {
       var sg = studentGrade(), lg = lastSubjGrade(subj.id);
-      g = gs.indexOf(lg) >= 0 ? lg : gs.indexOf(sg) >= 0 ? sg : (gs[0] || 0);
+      var best = gs[0] || 0, bestN = -1;
+      gs.forEach(function (x) {
+        var n = getSkillsF({ subject: subj.id }).filter(function (s) { return (s.grade | 0) === x && canPractice(s.id); }).length;
+        if (n > bestN) { bestN = n; best = x; }
+      });
+      g = gs.indexOf(lg) >= 0 ? lg : gs.indexOf(sg) >= 0 ? sg : best;
     }
     if (g) lastSubjGrade(subj.id, g);
     setTitle(subj.name + (g ? ", " + g + " клас" : ""));
