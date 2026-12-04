@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пет модела, един въпрос</title>
+<meta name="description" content="Изпрати една заявка към пет евтини модела в OpenRouter и сравни отговорите един до друг.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* Идея: една заявка, пет отговора един до друг. Цветовете и шрифтът са от obr.education. */
+@font-face{font-family:'Lato';src:url('fonts/lato-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Lato';src:url('fonts/lato-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{color-scheme:light dark;
+--navy:light-dark(#0A2A66,#9DB8F0);--accent:#FA961E;--orange:light-dark(#C76A00,#FFB45C);
+--text:light-dark(#333333,#E8EAEE);--muted:light-dark(#666666,#A9B0BC);
+--bg:light-dark(#F7F7F7,#11161F);--card:light-dark(#FFFFFF,#1A212D);--line:light-dark(#E6E6E6,#2C3544);
+--link:light-dark(#0B7A60,#5FD3B2);--btn:#267A34;--btn2:light-dark(#0A2A66,#2B4E8F);
+--ok:light-dark(#0B7A60,#5FD3B2);--err:light-dark(#B3261E,#FF8A80);--code:light-dark(#F1F3F6,#232B38)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 'Lato',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+h1,h2{color:var(--navy);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,44px)}h2{font-size:22px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input,textarea,select{font:inherit}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--btn);color:#fff;font-weight:700;cursor:pointer}
+.btn.sec{background:transparent;color:var(--navy);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
+label{font-weight:700;display:block;margin-bottom:6px}
+.note{color:var(--muted);font-size:14px;margin:6px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,24px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--card);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+header img{display:block;height:32px;width:auto}
+.donate{color:var(--orange);font-weight:700;text-decoration:none;white-space:nowrap}
+.hero{padding:28px 0 8px}
+.hero p{max-width:62ch;margin:10px 0 0;font-size:17px}
+</style>
+<header><div class="wrap">
+  <a href="https://obr.education/" target="_blank" rel="noopener"><picture><source srcset="media/obr-logo-light.svg" media="(prefers-color-scheme: dark)"><img src="media/obr-logo.svg" alt="Образование без раници" width="128" height="32"></picture></a>
+  <a class="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Дари ♥</a>
+</div></header>
+
+<main class="wrap">
+<section class="hero">
+  <h1>Пет модела, един въпрос</h1>
+  <p>Изпрати една и съща заявка към пет евтини модела в OpenRouter. Отговорите идват едновременно и стоят един до друг.</p>
+</section>
+
+<style>
+.steps{display:grid;gap:16px;margin:20px 0;align-items:start}
+@media(min-width:900px){.steps{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+.keyrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.status{margin:10px 0 0;font-size:15px}
+.status.ok{color:var(--ok)}.status.err{color:var(--err)}
+.slot{display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 10px;align-items:center;margin-bottom:12px}
+.num{width:32px;height:32px;border-radius:50%;background:var(--navy);color:var(--card);display:grid;place-items:center;font-weight:700;font-size:15px}
+.price{grid-column:2;font-size:13px;color:var(--muted)}
+.price.warn{color:var(--err)}
+</style>
+<div class="steps">
+  <section class="box" aria-labelledby="k-h">
+    <h2 id="k-h">1. Ключ</h2>
+    <p class="note">Ключът стои само в тази отворена страница. Не се записва никъде. При ново отваряне ще го въведеш пак.</p>
+    <div style="margin-top:14px">
+      <label for="key">Ключ за OpenRouter</label>
+      <div class="keyrow">
+        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-…">
+        <button class="btn sec" id="show" type="button" aria-label="Покажи ключа">Покажи</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn2" id="test" type="button" style="background:var(--btn2)">Провери връзката</button>
+        <button class="btn sec" id="forget" type="button">Забрави ключа</button>
+        <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Вземи ключ</a>
+      </div>
+      <p class="status" id="kstat" role="status"></p>
+    </div>
+  </section>
+
+  <section class="box" aria-labelledby="m-h">
+    <h2 id="m-h">2. Модели</h2>
+    <p class="note" id="mstat">Зареждам списъка с модели и текущите цени…</p>
+    <div id="slots" style="margin-top:14px"></div>
+    <datalist id="models"></datalist>
+    <button class="btn sec" id="reset" type="button">Върни предложените</button>
+  </section>
+</div>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);color:var(--navy);cursor:pointer;font-size:14px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--navy);font-weight:700;min-height:32px}
+.set{display:grid;gap:12px;margin-top:10px}
+@media(min-width:700px){.set{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<section class="box" aria-labelledby="q-h">
+  <h2 id="q-h">3. Въпрос</h2>
+  <div class="chips" id="chips"></div>
+  <label for="prompt" class="sr">Заявка</label>
+  <textarea id="prompt" rows="5" placeholder="Напиши заявката тук…"></textarea>
+  <details>
+    <summary>Настройки</summary>
+    <div class="set">
+      <div><label for="sys">Системна инструкция (по желание)</label><textarea id="sys" rows="2" placeholder="напр. Отговаряй кратко, на български."></textarea></div>
+      <div><label for="maxt">Най-много токени</label><input id="maxt" type="number" min="16" max="32000" step="16" value="1500"></div>
+      <div><label for="temp">Температура</label><input id="temp" type="number" min="0" max="2" step="0.1" value="0.7"></div>
+    </div>
+  </details>
+  <div class="row" style="margin-top:16px">
+    <button class="btn" id="go" type="button">Изпрати на петте</button>
+    <button class="btn sec" id="stop" type="button" disabled>Спри</button>
+    <span class="note" id="gostat" role="status"></span>
+  </div>
+</section>
+
+<style>
+#res{margin:28px 0}
+.reshead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--muted);font-weight:700;font-size:13px}
+td.best{color:var(--ok);font-weight:700}
+.cards{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 8px;margin-top:14px}
+.card{flex:0 0 min(88vw,400px);scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+@media(min-width:1500px){.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}.card{flex:none}}
+.ch{padding:12px 14px;border-bottom:1px solid var(--line)}
+.ch b{color:var(--navy);display:block;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--muted)}
+.meta.err{color:var(--err)}
+.ans{padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;flex:1;font-size:15px}
+.ans code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:14px}
+.ans pre{background:var(--code);padding:10px;border-radius:8px;overflow-x:auto;white-space:pre}
+.ans .h{display:block;color:var(--navy);font-weight:700}
+.think{margin:0 14px;font-size:13px;color:var(--muted)}
+.think div{white-space:pre-wrap;max-height:220px;overflow:auto}
+.cf{padding:8px 14px 12px}
+.nav{display:flex;gap:8px}
+@media(min-width:1500px){.nav{display:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.hide-s{display:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<section id="res" hidden aria-labelledby="r-h">
+  <div class="reshead">
+    <h2 id="r-h">Отговори</h2>
+    <div class="row">
+      <div class="nav"><button class="btn sec" id="prev" type="button" aria-label="Предишен">‹</button><button class="btn sec" id="next" type="button" aria-label="Следващ">›</button></div>
+      <button class="btn sec" id="copyall" type="button">Копирай всички</button>
+    </div>
+  </div>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>Модел</th><th>Първа дума</th><th>Общо</th><th class="hide-s">Токени вход</th><th>Токени изход</th><th>Цена</th></tr></thead>
+    <tbody id="sum"></tbody>
+  </table></div>
+  <p class="note">Зелено е най-доброто в колоната. Цената е в щатски долари, по сметката на OpenRouter.</p>
+  <div class="cards" id="cards"></div>
+</section>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);background:var(--card);margin-top:40px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;padding-top:20px;padding-bottom:24px;font-size:14px;color:var(--muted)}
+footer img{height:30px;width:auto;display:block}
+</style>
+<footer><div class="wrap">
+  <a href="https://obr.education/" target="_blank" rel="noopener"><picture><source srcset="media/obr-logo-light.svg" media="(prefers-color-scheme: dark)"><img src="media/obr-logo.svg" alt="Образование без раници" width="120" height="30"></picture></a>
+  <span>Част от <a href="../">ДЧ</a> · <a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Подкрепи „Образование без раници“</a></span>
+</div></footer>
+
+<script>
+{
+const API = 'https://openrouter.ai/api/v1';
+const DEFAULTS = ['anthropic/claude-haiku-5.5','openai/gpt-6-luna','google/gemini-3.5-flash-lite','deepseek/deepseek-v4.1-flash','qwen/qwen3.8-flash'];
+const PRESETS = [
+  ['Обяснение','Обясни на седмокласник защо небето е синьо. До пет изречения.'],
+  ['Задача','Влак тръгва в 8:15 и пътува 2 ч и 50 мин. Колко е часът, когато пристига? Покажи решението.'],
+  ['Превод','Преведи на английски: „Учителите знаят най-добре кое помага на учениците им.“'],
+  ['Писмо','Напиши кратко и топло писмо до родителите, че от понеделник класът започва да учи математика с Кан Академия.'],
+  ['Логика','Ако всички коти са животни и някои животни плуват, следва ли, че някои коти плуват? Обясни.']
+];
+const SKEY = 'or5-state';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let catalog = new Map();
+let runs = [];
+let ctrl = null;
+
+const load = () => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } };
+const save = () => {
+  try {
+    localStorage.setItem(SKEY, JSON.stringify({
+      models: slotInputs().map(i => i.value.trim()), prompt: $('prompt').value,
+      sys: $('sys').value, maxt: $('maxt').value, temp: $('temp').value
+    }));
+  } catch (e) {}
+};
+
+/* ключ: само в полето, никъде другаде */
+const keyEl = $('key');
+const clearKey = () => { keyEl.value = ''; };
+clearKey();
+window.addEventListener('pageshow', clearKey);
+const getKey = () => keyEl.value.trim();
+const kstat = (msg, cls) => { const p = $('kstat'); p.textContent = msg; p.className = 'status ' + (cls || ''); };
+$('show').addEventListener('click', () => {
+  const h = keyEl.type === 'password';
+  keyEl.type = h ? 'text' : 'password';
+  $('show').textContent = h ? 'Скрий' : 'Покажи';
+});
+$('forget').addEventListener('click', () => { clearKey(); kstat('Ключът е изтрит от страницата.'); });
+
+const headers = () => ({ 'Authorization': 'Bearer ' + getKey(), 'Content-Type': 'application/json', 'X-Title': 'OBR five models', 'HTTP-Referer': location.origin + location.pathname });
+const usd = n => (n == null || isNaN(n)) ? '—' : '$' + (n < 0.01 ? Number(n).toFixed(5) : Number(n).toFixed(3));
+
+$('test').addEventListener('click', async () => {
+  if (!getKey()) { kstat('Първо въведи ключ.', 'err'); keyEl.focus(); return; }
+  kstat('Проверявам…');
+  try {
+    const r = await fetch(API + '/key', { headers: headers() });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { kstat(errText(r.status, j), 'err'); return; }
+    const d = j.data || {};
+    const left = d.limit_remaining == null ? 'без лимит' : usd(d.limit_remaining);
+    kstat('Връзката работи. Похарчено: ' + usd(d.usage) + '. Остават: ' + left + '.', 'ok');
+  } catch (e) { kstat('Няма връзка с OpenRouter. Провери интернета.', 'err'); }
+});
+
+function errText(status, j) {
+  const m = (j && j.error && j.error.message) || '';
+  if (status === 401) return 'Ключът не е валиден.';
+  if (status === 402) return 'Няма достатъчно кредит в OpenRouter.';
+  if (status === 429) return 'Твърде много заявки. Опитай след малко.';
+  if (status === 404) return 'Няма такъв модел. ' + m;
+  return 'Грешка ' + status + (m ? ': ' + m : '');
+}
+
+/* модели */
+function buildSlots(ids) {
+  $('slots').innerHTML = ids.map((id, i) =>
+    '<div class="slot"><span class="num" aria-hidden="true">' + (i + 1) + '</span>' +
+    '<label class="sr" for="m' + i + '">Модел ' + (i + 1) + '</label>' +
+    '<input id="m' + i + '" type="text" list="models" autocomplete="off" spellcheck="false" value="' + esc(id) + '">' +
+    '<span class="price" id="p' + i + '"></span></div>').join('');
+  slotInputs().forEach((inp, i) => inp.addEventListener('input', () => { showPrice(i); save(); }));
+  slotInputs().forEach((_, i) => showPrice(i));
+}
+const slotInputs = () => [0, 1, 2, 3, 4].map(i => $('m' + i)).filter(Boolean);
+const perM = x => x == null ? null : Number(x) * 1e6;
+const fmtM = x => x == null ? '?' : '$' + (x < 0.1 ? x.toFixed(3) : x.toFixed(2));
+function showPrice(i) {
+  const id = $('m' + i).value.trim(), p = $('p' + i), m = catalog.get(id);
+  if (!catalog.size) { p.textContent = ''; return; }
+  if (!m) { p.textContent = id ? 'Няма такъв модел в OpenRouter. Избери друг.' : 'Избери модел.'; p.className = 'price warn'; return; }
+  const pr = m.pricing || {};
+  p.className = 'price';
+  p.textContent = (m.name || id) + ' · вход ' + fmtM(perM(pr.prompt)) + ', изход ' + fmtM(perM(pr.completion)) + ' за 1 млн. токена';
+}
+async function loadCatalog() {
+  try {
+    const r = await fetch(API + '/models');
+    const j = await r.json();
+    const list = (j.data || []).filter(m => {
+      const a = m.architecture || {};
+      const out = a.output_modalities || ['text'], inp = a.input_modalities || ['text'];
+      return out.includes('text') && inp.includes('text') && !/:batch$/.test(m.id);
+    });
+    list.sort((a, b) => (Number(a.pricing.prompt) + Number(a.pricing.completion)) - (Number(b.pricing.prompt) + Number(b.pricing.completion)));
+    catalog = new Map(list.map(m => [m.id, m]));
+    $('models').innerHTML = list.map(m => '<option value="' + esc(m.id) + '">' + esc(m.name || m.id) + '</option>').join('');
+    $('mstat').textContent = 'Заредени са ' + list.length + ' модела с текущите цени. Пиши в полето, за да смениш модел.';
+    slotInputs().forEach((_, i) => showPrice(i));
+  } catch (e) {
+    $('mstat').textContent = 'Не успях да заредя списъка с модели. Можеш да пишеш имената им ръчно.';
+  }
+}
+$('reset').addEventListener('click', () => { buildSlots(DEFAULTS); save(); });
+
+/* бързи примери */
+$('chips').innerHTML = PRESETS.map((p, i) => '<button class="chip" type="button" data-i="' + i + '">' + esc(p[0]) + '</button>').join('');
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  $('prompt').value = PRESETS[b.dataset.i][1]; save(); $('prompt').focus();
+});
+['prompt', 'sys', 'maxt', 'temp'].forEach(id => $(id).addEventListener('input', save));
+
+/* показване на отговор: първо екраниране, после малко markdown */
+function md(t) {
+  let h = esc(t);
+  h = h.replace(/```[^\n]*\n([\s\S]*?)```/g, (_, c) => '<pre><code>' + c + '</code></pre>');
+  h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  h = h.replace(/^#{1,6} (.+)$/gm, '<span class="h">$1</span>');
+  return h;
+}
+
+function renderCard(r, i) {
+  const c = $('c' + i); if (!c) return;
+  c.querySelector('.ans').innerHTML = r.text ? md(r.text) : (r.state === 'run' ? '<span class="meta">' + (r.think ? 'Мисли…' : 'Чака отговор…') + '</span>' : '');
+  const th = c.querySelector('.think');
+  th.hidden = !r.think;
+  th.querySelector('div').textContent = r.think;
+  const m = c.querySelector('.meta');
+  m.className = 'meta' + (r.state === 'err' ? ' err' : '');
+  const t = ((r.end || performance.now()) - r.start) / 1000;
+  m.textContent = r.state === 'err' ? r.error :
+    (r.state === 'run' ? 'Пише… ' + t.toFixed(1) + ' с' : (r.state === 'stop' ? 'Спряно · ' : 'Готово · ') + t.toFixed(1) + ' с' + (r.cost != null ? ' · ' + usd(r.cost) : ''));
+  if (r.real && r.real !== r.id) c.querySelector('.real').textContent = 'отговори: ' + r.real;
+}
+function renderSum() {
+  const done = runs.filter(r => r.state === 'done');
+  const min = f => { const v = done.map(f).filter(x => x != null); return v.length > 1 ? Math.min(...v) : null; };
+  const ttf = r => r.first ? (r.first - r.start) / 1000 : null, tot = r => r.end ? (r.end - r.start) / 1000 : null;
+  const best = { a: min(ttf), b: min(tot), c: min(r => r.cost) };
+  const cell = (v, txt, b) => '<td' + (b != null && v === b ? ' class="best"' : '') + '>' + txt + '</td>';
+  $('sum').innerHTML = runs.map(r => '<tr><td>' + esc(r.id) + '</td>' +
+    cell(ttf(r), ttf(r) == null ? '—' : ttf(r).toFixed(1) + ' с', best.a) +
+    cell(tot(r), tot(r) == null ? '—' : tot(r).toFixed(1) + ' с', best.b) +
+    '<td class="hide-s">' + (r.pin ?? '—') + '</td><td>' + (r.pout ?? '—') + '</td>' +
+    cell(r.cost, usd(r.cost), best.c) + '</tr>').join('');
+}
+
+function costOf(r) {
+  if (r.cost != null) return r.cost;
+  const m = catalog.get(r.id); if (!m || r.pin == null) return null;
+  return r.pin * Number(m.pricing.prompt) + (r.pout || 0) * Number(m.pricing.completion);
+}
+
+async function runOne(r, i, body, signal) {
+  try {
+    const resp = await fetch(API + '/chat/completions', { method: 'POST', headers: headers(), body: JSON.stringify({ ...body, model: r.id }), signal });
+    if (!resp.ok) { const j = await resp.json().catch(() => ({})); throw new Error(errText(resp.status, j)); }
+    const rd = resp.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await rd.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let n;
+      while ((n = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, n).trim(); buf = buf.slice(n + 1);
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (data === '[DONE]') continue;
+        let j; try { j = JSON.parse(data); } catch (e) { continue; }
+        if (j.error) throw new Error(j.error.message || 'Грешка от модела.');
+        if (j.model) r.real = j.model;
+        const d = j.choices && j.choices[0] && j.choices[0].delta || {};
+        if (d.reasoning) { r.think += d.reasoning; if (!r.first) r.first = performance.now(); }
+        if (d.content) { r.text += d.content; if (!r.first) r.first = performance.now(); }
+        if (j.usage) { r.pin = j.usage.prompt_tokens; r.pout = j.usage.completion_tokens; if (j.usage.cost != null) r.cost = j.usage.cost; }
+      }
+    }
+    r.state = 'done';
+  } catch (e) {
+    if (e.name === 'AbortError') r.state = 'stop';
+    else { r.state = 'err'; r.error = /fetch/i.test(e.message) ? 'Няма връзка с OpenRouter.' : e.message; }
+  }
+  r.end = performance.now();
+  r.cost = costOf(r);
+  renderCard(r, i); renderSum();
+}
+
+$('go').addEventListener('click', async () => {
+  const prompt = $('prompt').value.trim();
+  const ids = slotInputs().map(i => i.value.trim()).filter(Boolean);
+  if (!getKey()) { kstat('Първо въведи ключ.', 'err'); keyEl.focus(); return; }
+  if (!prompt) { $('gostat').textContent = 'Напиши заявка.'; $('prompt').focus(); return; }
+  if (!ids.length) { $('gostat').textContent = 'Избери поне един модел.'; return; }
+  save();
+  const messages = [];
+  if ($('sys').value.trim()) messages.push({ role: 'system', content: $('sys').value.trim() });
+  messages.push({ role: 'user', content: prompt });
+  const body = { messages, stream: true, max_tokens: Math.max(16, parseInt($('maxt').value, 10) || 1500), temperature: Math.min(2, Math.max(0, parseFloat($('temp').value) || 0)), usage: { include: true } };
+  const now = performance.now();
+  runs = ids.map(id => ({ id, text: '', think: '', state: 'run', start: now, first: 0, end: 0, pin: null, pout: null, cost: null, real: '' }));
+  $('cards').innerHTML = runs.map((r, i) =>
+    '<article class="card" id="c' + i + '"><div class="ch"><b>' + esc(r.id) + '</b><span class="meta"></span> <span class="meta real"></span></div>' +
+    '<details class="think" hidden><summary>Разсъждения</summary><div></div></details>' +
+    '<div class="ans" aria-live="polite"></div><div class="cf"><button class="btn sec cp" type="button" data-i="' + i + '">Копирай</button></div></article>').join('');
+  $('res').hidden = false;
+  renderSum(); runs.forEach(renderCard);
+  $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  ctrl = new AbortController();
+  $('go').disabled = true; $('stop').disabled = false; $('gostat').textContent = 'Изпратено към ' + ids.length + ' модела.';
+  const tick = setInterval(() => runs.forEach((r, i) => r.state === 'run' && renderCard(r, i)), 200);
+  await Promise.all(runs.map((r, i) => runOne(r, i, body, ctrl.signal)));
+  clearInterval(tick);
+  const ok = runs.filter(r => r.state === 'done').length;
+  const total = runs.reduce((s, r) => s + (r.cost || 0), 0);
+  $('gostat').textContent = 'Готови: ' + ok + ' от ' + runs.length + '. Общо: ' + usd(total) + '.';
+  $('go').disabled = false; $('stop').disabled = true;
+});
+$('stop').addEventListener('click', () => ctrl && ctrl.abort());
+
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = 'Копирано'; setTimeout(() => btn.textContent = t, 1500); }
+  catch (e) { btn.textContent = 'Не стана'; }
+}
+$('cards').addEventListener('click', e => { const b = e.target.closest('.cp'); if (b) copy(runs[b.dataset.i].text, b); });
+$('copyall').addEventListener('click', e => copy('Заявка: ' + $('prompt').value + '\n\n' + runs.map(r => '## ' + r.id + '\n\n' + (r.text || r.error || '')).join('\n\n'), e.currentTarget));
+const step = d => { const c = $('cards'); c.scrollBy({ left: d * (c.querySelector('.card')?.offsetWidth || 300) + d * 14, behavior: 'smooth' }); };
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+document.addEventListener('keydown', e => {
+  if ($('res').hidden || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
+});
+
+/* начало */
+const st = load();
+buildSlots(Array.isArray(st.models) && st.models.length === 5 ? st.models : DEFAULTS);
+if (st.prompt) $('prompt').value = st.prompt;
+if (st.sys) $('sys').value = st.sys;
+if (st.maxt) $('maxt').value = st.maxt;
+if (st.temp) $('temp').value = st.temp;
+loadCatalog();
+}
+</script>
+<script src="consent.js" defer></script>
+</body>
+</html>
