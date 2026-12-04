@@ -29,6 +29,11 @@ window.KOREN = window.KOREN || {};
   var HISTORY_MAX = 50;                        // пазим последните N опита на умение
   var SUBJECT_ORDER = ["math", "physics", "chemistry", "biology", "history", "bulgarian", "geography"];
   var MIXED_KINDS = { quiz: 1, challenge: 1, review: 1 };
+  // Засичане на гадаене: толкова поредни грешни отговора, всеки по-бърз от fastMs.
+  var GUESS = { fastMs: 4000, streak: 3 };
+  // BKT (Bayesian Knowledge Tracing): начална вероятност, учене, грешка по невнимание,
+  // гадаене (по подразбиране; за всеки опит се пази и guess според типа задача).
+  var BKT = { pInit: 0.15, pLearn: 0.1, pSlip: 0.1, pGuess: 0.2 };
 
   // Размери за layout() — UI може да ги промени преди да извика layout().
   var LAYOUT = { nodeW: 168, nodeH: 60, gapX: 28, gapY: 76, pad: 24 };
@@ -608,8 +613,10 @@ window.KOREN = window.KOREN || {};
 
   function getSkillState(id) {
     var s = skillState(id);
-    if (!s) return { level: 0, points: 0, attempts: 0, correct: 0, lastPracticed: null, nextReview: null, streak: 0, history: [] };
-    return clone(s);
+    if (!s) return { level: 0, points: 0, attempts: 0, correct: 0, lastPracticed: null, nextReview: null, streak: 0, history: [], pKnown: BKT.pInit };
+    var out = clone(s);
+    out.pKnown = pKnownFrom(s.history);
+    return out;
   }
 
   function dueForReview() {
@@ -797,15 +804,21 @@ window.KOREN = window.KOREN || {};
     var item = session.items[session.index];
     var res = checkAnswer(item.exercise, ua);
     var hinted = !!opts.usedHint;
-    var timeMs = typeof opts.timeMs === "number" ? opts.timeMs : 0;
-    session.answers.push({ skillId: item.skillId, correct: res.correct, usedHint: hinted, timeMs: timeMs, userAnswer: ua });
+    var timeMs = typeof opts.timeMs === "number" && isFinite(opts.timeMs) && opts.timeMs > 0 ? opts.timeMs : 0;
+    var conf = validConfidence(opts.confidence);
+    var rec = { skillId: item.skillId, correct: res.correct, usedHint: hinted, timeMs: timeMs, userAnswer: ua, empty: isEmptyAnswer(ua) };
+    if (conf) rec.confidence = conf;
+    session.answers.push(rec);
     session.index++;
 
     var s = skillState(item.skillId, true);
     s.attempts++;
     if (res.correct) { s.correct++; s.points += POINTS_CORRECT; st().points += POINTS_CORRECT; }
     s.lastPracticed = now();
-    s.history.push({ t: now(), kind: session.kind, correct: res.correct, hint: hinted });
+    var h = { t: now(), kind: session.kind, correct: res.correct, hint: hinted, g: guessProb(item.exercise) };
+    if (timeMs) h.ms = Math.round(timeMs);
+    if (conf) h.conf = conf;
+    s.history.push(h);
     if (s.history.length > HISTORY_MAX) s.history = s.history.slice(-HISTORY_MAX);
     addActivity(1, res.correct ? 1 : 0, timeMs);
     save();
@@ -814,8 +827,94 @@ window.KOREN = window.KOREN || {};
       correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, item: item,
       explanation: item.exercise.explanation || "",
       pointsDelta: res.correct ? POINTS_CORRECT : 0,
-      done: session.index >= session.items.length
+      done: session.index >= session.items.length,
+      guessing: guessingSignal(session)
     };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Увереност, гадаене, BKT                                             */
+  /* ------------------------------------------------------------------ */
+
+  // Увереност: 1 = „Не съм сигурен“, 2 = „Донякъде“, 3 = „Сигурен съм“. Друго → null.
+  function validConfidence(c) { return c === 1 || c === 2 || c === 3 ? c : null; }
+
+  // „Не знам“ (празен отговор) е честен отговор, не гадаене.
+  function isEmptyAnswer(ua) {
+    if (ua == null) return true;
+    if (Array.isArray(ua)) return ua.length === 0;
+    return typeof ua === "string" && !ua.trim();
+  }
+
+  // Вероятност за случайно познаване според типа задача (за BKT).
+  function guessProb(ex) {
+    if (!isObj(ex)) return BKT.pGuess;
+    var n = Array.isArray(ex.choices) ? ex.choices.length : 0;
+    if (ex.type === "choice" && n >= 2) return Math.round(100 / n) / 100;
+    if (ex.type === "multi") return 0.05;
+    return 0.02;   // number, text
+  }
+
+  // guessingSignal(session) → {guessing, fastWrong}
+  // fastWrong = поредни грешни отговори в края на сесията, всеки с 0 < timeMs < GUESS.fastMs.
+  // Верен или бавен отговор (или без време) прекъсва поредицата.
+  // Празен отговор („Не знам“) е неутрален: нито се брои, нито прекъсва.
+  function guessingSignal(session) {
+    var ans = (session && Array.isArray(session.answers)) ? session.answers : [];
+    var n = 0;
+    for (var i = ans.length - 1; i >= 0; i--) {
+      var a = ans[i];
+      if (!a) break;
+      var empty = a.empty !== undefined ? a.empty : isEmptyAnswer(a.userAnswer);
+      if (empty && !a.correct) continue;
+      if (!a.correct && a.timeMs > 0 && a.timeMs < GUESS.fastMs) n++;
+      else break;
+    }
+    return { guessing: n >= GUESS.streak, fastWrong: n };
+  }
+
+  // calibration(skillId|null) → {sure, maybe, unsure, total}; всяко {n, correct, rate}.
+  // Колко често ученикът е бил прав при дадена увереност (от историята на уменията).
+  function calibration(skillId) {
+    var out = { sure: bucket(), maybe: bucket(), unsure: bucket(), total: 0 };
+    var names = { 1: "unsure", 2: "maybe", 3: "sure" };
+    var ids = skillId ? [skillId] : Object.keys(st().skills);
+    ids.forEach(function (id) {
+      var s = st().skills[id];
+      if (!s || !Array.isArray(s.history)) return;
+      s.history.forEach(function (h) {
+        var c = h && validConfidence(h.conf);
+        if (!c) return;
+        var b = out[names[c]];
+        b.n++; if (h.correct === true) b.correct++;
+        out.total++;
+      });
+    });
+    ["sure", "maybe", "unsure"].forEach(function (k) {
+      var b = out[k];
+      b.rate = b.n ? Math.round(1000 * b.correct / b.n) / 1000 : null;
+    });
+    return out;
+    function bucket() { return { n: 0, correct: 0, rate: null }; }
+  }
+
+  // BKT: P(умението е усвоено) след историята на опитите. Опит с подсказка не е
+  // доказателство (само преход „учене“), освен ако е грешен.
+  function pKnownFrom(history) {
+    var p = BKT.pInit;
+    (Array.isArray(history) ? history : []).forEach(function (h) {
+      if (!isObj(h) || typeof h.correct !== "boolean") return;
+      var g = typeof h.g === "number" && h.g >= 0 && h.g < 1 ? h.g : BKT.pGuess;
+      var sl = BKT.pSlip;
+      if (!(h.hint && h.correct)) {
+        var post = h.correct
+          ? p * (1 - sl) / (p * (1 - sl) + (1 - p) * g)
+          : p * sl / (p * sl + (1 - p) * (1 - g));
+        if (isFinite(post)) p = post;
+      }
+      p = p + (1 - p) * BKT.pLearn;
+    });
+    return Math.round(1000 * Math.max(0, Math.min(1, p))) / 1000;
   }
 
   // Приключва сесията: прилага правилата за нивата. Идемпотентна.
@@ -910,12 +1009,31 @@ window.KOREN = window.KOREN || {};
     return out;
   }
 
-  function subjectMastery(subjectId) {
+  // Ниво на курса/раздела като в Кан Академия: точки по нивата 0/0/50/80/100.
+  function masteryOf(skills) {
     var counts = [0, 0, 0, 0, 0], points = 0;
-    var skills = getSkills({ subject: subjectId });
     skills.forEach(function (s) { var l = levelOf(s.id); counts[l]++; points += LEVELS[l].points; });
-    var maxPoints = skills.length * 100;
+    var maxPoints = skills.length * LEVELS[LEVELS.length - 1].points;
     return { percent: maxPoints ? Math.round(100 * points / maxPoints) : 0, counts: counts, points: points, maxPoints: maxPoints };
+  }
+  function subjectMastery(subjectId) { return masteryOf(getSkills({ subject: subjectId })); }
+  // courseMastery(subjectId) → {percent, points, maxPoints, counts, skills, units:[{unitId, title, percent}]}
+  function courseMastery(subjectId) {
+    var skills = getSkills({ subject: subjectId });
+    var m = masteryOf(skills);
+    m.skills = skills.length;
+    m.units = getUnits(subjectId).map(function (u) {
+      return { unitId: u.id, title: u.title, percent: masteryOf(getSkills({ unitId: u.id })).percent };
+    });
+    return m;
+  }
+  // unitMastery(unitId) → {percent, points, maxPoints, counts, skills, unitId}
+  function unitMastery(unitId) {
+    var skills = unitId ? getSkills({ unitId: unitId }) : [];
+    var m = masteryOf(skills);
+    m.skills = skills.length;
+    m.unitId = unitId;
+    return m;
   }
 
   function totals() {
@@ -997,9 +1115,11 @@ window.KOREN = window.KOREN || {};
   }
 
   K.engine = {
-    version: "0.1",
+    version: "0.2",
     LEVELS: LEVELS,
     INTERVALS: INTERVALS,
+    GUESS: GUESS,
+    BKT: BKT,
     LAYOUT: LAYOUT,
     init: init,
     getSubjects: getSubjects, getSubject: getSubject, getUnits: getUnits, getUnit: getUnit,
@@ -1011,7 +1131,9 @@ window.KOREN = window.KOREN || {};
     startPractice: startPractice, startQuiz: startQuiz, startCourseChallenge: startCourseChallenge, startReview: startReview,
     checkAnswer: checkAnswer, submitAnswer: submitAnswer, finishSession: finishSession,
     nextUp: nextUp, dueForReview: dueForReview,
-    subjectMastery: subjectMastery, totals: totals, activity: activity,
+    subjectMastery: subjectMastery, courseMastery: courseMastery, unitMastery: unitMastery,
+    totals: totals, activity: activity,
+    guessingSignal: guessingSignal, calibration: calibration,
     storage: storage,
     on: on,
     exportProgress: exportProgress, importProgress: importProgress, resetProgress: resetProgress,

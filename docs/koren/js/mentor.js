@@ -106,8 +106,24 @@ window.KOREN = window.KOREN || {};
     var out = {
       goals: { skills: num(g.skills, 5, 1, 50), minutes: num(g.minutes, 60, 5, 1000), subject: str(g.subject, 40),
         set: g.set === true, week: isDateKey(g.week) ? g.week : null },
-      journal: [], snaps: {}, levelups: [], weeks: []
+      journal: [], snaps: {}, levelups: [], weeks: [],
+      // снимка на нивата в началото на седмицата (за „какво се промени тази седмица“)
+      wk: { week: null, levels: {} },
+      prefs: { askConfidence: !!(d.prefs && d.prefs.askConfidence === true) },
+      // кога за последно сме показали съвета „забави“ (ms) и колко пъти тази седмица
+      guess: { last: 0, week: null, count: 0 }
     };
+    if (d.wk && typeof d.wk === "object" && isDateKey(d.wk.week) && d.wk.levels && typeof d.wk.levels === "object") {
+      out.wk.week = d.wk.week;
+      Object.keys(d.wk.levels).slice(0, 3000).forEach(function (k) {
+        if (typeof k === "string" && k.length <= 120 && /^[a-z0-9.\-_]+$/.test(k)) out.wk.levels[k] = num(d.wk.levels[k], 0, 0, 4);
+      });
+    }
+    if (d.guess && typeof d.guess === "object") {
+      out.guess.last = num(d.guess.last, 0, 0, 9e15);
+      out.guess.week = isDateKey(d.guess.week) ? d.guess.week : null;
+      out.guess.count = num(d.guess.count, 0, 0, 100000);
+    }
     (Array.isArray(d.journal) ? d.journal : []).slice(-200).forEach(function (e) {
       if (!e || typeof e !== "object") return;
       var en = { date: str(e.date, 40), skillId: e.skillId ? str(e.skillId, 120) : null,
@@ -219,7 +235,7 @@ window.KOREN = window.KOREN || {};
     if (!e || !e.on || M._hooked) return;
     M._hooked = true;
     safe(function () {
-      e.on("progress", function () { if (wiping) return; var d = loadData(); snapshotMinutes(d); saveData(d); });
+      e.on("progress", function () { if (wiping) return; var d = loadData(); ensureWeekBase(d); snapshotMinutes(d); saveData(d); });
       e.on("levelup", function (p) {
         var list = Array.isArray(p) ? p : [p];
         var d = loadData();
@@ -236,61 +252,91 @@ window.KOREN = window.KOREN || {};
 
   /* ---------- стил ---------- */
   var CSS = [
-    ".mn-wrap{--mn-accent:var(--obr-blue-dark,#0B7BB0);--mn-ink:var(--ink,#1f2a24);--mn-muted:var(--muted,#5b6660);--mn-line:var(--line,#dfe5e1);--mn-card:var(--card,#fff);--mn-soft:var(--obr-blue-soft,#eef6fa);color:var(--mn-ink);font:inherit;line-height:1.45;max-width:1100px;margin:0 auto}",
-    ".mn-wrap h1.mn-title{margin:.2em 0 .4em}.mn-wrap h3{font-size:1.1rem;margin:0 0 .6em}",
+    /* Всички цветове са променливи. Взимат цветовете на Интерфейс, ако ги има. */
+    ":root{--mn-accent:var(--btn-primary,var(--obr-blue-dark,#267A34));--mn-link:var(--link,#0B7A60);--mn-ink:var(--ink,#333333);--mn-head:var(--heading,#0A2A66);--mn-muted:var(--muted,#666666);" +
+      "--mn-line:var(--line,#E6E6E6);--mn-card:var(--card,#FFFFFF);--mn-soft:var(--obr-blue-soft,#F7F7F7);--mn-on-accent:#FFFFFF;--mn-track:#ECEFF1;" +
+      "--mn-l0:var(--lvl0,#ECEFF1);--mn-l1:var(--lvl1,#FFE0B2);--mn-l2:var(--lvl2,#B3E5FC);--mn-l3:var(--lvl3,#A5D6A7);--mn-l4:var(--lvl4,#1B7A3E);" +
+      "--mn-l0-line:var(--lvl0-line,#90A4AE);--mn-l1-line:var(--lvl1-line,#E67E00);--mn-l2-line:var(--lvl2-line,#0277BD);--mn-l3-line:var(--lvl3-line,#2E7D32);--mn-l4-line:var(--lvl4-line,#0F4D26);" +
+      "--mn-l0-ink:#333333;--mn-l1-ink:#3D2400;--mn-l2-ink:#0B3550;--mn-l3-ink:#123D17;--mn-l4-ink:#FFFFFF;" +
+      "--mn-cal0:#EBEDF0;--mn-cal1:#C6E48B;--mn-cal2:#7BC96F;--mn-cal3:#239A3B;--mn-cal4:#196127;" +
+      "--mn-danger:#B71C1C;--mn-danger-soft:#FDECEA;--mn-danger-line:#E7B4B4;--mn-ok-soft:#E8F5E9;--mn-ok-line:#A5D6A7;--mn-ok-ink:#1B5E20;" +
+      "--mn-warn-soft:#FFF3CD;--mn-warn-ink:#664D03;--mn-warn-line:#E0A800;--mn-rev-soft:#E3F2FD;--mn-rev-ink:#0D47A1;--mn-done-soft:#FFF8E1;--mn-done-ink:#6D4C00;" +
+      "--mn-up:#1B5E20;--mn-down:#B71C1C;--mn-focus:#0B7BB0;--mn-shadow:rgba(0,0,0,.04)}",
+    ".mn-wrap{color:var(--mn-ink);font:inherit;line-height:1.45;max-width:1100px;margin:0 auto;overflow-wrap:anywhere}",
+    ".mn-wrap h1.mn-title{margin:.2em 0 .4em}.mn-wrap h3{font-size:1.1rem;margin:0 0 .6em;color:var(--mn-head)}",
     ".mn-lead{color:var(--mn-muted);margin:0 0 1rem}",
-    ".mn-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}",
-    ".mn-card{background:var(--mn-card);border:1px solid var(--mn-line);border-radius:var(--radius,14px);padding:16px;margin:0 0 14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}",
-    ".mn-stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:14px}",
-    ".mn-stat{background:var(--mn-soft);border-radius:12px;padding:12px}.mn-stat b{display:block;font-size:1.6rem;line-height:1.1}.mn-stat span{color:var(--mn-muted);font-size:.9rem}",
-    ".mn-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#eceff1;margin:6px 0}",
+    ".mn-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}",
+    ".mn-card{background:var(--mn-card);border:1px solid var(--mn-line);border-radius:var(--radius,14px);padding:16px;margin:0 0 14px;box-shadow:0 1px 2px var(--mn-shadow);min-width:0}",
+    ".mn-stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));margin-bottom:14px}",
+    ".mn-stat{background:var(--mn-soft);border-radius:12px;padding:12px}.mn-stat b{display:block;font-size:1.6rem;line-height:1.1;color:var(--mn-head)}.mn-stat span{color:var(--mn-muted);font-size:.9rem}",
+    ".mn-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--mn-track);margin:6px 0}",
+    ".mn-bar.mn-thin{height:8px;border-radius:4px;margin:4px 0}",
     ".mn-bar i{display:block;height:100%}",
-    ".mn-l0{background:var(--lvl0,#e4e7e5);color:#333}.mn-l1{background:var(--lvl1,#f9d7b5);color:#3d2400}.mn-l2{background:var(--lvl2,#bfe3f5);color:#0b3550}.mn-l3{background:var(--lvl3,#a8dba8);color:#123d17}.mn-l4{background:var(--lvl4,#1b5e20);color:#fff}",
-    ".mn-chip.mn-l0{border-color:var(--lvl0-line,#c9cfcb)}.mn-chip.mn-l1{border-color:var(--lvl1-line,#e8a868)}.mn-chip.mn-l2{border-color:var(--lvl2-line,#6cb9e0)}.mn-chip.mn-l3{border-color:var(--lvl3-line,#5cae5c)}.mn-chip.mn-l4{border-color:var(--lvl4-line,#0f3d13)}",
+    ".mn-l0{background:var(--mn-l0);color:var(--mn-l0-ink)}.mn-l1{background:var(--mn-l1);color:var(--mn-l1-ink)}.mn-l2{background:var(--mn-l2);color:var(--mn-l2-ink)}.mn-l3{background:var(--mn-l3);color:var(--mn-l3-ink)}.mn-l4{background:var(--mn-l4);color:var(--mn-l4-ink)}",
+    ".mn-chip.mn-l0{border-color:var(--mn-l0-line)}.mn-chip.mn-l1{border-color:var(--mn-l1-line)}.mn-chip.mn-l2{border-color:var(--mn-l2-line)}.mn-chip.mn-l3{border-color:var(--mn-l3-line)}.mn-chip.mn-l4{border-color:var(--mn-l4-line)}",
     ".mn-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.85rem;color:var(--mn-muted);margin:6px 0}",
     ".mn-legend span{display:inline-flex;align-items:center;gap:5px}.mn-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}",
-    ".mn-subj{display:flex;align-items:center;gap:8px;font-weight:600}.mn-subj .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}",
+    ".mn-subj{display:flex;align-items:center;gap:8px;font-weight:700}.mn-subj .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}",
+    ".mn-course{border:1px solid var(--mn-line);border-radius:12px;padding:12px;background:var(--mn-card);min-width:0}",
+    ".mn-course .mn-big{font-size:1.7rem;font-weight:800;color:var(--mn-head);line-height:1;font-variant-numeric:tabular-nums}",
+    ".mn-course .mn-big small{font-size:.85rem;font-weight:400;color:var(--mn-muted);margin-left:6px}",
+    ".mn-counts{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.85rem;color:var(--mn-muted);margin:4px 0}",
+    ".mn-counts b{color:var(--mn-ink)}",
+    ".mn-delta{font-size:.88rem;font-weight:700}.mn-delta.mn-up{color:var(--mn-up)}.mn-delta.mn-down{color:var(--mn-down)}.mn-delta.mn-same{color:var(--mn-muted);font-weight:400}",
     ".mn-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}",
-    ".mn-tab{border:1px solid var(--mn-line);background:var(--mn-card);border-radius:20px;padding:6px 12px;cursor:pointer;font:inherit;color:inherit}",
-    ".mn-tab[aria-pressed=true]{background:var(--mn-accent);border-color:var(--mn-accent);color:#fff}",
-    ".mn-unit{margin:0 0 12px}.mn-unit h4{margin:0 0 6px;font-size:.95rem;color:var(--mn-muted)}",
+    ".mn-tab{border:1px solid var(--mn-line);background:var(--mn-card);border-radius:20px;padding:8px 12px;min-height:44px;cursor:pointer;font:inherit;color:inherit}",
+    ".mn-tab[aria-pressed=true]{background:var(--mn-accent);border-color:var(--mn-accent);color:var(--mn-on-accent)}",
+    ".mn-unit{margin:0 0 14px}.mn-unit h4{margin:0;font-size:.95rem;color:var(--mn-head);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}",
+    ".mn-unit h4 .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}.mn-unit h4 small{color:var(--mn-muted);font-weight:400}",
     ".mn-chips{display:flex;flex-wrap:wrap;gap:6px}",
-    ".mn-chip{display:inline-block;border-radius:8px;padding:5px 9px;font-size:.85rem;text-decoration:none;border:1px solid rgba(0,0,0,.06)}",
-    ".mn-chip:focus-visible,.mn-btn:focus-visible,.mn-tab:focus-visible{outline:3px solid #0B7BB0;outline-offset:2px}",
+    ".mn-chip{display:inline-block;border-radius:8px;padding:5px 9px;font-size:.85rem;text-decoration:none;border:1px solid var(--mn-line)}",
+    ".mn-chip:focus-visible,.mn-btn:focus-visible,.mn-tab:focus-visible,.mn-conf button:focus-visible,.mn-switch input:focus-visible{outline:3px solid var(--mn-focus);outline-offset:2px}",
     ".mn-cal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,16px);gap:3px;width:max-content}",
-    ".mn-cal i{width:16px;height:16px;border-radius:3px;background:#ebedf0;display:block}",
-    ".mn-cal .c1{background:#c6e48b}.mn-cal .c2{background:#7bc96f}.mn-cal .c3{background:#239a3b}.mn-cal .c4{background:#196127}.mn-cal .cf{background:transparent}",
-    ".mn-cal-wrap{display:flex;gap:6px;align-items:flex-start;overflow-x:auto}.mn-cal-days{display:grid;grid-template-rows:repeat(7,16px);gap:3px;font-size:10px;color:var(--mn-muted)}",
+    ".mn-cal i{width:16px;height:16px;border-radius:3px;background:var(--mn-cal0);display:block}",
+    ".mn-cal .c1{background:var(--mn-cal1)}.mn-cal .c2{background:var(--mn-cal2)}.mn-cal .c3{background:var(--mn-cal3)}.mn-cal .c4{background:var(--mn-cal4)}.mn-cal .cf{background:transparent}",
+    ".mn-cal-wrap{display:flex;gap:6px;align-items:flex-start;overflow-x:auto;max-width:100%}.mn-cal-days{display:grid;grid-template-rows:repeat(7,16px);gap:3px;font-size:10px;color:var(--mn-muted)}",
     ".mn-list{list-style:none;padding:0;margin:0}.mn-list li{padding:8px 0;border-bottom:1px solid var(--mn-line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mn-list li:last-child{border-bottom:0}",
     ".mn-why{color:var(--mn-muted);font-size:.88rem;flex-basis:100%}",
-    ".mn-btn{display:inline-block;border:0;border-radius:10px;padding:8px 14px;background:var(--mn-accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}",
+    ".mn-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:10px;padding:8px 14px;background:var(--mn-accent);color:var(--mn-on-accent);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}",
     ".mn-btn.mn-ghost{background:transparent;color:var(--mn-accent);border:1px solid var(--mn-accent)}",
-    ".mn-btn.mn-small{padding:4px 10px;font-size:.85rem;margin-left:auto}",
-    ".mn-form{display:grid;gap:10px}.mn-form label{display:grid;gap:4px;font-weight:600;font-size:.92rem}",
-    ".mn-form input,.mn-form select,.mn-form textarea,.mn-wrap select{font:inherit;padding:8px;border:1px solid #b9c4bd;border-radius:8px;background:#fff;color:inherit}",
+    ".mn-btn.mn-small{padding:4px 12px;font-size:.9rem;margin-left:auto}",
+    ".mn-form{display:grid;gap:10px}.mn-form label{display:grid;gap:4px;font-weight:700;font-size:.92rem}",
+    ".mn-form input,.mn-form select,.mn-form textarea,.mn-wrap select{font:inherit;padding:8px;min-height:44px;border:1px solid var(--mn-l0-line);border-radius:8px;background:var(--mn-card);color:inherit;box-sizing:border-box}",
     ".mn-form textarea{min-height:56px;resize:vertical}",
     ".mn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.mn-row>*{flex:1 1 140px;min-width:0}.mn-wrap select{max-width:100%;min-width:0;width:100%}",
     ".mn-goal{margin:8px 0}.mn-goal .mn-bar{height:12px}.mn-goal .mn-bar i{background:var(--mn-accent)}",
     ".mn-tag{display:inline-block;font-size:.75rem;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--mn-soft)}",
-    ".mn-tag.mn-rev{background:#e3f2fd;color:#0d47a1}.mn-tag.mn-new{background:#e8f5e9;color:#1b5e20}.mn-tag.mn-done{background:#fff8e1;color:#6d4c00}",
+    ".mn-tag.mn-rev{background:var(--mn-rev-soft);color:var(--mn-rev-ink)}.mn-tag.mn-new{background:var(--mn-ok-soft);color:var(--mn-ok-ink)}.mn-tag.mn-done{background:var(--mn-done-soft);color:var(--mn-done-ink)}",
     ".mn-entry{background:var(--mn-soft);border-radius:10px;padding:10px 12px;margin:8px 0}.mn-entry p{margin:4px 0;white-space:pre-wrap;word-break:break-word}.mn-entry small{color:var(--mn-muted)}",
     ".mn-tip{border-left:4px solid var(--mn-accent);padding:6px 12px;margin:10px 0;background:var(--mn-soft);border-radius:0 10px 10px 0}.mn-tip p{margin:4px 0}.mn-tip small{color:var(--mn-muted)}",
-    ".mn-msg{min-height:1.3em;color:var(--mn-accent);font-weight:600}",
-    ".mn-demo{display:inline-block;background:#fff3cd;color:#664d03;border:2px dashed #e0a800;border-radius:10px;padding:6px 12px;font-weight:800;letter-spacing:.04em;margin:0 0 10px}",
-    ".mn-heat-wrap{overflow:auto;max-height:85vh;border:1px solid var(--mn-line);border-radius:10px}",
+    ".mn-msg{min-height:1.3em;color:var(--mn-accent);font-weight:700}",
+    ".mn-demo{display:inline-block;background:var(--mn-warn-soft);color:var(--mn-warn-ink);border:2px dashed var(--mn-warn-line);border-radius:10px;padding:6px 12px;font-weight:800;letter-spacing:.04em;margin:0 0 10px}",
+    ".mn-heat-wrap{overflow:auto;max-height:85vh;max-width:100%;border:1px solid var(--mn-line);border-radius:10px}",
     ".mn-heat{border-collapse:separate;border-spacing:2px;font-size:.82rem}",
-    ".mn-heat th{position:sticky;top:0;background:var(--mn-card);z-index:1;font-weight:600}",
+    ".mn-heat th{position:sticky;top:0;background:var(--mn-card);z-index:1;font-weight:700}",
     ".mn-heat th.mn-sk{writing-mode:vertical-rl;transform:rotate(180deg);height:150px;max-height:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;padding:4px 0;width:22px;max-width:22px}",
     ".mn-heat th.mn-name,.mn-heat td.mn-name{position:sticky;left:0;background:var(--mn-card);z-index:2;text-align:left;white-space:nowrap;padding:0 8px 0 4px}",
-    ".mn-heat td.mn-c{width:22px;height:22px;min-width:22px;border-radius:4px;padding:0}",
-    ".mn-heat tr.mn-me td.mn-name{font-weight:800;color:var(--mn-accent)}.mn-heat tr.mn-me td.mn-c{box-shadow:inset 0 0 0 2px #1565C0}",
-    ".mn-heat tfoot td{font-size:.7rem;color:var(--mn-muted);text-align:center}",
-    ".mn-risk{color:#b71c1c;font-weight:600}",
-    ".mn-danger{border-color:#e7b4b4}.mn-btn.mn-del{background:#b71c1c}.mn-btn.mn-del-ghost{background:transparent;color:#b71c1c;border:1px solid #b71c1c}",
-    ".mn-confirm{background:#fdecea;border:1px solid #e7b4b4;border-radius:10px;padding:12px;margin-top:10px}.mn-confirm p{margin:0 0 10px}",
-    ".mn-done{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 12px;margin:0 0 14px;font-weight:600}",
+    ".mn-heat td.mn-c{width:22px;height:22px;min-width:22px;border-radius:4px;padding:0;text-align:center}",
+    ".mn-heat td.mn-p{min-width:44px;height:26px;border-radius:4px;text-align:center;font-variant-numeric:tabular-nums;padding:0 4px}",
+    ".mn-heat th.mn-subjh{white-space:nowrap;padding:4px 6px;font-size:.8rem}",
+    ".mn-heat tr.mn-me td.mn-name{font-weight:800;color:var(--mn-accent)}.mn-heat tr.mn-me td.mn-c,.mn-heat tr.mn-me td.mn-p{box-shadow:inset 0 0 0 2px var(--mn-rev-ink)}",
+    ".mn-heat tfoot td{font-size:.75rem;color:var(--mn-muted);text-align:center}",
+    ".mn-risk{color:var(--mn-danger);font-weight:700}",
+    ".mn-danger{border-color:var(--mn-danger-line)}.mn-btn.mn-del{background:var(--mn-danger)}.mn-btn.mn-del-ghost{background:transparent;color:var(--mn-danger);border:1px solid var(--mn-danger)}",
+    ".mn-confirm{background:var(--mn-danger-soft);border:1px solid var(--mn-danger-line);border-radius:10px;padding:12px;margin-top:10px}.mn-confirm p{margin:0 0 10px}",
+    ".mn-done{background:var(--mn-ok-soft);border:1px solid var(--mn-ok-line);border-radius:10px;padding:10px 12px;margin:0 0 14px;font-weight:700}",
     ".mn-muted{color:var(--mn-muted)}",
-    "@media (max-width:600px){.mn-card{padding:12px}}"
+    ".mn-cal-row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0;font-size:.92rem}",
+    ".mn-cal-row .mn-bar{margin:0}.mn-cal-row .mn-bar i{background:var(--mn-accent)}.mn-cal-row b{font-variant-numeric:tabular-nums}",
+    ".mn-verdict{background:var(--mn-soft);border-radius:10px;padding:10px 12px;margin:10px 0 0}",
+    ".mn-switch{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer;min-height:44px}.mn-switch input{width:22px;height:22px;margin:0;flex:none}",
+    /* Избор на увереност (вгражда се в упражнението от Интерфейс) */
+    ".mn-conf{border:0;margin:10px 0;padding:0;min-width:0}.mn-conf legend{font-weight:700;font-size:.92rem;margin-bottom:6px;padding:0;color:var(--mn-ink)}",
+    ".mn-conf-btns{display:flex;flex-wrap:wrap;gap:6px}",
+    ".mn-conf button{flex:1 1 100px;min-height:44px;border:1px solid var(--mn-l0-line);background:var(--mn-card);color:var(--mn-ink);border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}",
+    ".mn-conf button[aria-pressed=true]{background:var(--mn-accent);border-color:var(--mn-accent);color:var(--mn-on-accent);font-weight:700}",
+    ".mn-conf small{display:block;color:var(--mn-muted);margin-top:4px}",
+    "@media (max-width:600px){.mn-card{padding:12px}.mn-cal-row{grid-template-columns:minmax(0,1fr) auto}.mn-cal-row .mn-bar{grid-column:1/-1;grid-row:2}}"
   ].join("\n");
   function injectStyle() {
     if (typeof document === "undefined" || document.getElementById("mentor-style")) return;
@@ -322,14 +368,56 @@ window.KOREN = window.KOREN || {};
   }
   function link(href, text, cls) { return h("a", { href: href, class: cls || "mn-btn mn-small" }, text); }
 
-  function mastery(subjectId) {
-    var e = E();
-    var m = e ? safe(function () { return e.subjectMastery(subjectId); }, null) : null;
-    if (m && m.counts) return m;
-    var counts = [0, 0, 0, 0, 0], pts = 0, sk = allSkills(subjectId);
-    sk.forEach(function (s) { var l = state(s.id).level || 0; counts[l]++; pts += levels()[l].points; });
-    return { percent: sk.length ? Math.round(pts / sk.length) : 0, counts: counts, points: pts, maxPoints: sk.length * 100 };
+  /* ---------- ниво на курса и на раздела (като в Кан Академия) ---------- */
+  /* Точки на ниво: 0, 0, 50, 80, 100 (engine.LEVELS). Процент = точки / (умения · 100). */
+  function masteryOf(skills, levelFn) {
+    var counts = [0, 0, 0, 0, 0], pts = 0, L = levels();
+    skills.forEach(function (s) { var l = num(levelFn(s.id), 0, 0, 4); counts[l]++; pts += L[l].points; });
+    var max = skills.length * 100;
+    return { percent: max ? Math.round(100 * pts / max) : 0, counts: counts, points: pts, maxPoints: max, skills: skills.length };
   }
+  function curLevel(id) { return state(id).level || 0; }
+  function goodMastery(m) { return m && typeof m === "object" && Array.isArray(m.counts) && m.counts.length === 5 && isFinite(+m.percent); }
+  function courseM(subjectId) {
+    var e = E(), m = null;
+    if (e && typeof e.courseMastery === "function") m = safe(function () { return e.courseMastery(subjectId); }, null);
+    if (!goodMastery(m) && e && typeof e.subjectMastery === "function") m = safe(function () { return e.subjectMastery(subjectId); }, null);
+    if (goodMastery(m)) return m;
+    return masteryOf(allSkills(subjectId), curLevel);
+  }
+  function unitM(unitId, subjectId) {
+    var e = E(), m = null;
+    if (e && typeof e.unitMastery === "function") m = safe(function () { return e.unitMastery(unitId); }, null);
+    if (goodMastery(m) && (m.skills == null || m.skills > 0)) return m;
+    return masteryOf(allSkills(subjectId).filter(function (s) { return s.unitId === unitId; }), curLevel);
+  }
+  function mastery(subjectId) { return courseM(subjectId); }
+  M._courseMastery = courseM;
+  M._unitMastery = unitM;
+
+  /* Снимка на нивата в началото на седмицата. Взима се при първото събитие
+     в новата седмица (преди finishSession да смени нивата) или при първото отваряне. */
+  function ensureWeekBase(d) {
+    var wk = weekKey();
+    if (d.wk.week === wk) return false;
+    var lv = {};
+    allSkills().forEach(function (s) { var l = curLevel(s.id); if (l) lv[s.id] = l; });
+    d.wk = { week: wk, levels: lv };
+    return true;
+  }
+  function baseLevel(d, id) { return d.wk.week === weekKey() ? (d.wk.levels[id] || 0) : curLevel(id); }
+  /* Промяна за седмицата по предмет: {now, before, delta, ups, downs, list:[{skillId, from, to}]} */
+  function weekChange(d, subjectId) {
+    var sk = allSkills(subjectId);
+    var now = courseM(subjectId);
+    var before = masteryOf(sk, function (id) { return baseLevel(d, id); });
+    var list = [];
+    sk.forEach(function (s) { var a = baseLevel(d, s.id), b = curLevel(s.id); if (a !== b) list.push({ skillId: s.id, from: a, to: b }); });
+    var nowLocal = masteryOf(sk, curLevel);
+    return { now: now.percent, before: before.percent, delta: nowLocal.percent - before.percent,
+      ups: list.filter(function (x) { return x.to > x.from; }).length, downs: list.filter(function (x) { return x.to < x.from; }).length, list: list };
+  }
+  M._weekChange = function (subjectId) { var d = loadData(); ensureWeekBase(d); return weekChange(d, subjectId); };
 
   /* ========== 1. Моят напредък ========== */
   var progressSubject = null;
@@ -458,8 +546,7 @@ window.KOREN = window.KOREN || {};
       h("h3", { id: "mn-h-act", text: "Активност — 8 седмици" }),
       h("div", { class: "mn-cal-wrap" }, days, cal),
       h("div", { class: "mn-legend", "aria-hidden": "true" }, "по-малко ",
-        h("i", { style: { background: "#ebedf0" } }), h("i", { style: { background: "#c6e48b" } }), h("i", { style: { background: "#7bc96f" } }),
-        h("i", { style: { background: "#239a3b" } }), h("i", { style: { background: "#196127" } }), " повече"),
+        [0, 1, 2, 3, 4].map(function (k) { return h("i", { style: { background: "var(--mn-cal" + k + ")" } }); }), " повече"),
       h("p", null, "Поредица: ", h("b", null, plural(t.streakDays || 0, "ден", "дни")), " · ", activeD + " активни дни от 56."),
       h("p", { class: "mn-muted" }, (t.streakDays || 0) > 0 ? "Малко всеки ден е по-силно от много наведнъж." : "Започни поредица днес — дори 5 минути се броят."));
   }

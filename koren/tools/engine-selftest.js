@@ -319,5 +319,111 @@ ok(r4.errors.some(function (e) { return /math.zzz/.test(e); }), "открива 
 ok(r4.errors.some(function (e) { return /math.nope/.test(e); }), "открива липсваща предпоставка");
 ok(c4.E.layout(null).nodes.length === 7, "layout оцелява при цикъл");
 
+// 13. v0.2: ниво на курса и раздела (точки 0/0/50/80/100)
+var k1 = makeCtx(fakeStorage(false)), E1 = k1.E; E1.init();
+var cm0 = E1.courseMastery("math");
+eq([cm0.percent, cm0.points, cm0.maxPoints, cm0.counts, cm0.skills], [0, 0, 400, [4, 0, 0, 0, 0], 4], "courseMastery в началото");
+eq(cm0.units.map(function (u) { return u.unitId + ":" + u.percent; }), ["math.a:0", "math.b:0"], "courseMastery.units");
+answerAll(E1, E1.startPractice("math.a.one", 6), "right");            // Владее (80)
+answerAll(E1, E1.startPractice("math.a.solo", 6), function (i) { return i < 5; }); // Запознат (50)
+answerAll(E1, E1.startPractice("math.a.two", 6), "wrong");            // Опитано (0)
+var um = E1.unitMastery("math.a");
+eq([um.points, um.maxPoints, um.percent, um.counts, um.skills, um.unitId], [130, 300, 43, [0, 1, 1, 1, 0], 3, "math.a"], "unitMastery math.a: (80+50+0)/300 = 43%");
+var cm1 = E1.courseMastery("math");
+eq([cm1.points, cm1.maxPoints, cm1.percent, cm1.skills], [130, 400, 33, 4], "courseMastery math: 130/400 = 33%");
+eq(cm1.units.map(function (u) { return u.percent; }), [43, 0], "courseMastery.units проценти");
+var smOld = E1.subjectMastery("math");
+eq([smOld.percent, smOld.points, smOld.maxPoints, smOld.counts], [cm1.percent, cm1.points, cm1.maxPoints, cm1.counts], "subjectMastery съвпада с courseMastery (стар API)");
+answerAll(E1, E1.startQuiz("math.a"), function (i) { return true; });
+eq(E1.getSkillState("math.a.one").level, 4, "Усвоено след теста");
+eq(E1.unitMastery("math.a").points, 100 + 80 + 50, "unitMastery: Усвоено = 100, Владее = 80, Запознат = 50");
+eq(E1.unitMastery("math.nope"), { percent: 0, counts: [0, 0, 0, 0, 0], points: 0, maxPoints: 0, skills: 0, unitId: "math.nope" }, "unitMastery на непознат раздел");
+eq(E1.courseMastery("nope").skills, 0, "courseMastery на непознат предмет");
+
+// 14. v0.2: засичане на гадаене
+function wrongAns(ex) { return ex.type === "choice" ? (ex.answer + 1) % ex.choices.length : "-99999"; }
+function rightAns(ex) { return ex.type === "choice" ? ex.answer : String(ex.answer); }
+var gs = E1.startPractice("math.a.solo", 6, { seed: 5 });
+eq(E1.guessingSignal(gs), { guessing: false, fastWrong: 0 }, "гадаене: празна сесия");
+var gr = E1.submitAnswer(gs, wrongAns(gs.items[0].exercise), { timeMs: 1500 });
+eq(gr.guessing, { guessing: false, fastWrong: 1 }, "гадаене: 1 бърз грешен");
+E1.submitAnswer(gs, wrongAns(gs.items[1].exercise), { timeMs: 2000 });
+gr = E1.submitAnswer(gs, wrongAns(gs.items[2].exercise), { timeMs: 3999 });
+eq(gr.guessing, { guessing: true, fastWrong: 3 }, "гадаене: 3 поредни бързи грешни → guessing");
+eq(E1.guessingSignal(gs), { guessing: true, fastWrong: 3 }, "guessingSignal(session) след 3 бързи грешни");
+E1.submitAnswer(gs, rightAns(gs.items[3].exercise), { timeMs: 1000 });
+eq(E1.guessingSignal(gs), { guessing: false, fastWrong: 0 }, "гадаене: верен отговор нулира");
+E1.submitAnswer(gs, wrongAns(gs.items[4].exercise), { timeMs: 1000 });
+E1.submitAnswer(gs, wrongAns(gs.items[5].exercise), { timeMs: 9000 });
+eq(E1.guessingSignal(gs), { guessing: false, fastWrong: 0 }, "гадаене: бавен грешен нулира");
+E1.finishSession(gs);
+var gs2 = E1.startPractice("math.a.solo", 6, { seed: 6 });
+E1.submitAnswer(gs2, wrongAns(gs2.items[0].exercise), { timeMs: 1000 });
+E1.submitAnswer(gs2, "", { timeMs: 500 });                       // „Не знам“
+E1.submitAnswer(gs2, wrongAns(gs2.items[2].exercise), { timeMs: 1000 });
+eq(E1.guessingSignal(gs2), { guessing: false, fastWrong: 2 }, "гадаене: „Не знам“ не се брои за гадаене");
+E1.submitAnswer(gs2, wrongAns(gs2.items[3].exercise), {});        // без timeMs
+eq(E1.guessingSignal(gs2).fastWrong, 0, "гадаене: отговор без timeMs не е бърз");
+eq(E1.guessingSignal(null), { guessing: false, fastWrong: 0 }, "guessingSignal(null) не гърми");
+eq(E1.GUESS, { fastMs: 4000, streak: 3 }, "константи GUESS");
+
+// 15. v0.2: увереност и калибриране
+var k2 = makeCtx(fakeStorage(false)), E2 = k2.E; E2.init();
+eq(E2.calibration(null), { sure: { n: 0, correct: 0, rate: null }, maybe: { n: 0, correct: 0, rate: null }, unsure: { n: 0, correct: 0, rate: null }, total: 0 }, "calibration без данни");
+var cs = E2.startPractice("math.a.one", 6, { seed: 9 });
+var plan = [[3, true], [3, true], [3, false], [1, false], [1, true], [null, true]];
+plan.forEach(function (p, i) {
+  var ex = cs.items[i].exercise, o = { timeMs: 6000 };
+  if (p[0]) o.confidence = p[0];
+  E2.submitAnswer(cs, p[1] ? rightAns(ex) : wrongAns(ex), o);
+});
+E2.finishSession(cs);
+eq(cs.answers.map(function (a) { return a.confidence || null; }), [3, 3, 3, 1, 1, null], "увереност в session.answers");
+var hist = E2.getSkillState("math.a.one").history;
+eq(hist.map(function (h) { return h.conf || null; }), [3, 3, 3, 1, 1, null], "увереност в историята (conf)");
+eq(hist[0].ms, 6000, "времето е в историята (ms)");
+var cal = E2.calibration("math.a.one");
+eq([cal.sure.n, cal.sure.correct, cal.sure.rate], [3, 2, 0.667], "calibration: сигурен 2 от 3");
+eq([cal.unsure.n, cal.unsure.correct, cal.unsure.rate], [2, 1, 0.5], "calibration: не съм сигурен 1 от 2");
+eq([cal.maybe.n, cal.maybe.rate, cal.total], [0, null, 5], "calibration: донякъде няма, общо 5");
+var cs2 = E2.startPractice("math.a.solo", 3, { seed: 2 });
+E2.submitAnswer(cs2, rightAns(cs2.items[0].exercise), { confidence: 2 });
+E2.submitAnswer(cs2, rightAns(cs2.items[1].exercise), { confidence: 5 });      // невалидна
+E2.submitAnswer(cs2, rightAns(cs2.items[2].exercise), { confidence: "3" });    // невалидна (низ)
+E2.finishSession(cs2);
+eq(E2.calibration("math.a.solo").total, 1, "невалидна увереност се пренебрегва");
+var calAll = E2.calibration(null);
+eq([calAll.total, calAll.maybe.n, calAll.maybe.rate], [6, 1, 1], "calibration(null) събира всички умения");
+eq(E2.calibration("math.nope").total, 0, "calibration на непознато умение");
+E2._reload();
+eq(E2.calibration(null).total, 6, "увереността оцелява презареждане");
+
+// 16. v0.2: BKT pKnown (само информация, нивата не се променят)
+var k3 = makeCtx(fakeStorage(false)), E3 = k3.E; E3.init();
+var p0 = E3.getSkillState("math.a.one").pKnown;
+eq(p0, E3.BKT.pInit, "pKnown в началото = pInit");
+answerAll(E3, E3.startPractice("math.a.one", 6), "right");
+var pR = E3.getSkillState("math.a.one").pKnown;
+ok(pR > 0.9 && pR <= 1, "6 верни → pKnown > 0,9 (" + pR + ")");
+eq(E3.getSkillState("math.a.one").level, 3, "нивото е по старите правила (Владее)");
+answerAll(E3, E3.startPractice("math.a.solo", 6), "wrong");
+var pW = E3.getSkillState("math.a.solo").pKnown;
+ok(pW < 0.15, "6 грешни → pKnown < 0,15 (" + pW + ")");
+var hs = E3.startPractice("math.a.two", 6);
+while (hs.index < hs.items.length) E3.submitAnswer(hs, rightAns(hs.items[hs.index].exercise), { usedHint: true, timeMs: 5000 });
+E3.finishSession(hs);
+var pH = E3.getSkillState("math.a.two").pKnown;
+ok(pH > p0 && pH < pR, "верни с подсказка → pKnown расте по-бавно (" + pH + ")");
+var hGuess = E3.getSkillState("math.a.one").history[0].g;
+eq(hGuess, 0.33, "guess за избор от 3 = 0,33");
+// импорт с повредена история не чупи pKnown
+var bad = JSON.parse(E3.exportProgress());
+bad.skills["math.a.one"].history = [null, 5, { correct: "да" }, { correct: true, g: 7 }, { correct: false }];
+ok(E3.importProgress(bad), "импорт с повредена история");
+var pBad = E3.getSkillState("math.a.one").pKnown;
+ok(typeof pBad === "number" && pBad >= 0 && pBad <= 1, "pKnown при повредена история е число 0..1 (" + pBad + ")");
+eq(E3.calibration(null).total, 0, "calibration при повредена история");
+eq(E3.version, "0.2", "версия на ядрото");
+
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);
