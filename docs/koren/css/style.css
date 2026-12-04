@@ -294,6 +294,7 @@ select { max-width: 100%; min-width: 0; }
 .lvl-3 { background: var(--lvl3); border-color: var(--lvl3-line); color: var(--lvl3-ink); }
 .lvl-4 { background: var(--lvl4); border-color: var(--lvl4-line); color: var(--lvl4-ink); }
 .lvl-locked { background: var(--locked); border-color: var(--locked-line); color: var(--locked-ink); border-style: dashed; }
+.lvl-test { background: var(--navy-soft); border-color: var(--navy); color: var(--navy); }
 
 /* ---------- Ленти за напредък ---------- */
 .bar { --c: var(--btn); height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
@@ -730,7 +731,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .kmatrix { display: grid; gap: 4px; }
 .km-row { display: grid; grid-template-columns: 64px repeat(var(--cols), minmax(0, 1fr)); gap: 4px; align-items: stretch; }
 .km-head { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px 0; }
-.km-subj { --c: var(--navy); font-weight: 700; font-size: .8rem; color: var(--navy); border-bottom: 4px solid var(--c); padding: 2px 4px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-subj { --c: var(--navy); font-weight: 700; font-size: .75rem; line-height: 1.2; color: var(--navy); border-bottom: 4px solid var(--c); padding: 2px 2px; text-align: center; display: flex; align-items: flex-end; justify-content: center; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .km-grade { font-weight: 700; color: var(--navy); text-decoration: none; display: flex; align-items: center; justify-content: center; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
 .km-grade:hover { background: var(--navy-soft); }
 .km-cell { --c: var(--navy); display: block; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 8px; padding: 6px; text-decoration: none; color: var(--text); min-width: 0; }
