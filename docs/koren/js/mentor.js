@@ -490,7 +490,7 @@ window.KOREN = window.KOREN || {};
     ".mn-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.85rem;color:var(--mn-muted);margin:6px 0}",
     ".mn-legend span{display:inline-flex;align-items:center;gap:5px}.mn-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}",
     ".mn-subj{display:flex;align-items:center;gap:8px;font-weight:700}.mn-subj .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}",
-    ".mn-courses{align-items:start;gap:8px}.mn-course>summary{cursor:pointer;list-style:none;min-height:32px}.mn-course>summary::-webkit-details-marker{display:none}" +
+    ".mn-courses{align-items:start;gap:8px}.mn-course>summary .mn-pct{white-space:nowrap;flex-shrink:0}.mn-course>summary>span:nth-child(2){min-width:0}.mn-course>summary{cursor:pointer;list-style:none;min-height:32px}.mn-course>summary::-webkit-details-marker{display:none}" +
     ".mn-course>summary::after{content:'▸';color:var(--mn-muted);margin-left:4px}.mn-course[open]>summary::after{content:'▾'}" +
     ".mn-course[open]>summary{margin-bottom:8px}.mn-course>summary:focus-visible{outline:3px solid var(--mn-head);outline-offset:2px}",
     ".mn-course{border:1px solid var(--mn-line);border-radius:12px;padding:12px;background:var(--mn-card);min-width:0}",
@@ -559,6 +559,8 @@ window.KOREN = window.KOREN || {};
     ".mn-legend .mn-planned-key{border:1px dashed var(--mn-l0-line);background:transparent}",
     ".mn-notes summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mn-notes .mn-note-list li{flex-wrap:wrap}.mn-tag.mn-warn-tag{background:var(--mn-warn-soft);color:var(--mn-warn-ink)}" +
     ".mn-tag.mn-retest{background:var(--mn-warn-soft);color:var(--mn-warn-ink)}.mn-tag.mn-path{background:var(--mn-rev-soft);color:var(--mn-rev-ink)}",
+    ".mn-subj-select{display:none;font:inherit;font-size:1rem;padding:8px 10px;border:2px solid var(--mn-line);border-radius:10px;background:var(--mn-card);color:var(--mn-ink);min-height:44px;width:100%;max-width:100%;margin-bottom:8px}" +
+    "@media (max-width:600px){.mn-subj-select{display:block}.mn-tabs.mn-subj-tabs{display:none}}",
     "@media (max-width:600px){.mn-card{padding:12px}.mn-cal-row{grid-template-columns:minmax(0,1fr) auto}.mn-cal-row .mn-bar{grid-column:1/-1;grid-row:2}}"
   ].join("\n");
   function injectStyle() {
@@ -1066,7 +1068,7 @@ window.KOREN = window.KOREN || {};
       subs.forEach(function (s) { var m = mastery(s.id), n = m.counts[1] + m.counts[2] + m.counts[3] + m.counts[4]; if (n > bestN) { bestN = n; best = s.id; } });
       progressSubject = best;
     }
-    var tabs = h("div", { class: "mn-tabs", role: "group", "aria-label": "Избери предмет" });
+    var tabs = h("div", { class: "mn-tabs mn-subj-tabs", role: "group", "aria-label": "Избери предмет" });
     var gradeBox = h("div", { class: "mn-tabs mn-gtabs", role: "group", "aria-label": "Избери клас" });
     var body = h("div");
     function drawGrades() {
@@ -1082,6 +1084,7 @@ window.KOREN = window.KOREN || {};
     function draw() {
       clear(body);
       Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-id") === progressSubject ? "true" : "false"); });
+      subjSel.value = progressSubject;
       drawGrades();
       var units = unitsOf(progressSubject), sk = orderedSkills(progressSubject), byUnit = {};
       if (progressGrade !== "all") sk = sk.filter(function (s) { return gradeNum(s.grade) === progressGrade; });
@@ -1123,13 +1126,17 @@ window.KOREN = window.KOREN || {};
       });
       if (!sk.length) body.appendChild(h("p", { class: "mn-muted", text: "Няма умения тук." }));
     }
+    // На телефон 17 бутона заемат цял екран — там е падащ списък (CSS показва едното или другото).
+    var subjSel = h("select", { class: "mn-subj-select", "aria-label": "Избери предмет",
+      onchange: function () { progressSubject = subjSel.value; progressGrade = null; draw(); } },
+      subs.map(function (s) { return h("option", { value: s.id }, (s.icon ? s.icon + " " : "") + s.name); }));
     subs.forEach(function (s) {
       tabs.appendChild(h("button", { type: "button", class: "mn-tab", "data-id": s.id, "aria-pressed": "false",
         onclick: function () { progressSubject = s.id; progressGrade = null; draw(); } }, (s.icon ? s.icon + " " : "") + s.name));
     });
     var lg = legend();
     lg.appendChild(h("span", null, h("i", { class: "mn-planned-key" }), "Предстои"));
-    card.appendChild(tabs); card.appendChild(gradeBox); card.appendChild(lg); card.appendChild(body);
+    card.appendChild(subjSel); card.appendChild(tabs); card.appendChild(gradeBox); card.appendChild(lg); card.appendChild(body);
     gridRedraw = draw;
     draw();
     return card;
