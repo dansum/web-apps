@@ -1253,9 +1253,10 @@ window.KOREN = window.KOREN || {};
   }
   /* Текст при нечислов отговор в числово поле (ядрото дава invalid: true). Не е опит и не издава отговора. */
   M.invalidNumberMessage = function (ex) {
-    var unit = ex && ex.unit ? " Мерната единица (" + plain(ex.unit) + ") е до полето — не е нужно да я пишеш." : "";
-    return "Тук отговорът е число. Напиши го с цифри, например 12 или 3,5." + unit + " Това не се брои за опит.";
+    var unit = ex && ex.unit ? (isMeasure(ex.unit) ? " Мерната единица (" : " Думата („") + plain(ex.unit) + (isMeasure(ex.unit) ? ")" : "“)") + " е до полето — не е нужно да я пишеш." : "";
+    return "Тук отговорът е число. Напиши го с цифри (за дроб — със запетая или точка)." + unit + " Това не се брои за опит.";
   };
+  M.invalidAnswerNote = M.invalidNumberMessage;   // името, което търси ui.js
   function numberHint(ex, ua, subj) {
     var u = parseNum(ua), tol = Number(ex.tolerance) || 0, all = numAnswers(ex);
     // сравняваме с най-близкия приет отговор
@@ -1548,6 +1549,8 @@ window.KOREN = window.KOREN || {};
       else if (ex.type === "multi") r = multiHint(ex, userAnswer);
       else if (ex.type === "text") r = textHint(ex, userAnswer, subj);
     } catch (e) { r = null; }
+    if (invalid && r) return { message: leaks(r.q, ex) ? "Тук отговорът е число. Напиши го с цифри. Това не се брои за опит." : r.q,
+      kind: "invalid", suggestHint: false, guessing: false, subject: subj, invalid: true };
     if (!r) r = { kind: "generic", q: SAFE_GENERIC[0] };
     if (leaks(r.q, ex)) {
       var alt = SAFE_GENERIC.filter(function (g) { return !leaks(g, ex); });

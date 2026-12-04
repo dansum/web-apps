@@ -1526,6 +1526,7 @@ window.KOREN = window.KOREN || {};
 
       function giveUp() {
         if (state.checked) return;
+        clearInvalid();
         if (!state.graded) {
           state.graded = true;
           session.index = cur;

@@ -578,6 +578,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 @media (max-width: 600px) {
   .subject-tabs.tabs-wide { display: none; }
   .unit-row > .btn, .course-card .btn { width: 100%; }
+  .answer-input { flex-wrap: nowrap; }
+  .answer-input input { width: auto; flex: 1 1 120px; }
   .subject-tabs a, .subject-tabs button { font-size: .85rem; padding: 4px 10px; min-height: 36px; }
   .card-grid { gap: 12px; }
   .subject-card { gap: 8px; }
