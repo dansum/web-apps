@@ -331,9 +331,8 @@ window.KOREN = window.KOREN || {};
         '<div class="subject-head"><span class="subject-icon" aria-hidden="true">' + esc(s.icon || "📘") + '</span>' +
         '<div><h3>' + esc(s.name) + '</h3><span class="subject-meta muted small"><span>' + units.length + " " + (units.length === 1 ? "раздел" : "раздела") +
         "</span><span>" + skills.length + " умения</span>" + (gradeRange(skills) ? "<span>" + esc(gradeRange(skills)) + "</span>" : "") + "</span></div></div>" +
-        stackedBar(m) +
-        '<div class="row small"><span class="percent">' + pct + '%</span><span class="muted">от курса</span></div>' +
-        (linked.length ? '<p class="small muted" style="margin:0">Свързан с: ' + esc(linked.join(", ")) + "</p>" : "") +
+        '<div class="subject-progress">' + stackedBar(m) + '<span class="percent">' + pct + '%<span class="sr-only"> от курса</span></span></div>' +
+        (linked.length ? '<p class="small muted" style="margin:0">Връзки: ' + esc(linked.join(", ")) + "</p>" : "") +
         "</a>";
     }).join("");
     if (opts.planned) {
@@ -426,24 +425,53 @@ window.KOREN = window.KOREN || {};
 
   /* ================= Карта на знанието ================= */
 
+  // Скрити предмети на голямата карта (филтър). Пази се само за този раздел на браузъра.
+  var MAP_FILTER_KEY = "koren.ui.mapHidden";
+  function loadHidden() {
+    try { var v = JSON.parse(sessionStorage.getItem(MAP_FILTER_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function saveHidden(arr) { try { sessionStorage.setItem(MAP_FILTER_KEY, JSON.stringify(arr)); } catch (e) { /* без запис */ } }
+
   function subjectTabs(active) {
     var subs = safe(function () { return eng().getSubjects(); }, []) || [];
-    return '<nav class="subject-tabs" aria-label="Предмети">' +
-      '<a href="#/map"' + (active ? "" : ' aria-current="page"') + ' style="--c:#0B7BB0">Всички</a>' +
+    return '<nav class="subject-tabs tabs-wide" aria-label="Дърво на предмет">' +
+      '<a href="#/map"' + (active ? "" : ' aria-current="page"') + ' style="--c:var(--navy)">Всички предмети</a>' +
       subs.map(function (s) {
         return '<a href="#/subject/' + encodeURIComponent(s.id) + '" style="--c:' + cssColor(s.color) + '"' +
-          (active === s.id ? ' aria-current="page"' : "") + '><span aria-hidden="true">' + esc(s.icon || "") + "</span> " + esc(s.name) + "</a>";
+          (active === s.id ? ' aria-current="page"' : "") + '><span class="sdot" aria-hidden="true"></span>' + esc(s.name) + "</a>";
       }).join("") + "</nav>";
+  }
+
+  function filterChips(hidden) {
+    var subs = safe(function () { return eng().getSubjects(); }, []) || [];
+    var off = {};
+    hidden.forEach(function (id) { off[id] = 1; });
+    return '<div class="subject-tabs" role="group" aria-label="Покажи предметите">' +
+      '<button type="button" data-show-all style="--c:var(--navy)" aria-pressed="' + (hidden.length ? "false" : "true") + '">Всички</button>' +
+      subs.map(function (s) {
+        return '<button type="button" data-subj="' + esc(s.id) + '" style="--c:' + cssColor(s.color) + '" aria-pressed="' + (off[s.id] ? "false" : "true") + '">' +
+          '<span class="sdot" aria-hidden="true"></span>' + esc(s.name) + "</button>";
+      }).join("") + "</div>";
   }
 
   function legend() {
     var items = [0, 1, 2, 3, 4].map(function (n) {
-      return '<span class="lg-item"><span class="swatch" style="background:var(--lvl' + n + ');border-color:var(--lvl' + n + '-line)"></span>' + esc(levelName(n)) + "</span>";
+      return '<span class="lg-item"><span class="swatch sw-' + n + '"></span>' + esc(levelName(n)) + "</span>";
     });
-    items.push('<span class="lg-item"><span class="swatch" style="background:var(--locked);border-color:var(--locked-line);border-style:dashed"></span>Заключено</span>');
+    items.push('<span class="lg-item"><span class="swatch sw-locked"></span>Заключено</span>');
     items.push('<span class="lg-item"><span class="line-sample"></span>предпоставка</span>');
-    items.push('<span class="lg-item"><span class="line-sample dashed" style="border-color:#B07CC6"></span>връзка с друг предмет</span>');
-    return '<div class="map-legend" aria-label="Легенда">' + items.join("") + "</div>";
+    items.push('<span class="lg-item"><span class="line-sample dashed"></span>връзка с друг предмет</span>');
+    var open = (window.innerWidth || 1000) >= 600 ? " open" : "";
+    return '<details class="map-legend-box"' + open + '><summary>Легенда</summary><div class="map-legend">' + items.join("") + "</div></details>";
+  }
+
+  function mapShell(label, hint) {
+    return legend() + '<div class="map-wrap"><div class="map-controls" role="group" aria-label="Мащаб на картата">' +
+      '<button type="button" class="btn btn-icon" data-zoom="in" aria-label="Увеличи">+</button>' +
+      '<button type="button" class="btn btn-icon" data-zoom="out" aria-label="Намали">−</button>' +
+      '<button type="button" class="btn btn-icon" data-zoom="fit" aria-label="Покажи цялата карта" title="Цялата карта">⤢</button></div>' +
+      '<svg class="map-svg" role="group" aria-label="' + esc(label) + '"></svg>' +
+      '<span class="map-hint" aria-hidden="true">' + esc(hint) + "</span></div>";
   }
 
   function viewMap(subjectId) {
@@ -452,35 +480,207 @@ window.KOREN = window.KOREN || {};
     if (subjectId) {
       subj = safe(function () { return e.getSubject(subjectId); });
       if (!subj) { setTitle("Няма такъв предмет"); app.innerHTML = notFound("такъв предмет"); return; }
+      return viewSubject(subj);
     }
-    setTitle(subj ? subj.name : "Карта на знанието");
-    var html = "";
-    if (subj) {
-      var m = safe(function () { return e.subjectMastery(subj.id); }, null) || { percent: 0 };
-      html += '<div class="breadcrumbs"><a href="#/subjects">Предмети</a> › ' + esc(subj.name) + "</div>";
-      html += '<div class="row"><h1 class="page-title"><span aria-hidden="true">' + esc(subj.icon || "") + "</span> " + esc(subj.name) + '</h1><span class="spacer"></span>' +
-        '<a class="btn btn-primary" href="#/challenge/' + encodeURIComponent(subj.id) + '">Предизвикателство за курса</a></div>';
-      html += '<p class="lead">Усвоено: <b>' + Math.round(m.percent || 0) + "%</b>. Всяко умение надгражда предишните — започни от отключените.</p>";
-    } else {
-      html += '<h1 class="page-title">Карта на знанието</h1><p class="lead">Всички умения и как се свързват. Пунктирът показва връзки между предметите.</p>';
-    }
-    html += subjectTabs(subjectId);
-    html += legend() + '<div class="map-wrap"><div class="map-controls" role="group" aria-label="Мащаб на картата">' +
-      '<button type="button" class="btn btn-icon" data-zoom="in" aria-label="Увеличи">+</button>' +
-      '<button type="button" class="btn btn-icon" data-zoom="out" aria-label="Намали">−</button>' +
-      '<button type="button" class="btn btn-icon" data-zoom="fit" aria-label="Покажи цялата карта" title="Цялата карта">⤢</button></div>' +
-      '<svg class="map-svg" role="group" aria-label="' + esc(subj ? "Дърво на уменията: " + subj.name : "Карта на знанието") + '"></svg>' +
-      '<span class="map-hint" aria-hidden="true">Влачи, за да местиш · колелце или щипване за мащаб</span>' + "</div>";
-    if (subj) html += unitList(subj.id);
+    setTitle("Карта на знанието");
+    var hidden = loadHidden();
+    var subs = safe(function () { return e.getSubjects(); }, []) || [];
+    hidden = hidden.filter(function (id) { return subs.some(function (s) { return s.id === id; }); });
+    if (hidden.length >= subs.length) hidden = [];
+
+    var allSkills = safe(function () { return e.getSkills({}); }, []) || [];
+    var html = '<h1 class="page-title">Карта на знанието</h1>' +
+      '<p class="lead">Всички умения и връзките между тях. Пунктирът е връзка между два предмета.</p>';
+    html += '<div data-slot-chips>' + filterChips(hidden) + "</div>";
+    html += '<div class="map-tools"><form class="map-search" role="search" data-map-search>' +
+      '<label class="sr-only" for="map-q">Намери умение</label>' +
+      '<input id="map-q" type="search" list="map-skills" placeholder="Намери умение…" autocomplete="off">' +
+      '<datalist id="map-skills">' + allSkills.map(function (sk) { return '<option value="' + esc(sk.title) + '"></option>'; }).join("") + "</datalist>" +
+      '<button type="submit" class="btn btn-secondary btn-small">Намери</button></form>' +
+      '<label class="row small" style="gap:6px"><input type="checkbox" data-cross-only> Само връзките между предметите</label></div>';
+    html += '<p class="small muted" data-map-msg role="status" aria-live="polite" style="margin:0 0 8px"></p>';
+    html += mapShell("Карта на знанието", "Докосни предмет, за да го приближиш · влачи, за да местиш");
     app.innerHTML = html;
 
-    var layout = safe(function () { return e.layout(subjectId || null); }, null);
+    var api = null;
+    function draw() {
+      var world = worldAll(hidden);
+      var old = app.querySelector(".map-svg");
+      if (!world.nodes.length) {
+        old.outerHTML = '<div class="empty map-svg" style="margin:16px;height:auto;min-height:0">Още няма умения за показване.</div>';
+        return;
+      }
+      // Нов svg и нови бутони — без стари слушатели.
+      if (mapCleanup) { mapCleanup(); mapCleanup = null; }
+      var svg = old.cloneNode(false);
+      old.parentNode.replaceChild(svg, old);
+      var oc = app.querySelector(".map-controls"), nc = oc.cloneNode(true);
+      oc.parentNode.replaceChild(nc, oc);
+      api = drawMap(svg, world, nc, { overview: true });
+      svg.classList.toggle("cross-only", !!app.querySelector("[data-cross-only]").checked);
+    }
+    draw();
+
+    app.querySelector("[data-slot-chips]").addEventListener("click", function (ev) {
+      var b = ev.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-show-all")) hidden = [];
+      else {
+        var id = b.getAttribute("data-subj");
+        var i = hidden.indexOf(id);
+        if (i >= 0) hidden.splice(i, 1); else hidden.push(id);
+        if (hidden.length >= subs.length) hidden = [];
+      }
+      saveHidden(hidden);
+      app.querySelector("[data-slot-chips]").innerHTML = filterChips(hidden);
+      var nb = app.querySelector(b.hasAttribute("data-show-all") ? "[data-show-all]" : '[data-subj="' + b.getAttribute("data-subj") + '"]');
+      if (nb) nb.focus();
+      draw();
+    });
+    app.querySelector("[data-cross-only]").addEventListener("change", function (ev) {
+      var svg = app.querySelector(".map-svg");
+      if (svg) svg.classList.toggle("cross-only", ev.target.checked);
+    });
+    app.querySelector("[data-map-search]").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var q = app.querySelector("#map-q").value.trim().toLowerCase();
+      var msg = app.querySelector("[data-map-msg]");
+      msg.textContent = "";
+      if (!q) return;
+      var hit = null;
+      allSkills.forEach(function (sk) { if (!hit && String(sk.title).toLowerCase() === q) hit = sk; });
+      allSkills.forEach(function (sk) { if (!hit && String(sk.title).toLowerCase().indexOf(q) >= 0) hit = sk; });
+      if (!hit) { msg.textContent = "Няма умение с такова име. Опитай с друга дума."; return; }
+      if (hidden.indexOf(hit.subject) >= 0) {
+        hidden.splice(hidden.indexOf(hit.subject), 1);
+        saveHidden(hidden);
+        app.querySelector("[data-slot-chips]").innerHTML = filterChips(hidden);
+        draw();
+      }
+      if (api) api.focusNode(hit.id);
+      msg.textContent = "Намерено: " + hit.title + ". Натисни Enter, за да отвориш урока.";
+    });
+  }
+
+  /* ----- Свят на картата: възли с центрове в световни координати ----- */
+
+  // Цялата карта: всеки предмет е отделна „лента“ с неговото дърво; лентите се подреждат на редове.
+  function worldAll(hidden) {
+    var e = eng();
+    var off = {};
+    (hidden || []).forEach(function (id) { off[id] = 1; });
+    var subs = (safe(function () { return e.getSubjects(); }, []) || []).filter(function (s) { return !off[s.id]; });
+    var PADB = 24, HEAD = 56, GAP = 56;
+    var bands = [];
+    subs.forEach(function (s) {
+      var L = safe(function () { return e.layout(s.id); }, null);
+      if (!L || !L.nodes) return;
+      var ns = L.nodes.filter(function (n) { return !n.external; });
+      if (!ns.length) return;
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      ns.forEach(function (n) {
+        var w = n.w || 168, h = n.h || 60;
+        var x = typeof n.x === "number" ? n.x : n.cx - w / 2, y = typeof n.y === "number" ? n.y : n.cy - h / 2;
+        minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h);
+      });
+      var bw = maxX - minX + 2 * PADB, MINW = 440;
+      // Тясно дърво: центрираме го в по-широка лента, за да се побере името на предмета.
+      if (bw < MINW) { minX -= (MINW - bw) / 2; bw = MINW; }
+      bands.push({ subject: s, nodes: ns, minX: minX, minY: minY, w: bw, h: maxY - minY + PADB + HEAD });
+    });
+    if (!bands.length) return { nodes: [], edges: [], bands: [], width: 0, height: 0 };
+
+    // Ширина на ред според формата на екрана: на телефон — една под друга, на компютър — по няколко в ред.
+    var area = 0, maxW = 0;
+    bands.forEach(function (b) { area += b.w * b.h; maxW = Math.max(maxW, b.w); });
+    var aspect = Math.max(0.6, Math.min(2.2, (window.innerWidth || 1000) / Math.max(300, (window.innerHeight || 700) * 0.7)));
+    var rowMax = (window.innerWidth || 1000) < 600 ? maxW : Math.max(maxW, Math.sqrt(area * aspect) * 1.05);
+    var x = 0, y = 0, rowH = 0, W = 0;
+    bands.forEach(function (b) {
+      if (x > 0 && x + b.w > rowMax) { x = 0; y += rowH + GAP; rowH = 0; }
+      b.x = x; b.y = y; x += b.w + GAP; rowH = Math.max(rowH, b.h); W = Math.max(W, b.x + b.w);
+    });
+    var H = y + rowH;
+
+    var nodes = [], byId = {};
+    bands.forEach(function (b) {
+      b.nodes.forEach(function (n) {
+        var w = n.w || 168, h = n.h || 60;
+        var x0 = typeof n.x === "number" ? n.x : n.cx - w / 2, y0 = typeof n.y === "number" ? n.y : n.cy - h / 2;
+        var nn = { id: n.id, subject: b.subject.id, external: false, w: w, h: h,
+          x: b.x + PADB + (x0 - b.minX) + w / 2, y: b.y + HEAD + (y0 - b.minY) + h / 2 };
+        nodes.push(nn); byId[n.id] = nn;
+      });
+    });
+    var edges = [];
+    nodes.forEach(function (n) {
+      var sk = safe(function () { return e.getSkill(n.id); });
+      ((sk && sk.prereqs) || []).forEach(function (pid) {
+        var p = byId[pid];
+        if (p) edges.push({ from: pid, to: n.id, cross: p.subject !== n.subject });
+      });
+    });
+    return { nodes: nodes, edges: edges, bands: bands, width: W, height: H };
+  }
+
+  // Дървото на един предмет (с преките предпоставки от други предмети, по ядрото).
+  function worldSubject(subjectId) {
+    var e = eng();
+    var L = safe(function () { return e.layout(subjectId); }, null);
+    if (!L || !L.nodes || !L.nodes.length) return { nodes: [], edges: [], bands: [], width: 0, height: 0 };
+    var nodes = L.nodes.map(function (n) {
+      var w = n.w || 168, h = n.h || 60;
+      var sk = safe(function () { return e.getSkill(n.id); });
+      return { id: n.id, subject: n.subject || (sk && sk.subject), external: !!n.external, w: w, h: h,
+        x: typeof n.cx === "number" ? n.cx : n.x + w / 2, y: typeof n.cy === "number" ? n.cy : n.y + h / 2 };
+    });
+    return { nodes: nodes, edges: L.edges || [], bands: [], width: L.width, height: L.height };
+  }
+
+  /* ----- Страница на предмета ----- */
+
+  function viewSubject(subj) {
+    var e = eng();
+    setTitle(subj.name);
+    var m = courseMastery(subj.id);
+    var c = cssColor(subj.color);
+    var html = '<div class="breadcrumbs"><a href="#/subjects">Предмети</a> › ' + esc(subj.name) + "</div>";
+    html += '<div class="row"><h1 class="page-title" style="margin:0"><span aria-hidden="true">' + esc(subj.icon || "") + "</span> " + esc(subj.name) + "</h1></div>";
+    html += '<section class="card course-card" style="--c:' + c + '"><div class="row" style="align-items:flex-start">' +
+      '<div style="flex:1 1 260px;min-width:0">' + masteryBlock(m, "от курса") + "</div>" +
+      '<a class="btn btn-primary" href="#/challenge/' + encodeURIComponent(subj.id) + '">Предизвикателство за курса</a></div>' +
+      '<p class="small muted" style="margin:10px 0 0">Запознат = 50 точки, Владее = 80, Усвоено = 100 за всяко умение. Започни от отключените умения.</p></section>';
+    html += subjectTabs(subj.id);
+    html += mapShell("Дърво на уменията: " + subj.name, "Влачи, за да местиш · колелце или щипване за мащаб");
+    html += crossSection(subj.id);
+    html += unitList(subj.id);
+    app.innerHTML = html;
+
+    var world = worldSubject(subj.id);
     var svg = app.querySelector(".map-svg");
-    if (!layout || !layout.nodes || !layout.nodes.length) {
+    if (!world.nodes.length) {
       svg.outerHTML = '<div class="empty" style="margin:16px">Още няма умения за показване.</div>';
       return;
     }
-    drawMap(svg, layout, app.querySelector(".map-controls"));
+    drawMap(svg, world, app.querySelector(".map-controls"), { overview: false });
+  }
+
+  function crossSection(subjectId) {
+    var e = eng();
+    var links = crossLinks(subjectId);
+    if (!links.length) return "";
+    function chip(l) {
+      var fs = safe(function () { return e.getSubject(l.from.subject); }) || { name: l.from.subject };
+      var ts = safe(function () { return e.getSubject(l.to.subject); }) || { name: l.to.subject };
+      return '<a class="cross-chip" href="#/skill/' + encodeURIComponent(l.from.subject === subjectId ? l.to.id : l.from.id) + '">' +
+        "<span>" + esc(l.from.title) + ' <span class="muted">(' + esc(fs.name) + ')</span></span><span class="arrow" aria-label="е нужно за">→</span>' +
+        "<span>" + esc(l.to.title) + ' <span class="muted">(' + esc(ts.name) + ")</span></span></a>";
+    }
+    var inn = links.filter(function (l) { return l.to.subject === subjectId; });
+    var out = links.filter(function (l) { return l.from.subject === subjectId; });
+    var html = '<section class="card" style="margin-top:18px"><h2 style="margin-bottom:6px">Връзки с други предмети</h2>';
+    if (inn.length) html += '<p class="small muted" style="margin:8px 0 4px">Тук ще ти трябва:</p><div class="cross-links">' + inn.map(chip).join("") + "</div>";
+    if (out.length) html += '<p class="small muted" style="margin:12px 0 4px">Това, което учиш тук, помага в:</p><div class="cross-links">' + out.map(chip).join("") + "</div>";
+    return html + "</section>";
   }
 
   function unitList(subjectId) {
@@ -491,19 +691,16 @@ window.KOREN = window.KOREN || {};
     var html = '<section class="unit-list"><h2 class="section-title">Раздели</h2>';
     units.forEach(function (u) {
       var skills = safe(function () { return e.getSkills({ unitId: u.id }); }, []) || [];
-      var counts = [0, 0, 0, 0, 0];
-      skills.forEach(function (s) { counts[Math.max(0, Math.min(4, skillState(s.id).level | 0))]++; });
-      var total = skills.length || 1;
-      var bar = '<div class="stacked-bar" role="img" aria-label="' +
-        esc(counts.map(function (c, i) { return levelName(i) + ": " + c; }).join(", ")) + '">' +
-        [4, 3, 2, 1].map(function (i) { return counts[i] ? '<span style="width:' + (100 * counts[i] / total) + '%;background:var(--lvl' + i + ')"></span>' : ""; }).join("") + "</div>";
-      html += '<div class="card unit-row"><div class="unit-info"><h3>' + esc(u.title) + "</h3>" +
-        '<span class="muted small">' + (u.grade ? esc(u.grade) + " клас · " : "") + skills.length + " умения</span>" + bar +
+      var um = unitMastery(u.id);
+      html += '<div class="card unit-row"><div class="unit-info"><div class="unit-top"><h3>' + esc(u.title) + "</h3>" +
+        '<span class="unit-pct">' + Math.round(um.percent) + "%</span></div>" +
+        '<span class="muted small">' + (u.grade ? esc(u.grade) + " клас · " : "") + skills.length + " умения</span>" + stackedBar(um) +
         '<div class="unit-skills">' + skills.map(function (s) {
           var st = skillState(s.id);
           var locked = !isUnlocked(s.id);
           return '<a href="#/skill/' + encodeURIComponent(s.id) + '" title="' + esc(locked ? "Заключено" : levelName(st.level)) + '">' +
-            '<span class="lvl ' + (locked ? "lvl-locked" : "lvl-" + (st.level | 0)) + '">' + esc(s.title) + "</span></a>";
+            '<span class="lvl ' + (locked ? "lvl-locked" : "lvl-" + (st.level | 0)) + '">' + esc(s.title) +
+            '<span class="sr-only">, ' + esc(locked ? "заключено" : levelName(st.level)) + "</span></span></a>";
         }).join("") + "</div></div>" +
         '<a class="btn btn-secondary" href="#/quiz/' + encodeURIComponent(u.id) + '">Тест на раздела</a></div>';
     });
@@ -541,55 +738,68 @@ window.KOREN = window.KOREN || {};
     return lines;
   }
 
-  function drawMap(svg, layout, controls) {
+  // world: {nodes:[{id, subject, external, x, y (център), w, h}], edges:[{from, to, cross}], bands:[...]}
+  // opts.overview: голямата карта — при малък мащаб „поглед отгоре“, докосване приближава.
+  function drawMap(svg, world, controls, opts) {
     var e = eng();
-    // Ядрото дава x,y (горе вляво), w,h и cx,cy (център). Работим с центрове.
-    var W = 168, H = 60;
-    var nodes = layout.nodes.map(function (n) {
-      var w = n.w || W, h = n.h || H;
-      return { id: n.id, layer: n.layer, external: !!n.external, w: w, h: h,
-        x: typeof n.cx === "number" ? n.cx : n.x + w / 2, y: typeof n.cy === "number" ? n.cy : n.y + h / 2 };
-    });
-    if (nodes.length) { W = nodes[0].w; H = nodes[0].h; }
+    opts = opts || {};
+    var FAR = 0.5; // под този мащаб надписите по възлите не се четат
+    var nodes = world.nodes;
+    var W = nodes[0].w || 168, H = nodes[0].h || 60;
     var byId = {};
     nodes.forEach(function (n) { byId[n.id] = n; });
-    var vertical = true; // ядрото подрежда слоевете отгоре надолу
     var maxChars = Math.max(8, Math.floor((W - 28) / 6.8));
 
     var pad = 40;
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    nodes.forEach(function (n) { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x); maxY = Math.max(maxY, n.y); });
-    var worldW = maxX - minX + W + 2 * pad, worldH = maxY - minY + H + 2 * pad;
-    var offX = -minX + W / 2 + pad, offY = -minY + H / 2 + pad;
+    nodes.forEach(function (n) {
+      minX = Math.min(minX, n.x - n.w / 2); minY = Math.min(minY, n.y - n.h / 2);
+      maxX = Math.max(maxX, n.x + n.w / 2); maxY = Math.max(maxY, n.y + n.h / 2);
+    });
+    (world.bands || []).forEach(function (b) {
+      minX = Math.min(minX, b.x); minY = Math.min(minY, b.y); maxX = Math.max(maxX, b.x + b.w); maxY = Math.max(maxY, b.y + b.h);
+    });
+    var worldW = maxX - minX + 2 * pad, worldH = maxY - minY + 2 * pad;
+    var offX = -minX + pad, offY = -minY + pad;
 
     var defs = sv("defs", null, svg);
     var mk = sv("marker", { id: "arr", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
-    sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "#8FA1AD" }, mk);
+    sv("path", { d: "M0,0 L10,5 L0,10 z", "class": "arrow-head" }, mk);
     var mk2 = sv("marker", { id: "arr-x", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
-    sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "#B07CC6" }, mk2);
+    sv("path", { d: "M0,0 L10,5 L0,10 z", "class": "arrow-head x" }, mk2);
 
-    var world = sv("g", { "class": "map-world" }, svg);
-    var gEdges = sv("g", null, world);
-    var gNodes = sv("g", null, world);
+    var worldG = sv("g", { "class": "map-world" }, svg);
+    var gBands = sv("g", null, worldG);
+    var gEdges = sv("g", null, worldG);
+    var gNodes = sv("g", null, worldG);
+    var gLabels = sv("g", null, worldG);
+
+    // Ленти на предметите
+    var bandLabels = [];
+    (world.bands || []).forEach(function (b) {
+      var bx = b.x + offX, by = b.y + offY;
+      sv("rect", { x: bx, y: by, width: b.w, height: b.h, rx: 16, ry: 16, "class": "band-bg" }, gBands);
+      sv("rect", { x: bx, y: by + 14, width: 6, height: 30, rx: 3, fill: cssColor(b.subject.color), "class": "band-stripe" }, gBands);
+      var hit = sv("rect", { x: bx, y: by, width: b.w, height: b.h, "class": "band-hit" }, gLabels);
+      hit._band = b;
+      var pct = Math.round(courseMastery(b.subject.id).percent);
+      var t = sv("text", { x: bx + 18, y: by + 36, "class": "band-label" }, gLabels);
+      var near = (b.subject.icon ? b.subject.icon + " " : "") + b.subject.name + " · " + pct + "%";
+      var farLines = wrapLabel(b.subject.name, 16, 3).concat([pct + "%"]);
+      bandLabels.push({ el: t, x: bx + 18, y: by + 36, b: b, near: near, far: farLines });
+    });
 
     var edgeEls = [];
-    (layout.edges || []).forEach(function (ed) {
+    (world.edges || []).forEach(function (ed) {
       var A = byId[ed.from], B = byId[ed.to];
       if (!A || !B) return;
-      var x1, y1, x2, y2, d;
-      if (vertical) {
-        x1 = A.x + offX; y1 = A.y + offY + H / 2; x2 = B.x + offX; y2 = B.y + offY - H / 2 - 2;
-        if (y2 < y1) { y1 = A.y + offY - H / 2; y2 = B.y + offY + H / 2 + 2; }
-        var my = (y1 + y2) / 2;
-        d = "M" + x1 + "," + y1 + " C" + x1 + "," + my + " " + x2 + "," + my + " " + x2 + "," + y2;
-      } else {
-        x1 = A.x + offX + W / 2; y1 = A.y + offY; x2 = B.x + offX - W / 2 - 2; y2 = B.y + offY;
-        if (x2 < x1) { x1 = A.x + offX - W / 2; x2 = B.x + offX + W / 2 + 2; }
-        var mx = (x1 + x2) / 2;
-        d = "M" + x1 + "," + y1 + " C" + mx + "," + y1 + " " + mx + "," + y2 + " " + x2 + "," + y2;
-      }
+      var x1 = A.x + offX, y1 = A.y + offY + A.h / 2, x2 = B.x + offX, y2 = B.y + offY - B.h / 2 - 2;
+      if (y2 < y1) { y1 = A.y + offY - A.h / 2; y2 = B.y + offY + B.h / 2 + 2; }
+      var my = (y1 + y2) / 2;
+      var d = "M" + x1 + "," + y1 + " C" + x1 + "," + my + " " + x2 + "," + my + " " + x2 + "," + y2;
       var p = sv("path", { d: d, "class": "edge" + (ed.cross ? " cross" : ""), "marker-end": ed.cross ? "url(#arr-x)" : "url(#arr)" }, gEdges);
       edgeEls.push({ el: p, from: ed.from, to: ed.to });
+      if (ed.cross) { A.hasCross = true; B.hasCross = true; }
     });
 
     var nodeEls = {};
@@ -599,22 +809,24 @@ window.KOREN = window.KOREN || {};
       var st = skillState(n.id);
       var locked = !isUnlocked(n.id);
       var lvl = Math.max(0, Math.min(4, st.level | 0));
+      var w = n.w, h = n.h;
       var cx = n.x + offX, cy = n.y + offY;
+      var subjName = (safe(function () { return e.getSubject(sk.subject); }) || {}).name || "";
       var g = sv("g", {
-        "class": "node " + (locked ? "locked" : "lvl-n" + lvl) + (n.external ? " external" : ""),
-        transform: "translate(" + (cx - W / 2) + "," + (cy - H / 2) + ")",
+        "class": "node " + (locked ? "locked" : "lvl-n" + lvl) + (n.external ? " external" : "") + (n.hasCross ? " has-cross" : ""),
+        transform: "translate(" + (cx - w / 2) + "," + (cy - h / 2) + ")",
         tabindex: "0", role: "link",
-        "aria-label": sk.title + ", " + (locked ? "заключено" : levelName(lvl))
+        "aria-label": sk.title + ", " + (n.external ? subjName + ", " : "") + (locked ? "заключено" : levelName(lvl))
       }, gNodes);
-      sv("rect", { width: W, height: H, rx: 11, ry: 11, "class": "node-box" }, g);
-      sv("rect", { width: 6, height: H - 14, x: 4, y: 7, rx: 3, fill: cssColor(subjectColor(sk.subject)), stroke: "none", "class": "subj-stripe" }, g);
+      sv("rect", { width: w, height: h, rx: 11, ry: 11, "class": "node-box" }, g);
+      sv("rect", { width: 6, height: h - 14, x: 4, y: 7, rx: 3, fill: cssColor(subjectColor(sk.subject)), stroke: "none", "class": "subj-stripe" }, g);
       var prefix = locked ? "🔒 " : (lvl === 4 ? "★ " : "");
-      var maxLines = H >= 56 ? 3 : H >= 40 ? 2 : 1;
+      var maxLines = h >= 56 ? 3 : h >= 40 ? 2 : 1;
       var lines = wrapLabel(prefix + sk.title, maxChars, maxLines);
       var fs = 12.5;
-      var startY = H / 2 - ((lines.length - 1) * (fs + 2)) / 2 + fs * 0.36;
+      var startY = h / 2 - ((lines.length - 1) * (fs + 2)) / 2 + fs * 0.36;
       lines.forEach(function (ln, k) {
-        var t = sv("text", { x: W / 2 + 4, y: startY + k * (fs + 2), "text-anchor": "middle", "font-size": fs, "class": "node-label" }, g);
+        var t = sv("text", { x: w / 2 + 4, y: startY + k * (fs + 2), "text-anchor": "middle", "font-size": fs, "class": "node-label" }, g);
         t.textContent = ln;
       });
       nodeEls[n.id] = g;
@@ -664,6 +876,8 @@ window.KOREN = window.KOREN || {};
     });
     gNodes.addEventListener("focusin", function (ev) {
       var g = ev.target.closest(".node"); if (!g) return;
+      if (drag) { highlight(idOf(g), true); return; } // фокус от докосване/мишка — без местене
+      if (isFar()) centerOn(g);
       var r = g.getBoundingClientRect();
       highlight(idOf(g), true); showTip(g, r.right, r.top);
       ensureVisible(g);
@@ -682,14 +896,48 @@ window.KOREN = window.KOREN || {};
 
     /* ----- Мащаб и местене ----- */
     var view = { k: 1, x: 0, y: 0 };
-    function apply() { world.setAttribute("transform", "translate(" + view.x + "," + view.y + ") scale(" + view.k + ")"); }
+    function isFar() { return !!opts.overview && view.k < FAR; }
+    function apply() {
+      worldG.setAttribute("transform", "translate(" + view.x + "," + view.y + ") scale(" + view.k + ")");
+      var far = isFar();
+      svg.classList.toggle("far", far);
+      // Имената на предметите остават четими при всякакъв мащаб (около 15–22 px на екрана).
+      bandLabels.forEach(function (l) {
+        var lines = far ? l.far : [l.near];
+        var len = Math.max.apply(null, lines.map(function (x) { return x.length; })) || 1;
+        var want = far ? 17 / view.k : 20;
+        var fsz = Math.max(far ? 10 / view.k : 12, Math.min(want, (l.b.w - 30) / (len * 0.58)));
+        if (l.mode !== far) {
+          l.mode = far;
+          l.el.textContent = "";
+          lines.forEach(function (ln, i) {
+            var ts = sv("tspan", { x: l.x }, l.el);
+            ts.textContent = ln;
+            ts._i = i;
+          });
+        }
+        l.el.setAttribute("font-size", fsz.toFixed(1));
+        l.el.setAttribute("stroke-width", (far ? 5 / view.k : 0).toFixed(1));
+        var y0 = far ? l.y - 20 + fsz * 0.9 : l.y;
+        Array.prototype.forEach.call(l.el.childNodes, function (ts, i) { ts.setAttribute("y", (y0 + i * fsz * 1.15).toFixed(1)); });
+      });
+    }
+    function rect() { return svg.getBoundingClientRect(); }
     function fit() {
-      var r = svg.getBoundingClientRect();
+      var r = rect();
       var k = Math.min(r.width / worldW, r.height / worldH);
       k = Math.min(1.1, k);
+      if (opts.overview) {
+        // Цялата карта: показваме всички предмети отгоре, дори с дребни възли.
+        view.k = Math.max(0.08, k);
+        view.x = (r.width - worldW * view.k) / 2;
+        view.y = Math.max(0, (r.height - worldH * view.k) / 2);
+        apply();
+        return;
+      }
       var MIN_READABLE = 0.45;            // под това текстът не се чете
       if (k < MIN_READABLE) {             // показваме началото (горе, центрирано)
-        view.k = MIN_READABLE;
+        view.k = r.width < 600 ? 0.75 : 0.85;
         view.x = (r.width - worldW * view.k) / 2;
         view.y = 10;
         apply();
@@ -701,15 +949,35 @@ window.KOREN = window.KOREN || {};
       apply();
     }
     function zoomAt(factor, px, py) {
-      var k2 = Math.max(0.1, Math.min(3, view.k * factor));
+      var k2 = Math.max(0.06, Math.min(3, view.k * factor));
       factor = k2 / view.k;
       view.x = px - (px - view.x) * factor;
       view.y = py - (py - view.y) * factor;
       view.k = k2;
       apply();
     }
+    function centerOnWorld(wx, wy, k) {
+      var r = rect();
+      view.k = k;
+      view.x = r.width / 2 - wx * k;
+      view.y = r.height / 2 - wy * k;
+      apply();
+    }
+    function centerOn(g) {
+      var n = byId[idOf(g)];
+      if (n) centerOnWorld(n.x + offX, n.y + offY, Math.max(view.k, 0.9));
+    }
+    function zoomToBand(b) {
+      var r = rect();
+      var k = Math.min(1, Math.max(0.6, Math.min(r.width / (b.w + 40), r.height / (b.h + 40))));
+      view.k = k;
+      view.x = r.width / 2 - (b.x + offX + b.w / 2) * k;
+      if (b.w * k > r.width) view.x = 10 - (b.x + offX) * k + Math.max(0, (r.width - b.w * k) / 2);
+      view.y = 10 - (b.y + offY) * k;
+      apply();
+    }
     function ensureVisible(g) {
-      var r = svg.getBoundingClientRect(), b = g.getBoundingClientRect();
+      var r = rect(), b = g.getBoundingClientRect();
       var dx = 0, dy = 0;
       if (b.left < r.left + 10) dx = r.left + 10 - b.left; else if (b.right > r.right - 60) dx = r.right - 60 - b.right;
       if (b.top < r.top + 10) dy = r.top + 10 - b.top; else if (b.bottom > r.bottom - 10) dy = r.bottom - 10 - b.bottom;
@@ -718,7 +986,7 @@ window.KOREN = window.KOREN || {};
 
     function onWheel(ev) {
       ev.preventDefault();
-      var r = svg.getBoundingClientRect();
+      var r = rect();
       zoomAt(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top);
     }
     svg.addEventListener("wheel", onWheel, { passive: false });
@@ -728,7 +996,9 @@ window.KOREN = window.KOREN || {};
       pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
       var ids = Object.keys(pointers);
       if (ids.length === 1) {
-        drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, target: ev.target.closest && ev.target.closest(".node") };
+        drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y,
+          target: ev.target.closest && ev.target.closest(".node"),
+          band: ev.target._band || null };
         moved = 0;
       } else if (ids.length === 2) {
         var p1 = pointers[ids[0]], p2 = pointers[ids[1]];
@@ -743,7 +1013,7 @@ window.KOREN = window.KOREN || {};
       if (pinch && ids.length === 2) {
         var p1 = pointers[ids[0]], p2 = pointers[ids[1]];
         var d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
-        var r = svg.getBoundingClientRect();
+        var r = rect();
         zoomAt((pinch.k * d / pinch.d) / view.k, (p1.x + p2.x) / 2 - r.left, (p1.y + p2.y) / 2 - r.top);
         return;
       }
@@ -760,26 +1030,40 @@ window.KOREN = window.KOREN || {};
       delete pointers[ev.pointerId];
       if (Object.keys(pointers).length < 2) pinch = null;
       svg.classList.remove("dragging");
-      if (ev.type === "pointerup" && wasDrag && moved <= 4 && wasDrag.target) open(wasDrag.target);
+      if (ev.type === "pointerup" && wasDrag && moved <= 4) {
+        if (isFar()) {
+          // Поглед отгоре: докосването приближава предмета, а не отваря умението.
+          var b = wasDrag.band;
+          if (!b && wasDrag.target) { var n = byId[idOf(wasDrag.target)]; b = n && bandOf(n.subject); }
+          if (b) zoomToBand(b);
+          else { var r = rect(); zoomAt(0.9 / view.k, ev.clientX - r.left, ev.clientY - r.top); }
+        } else if (wasDrag.target) open(wasDrag.target);
+      }
       drag = null;
+    }
+    function bandOf(sid) {
+      var f = null;
+      (world.bands || []).forEach(function (b) { if (b.subject.id === sid) f = b; });
+      return f;
     }
     svg.addEventListener("pointerup", endPointer);
     svg.addEventListener("pointercancel", endPointer);
 
     controls.addEventListener("click", function (ev) {
       var b = ev.target.closest("[data-zoom]"); if (!b) return;
-      var r = svg.getBoundingClientRect();
+      var r = rect();
       var z = b.getAttribute("data-zoom");
       if (z === "fit") fit(); else zoomAt(z === "in" ? 1.25 : 0.8, r.width / 2, r.height / 2);
     });
     function onKey(ev) {
       if (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
       if (!svg.contains(document.activeElement) && document.activeElement !== document.body) return;
-      if (ev.key === "+" || ev.key === "=") { var r = svg.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }
-      else if (ev.key === "-") { var r2 = svg.getBoundingClientRect(); zoomAt(0.8, r2.width / 2, r2.height / 2); }
+      if (ev.key === "+" || ev.key === "=") { var r = rect(); zoomAt(1.25, r.width / 2, r.height / 2); }
+      else if (ev.key === "-") { var r2 = rect(); zoomAt(0.8, r2.width / 2, r2.height / 2); }
     }
     document.addEventListener("keydown", onKey);
-    function onResize() { fit(); }
+    var lastW = window.innerWidth;
+    function onResize() { if (Math.abs(window.innerWidth - lastW) > 40) { lastW = window.innerWidth; fit(); } }
     window.addEventListener("resize", onResize);
     mapCleanup = function () {
       document.removeEventListener("keydown", onKey);
@@ -787,14 +1071,16 @@ window.KOREN = window.KOREN || {};
     };
 
     fit();
-    // Голяма карта: вместо дребен текст — четим мащаб, центрирано отгоре (началните умения).
-    if (view.k < 0.7 && nodes.length > 12) {
-      var r0 = svg.getBoundingClientRect();
-      view.k = r0.width < 600 ? 0.75 : 0.85;
-      view.x = (r0.width - worldW * view.k) / 2;
-      view.y = 10;
-      apply();
-    }
+    return {
+      focusNode: function (id) {
+        var g = nodeEls[id]; if (!g) return;
+        Object.keys(nodeEls).forEach(function (k) { nodeEls[k].classList.remove("found"); });
+        g.classList.add("found");
+        var n = byId[id];
+        centerOnWorld(n.x + offX, n.y + offY, Math.max(1, view.k));
+        try { g.focus({ preventScroll: true }); } catch (x) { g.focus(); }
+      }
+    };
   }
 
   function hideTooltip() { var t = document.getElementById("tooltip"); if (t) t.hidden = true; }
@@ -839,17 +1125,23 @@ window.KOREN = window.KOREN || {};
       (unit ? '<a class="btn btn-ghost" href="#/quiz/' + encodeURIComponent(unit.id) + '">Тест на раздела</a>' : "") + "</div>";
     html += "</div><aside>";
 
+    function otherTag(id) {
+      var o = safe(function () { return e.getSkill(id); });
+      if (!o || o.subject === sk.subject) return "";
+      var os = safe(function () { return e.getSubject(o.subject); });
+      return '<br><span class="subj-tag">' + esc(os ? os.name : o.subject) + "</span>";
+    }
     html += '<div class="card side-card"><h3>Нужно е да знаеш</h3>';
     if (pre.length) {
       html += '<ul class="link-list">' + pre.map(function (p) {
         var ps = skillState(p);
-        return "<li>" + skillLink(p) + " " + lvlPill(ps.level) + "</li>";
+        return "<li>" + skillLink(p) + " " + lvlPill(ps.level) + otherTag(p) + "</li>";
       }).join("") + "</ul>";
     } else html += '<p class="muted small">Нищо — това е начална стъпка.</p>';
     html += "</div>";
 
     html += '<div class="card side-card"><h3>Отключва</h3>';
-    if (deps.length) html += '<ul class="link-list">' + deps.map(function (d) { return "<li>" + skillLink(d) + "</li>"; }).join("") + "</ul>";
+    if (deps.length) html += '<ul class="link-list">' + deps.map(function (d) { return "<li>" + skillLink(d) + otherTag(d) + "</li>"; }).join("") + "</ul>";
     else html += '<p class="muted small">Засега нищо ново — ти си на върха на този клон!</p>';
     html += "</div>";
 
@@ -866,6 +1158,19 @@ window.KOREN = window.KOREN || {};
   }
 
   /* ================= Сесии: упражнение, тест, предизвикателство, преговор ================= */
+
+  /* ---------- Увереност преди отговора (по избор на ученика) ---------- */
+  // 3 = „Сигурен съм“, 2 = „Мисля, че“, 1 = „Предполагам“. Договор с Ментор и Ядро — виж Бележки.md.
+  var CONF = [[3, "Сигурен съм"], [2, "Мисля, че"], [1, "Предполагам"]];
+  function uiPrefs() {
+    var v = safe(function () { return eng().storage.get("ui"); }, null);
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  }
+  function setUiPref(key, val) {
+    var v = uiPrefs(); v[key] = val;
+    safe(function () { eng().storage.set("ui", v); });
+  }
+  function askConfidence() { return uiPrefs().askConfidence !== false; }
 
   var KIND_TITLE = { practice: "Упражнение", quiz: "Тест на раздела", challenge: "Предизвикателство за курса", review: "Преговор" };
   var LETTERS = ["А", "Б", "В", "Г", "Д", "Е", "Ж", "З"];
@@ -933,7 +1238,7 @@ window.KOREN = window.KOREN || {};
     function questionCard(item) {
       var ex = item.exercise || {};
       var sk = safe(function () { return e.getSkill(item.skillId); });
-      var state = { hintsShown: 0, checked: false, attemptNo: 0, start: Date.now(), graded: false };
+      var state = { hintsShown: 0, checked: false, attemptNo: 0, start: Date.now(), graded: false, confidence: 0 };
       var hints = ex.hints || [];
       var qid = "q" + cur;
 
@@ -961,6 +1266,13 @@ window.KOREN = window.KOREN || {};
           (isNum ? 'inputmode="decimal" placeholder="Число"' : 'placeholder="Отговор"') + ">" +
           (isNum ? '<button type="button" class="btn btn-ghost btn-icon sign-btn" data-act="sign" aria-label="Смени знака: плюс или минус" title="Смени знака (±)">±</button>' : "") +
           (isNum && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>";
+      }
+      if (askConfidence()) {
+        html += '<div class="confidence" role="group" aria-labelledby="' + qid + '-conf"><div class="conf-head">' +
+          '<span id="' + qid + '-conf">Колко си сигурен? <span class="muted">(по желание)</span></span>' +
+          '<button type="button" class="conf-off" data-act="conf-off">Не питай</button></div><div class="conf-opts">' +
+          CONF.map(function (c) { return '<button type="button" class="conf-btn" data-conf="' + c[0] + '" aria-pressed="false">' + esc(c[1]) + "</button>"; }).join("") +
+          "</div></div>";
       }
       html += '<div class="hints" aria-live="polite"></div>';
       html += '<div class="feedback" role="status" aria-live="polite"></div>';
@@ -1016,7 +1328,7 @@ window.KOREN = window.KOREN || {};
 
       function mentorMessage(ans) {
         if (!K.mentor || typeof K.mentor.onWrongAnswer !== "function") return "";
-        var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId); }, null);
+        var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId, { confidence: state.confidence || null }); }, null);
         if (!r) return "";
         return typeof r === "string" ? r : (r.message || "");
       }
@@ -1113,8 +1425,13 @@ window.KOREN = window.KOREN || {};
           state.graded = true;
           var usedHint = state.hintsShown > 0;
           session.index = cur;
-          res = safe(function () { return e.submitAnswer(session, ans, { usedHint: usedHint, timeMs: Date.now() - state.start }); }, null) ||
+          var opts = { usedHint: usedHint, timeMs: Date.now() - state.start };
+          if (state.confidence) opts.confidence = state.confidence;
+          var nAns = (session.answers || []).length;
+          res = safe(function () { return e.submitAnswer(session, ans, opts); }, null) ||
             safe(function () { return e.checkAnswer(ex, ans); }, { correct: false, expected: "" });
+          rememberConfidence(nAns);
+          lockConfidence();
           marks[cur] = res.correct ? (usedHint ? "hint" : "ok") : "bad";
         } else {
           res = safe(function () { return e.checkAnswer(ex, ans); }, { correct: false, expected: "" });
@@ -1131,13 +1448,32 @@ window.KOREN = window.KOREN || {};
         }
       }
 
+      // Ако ядрото още не пази увереността, я добавяме към записа на отговора (за ментора).
+      function rememberConfidence(nBefore) {
+        if (!state.confidence || !session.answers) return;
+        var a = session.answers[session.answers.length - 1];
+        if (session.answers.length > nBefore && a && typeof a === "object" && a.confidence == null) a.confidence = state.confidence;
+      }
+      function lockConfidence() {
+        var fs = card.querySelector(".confidence");
+        if (!fs) return;
+        if (!state.confidence) { fs.remove(); return; }
+        fs.classList.add("done");
+        fs.querySelectorAll(".conf-btn").forEach(function (b) { b.disabled = true; });
+      }
+
       function giveUp() {
         if (state.checked) return;
         if (!state.graded) {
           state.graded = true;
           session.index = cur;
           // „Не знам“ се записва като грешен опит с празен отговор.
-          safe(function () { return e.submitAnswer(session, ex.type === "multi" ? [] : (ex.type === "choice" ? -1 : ""), { usedHint: state.hintsShown > 0, timeMs: Date.now() - state.start }); });
+          var nAns = (session.answers || []).length;
+          var gOpts = { usedHint: state.hintsShown > 0, timeMs: Date.now() - state.start };
+          if (state.confidence) gOpts.confidence = state.confidence;
+          safe(function () { return e.submitAnswer(session, ex.type === "multi" ? [] : (ex.type === "choice" ? -1 : ""), gOpts); });
+          rememberConfidence(nAns);
+          lockConfidence();
           marks[cur] = "bad";
           var dots = app.querySelectorAll(".session-dots span");
           if (dots[cur]) dots[cur].className = "bad";
@@ -1148,8 +1484,24 @@ window.KOREN = window.KOREN || {};
 
       card.addEventListener("submit", function (ev) { ev.preventDefault(); if (!state.checked) check(); else goNext(); });
       card.addEventListener("click", function (ev) {
-        var b = ev.target.closest("[data-act]"); if (!b) return;
+        var b = ev.target.closest("[data-act], [data-conf]"); if (!b) return;
         var act = b.getAttribute("data-act");
+        if (act === "conf-off") {
+          setUiPref("askConfidence", false);
+          state.confidence = 0;
+          var fs = card.querySelector(".confidence"); if (fs) fs.remove();
+          var chk = card.querySelector('[data-act="check"]'); if (chk) chk.focus();
+          return;
+        }
+        if (b.hasAttribute("data-conf")) {
+          if (state.graded) return;
+          var v = parseInt(b.getAttribute("data-conf"), 10);
+          state.confidence = state.confidence === v ? 0 : v;
+          card.querySelectorAll(".conf-btn").forEach(function (x) {
+            x.setAttribute("aria-pressed", parseInt(x.getAttribute("data-conf"), 10) === state.confidence ? "true" : "false");
+          });
+          return;
+        }
         if (act === "hint") showHint();
         else if (act === "skip" || act === "solution") giveUp();
         else if (act === "next") goNext();
@@ -1231,8 +1583,15 @@ window.KOREN = window.KOREN || {};
       meta.kind === "challenge" ? "#/challenge/" + encodeURIComponent(meta.arg) : "#/review";
     html += '<div class="practice-actions"><button type="button" class="btn btn-primary" data-again>Още веднъж</button>' +
       '<a class="btn btn-secondary" href="' + esc(meta.back) + '">' + (meta.kind === "practice" ? "Към урока" : "Назад") + "</a>" +
-      '<a class="btn btn-ghost" href="#/">Начало</a></div></div>';
+      '<a class="btn btn-ghost" href="#/">Начало</a></div>' +
+      (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Скрил си въпроса „Колко си сигурен?“. ' +
+        '<button type="button" class="conf-off" data-conf-on>Покажи го пак</button></p>') + "</div>";
     app.innerHTML = html;
+    var confOn = app.querySelector("[data-conf-on]");
+    if (confOn) confOn.addEventListener("click", function () {
+      setUiPref("askConfidence", true);
+      confOn.parentNode.textContent = "Готово — пак ще те питаме колко си сигурен.";
+    });
 
     var cel = "";
     if (K.mentor && typeof K.mentor.celebrate === "function") cel = safe(function () { return K.mentor.celebrate(res, session); }, "") || "";
@@ -1267,27 +1626,13 @@ window.KOREN = window.KOREN || {};
     }
   }
 
-  /* ================= Съгласие за статистика (GA4) ================= */
-
-  var CONSENT_KEY = "koren.analytics";
-  function getConsent() { try { return localStorage.getItem(CONSENT_KEY); } catch (e) { return "no"; } }
+  /* ================= Статистика за посещенията ================= */
+  // Броячът е общият consent.js на ОбР. Бутонът в подвала връща въпроса за съгласие.
   function setupConsent() {
-    var box = document.getElementById("consent");
-    if (!box) return;
-    function pad() { document.body.style.paddingBottom = box.hidden ? "" : box.offsetHeight + "px"; }
-    function show(v) { box.hidden = !v; pad(); }
-    window.addEventListener("resize", pad);
-    if (getConsent() !== "yes" && getConsent() !== "no") show(true);
-    box.addEventListener("click", function (ev) {
-      var b = ev.target.closest("[data-consent]"); if (!b) return;
-      var v = b.getAttribute("data-consent") === "yes" ? "yes" : "no";
-      try { localStorage.setItem(CONSENT_KEY, v); } catch (e) { /* без запис — питаме пак следващия път */ }
-      show(false);
-      if (v === "yes" && typeof window.korenLoadAnalytics === "function") window.korenLoadAnalytics();
-      if (v === "no" && window.korenAnalyticsLoaded) location.reload(); // спира вече заредения GA
-    });
     document.querySelectorAll("[data-consent-open]").forEach(function (b) {
-      b.addEventListener("click", function () { show(true); var y = box.querySelector("[data-consent=yes]"); if (y) y.focus(); });
+      b.addEventListener("click", function () {
+        if (window.d4Consent && typeof window.d4Consent.reset === "function") window.d4Consent.reset();
+      });
     });
   }
 

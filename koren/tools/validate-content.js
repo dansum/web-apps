@@ -328,7 +328,12 @@ Object.keys(subjIds).forEach(function (subj) {
 try {
   var r = E.init();
   // r.errors повтарят проверките по-горе (граф) — не ги отпечатваме втори път.
-  if (r.errors.length && !errors.length) r.errors.forEach(function (m) { err("ядро", m); });
+  // Предпоставка към предмет, чийто файл още липсва, вече е предупреждение по-горе.
+  if (r.errors.length && !errors.length) r.errors.forEach(function (m) {
+    var pm = /несъществуваща предпоставка „([a-z]+)\./.exec(m);
+    if (pm && SUBJECT_FILE[pm[1]] && dataFiles.indexOf(SUBJECT_FILE[pm[1]]) < 0) return;
+    err("ядро", m);
+  });
   var L = E.layout(null);
   if (L.nodes.length !== Object.keys(skillIds).length) err("ядро", "layout върна " + L.nodes.length + " възела вместо " + Object.keys(skillIds).length);
   Object.keys(skillIds).forEach(function (id) {

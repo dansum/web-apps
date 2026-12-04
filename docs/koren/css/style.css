@@ -317,7 +317,9 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .subject-card .subject-head { display: flex; align-items: center; gap: 12px; }
 .subject-icon { font-size: 1.6rem; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 14%, var(--white)); flex-shrink: 0; }
 .subject-card h3 { margin: 0; font-size: 1.08rem; }
-.subject-card .percent { font-weight: 700; color: var(--navy); }
+.subject-card .percent { font-weight: 700; color: var(--navy); min-width: 3em; text-align: right; }
+.subject-progress { display: flex; align-items: center; gap: 10px; }
+.subject-progress .stacked-bar { flex: 1; }
 .subject-card .bar > span { background: var(--btn); }
 .subject-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .subject-card.soon { border-top-style: dashed; opacity: .75; pointer-events: none; }
@@ -359,9 +361,11 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .map-controls { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
 .map-controls .btn { background: var(--card); border-color: var(--line); color: var(--navy); box-shadow: var(--shadow); }
 .map-controls .btn:hover { background: var(--navy-soft); }
-.map-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 10px 14px; font-size: .85rem; background: var(--card); align-items: center;
-  border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
-.map-legend + .map-wrap { border-top-left-radius: 0; border-top-right-radius: 0; }
+.map-legend-box { background: var(--card); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+.map-legend-box summary { cursor: pointer; padding: 8px 14px; font-size: .88rem; font-weight: 700; color: var(--navy); }
+.map-legend-box[open] summary { padding-bottom: 0; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 8px 14px 10px; font-size: .85rem; align-items: center; }
+.map-legend-box + .map-wrap { border-top-left-radius: 0; border-top-right-radius: 0; }
 .map-legend .lg-item { display: inline-flex; align-items: center; gap: 6px; }
 .map-legend .swatch { width: 16px; height: 16px; border-radius: 5px; border: 2px solid; display: inline-block; }
 .map-legend .swatch.sw-0 { background: var(--lvl0); border-color: var(--lvl0-line); }
@@ -420,9 +424,9 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .subject-tabs .sdot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
 .subject-tabs a:hover, .subject-tabs button:hover { border-color: var(--c); color: var(--text); }
 .subject-tabs a[aria-current="page"], .subject-tabs button[aria-pressed="true"] {
-  border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--white)); color: var(--text);
+  border-color: var(--navy); background: var(--navy-soft); color: var(--navy);
 }
-.subject-tabs button[aria-pressed="false"] { color: var(--text-2); }
+.subject-tabs button[aria-pressed="false"] { color: var(--text-2); border-style: dashed; }
 .subject-tabs button[aria-pressed="false"] .sdot { background: var(--line); }
 
 .unit-list { margin-top: 22px; }
@@ -492,11 +496,11 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .practice-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; align-items: center; }
 
 /* Увереност (по избор) */
-.confidence { margin-top: 18px; border: 0; padding: 0; min-width: 0; }
-.confidence legend { font-size: .88rem; color: var(--text-2); padding: 0; margin-bottom: 6px; float: left; width: 100%; }
-.confidence .conf-opts { clear: both; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.confidence { margin-top: 18px; min-width: 0; }
+.conf-head { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; justify-content: space-between; font-size: .88rem; color: var(--text); margin-bottom: 6px; }
+.confidence .conf-opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .conf-btn {
-  font: inherit; font-size: .88rem; font-weight: 700; padding: 5px 12px; min-height: 36px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: .88rem; font-weight: 700; padding: 5px 11px; min-height: 36px; border-radius: 999px; cursor: pointer;
   background: var(--card); color: var(--text); border: 2px solid var(--line);
 }
 .conf-btn:hover { border-color: var(--navy); }
@@ -504,7 +508,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .conf-off { font: inherit; font-size: .8rem; background: none; border: 0; color: var(--link); text-decoration: underline; cursor: pointer; padding: 4px 2px; }
 .confidence.done .conf-btn:not([aria-pressed="true"]) { display: none; }
 .confidence.done .conf-off { display: none; }
-.confidence.done legend { display: none; }
+.confidence.done .conf-head { display: none; }
+.confidence.done .conf-btn[disabled] { opacity: 1; cursor: default; }
 
 .hints { margin-top: 16px; }
 .hint { background: var(--hint-bg); border-left: 5px solid var(--accent); border-radius: 10px; padding: 10px 14px; }
@@ -554,6 +559,10 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 }
 
 @media (max-width: 600px) {
+  .subject-tabs.tabs-wide { display: none; }
+  .subject-tabs a, .subject-tabs button { font-size: .85rem; padding: 4px 10px; min-height: 36px; }
+  .card-grid { gap: 12px; }
+  .subject-card { gap: 8px; }
   body { font-size: 16px; }
   .container { padding: 0 14px; }
   .site-main { padding-top: 18px; }
@@ -584,3 +593,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .home-grid.single { grid-template-columns: 1fr; }
 /* Бутон ± до числовото поле */
 .sign-btn { font-size: 1.25rem; font-weight: 700; }
+
+/* Карта: „Само връзките между предметите“ */
+.map-svg.cross-only .node:not(.has-cross) { opacity: .15; }
+.map-svg.cross-only .edge:not(.cross) { opacity: .08; }
+.band-label { paint-order: stroke; stroke: var(--white); stroke-linejoin: round; }

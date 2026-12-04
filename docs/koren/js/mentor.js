@@ -109,7 +109,6 @@ window.KOREN = window.KOREN || {};
       journal: [], snaps: {}, levelups: [], weeks: [],
       // снимка на нивата в началото на седмицата (за „какво се промени тази седмица“)
       wk: { week: null, levels: {} },
-      prefs: { askConfidence: !!(d.prefs && d.prefs.askConfidence === true) },
       // кога за последно сме показали съвета „забави“ (ms) и колко пъти тази седмица
       guess: { last: 0, week: null, count: 0 }
     };
@@ -278,7 +277,7 @@ window.KOREN = window.KOREN || {};
     ".mn-legend span{display:inline-flex;align-items:center;gap:5px}.mn-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}",
     ".mn-subj{display:flex;align-items:center;gap:8px;font-weight:700}.mn-subj .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}",
     ".mn-course{border:1px solid var(--mn-line);border-radius:12px;padding:12px;background:var(--mn-card);min-width:0}",
-    ".mn-course .mn-big{font-size:1.7rem;font-weight:800;color:var(--mn-head);line-height:1;font-variant-numeric:tabular-nums}",
+    ".mn-course .mn-big{font-size:1.7rem;font-weight:700;color:var(--mn-head);line-height:1;font-variant-numeric:tabular-nums}",
     ".mn-course .mn-big small{font-size:.85rem;font-weight:400;color:var(--mn-muted);margin-left:6px}",
     ".mn-counts{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.85rem;color:var(--mn-muted);margin:4px 0}",
     ".mn-counts b{color:var(--mn-ink)}",
@@ -290,7 +289,7 @@ window.KOREN = window.KOREN || {};
     ".mn-unit h4 .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}.mn-unit h4 small{color:var(--mn-muted);font-weight:400}",
     ".mn-chips{display:flex;flex-wrap:wrap;gap:6px}",
     ".mn-chip{display:inline-block;border-radius:8px;padding:5px 9px;font-size:.85rem;text-decoration:none;border:1px solid var(--mn-line)}",
-    ".mn-chip:focus-visible,.mn-btn:focus-visible,.mn-tab:focus-visible,.mn-conf button:focus-visible,.mn-switch input:focus-visible{outline:3px solid var(--mn-focus);outline-offset:2px}",
+    ".mn-chip:focus-visible,.mn-btn:focus-visible,.mn-tab:focus-visible,.mn-switch input:focus-visible{outline:3px solid var(--mn-focus);outline-offset:2px}",
     ".mn-cal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,16px);gap:3px;width:max-content}",
     ".mn-cal i{width:16px;height:16px;border-radius:3px;background:var(--mn-cal0);display:block}",
     ".mn-cal .c1{background:var(--mn-cal1)}.mn-cal .c2{background:var(--mn-cal2)}.mn-cal .c3{background:var(--mn-cal3)}.mn-cal .c4{background:var(--mn-cal4)}.mn-cal .cf{background:transparent}",
@@ -310,7 +309,7 @@ window.KOREN = window.KOREN || {};
     ".mn-entry{background:var(--mn-soft);border-radius:10px;padding:10px 12px;margin:8px 0}.mn-entry p{margin:4px 0;white-space:pre-wrap;word-break:break-word}.mn-entry small{color:var(--mn-muted)}",
     ".mn-tip{border-left:4px solid var(--mn-accent);padding:6px 12px;margin:10px 0;background:var(--mn-soft);border-radius:0 10px 10px 0}.mn-tip p{margin:4px 0}.mn-tip small{color:var(--mn-muted)}",
     ".mn-msg{min-height:1.3em;color:var(--mn-accent);font-weight:700}",
-    ".mn-demo{display:inline-block;background:var(--mn-warn-soft);color:var(--mn-warn-ink);border:2px dashed var(--mn-warn-line);border-radius:10px;padding:6px 12px;font-weight:800;letter-spacing:.04em;margin:0 0 10px}",
+    ".mn-demo{display:inline-block;background:var(--mn-warn-soft);color:var(--mn-warn-ink);border:2px dashed var(--mn-warn-line);border-radius:10px;padding:6px 12px;font-weight:700;letter-spacing:.04em;margin:0 0 10px}",
     ".mn-heat-wrap{overflow:auto;max-height:85vh;max-width:100%;border:1px solid var(--mn-line);border-radius:10px}",
     ".mn-heat{border-collapse:separate;border-spacing:2px;font-size:.82rem}",
     ".mn-heat th{position:sticky;top:0;background:var(--mn-card);z-index:1;font-weight:700}",
@@ -319,7 +318,7 @@ window.KOREN = window.KOREN || {};
     ".mn-heat td.mn-c{width:22px;height:22px;min-width:22px;border-radius:4px;padding:0;text-align:center}",
     ".mn-heat td.mn-p{min-width:44px;height:26px;border-radius:4px;text-align:center;font-variant-numeric:tabular-nums;padding:0 4px}",
     ".mn-heat th.mn-subjh{white-space:nowrap;padding:4px 6px;font-size:.8rem}",
-    ".mn-heat tr.mn-me td.mn-name{font-weight:800;color:var(--mn-accent)}.mn-heat tr.mn-me td.mn-c,.mn-heat tr.mn-me td.mn-p{box-shadow:inset 0 0 0 2px var(--mn-rev-ink)}",
+    ".mn-heat tr.mn-me td.mn-name{font-weight:700;color:var(--mn-accent)}.mn-heat tr.mn-me td.mn-c,.mn-heat tr.mn-me td.mn-p{box-shadow:inset 0 0 0 2px var(--mn-rev-ink)}",
     ".mn-heat tfoot td{font-size:.75rem;color:var(--mn-muted);text-align:center}",
     ".mn-risk{color:var(--mn-danger);font-weight:700}",
     ".mn-danger{border-color:var(--mn-danger-line)}.mn-btn.mn-del{background:var(--mn-danger)}.mn-btn.mn-del-ghost{background:transparent;color:var(--mn-danger);border:1px solid var(--mn-danger)}",
@@ -330,12 +329,6 @@ window.KOREN = window.KOREN || {};
     ".mn-cal-row .mn-bar{margin:0}.mn-cal-row .mn-bar i{background:var(--mn-accent)}.mn-cal-row b{font-variant-numeric:tabular-nums}",
     ".mn-verdict{background:var(--mn-soft);border-radius:10px;padding:10px 12px;margin:10px 0 0}",
     ".mn-switch{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer;min-height:44px}.mn-switch input{width:22px;height:22px;margin:0;flex:none}",
-    /* Избор на увереност (вгражда се в упражнението от Интерфейс) */
-    ".mn-conf{border:0;margin:10px 0;padding:0;min-width:0}.mn-conf legend{font-weight:700;font-size:.92rem;margin-bottom:6px;padding:0;color:var(--mn-ink)}",
-    ".mn-conf-btns{display:flex;flex-wrap:wrap;gap:6px}",
-    ".mn-conf button{flex:1 1 100px;min-height:44px;border:1px solid var(--mn-l0-line);background:var(--mn-card);color:var(--mn-ink);border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}",
-    ".mn-conf button[aria-pressed=true]{background:var(--mn-accent);border-color:var(--mn-accent);color:var(--mn-on-accent);font-weight:700}",
-    ".mn-conf small{display:block;color:var(--mn-muted);margin-top:4px}",
     "@media (max-width:600px){.mn-card{padding:12px}.mn-cal-row{grid-template-columns:minmax(0,1fr) auto}.mn-cal-row .mn-bar{grid-column:1/-1;grid-row:2}}"
   ].join("\n");
   function injectStyle() {
@@ -473,7 +466,7 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(deleteCard(el));
   };
 
-  var CONF_NAMES = { 1: "Не съм сигурен", 2: "Донякъде", 3: "Сигурен съм" };
+  var CONF_NAMES = { 1: "Предполагам", 2: "Мисля, че", 3: "Сигурен съм" };   // същите като бутоните в ui.js
   var gridRedraw = null;
 
   function countsLine(c) {
@@ -586,15 +579,15 @@ window.KOREN = window.KOREN || {};
   M.calibrationSummary = function (skillId) { var c = calibrationData(skillId); return { data: c, verdict: calibrationVerdict(c) }; };
 
   function calibrationCard() {
-    var c = calibrationData(null), v = calibrationVerdict(c), d = loadData();
+    var c = calibrationData(null), v = calibrationVerdict(c), ask = M.wantsConfidence();
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-cal" },
       h("h3", { id: "mn-h-cal", text: "Знаеш ли кога знаеш?" }),
       h("p", { class: "mn-muted" }, "Преди отговор можеш да кажеш колко си сигурен(на). Тук виждаш колко често си прав(а) при всеки избор."));
     if (!c.total) {
-      card.appendChild(h("p", null, d.prefs.askConfidence
+      card.appendChild(h("p", null, ask
         ? "Още няма отговори с отбелязана увереност. При следващото упражнение избери колко си сигурен(на), преди да провериш."
-        : "Въпросът „Колко си сигурен?“ е изключен. Можеш да го включиш в „Ментор“."));
-      if (!d.prefs.askConfidence) card.appendChild(link("#/mentor", "Към „Ментор“", "mn-btn mn-ghost"));
+        : "Скрил(а) си въпроса „Колко си сигурен?“. Можеш да го включиш пак в „Ментор“."));
+      if (!ask) card.appendChild(link("#/mentor", "Към „Ментор“", "mn-btn mn-ghost"));
       return card;
     }
     [["sure", 3], ["maybe", 2], ["unsure", 1]].forEach(function (k) {
@@ -949,9 +942,9 @@ window.KOREN = window.KOREN || {};
 
   /* Настройка: да пита ли упражнението „Колко си сигурен?“ преди отговор. */
   function confidenceSettingCard(rootEl) {
-    var d = loadData(), c = calibrationData(null), v = calibrationVerdict(c);
+    var c = calibrationData(null), v = calibrationVerdict(c);
     var box = h("input", { type: "checkbox", id: "mn-conf-on" });
-    box.checked = d.prefs.askConfidence;
+    box.checked = M.wantsConfidence();
     var msg = h("p", { class: "mn-msg", role: "status", "aria-live": "polite" });
     box.addEventListener("change", function () {
       M.setWantsConfidence(box.checked);
@@ -959,7 +952,7 @@ window.KOREN = window.KOREN || {};
     });
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-conf" },
       h("h3", { id: "mn-h-conf", text: "Колко си сигурен?" }),
-      h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Не съм сигурен“, „Донякъде“ или „Сигурен съм“. Така се учиш да усещаш какво знаеш."),
+      h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Сигурен съм“, „Мисля, че“ или „Предполагам“. Изборът е по желание. Така се учиш да усещаш какво знаеш."),
       h("label", { class: "mn-switch", for: "mn-conf-on" }, box, "Питай ме преди всеки отговор"),
       msg);
     if (c.total) card.appendChild(h("p", { class: "mn-verdict" }, v.text));
@@ -1466,17 +1459,19 @@ window.KOREN = window.KOREN || {};
       if (sig && typeof sig === "object" && typeof sig.guessing === "boolean") return sig.guessing && trailingFastWrong(session) >= 2 || local;
       return local;
     }
-    // Без сесия: последните отговори от историята на всички умения (време между тях < 6 s).
+    // Без сесия: последните отговори от историята на уменията (полето ms = време за отговора), до 2 минути назад.
     var list = [], now = Date.now();
     allSkills().forEach(function (s) {
       var hs = state(s.id).history || [];
-      for (var i = hs.length - 1; i >= 0 && i >= hs.length - 6; i--) { var t = toMs(hs[i].t); if (t && now - t < 120000) list.push({ t: t, c: !!hs[i].correct }); }
+      for (var i = hs.length - 1; i >= 0 && i >= hs.length - 6; i--) {
+        var x = hs[i], t = toMs(x && x.t);
+        if (t && now - t < 120000 && !x.e && !x.empty) list.push({ t: t, c: !!x.correct, ms: +x.ms || 0 });
+      }
     });
     list.sort(function (x, y) { return y.t - x.t; });
     var k = 0;
     for (var j = 0; j < list.length; j++) {
-      if (list[j].c) break;
-      if (j > 0 && list[j - 1].t - list[j].t > 6000) break;
+      if (list[j].c || !(list[j].ms > 0 && list[j].ms < fastMs())) break;
       k++;
     }
     return k >= GUESS_STREAK;
@@ -1497,11 +1492,16 @@ window.KOREN = window.KOREN || {};
     return SLOW_TIPS[d.guess.count % SLOW_TIPS.length];
   };
 
-  M.onWrongAnswer = function (exercise, userAnswer, attemptNo, ctx) {
+  /* ctx: skillId (низ) или {skillId, session, wrongUnit, confidence}; extra (5-и аргумент от ui.js): {confidence, session}. */
+  M.onWrongAnswer = function (exercise, userAnswer, attemptNo, ctx, extra) {
     var ex = exercise || {}, n = Math.max(1, parseInt(attemptNo, 10) || 1), r;
-    var subj = safe(function () { return subjectOfExercise(ex, ctx); }, null);
-    var session = ctx && typeof ctx === "object" && ctx.session && typeof ctx.session === "object" ? ctx.session : null;
-    var wrongUnit = !!(ctx && typeof ctx === "object" && ctx.wrongUnit);
+    var o = {};
+    [ctx, extra].forEach(function (x) { if (x && typeof x === "object") Object.keys(x).forEach(function (k) { if (o[k] == null) o[k] = x[k]; }); });
+    if (typeof ctx === "string") o.skillId = ctx;
+    var subj = safe(function () { return subjectOfExercise(ex, o.skillId ? o : null); }, null);
+    var session = o.session && typeof o.session === "object" ? o.session : null;
+    var conf = +o.confidence;
+    var wrongUnit = !!o.wrongUnit;
     if (!wrongUnit && ex.type === "number" && E() && E().checkAnswer)
       wrongUnit = !!safe(function () { return E().checkAnswer(ex, userAnswer).wrongUnit; }, false);
     try {
@@ -1523,6 +1523,7 @@ window.KOREN = window.KOREN || {};
     else if (n === 2 && hasHints) parts.push("Ако искаш, виж първата подсказка.");
     var slow = n === 1 ? M.paceTip(session) : "";
     if (slow) parts.unshift(slow);
+    else if (conf === 3 && n === 1) parts.unshift("Беше сигурен(на), но още не е вярно. Провери спокойно къде е разликата.");
     else if (n >= 2 || vary % 3 === 0) parts.push(GROWTH[(vary + n) % GROWTH.length]);
     return { message: parts.join(" "), kind: r.kind, suggestHint: n >= 2 && !!hasHints, guessing: !!slow, subject: subj };
   };
@@ -1640,27 +1641,19 @@ window.KOREN = window.KOREN || {};
   };
 
   /* ========== Увереност преди отговор (по желание на ученика) ========== */
-  M.wantsConfidence = function () { return !!safe(function () { return loadData().prefs.askConfidence; }, false); };
-  M.setWantsConfidence = function (on) { var d = loadData(); d.prefs.askConfidence = !!on; saveData(d); return d.prefs.askConfidence; };
-  var pickerN = 0;
-  /* Готов елемент: три бутона. onChange(1|2|3|null). Повторен клик маха избора. */
-  M.confidencePicker = function (onChange) {
-    injectStyle();
-    pickerN++;
-    var id = "mn-conf-l-" + pickerN, value = null;
-    var fs = h("fieldset", { class: "mn-conf" }, h("legend", { id: id }, "Колко си сигурен(на)?"));
-    var row = h("div", { class: "mn-conf-btns", role: "group", "aria-labelledby": id });
-    [1, 2, 3].forEach(function (v) {
-      row.appendChild(h("button", { type: "button", "aria-pressed": "false", "data-conf": String(v), onclick: function () {
-        value = value === v ? null : v;
-        Array.prototype.forEach.call(row.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-conf") === value)); });
-        if (typeof onChange === "function") safe(function () { onChange(value); });
-      } }, CONF_NAMES[v]));
-    });
-    fs.appendChild(row);
-    fs.appendChild(h("small", null, "По желание. Помага ти да разбереш какво знаеш."));
-    fs.getValue = function () { return value; };
-    return fs;
+  /* Настройката е на Интерфейс: engine.storage "ui" → {askConfidence:false}, ако ученикът е скрил въпроса. По подразбиране е включена. */
+  function uiPrefs() {
+    var e = E(), v = e && e.storage ? safe(function () { return e.storage.get("ui"); }, null) : null;
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  }
+  M.wantsConfidence = function () { return uiPrefs().askConfidence !== false; };
+  M.setWantsConfidence = function (on) {
+    var e = E(); if (!e || !e.storage) return M.wantsConfidence();
+    var v = uiPrefs(), out = {};
+    Object.keys(v).forEach(function (k) { out[k] = v[k]; });
+    out.askConfidence = !!on;
+    safe(function () { e.storage.set("ui", out); });
+    return M.wantsConfidence();
   };
   /* Кратък текст след отговора (или ""), ако увереността не съвпада с резултата. */
   M.confidenceFeedback = function (conf, correct) {
@@ -1685,12 +1678,14 @@ window.KOREN = window.KOREN || {};
   /* Детерминистичен демо клас за даден предмет и списък умения. */
   M.demoClass = function (subjectId, skills) {
     var n = skills.length, out = [];
+    // всеки предмет е малко по-лесен или по-труден за класа
+    var shift = (rngFrom(hashStr("koren-subj-" + String(subjectId).split("|")[0]))() - 0.5) * 0.4;
     for (var i = 0; i < 24; i++) {
       var name = FIRST[i] + " " + LASTI[(i * 5) % LASTI.length];
       var base = rngFrom(hashStr("koren-demo-" + name));
-      var ability = 0.15 + base() * 0.8, engage = base();
+      var ability = 0.15 + base() * 0.8, engage = base(), guessy = base() < 0.13;
       var r = rngFrom(hashStr("koren-demo-" + name + "-" + subjectId));
-      ability = clamp(ability + (r() - 0.5) * 0.2, 0.05, 0.98);
+      ability = clamp(ability + shift + (r() - 0.5) * 0.2, 0.05, 0.98);
       var lastActive = engage > 0.15 ? Math.floor((1 - engage) * 5 * r()) : 7 + Math.floor(r() * 14);
       // докъде е стигнал(а) в курса (0..1) и колко здраво е наученото зад тази граница
       var frontier = clamp(0.15 + ability * 0.45 + engage * 0.25 + (r() - 0.5) * 0.15, 0.08, 1);
@@ -1710,7 +1705,7 @@ window.KOREN = window.KOREN || {};
         att += a; cor += c;
         cells.push({ level: lvl, attempts: a, correct: c, overdue: od });
       }
-      out.push({ name: name, cells: cells, attempts: att, correct: cor, accuracy: att ? cor / att : 0, lastActive: lastActive, overdue: overdue, demo: true });
+      out.push({ name: name, cells: cells, attempts: att, correct: cor, accuracy: att ? cor / att : 0, lastActive: lastActive, overdue: overdue, guessy: guessy && att > 0, demo: true });
     }
     return out;
   };
@@ -1739,6 +1734,7 @@ window.KOREN = window.KOREN || {};
       if (st.lastActive != null && st.lastActive >= 7) why.push("не е учил(а) " + st.lastActive + " дни");
       if (st.attempts >= 20 && st.accuracy < 0.55) why.push("много грешки (точност " + Math.round(st.accuracy * 100) + "%)");
       if (st.overdue >= 4) why.push(st.overdue + " умения с просрочен преговор");
+      if (st.guessy) why.push("често отговаря много бързо и грешно");
       if (!st.attempts) why.push("още не е започнал(а)");
       if (why.length) risk.push({ name: st.name, why: why });
     });
@@ -1782,7 +1778,115 @@ window.KOREN = window.KOREN || {};
     return "﻿" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
   };
 
-  var teacherSel = { subject: null, unit: "" };
+  var ALL = "__all";
+  var teacherSel = { subject: ALL, unit: "" };
+  function bandClass(p) { return p >= 80 ? "mn-l4" : p >= 55 ? "mn-l3" : p >= 30 ? "mn-l2" : p > 0 ? "mn-l1" : "mn-l0"; }
+  function levelsPct(cells) {
+    if (!cells.length) return 0;
+    var L = levels(), pts = 0; cells.forEach(function (c) { pts += L[c.level].points; });
+    return Math.round(pts / cells.length);
+  }
+  /* Обзор на класа по всички предмети: ученик × предмет = ниво на курса (%). */
+  M.classOverview = function () {
+    var subs = subjects().filter(function (s) { return allSkills(s.id).length; });
+    var rows = {}, order = [];
+    var me = { name: "Аз", me: true, pct: {}, attempts: 0, correct: 0, lastActive: null };
+    subs.forEach(function (s) {
+      var skills = orderedSkills(s.id);
+      me.pct[s.id] = courseM(s.id).percent;
+      var mr = meRow(skills);
+      me.attempts += mr.attempts; me.correct += mr.correct;
+      if (mr.lastActive != null && (me.lastActive == null || mr.lastActive < me.lastActive)) me.lastActive = mr.lastActive;
+      M.demoClass(s.id + "|all", skills).forEach(function (st) {
+        var r = rows[st.name];
+        if (!r) { r = rows[st.name] = { name: st.name, pct: {}, attempts: 0, correct: 0, lastActive: st.lastActive, guessy: st.guessy, demo: true }; order.push(st.name); }
+        r.pct[s.id] = levelsPct(st.cells);
+        r.attempts += st.attempts; r.correct += st.correct;
+        r.lastActive = Math.min(r.lastActive, st.lastActive);
+        r.guessy = r.guessy || st.guessy;
+      });
+    });
+    var students = [me].concat(order.map(function (n) { return rows[n]; }));
+    students.forEach(function (st) { st.accuracy = st.attempts ? st.correct / st.attempts : 0; });
+    var demo = students.filter(function (x) { return !x.me; });
+    var avg = {};
+    subs.forEach(function (s) { avg[s.id] = demo.length ? Math.round(demo.reduce(function (a, x) { return a + (x.pct[s.id] || 0); }, 0) / demo.length) : 0; });
+    var risk = [];
+    demo.forEach(function (st) {
+      var why = [];
+      if (st.lastActive >= 7) why.push("не е учил(а) " + st.lastActive + " дни");
+      if (st.attempts >= 40 && st.accuracy < 0.55) why.push("много грешки (точност " + Math.round(st.accuracy * 100) + "%)");
+      if (st.guessy) why.push("често отговаря много бързо и грешно");
+      var behind = subs.filter(function (s) { return (st.pct[s.id] || 0) < avg[s.id] - 25; }).map(function (s) { return s.name; });
+      if (behind.length) why.push("изостава по " + behind.join(", "));
+      if (why.length) risk.push({ name: st.name, why: why });
+    });
+    risk.sort(function (a, b) { return b.why.length - a.why.length; });
+    var weakest = subs.slice().sort(function (a, b) { return avg[a.id] - avg[b.id]; });
+    return { subjects: subs, students: students, avg: avg, risk: risk, weakest: weakest };
+  };
+  function overviewCSV(ov) {
+    var head = ["Ученик"].concat(ov.subjects.map(function (s) { return s.name + " %"; }), ["Точност %", "Опити", "Дни без активност", "Демо"]);
+    var rows = [head].concat(ov.students.map(function (st) {
+      return [st.me ? "Аз" : st.name].concat(ov.subjects.map(function (s) { return st.pct[s.id] || 0; }),
+        [Math.round(st.accuracy * 100), st.attempts, st.lastActive == null ? "" : st.lastActive, st.me ? "не" : "да"]);
+    }));
+    return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+  }
+  function renderOverview(wrap, el) {
+    var ov = M.classOverview();
+    if (!ov.subjects.length) { wrap.appendChild(h("p", { class: "mn-muted", text: "Няма предмети с умения." })); return; }
+    var grid = h("div", { class: "mn-grid" });
+    var help = h("section", { class: "mn-card", "aria-labelledby": "mn-h-need" }, h("h3", { id: "mn-h-need", text: "Къде класът има нужда от помощ" }));
+    var ul = h("ul", { class: "mn-list" });
+    ov.weakest.slice(0, 3).forEach(function (s) {
+      ul.appendChild(h("li", null, h("span", { "aria-hidden": "true" }, s.icon || ""), h("b", null, s.name),
+        h("span", { class: "mn-muted" }, "средно " + ov.avg[s.id] + "%"),
+        h("button", { type: "button", class: "mn-btn mn-ghost mn-small", onclick: function () { teacherSel.subject = s.id; teacherSel.unit = ""; M.renderTeacherView(el); } }, "Подробно")));
+    });
+    help.appendChild(ul);
+    help.appendChild(h("p", { class: "mn-muted", style: { fontSize: ".88rem" } }, "Процентът е нивото на курса: Запознат 50, Владее 80, Усвоено 100 точки на умение. „Подробно“ отваря уменията и групите за работа по предмета."));
+    grid.appendChild(help);
+    var rk = h("section", { class: "mn-card", "aria-labelledby": "mn-h-risk" }, h("h3", { id: "mn-h-risk", text: "Ученици в риск (" + ov.risk.length + ")" }));
+    var ul2 = h("ul", { class: "mn-list" });
+    ov.risk.forEach(function (r) { ul2.appendChild(h("li", null, h("b", null, r.name), h("span", { class: "mn-why mn-risk" }, r.why.join(" · ")))); });
+    if (!ov.risk.length) ul2.appendChild(h("li", { class: "mn-muted" }, "Няма ученици в риск."));
+    rk.appendChild(ul2);
+    grid.appendChild(rk);
+    wrap.appendChild(grid);
+
+    var heat = h("section", { class: "mn-card", "aria-labelledby": "mn-h-heat" }, h("h3", { id: "mn-h-heat", text: "Карта: ученици × предмети" }));
+    var lg = h("div", { class: "mn-legend", "aria-hidden": "true" });
+    [["mn-l4", "80–100%"], ["mn-l3", "55–79%"], ["mn-l2", "30–54%"], ["mn-l1", "1–29%"], ["mn-l0", "0%"]].forEach(function (x) { lg.appendChild(h("span", null, h("i", { class: x[0] }), x[1])); });
+    heat.appendChild(lg);
+    var table = h("table", { class: "mn-heat" });
+    table.appendChild(h("caption", { class: "mn-muted", style: { textAlign: "left" } }, "Ниво на курса в % (ДЕМО). Последните колони: точност и дни без активност."));
+    var trh = h("tr", null, h("th", { scope: "col", class: "mn-name" }, "Ученик"));
+    ov.subjects.forEach(function (s) { trh.appendChild(h("th", { scope: "col", class: "mn-subjh", title: s.name }, h("span", { "aria-hidden": "true" }, (s.icon || "") + " "), s.name.split(" ")[0])); });
+    trh.appendChild(h("th", { scope: "col", class: "mn-subjh" }, "точност"));
+    trh.appendChild(h("th", { scope: "col", class: "mn-subjh", title: "Дни без активност" }, "дни"));
+    table.appendChild(h("thead", null, trh));
+    var tb = h("tbody");
+    ov.students.forEach(function (st) {
+      var tr = h("tr", { class: st.me ? "mn-me" : null }, h("td", { class: "mn-name" }, st.me ? "Аз (истински)" : st.name));
+      ov.subjects.forEach(function (s) {
+        var p = st.pct[s.id] || 0;
+        tr.appendChild(h("td", { class: "mn-p " + bandClass(p), title: (st.me ? "Аз" : st.name) + " — " + s.name + ": " + p + "%" }, String(p)));
+      });
+      tr.appendChild(h("td", { class: st.attempts >= 40 && st.accuracy < 0.55 ? "mn-risk" : null }, st.attempts ? Math.round(st.accuracy * 100) + "%" : "—"));
+      tr.appendChild(h("td", { class: st.lastActive != null && st.lastActive >= 7 ? "mn-risk" : null }, st.lastActive == null ? "—" : String(st.lastActive)));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    var tf = h("tr", null, h("td", { class: "mn-name" }, "Средно за класа"));
+    ov.subjects.forEach(function (s) { tf.appendChild(h("td", null, ov.avg[s.id] + "%")); });
+    tf.appendChild(h("td")); tf.appendChild(h("td"));
+    table.appendChild(h("tfoot", null, tf));
+    heat.appendChild(h("div", { class: "mn-heat-wrap" }, table));
+    wrap.appendChild(heat);
+    return ov;
+  }
+
   M.renderTeacherView = function (el) {
     injectStyle(); hookEngine();
     if (!E()) return noEngine(el, "За учители и ментори");
@@ -1794,14 +1898,27 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(h("div", { class: "mn-demo", role: "note" }, "ДЕМО ДАННИ — измислен клас от 24 ученици"));
     wrap.appendChild(h("p", { class: "mn-lead", text: "Така ще изглежда таблото на класа. Имената и резултатите са измислени. Редът „Аз“ е твоят истински напредък от този браузър." }));
     if (!subs.length) { wrap.appendChild(h("p", { class: "mn-muted", text: "Няма заредени предмети." })); return; }
-    if (!teacherSel.subject || !subjectById(teacherSel.subject)) teacherSel.subject = subs[0].id;
+    if (!teacherSel.subject || (teacherSel.subject !== ALL && !subjectById(teacherSel.subject))) teacherSel.subject = ALL;
 
-    var selS = h("select", { id: "mn-t-subj" });
+    var selS = h("select", { id: "mn-t-subj" }, h("option", { value: ALL }, "Всички предмети"));
     subs.forEach(function (s) { var o = h("option", { value: s.id }, s.name); if (s.id === teacherSel.subject) o.selected = true; selS.appendChild(o); });
+    if (teacherSel.subject === ALL) selS.firstChild.selected = true;
+    selS.addEventListener("change", function () { teacherSel.subject = selS.value; teacherSel.unit = ""; M.renderTeacherView(el); var f = el.querySelector("#mn-t-subj"); if (f) f.focus(); });
+
+    if (teacherSel.subject === ALL) {
+      var ovRef = null;
+      var csvAll = h("button", { type: "button", class: "mn-btn", onclick: function () {
+        download("koren-klas-DEMO-vsichki-" + dateKey() + ".csv", overviewCSV(ovRef || M.classOverview()), "text/csv;charset=utf-8");
+      } }, "Изтегли CSV");
+      wrap.appendChild(h("div", { class: "mn-card" }, h("div", { class: "mn-row mn-form" },
+        h("label", { for: "mn-t-subj" }, "Предмет", selS), h("div", null, csvAll))));
+      ovRef = renderOverview(wrap, el);
+      return;
+    }
+
     var selU = h("select", { id: "mn-t-unit" }, h("option", { value: "" }, "Всички раздели"));
     unitsOf(teacherSel.subject).forEach(function (u) { var o = h("option", { value: u.id }, plain(u.title)); if (u.id === teacherSel.unit) o.selected = true; selU.appendChild(o); });
-    selS.addEventListener("change", function () { teacherSel.subject = selS.value; teacherSel.unit = ""; M.renderTeacherView(el); });
-    selU.addEventListener("change", function () { teacherSel.unit = selU.value; M.renderTeacherView(el); });
+    selU.addEventListener("change", function () { teacherSel.unit = selU.value; M.renderTeacherView(el); var f = el.querySelector("#mn-t-unit"); if (f) f.focus(); });
 
     var skills = orderedSkills(teacherSel.subject).filter(function (s) { return !teacherSel.unit || s.unitId === teacherSel.unit; });
     var MAXC = 40, cut = skills.length > MAXC;
