@@ -1523,8 +1523,11 @@ window.KOREN = window.KOREN || {};
     else if (n === 2 && hasHints) parts.push("Ако искаш, виж първата подсказка.");
     var slow = n === 1 ? M.paceTip(session) : "";
     if (slow) parts.unshift(slow);
-    else if (conf === 3 && n === 1) parts.unshift("Беше сигурен(на), но още не е вярно. Провери спокойно къде е разликата.");
+    else if (conf === 3 && n === 1 && r.kind !== "empty" && r.kind !== "multi-empty") parts.unshift("Беше сигурен(на), но не е вярно.");
     else if (n >= 2 || vary % 3 === 0) parts.push(GROWTH[(vary + n) % GROWTH.length]);
+    // последна проверка на цялото съобщение: махаме всяко изречение, което съдържа отговора
+    parts = parts.filter(function (x) { return !leaks(x, ex); });
+    if (!parts.length) parts = [SAFE_GENERIC.filter(function (g) { return !leaks(g, ex); })[0] || "Прочети условието отново, бавно."];
     return { message: parts.join(" "), kind: r.kind, suggestHint: n >= 2 && !!hasHints, guessing: !!slow, subject: subj };
   };
 

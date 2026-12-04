@@ -905,7 +905,7 @@ window.KOREN = window.KOREN || {};
       bandLabels.forEach(function (l) {
         var lines = far ? l.far : [l.near];
         var len = Math.max.apply(null, lines.map(function (x) { return x.length; })) || 1;
-        var want = far ? 17 / view.k : 20;
+        var want = far ? 17 / view.k : Math.max(20, 15 / view.k);
         var fsz = Math.max(far ? 10 / view.k : 12, Math.min(want, (l.b.w - 30) / (len * 0.58)));
         if (l.mode !== far) {
           l.mode = far;
@@ -923,10 +923,18 @@ window.KOREN = window.KOREN || {};
       });
     }
     function rect() { return svg.getBoundingClientRect(); }
-    function fit() {
+    function fit(byWidth) {
       var r = rect();
       var k = Math.min(r.width / worldW, r.height / worldH);
       k = Math.min(1.1, k);
+      if (opts.overview && byWidth === true && worldH * Math.min(1.1, r.width / worldW) > r.height) {
+        // Първи поглед: по ширина, отгоре — останалите предмети са надолу.
+        view.k = Math.max(0.08, Math.min(1.1, r.width / worldW));
+        view.x = (r.width - worldW * view.k) / 2;
+        view.y = 0;
+        apply();
+        return;
+      }
       if (opts.overview) {
         // Цялата карта: показваме всички предмети отгоре, дори с дребни възли.
         view.k = Math.max(0.08, k);
@@ -969,10 +977,9 @@ window.KOREN = window.KOREN || {};
     }
     function zoomToBand(b) {
       var r = rect();
-      var k = Math.min(1, Math.max(0.6, Math.min(r.width / (b.w + 40), r.height / (b.h + 40))));
+      var k = Math.min(1, Math.max(r.width < 600 ? 0.75 : 0.8, Math.min(r.width / (b.w + 40), r.height / (b.h + 40))));
       view.k = k;
       view.x = r.width / 2 - (b.x + offX + b.w / 2) * k;
-      if (b.w * k > r.width) view.x = 10 - (b.x + offX) * k + Math.max(0, (r.width - b.w * k) / 2);
       view.y = 10 - (b.y + offY) * k;
       apply();
     }
@@ -1053,7 +1060,7 @@ window.KOREN = window.KOREN || {};
       var b = ev.target.closest("[data-zoom]"); if (!b) return;
       var r = rect();
       var z = b.getAttribute("data-zoom");
-      if (z === "fit") fit(); else zoomAt(z === "in" ? 1.25 : 0.8, r.width / 2, r.height / 2);
+      if (z === "fit") fit(false); else zoomAt(z === "in" ? 1.25 : 0.8, r.width / 2, r.height / 2);
     });
     function onKey(ev) {
       if (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
@@ -1063,14 +1070,14 @@ window.KOREN = window.KOREN || {};
     }
     document.addEventListener("keydown", onKey);
     var lastW = window.innerWidth;
-    function onResize() { if (Math.abs(window.innerWidth - lastW) > 40) { lastW = window.innerWidth; fit(); } }
+    function onResize() { if (Math.abs(window.innerWidth - lastW) > 40) { lastW = window.innerWidth; fit(true); } }
     window.addEventListener("resize", onResize);
     mapCleanup = function () {
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
     };
 
-    fit();
+    fit(true);
     return {
       focusNode: function (id) {
         var g = nodeEls[id]; if (!g) return;

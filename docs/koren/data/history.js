@@ -251,8 +251,8 @@
       items.filter(function (x) { return x !== best; }).map(function (x) { return x.s; }),
       ["Всяка година пр. Хр. е по-рано от всяка година сл. Хр.",
         "При годините пр. Хр. по-голямото число е по-рано (500 г. пр. Хр. е преди 100 г. пр. Хр.). При годините сл. Хр. — обратно."],
-      "Най-" + (early ? "рано" : "късно") + " е " + best.s + ". По реда на времето: " +
-        items.slice().sort(function (p, x) { return p.v - x.v; }).map(function (x) { return x.s; }).join(" → ") + ".");
+      "Най-" + (early ? "рано" : "късно") + " е " + best.s + " По реда на времето: " +
+        items.slice().sort(function (p, x) { return p.v - x.v; }).map(function (x) { return x.s; }).join(" → "));
   });
 
   /* =================== УМЕНИЯ =================== */
