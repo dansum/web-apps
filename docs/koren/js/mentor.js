@@ -331,7 +331,7 @@ window.KOREN = window.KOREN || {};
     ".mn-cal-row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0;font-size:.92rem}",
     ".mn-cal-row .mn-bar{margin:0}.mn-cal-row .mn-bar i{background:var(--mn-accent)}.mn-cal-row b{font-variant-numeric:tabular-nums}",
     ".mn-verdict{background:var(--mn-soft);border-radius:10px;padding:10px 12px;margin:10px 0 0}",
-    ".mn-switch{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer;min-height:44px}.mn-switch input{width:22px;height:22px;margin:0;flex:none}",
+    ".mn-switch{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer;min-height:44px}.mn-switch input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--mn-accent)}",
     "@media (max-width:600px){.mn-card{padding:12px}.mn-cal-row{grid-template-columns:minmax(0,1fr) auto}.mn-cal-row .mn-bar{grid-column:1/-1;grid-row:2}}"
   ].join("\n");
   function injectStyle() {
