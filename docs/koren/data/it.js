@@ -246,8 +246,8 @@
 
   /* --- 5 кл.: мащабиране без изкривяване --- */
   G("itResize", function (rng) {
-    var base = pick(rng, [[4, 3], [3, 2], [16, 9], [5, 4], [1, 1], [2, 3]]), m = ri(rng, 20, 200), m2 = ri(rng, 10, 200);
-    while (m2 === m) m2 = ri(rng, 10, 200);
+    var base = pick(rng, [[4, 3], [3, 2], [16, 9], [5, 4], [1, 1], [2, 3]]), m = ri(rng, 4, 40) * 5, m2 = ri(rng, 2, 40) * 5;
+    while (m2 === m) m2 = ri(rng, 2, 40) * 5;
     var W = base[0] * m, H = base[1] * m, W2 = base[0] * m2, H2 = base[1] * m2;
     var byW = rng() < 0.5;
     if (byW) return numEx("Снимката е " + W + " × " + H + " пиксела (ширина × височина). Променяш ширината на " + W2 + " пиксела, като пазиш пропорциите. Каква става височината в пиксели?", H2,
@@ -569,7 +569,7 @@
     var e = pick(rng, BOOLS), x = ri(rng, 0, 12), y = ri(rng, 0, 12), v = e[1](x, y) ? "True" : "False";
     var t = { lines: ["x = " + x, "y = " + y, "print(" + e[0] + ")"], out: [v], ask: Q_WHAT, wrong: [v === "True" ? "False" : "True", "Грешка"] };
     return codeEx(rng, t, ["and е вярно само ако и двете части са верни; or – ако поне едната е вярна; not обръща стойността.", "Пресметни поотделно всяко сравнение с x = " + x + " и y = " + y + "."],
-      "При x = " + x + " и y = " + y + " изразът " + e[0] + " е " + v + ".");
+      "При x = " + x + " и y = " + y + " изразът " + esc(e[0]) + " е " + v + ".");
   });
 
   /* --- 8 кл.: условен оператор --- */
@@ -708,7 +708,7 @@
   /* =================== ГЕНЕРАТОРИ: 7.–9. клас =================== */
 
   /* --- 7 кл.: относителни и абсолютни адреси при копиране --- */
-  var COLL = "ABCDEFGH";
+  var COLL = "ABCDEFGHIJKLMN";
   /* ref = {c, r, ac, ar} – колона, ред и дали са с $ */
   function refStr(f) { return (f.ac ? "$" : "") + COLL[f.c] + (f.ar ? "$" : "") + (f.r + 1); }
   function shiftRef(f, dc, dr) { return { c: f.ac ? f.c : f.c + dc, r: f.ar ? f.r : f.r + dr, ac: f.ac, ar: f.ar }; }
