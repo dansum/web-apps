@@ -157,6 +157,188 @@ window.KOREN = window.KOREN || {};
     return out;
   }
 
+  /* ---------- v0.3: класове, планирани умения, пътища (с резерва, докато Ядро ги няма) ---------- */
+
+  // Функция от ядрото или null (кодът работи и преди Ядро да я добави).
+  function api(name) {
+    var e = eng();
+    return e && typeof e[name] === "function" ? function () { return e[name].apply(e, arguments); } : null;
+  }
+  function getSkill(id) { return safe(function () { return eng().getSkill(id); }, null); }
+  function getSkillsF(filter) { return safe(function () { return eng().getSkills(filter || {}); }, []) || []; }
+  function subjectsList() { return safe(function () { return eng().getSubjects(); }, []) || []; }
+  function subjectOf(id) { return safe(function () { return eng().getSubject(id); }, null); }
+  function validGrade(g) { g = parseInt(g, 10); return g >= 1 && g <= 12 ? g : 0; }
+
+  // Може ли умението да се упражнява (има урок и задачи)? Planned умения — не.
+  function canPractice(id) {
+    var f = api("isPracticable");
+    if (f) { var r = safe(function () { return f(id); }, null); if (typeof r === "boolean") return r; }
+    var sk = getSkill(id);
+    return !!sk && !sk.planned && (((sk.exercises || []).length > 0) || !!sk.generator);
+  }
+  ui.canPractice = canPractice;
+
+  // Класовете с умения (за предмет или за всички).
+  function gradesOf(subjectId) {
+    var f = api("grades"), seen = {}, out = [];
+    var r = f ? safe(function () { return f(subjectId || null); }, null) : null;
+    var src = Array.isArray(r) && r.length ? r : getSkillsF(subjectId ? { subject: subjectId } : {}).map(function (s) { return s.grade; });
+    src.forEach(function (g) { g = validGrade(g); if (g && !seen[g]) { seen[g] = 1; out.push(g); } });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  // Класът на ученика (по избор) — в storage "ui" → grade.
+  function studentGrade() { return validGrade(uiPrefs().grade); }
+  function setStudentGrade(g) { setUiPref("grade", validGrade(g) || null); }
+
+  // Източник на умението: „УП Математика, 5 кл., стр. 4, тема 1.2“.
+  function sourceText(src) {
+    if (!src || typeof src !== "object") return "";
+    var parts = [];
+    if (src.doc) parts.push(String(src.doc));
+    if (src.page) parts.push("стр. " + src.page);
+    if (src.topic) parts.push("тема " + src.topic);
+    return parts.join(", ");
+  }
+
+  // Дата за хора: „12 декември“ (или „днес“).
+  function humanDate(t) {
+    var d = typeof t === "number" ? new Date(t) : new Date(String(t || ""));
+    if (isNaN(d.getTime())) return "";
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var day = new Date(d.getTime()); day.setHours(0, 0, 0, 0);
+    var diff = Math.round((day - today) / 864e5);
+    if (diff <= 0) return "днес";
+    if (diff === 1) return "утре";
+    var M = ["януари", "февруари", "март", "април", "май", "юни", "юли", "август", "септември", "октомври", "ноември", "декември"];
+    return d.getDate() + " " + M[d.getMonth()] + (d.getFullYear() !== today.getFullYear() ? " " + d.getFullYear() : "");
+  }
+
+  /* ----- Препитване ----- */
+  function dueRetest() {
+    var f = api("dueForRetest");
+    var r = f ? safe(function () { return f(); }, []) : [];
+    return (Array.isArray(r) ? r : []).map(function (x) { return typeof x === "string" ? x : x && (x.skillId || x.id); })
+      .filter(function (id) { return id && getSkill(id); });
+  }
+
+  /* ----- Пътища: Учебна програма на МОН, учебник, мой учебник ----- */
+  var PATH_KIND = { mon: "Учебна програма на МОН", textbook: "Учебник", custom: "Мой учебник" };
+
+  // Пътят на МОН (резерва): глави = разделите на класа, умения по order.
+  function monPathFallback(subjectId, grade) {
+    var skills = getSkillsF({ subject: subjectId }).filter(function (s) { return (s.grade | 0) === grade; });
+    var byUnit = {}, units = [];
+    skills.forEach(function (s, i) {
+      if (!byUnit[s.unitId]) { byUnit[s.unitId] = { unitId: s.unitId, skills: [], first: i }; units.push(byUnit[s.unitId]); }
+      byUnit[s.unitId].skills.push(s);
+    });
+    units.forEach(function (u) {
+      var uo = safe(function () { return eng().getUnit(u.unitId); }, null);
+      u.title = uo ? uo.title : "Раздел";
+      u.order = uo && typeof uo.order === "number" ? uo.order : 1e6 + u.first;
+      u.skills.sort(function (a, b) { return (a.order || 1e6) - (b.order || 1e6); });
+    });
+    units.sort(function (a, b) { return a.order - b.order || a.first - b.first; });
+    return { id: "mon", kind: "mon", title: PATH_KIND.mon, subject: subjectId, grade: grade,
+      chapters: units.map(function (u) { return { title: u.title, unitId: u.unitId, skills: u.skills.map(function (s) { return s.id; }) }; }) };
+  }
+
+  function localCustomPaths() {
+    var v = uiPrefs().customPaths;
+    return Array.isArray(v) ? v.filter(function (p) { return p && typeof p === "object" && p.id && Array.isArray(p.chapters); }) : [];
+  }
+  function engineHasCustom() { return !!(api("saveCustomPath") && api("paths")); }
+
+  function pathsFor(subjectId, grade) {
+    var f = api("paths"), list = null;
+    if (f) {
+      var r = safe(function () { return f(subjectId, grade); }, null);
+      if (Array.isArray(r)) list = r.filter(function (p) { return p && p.id && Array.isArray(p.chapters); });
+    }
+    if (!list || !list.length) list = [monPathFallback(subjectId, grade)];
+    if (!engineHasCustom()) {
+      localCustomPaths().forEach(function (p) {
+        if (p.subject === subjectId && (!validGrade(p.grade) || validGrade(p.grade) === grade)) list.push(p);
+      });
+    }
+    return list;
+  }
+
+  function activePathId(subjectId, grade, list) {
+    var f = api("activePath"), id = null;
+    if (f) {
+      var r = safe(function () { return f(subjectId, grade); }, null);
+      id = r && typeof r === "object" ? r.id : r;
+    } else {
+      var ap = uiPrefs().activePaths || {};
+      id = ap[subjectId + "|" + grade] || null;
+    }
+    list = list || pathsFor(subjectId, grade);
+    var ok = list.some(function (p) { return p.id === id; });
+    return ok ? id : (list[0] && list[0].id);
+  }
+
+  function setActive(subjectId, grade, pathId) {
+    var f = api("setActivePath");
+    if (f) { safe(function () { return f(subjectId, grade, pathId); }); return; }
+    var ap = uiPrefs().activePaths;
+    ap = ap && typeof ap === "object" && !Array.isArray(ap) ? ap : {};
+    ap[subjectId + "|" + grade] = pathId;
+    setUiPref("activePaths", ap);
+  }
+
+  // Всички „Мой учебник“ (за списъка).
+  function allCustomPaths() {
+    if (!engineHasCustom()) return localCustomPaths();
+    var lf = api("customPaths");
+    if (lf) { var r = safe(function () { return lf(); }, null); if (Array.isArray(r)) return r.filter(function (p) { return p && p.id; }); }
+    var seen = {}, out = [];
+    subjectsList().forEach(function (s) {
+      gradesOf(s.id).forEach(function (g) {
+        (safe(function () { return eng().paths(s.id, g); }, []) || []).forEach(function (p) {
+          if (p && p.kind === "custom" && p.id && !seen[p.id]) { seen[p.id] = 1; out.push(p); }
+        });
+      });
+    });
+    return out;
+  }
+  function findCustomPath(id) {
+    var f = null;
+    allCustomPaths().forEach(function (p) { if (p.id === id) f = p; });
+    return f;
+  }
+  function saveCustom(path) {
+    var clean = { id: path.id || undefined, kind: "custom", title: path.title, subject: path.subject,
+      grade: validGrade(path.grade) || null, chapters: path.chapters.map(function (c) { return { title: c.title, skills: c.skills.slice() }; }) };
+    if (!clean.id) delete clean.id;
+    var f = api("saveCustomPath");
+    if (f) {
+      var r = safe(function () { return f(clean); }, null);
+      if (r && typeof r === "object" && r.id) return r;
+      if (typeof r === "string" && r) { clean.id = r; return clean; }
+      if (r === false || r === null) return null;
+      return clean.id ? clean : null;
+    }
+    if (!clean.id) clean.id = "custom-" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+    var list = localCustomPaths().filter(function (p) { return p.id !== clean.id; });
+    list.push(clean);
+    setUiPref("customPaths", list);
+    return clean;
+  }
+  function deleteCustom(id) {
+    var f = api("deleteCustomPath");
+    if (f) { safe(function () { return f(id); }); return; }
+    setUiPref("customPaths", localCustomPaths().filter(function (p) { return p.id !== id; }));
+  }
+
+  function pathLabel(p) {
+    if (!p) return "";
+    if (p.kind === "mon") return p.title || PATH_KIND.mon;
+    return (PATH_KIND[p.kind] || "Път") + (p.title && p.title !== PATH_KIND[p.kind] ? ": " + p.title : "");
+  }
+
   /* ---------- Санитайзер за доверено съдържание ---------- */
   var LESSON_TAGS = { P:1, B:1, I:1, U:1, EM:1, STRONG:1, UL:1, OL:1, LI:1, BR:1, SUB:1, SUP:1, CODE:1, TABLE:1, TBODY:1, THEAD:1, TR:1, TD:1, TH:1 };
   var INLINE_TAGS = { B:1, I:1, U:1, EM:1, STRONG:1, BR:1, SUB:1, SUP:1, CODE:1 };

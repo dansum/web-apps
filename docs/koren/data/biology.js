@@ -1,5 +1,5 @@
-/* Корен — Биология, 5.–10. клас. Собственик: агент Биология.
-   Раздели: Клетката, Растения и екосистеми, Тялото на човека, Наследственост.
+/* Корен — Биология и здравно образование, 7.–10. клас (+ няколко умения от 5. клас). Собственик: агент Биология.
+   v0.3: каталог на всички умения по класове (CAT) по Наредба 5, прил. 15; умения без урок са planned.
    Генераторите получават rng() → [0,1) от ядрото (seeded) и връщат нова задача.
    Имената на генераторите започват с „bio“. */
 (function (K) {
@@ -58,16 +58,348 @@
 
   K.registerSubject({ id: "biology", name: "Биология", color: "#00897B", icon: "🌱" });
 
+
+  /* =================== КАТАЛОГ (v0.3) ===================
+     Всички умения по класове. Тук са редът, класът, разделът, предпоставките и източникът.
+     Умение с урок и задачи се пише по-долу с add({...}); без такова — то е planned („скоро“).
+     Източник: Наредба 5, прил. 15 (ДОС по биология и здравно образование), стр. 100–104.
+     Разпределението по класове е по памет — за проверка. */
+
+  var D15 = "Наредба 5, прил. 15", NOTE = "клас по памет — за проверка";
+  var UP5 = "УП Човекът и природата, 5 кл.";
+  var T7A = "Структура, жизнени процеси и класификация на организмите";
+  var T7B = "Организъм – среда";
+  var T7C = "Наблюдения, експерименти, изследване";
+  var T8 = "Човешкият организъм – структура, жизнени процеси, превенция на здравето";
+  var T9 = "Клетка", T10A = "Многоклетъчен организъм", T10B = "Биосфера", T10C = "Биологична еволюция";
+
   K.registerUnits([
-    { id: "biology.cells", subject: S, title: "Клетката", grade: 5, order: 1 },
-    { id: "biology.ecology", subject: S, title: "Растения и екосистеми", grade: 6, order: 2 },
-    { id: "biology.body", subject: S, title: "Тялото на човека", grade: 8, order: 3 },
-    { id: "biology.genetics", subject: S, title: "Наследственост", grade: 9, order: 4 }
+    { id: "biology.cells", subject: S, title: "Клетката (от „Човекът и природата“)", grade: 5, order: 1 },
+    { id: "biology.ecology", subject: S, title: "Хранене и хранителни вериги", grade: 5, order: 2 },
+    { id: "biology.g7.organisms", subject: S, title: "Организмите: устройство и класификация", grade: 7, order: 1 },
+    { id: "biology.g7.microbes", subject: S, title: "Бактерии, протисти и гъби", grade: 7, order: 2 },
+    { id: "biology.g7.plants", subject: S, title: "Царство Растения", grade: 7, order: 3 },
+    { id: "biology.g7.invertebrates", subject: S, title: "Безгръбначни животни", grade: 7, order: 4 },
+    { id: "biology.g7.chordates", subject: S, title: "Хордови животни", grade: 7, order: 5 },
+    { id: "biology.g7.environment", subject: S, title: "Организъм и среда", grade: 7, order: 6 },
+    { id: "biology.g8.organism", subject: S, title: "Организмът на човека", grade: 8, order: 1 },
+    { id: "biology.g8.movement", subject: S, title: "Опора и движение", grade: 8, order: 2 },
+    { id: "biology.g8.internal", subject: S, title: "Кръв, дишане, хранене и отделяне", grade: 8, order: 3 },
+    { id: "biology.g8.regulation", subject: S, title: "Регулация и сетива", grade: 8, order: 4 },
+    { id: "biology.g8.health", subject: S, title: "Размножаване и здраве", grade: 8, order: 5 },
+    { id: "biology.g9.chemistry", subject: S, title: "Химичен състав на клетката", grade: 9, order: 1 },
+    { id: "biology.g9.structure", subject: S, title: "Строеж на клетката", grade: 9, order: 2 },
+    { id: "biology.g9.metabolism", subject: S, title: "Обмяна на веществата в клетката", grade: 9, order: 3 },
+    { id: "biology.g9.division", subject: S, title: "Делене на клетката", grade: 9, order: 4 },
+    { id: "biology.g10.multicellular", subject: S, title: "Многоклетъчният организъм", grade: 10, order: 1 },
+    { id: "biology.g10.heredity", subject: S, title: "Наследственост и изменчивост", grade: 10, order: 2 },
+    { id: "biology.g10.biosphere", subject: S, title: "Биосфера", grade: 10, order: 3 },
+    { id: "biology.g10.evolution", subject: S, title: "Биологична еволюция", grade: 10, order: 4 }
   ]);
 
+  /* R(id, раздел, клас, ред, заглавие, summary, prereqs, страница, тема[, документ, бележка]) */
+  var CAT = [];
+  function R(id, unitId, grade, order, title, summary, prereqs, page, topic, doc, note) {
+    CAT.push({ id: id, unitId: unitId, grade: grade, order: order, title: title, summary: summary, prereqs: prereqs,
+      source: { doc: doc || D15, page: page, topic: topic, note: note != null ? note : NOTE } });
+  }
+
+  /* ---- 5. клас (от „Човекът и природата“; остават тук от v0.2) ---- */
+  R("biology.cells.cell", "biology.cells", 5, 1, "Клетката — основа на живота",
+    "Научаваш, че живите организми са изградени от клетки, и кои са трите основни части на клетката.",
+    [], 8, "7. Клетъчен строеж на организмите", UP5, "");
+  R("biology.cells.microscope", "biology.cells", 5, 2, "Микроскоп и увеличение",
+    "Научаваш частите на микроскопа и как се смята общото увеличение.",
+    ["biology.cells.cell", "math.arith.multiplication-table"], 11, "21. Работа с лупа и микроскоп", UP5, "");
+  R("biology.cells.unicellular", "biology.cells", 5, 3, "Едноклетъчни и многоклетъчни",
+    "Различаваш едноклетъчни и многоклетъчни организми и нивата клетка, тъкан, орган, система.",
+    ["biology.cells.cell"], 8, "7. Клетъчен строеж на организмите", UP5, "");
+  R("biology.cells.plant-animal", "biology.cells", 5, 4, "Растителна и животинска клетка",
+    "Сравняваш растителната и животинската клетка: какво е общо и какво е различно.",
+    ["biology.cells.cell"], 8, "7. Клетъчен строеж на организмите", UP5, "");
+  R("biology.ecology.photosynthesis", "biology.ecology", 5, 5, "Фотосинтеза",
+    "Научаваш как зелените растения правят храна от вода и въглероден диоксид със светлина.",
+    ["biology.cells.plant-animal"], 8, "8. Жизнени процеси: хранене", UP5, "");
+  R("biology.ecology.food-chains", "biology.ecology", 5, 6, "Хранителни вериги",
+    "Съставяш хранителни вериги и различаваш производители, консуматори и разградители.",
+    ["biology.ecology.photosynthesis"], 10, "10. Единство на неживата и живата природа", UP5, "тема по памет — за проверка");
+
+  /* ---- 7. клас ---- */
+  R("biology.cells.organelles", "biology.g7.organisms", 7, 1, "Органели на клетката",
+    "Научаваш кои са малките части в цитоплазмата и каква работа върши всяка.",
+    ["biology.cells.plant-animal"], 101, T7A);
+  R("biology.g7.tissues", "biology.g7.organisms", 7, 2, "Тъкани, органи и системи",
+    "Различаваш основните тъкани при растенията и животните и как от тях се изграждат органи.",
+    ["biology.cells.unicellular", "biology.cells.organelles"], 101, T7A);
+  R("biology.g7.taxa", "biology.g7.organisms", 7, 3, "Класификация: вид и таксони",
+    "Научаваш какво е вид, кои са таксоните от вида до царството и как се пише научното име.",
+    ["biology.cells.unicellular"], 101, T7A);
+  R("biology.g7.kingdoms", "biology.g7.organisms", 7, 4, "Петте царства",
+    "Разпознаваш петте царства на организмите по устройството на клетките и начина на хранене.",
+    ["biology.g7.taxa", "biology.cells.plant-animal"], 101, T7A);
+  R("biology.g7.viruses", "biology.g7.organisms", 7, 5, "Вируси",
+    "Научаваш защо вирусите не са клетки, как се размножават и как се пазим от тях.",
+    ["biology.g7.kingdoms"], 101, T7A);
+  R("biology.g7.bacteria", "biology.g7.microbes", 7, 6, "Царство Бактерии",
+    "Описваш устройството на бактериите, как се хранят и размножават и каква е ролята им.",
+    ["biology.g7.kingdoms"], 101, T7A);
+  R("biology.g7.protists", "biology.g7.microbes", 7, 7, "Царство Протисти",
+    "Разпознаваш амебата, еуглената, чехълчето и водораслите и как се движат и хранят.",
+    ["biology.g7.kingdoms"], 101, T7A);
+  R("biology.g7.fungi", "biology.g7.microbes", 7, 8, "Царство Гъби",
+    "Описваш шапковите гъби, плесените и дрождите и различаваш ядливи от отровни гъби.",
+    ["biology.g7.kingdoms"], 101, T7A);
+  R("biology.g7.lichens", "biology.g7.microbes", 7, 9, "Лишеи",
+    "Научаваш, че лишеят е съжителство на гъба и водорасло, и защо е показател за чист въздух.",
+    ["biology.g7.fungi", "biology.g7.protists"], 101, T7A);
+  R("biology.g7.mosses", "biology.g7.plants", 7, 10, "Мъхове",
+    "Описваш устройството на мъховете и как се размножават със спори.",
+    ["biology.g7.kingdoms", "biology.g7.tissues"], 101, T7A);
+  R("biology.g7.ferns", "biology.g7.plants", 7, 11, "Папратовидни",
+    "Сравняваш папратите с мъховете и научаваш кои са първите растения с корен и проводяща тъкан.",
+    ["biology.g7.mosses"], 101, T7A);
+  R("biology.g7.gymnosperms", "biology.g7.plants", 7, 12, "Голосеменни",
+    "Научаваш как се размножават иглолистните дървета със семена в шишарки.",
+    ["biology.g7.ferns"], 101, T7A);
+  R("biology.g7.angiosperms", "biology.g7.plants", 7, 13, "Покритосеменни: цвят, плод и семе",
+    "Описваш цвета, опрашването и оплождането и как от цвета се образуват плод и семе.",
+    ["biology.g7.gymnosperms"], 101, T7A);
+  R("biology.g7.monocots-dicots", "biology.g7.plants", 7, 14, "Едносемеделни и двусемеделни",
+    "Различаваш двата класа покритосеменни по семето, листата, корена и цвета.",
+    ["biology.g7.angiosperms"], 101, T7A);
+  R("biology.g7.sponges-cnidarians", "biology.g7.invertebrates", 7, 15, "Гъби (спонгии) и мешести",
+    "Описваш най-простите многоклетъчни животни — спонгиите, хидрата и медузите.",
+    ["biology.g7.kingdoms", "biology.g7.tissues"], 101, T7A);
+  R("biology.g7.worms", "biology.g7.invertebrates", 7, 16, "Червеи: плоски, обли, пръстеновидни",
+    "Сравняваш трите типа червеи и научаваш как да се пазим от червеите паразити.",
+    ["biology.g7.sponges-cnidarians"], 101, T7A);
+  R("biology.g7.molluscs", "biology.g7.invertebrates", 7, 17, "Мекотели",
+    "Разпознаваш охлювите, миди и главоноги и описваш общите им белези.",
+    ["biology.g7.worms"], 101, T7A);
+  R("biology.g7.arthropods", "biology.g7.invertebrates", 7, 18, "Членестоноги",
+    "Различаваш ракообразни, паякообразни и насекоми по броя на краката и частите на тялото.",
+    ["biology.g7.worms"], 101, T7A);
+  R("biology.g7.insects", "biology.g7.invertebrates", 7, 19, "Развитие на насекомите",
+    "Сравняваш развитие с пълно и с непълно превръщане и научаваш ролята на насекомите.",
+    ["biology.g7.arthropods"], 101, T7A);
+  R("biology.g7.chordate-traits", "biology.g7.chordates", 7, 20, "Белези на хордовите",
+    "Научаваш общите белези на хордовите и защо гръбначните са най-голямата им група.",
+    ["biology.g7.arthropods"], 101, T7A);
+  R("biology.g7.fish", "biology.g7.chordates", 7, 21, "Риби",
+    "Описваш как рибите са пригодени за живот във водата: хриле, перки, плавателен мехур.",
+    ["biology.g7.chordate-traits"], 101, T7A);
+  R("biology.g7.amphibians", "biology.g7.chordates", 7, 22, "Земноводни",
+    "Научаваш как земноводните живеят и във водата, и на сушата и как се развива жабата.",
+    ["biology.g7.fish"], 101, T7A);
+  R("biology.g7.reptiles", "biology.g7.chordates", 7, 23, "Влечуги",
+    "Описваш белезите на влечугите, които им позволяват да живеят изцяло на сушата.",
+    ["biology.g7.amphibians"], 101, T7A);
+  R("biology.g7.birds", "biology.g7.chordates", 7, 24, "Птици",
+    "Описваш как птиците са пригодени за летене и как се грижат за потомството.",
+    ["biology.g7.reptiles"], 101, T7A);
+  R("biology.g7.mammals", "biology.g7.chordates", 7, 25, "Бозайници",
+    "Научаваш белезите на бозайниците и основните им разреди.",
+    ["biology.g7.reptiles"], 101, T7A);
+  R("biology.g7.vertebrates", "biology.g7.chordates", 7, 26, "Сравнение на гръбначните",
+    "Определяш към кой клас гръбначни е животното по белезите му.",
+    ["biology.g7.fish", "biology.g7.amphibians", "biology.g7.reptiles", "biology.g7.birds", "biology.g7.mammals"], 101, T7A);
+  R("biology.ecology.ecosystem", "biology.g7.environment", 7, 27, "Екосистема и връзки в нея",
+    "Научаваш какво е екосистема, кои са живите и неживите фактори и как организмите са свързани.",
+    ["biology.ecology.food-chains"], 101, T7B);
+  R("biology.g7.organisms-and-people", "biology.g7.environment", 7, 28, "Организмите и човекът",
+    "Свързваш бактерии, гъби, растения и животни с дейности на човека: храна, лекарства, земеделие.",
+    ["biology.g7.bacteria", "biology.g7.fungi"], 101, T7B);
+  R("biology.g7.biodiversity", "biology.g7.environment", 7, 29, "Биоразнообразие и защитени територии",
+    "Описваш биоразнообразието на България, националните паркове и защитените видове.",
+    ["biology.ecology.ecosystem"], 102, T7B);
+  R("biology.g7.human-impact", "biology.g7.environment", 7, 30, "Човекът и природата: последици и устойчиво развитие",
+    "Прогнозираш последиците от действията на човека върху природата и какво е устойчиво развитие.",
+    ["biology.g7.biodiversity"], 101, T7B);
+  R("biology.g7.environment-health", "biology.g7.environment", 7, 31, "Околната среда и здравето",
+    "Научаваш как замърсеният въздух, вода и храна влияят на здравето и как да се пазим.",
+    ["biology.g7.human-impact"], 101, T7B);
+  R("biology.g7.lab-skills", "biology.g7.environment", 7, 32, "Наблюдения и опити по биология",
+    "Планираш наблюдение, водиш записки и разчиташ таблица и графика с резултати.",
+    ["biology.cells.microscope"], 102, T7C);
+  R("biology.g7.first-aid", "biology.g7.environment", 7, 33, "Здравословен живот и долекарска помощ",
+    "Научаваш правилния ред на действия при рана, кръвотечение, изгаряне и ухапване и правила за здраве.",
+    ["biology.g7.environment-health"], 102, T7C);
+
+  /* ---- 8. клас ---- */
+  R("biology.g8.human-mammal", "biology.g8.organism", 8, 1, "Човекът — бозайник",
+    "Доказваш, че човекът е бозайник, и научаваш кои белези го отличават от другите бозайници.",
+    ["biology.g7.mammals"], 103, T8);
+  R("biology.g8.tissues", "biology.g8.organism", 8, 2, "Тъкани и системи в тялото",
+    "Различаваш четирите вида тъкани при човека и системите от органи.",
+    ["biology.g7.tissues"], 103, T8);
+  R("biology.g8.skeleton", "biology.g8.movement", 8, 3, "Скелет и кости",
+    "Описваш частите на скелета, строежа на костта и видовете връзки между костите.",
+    ["biology.g8.tissues"], 103, T8);
+  R("biology.g8.muscles", "biology.g8.movement", 8, 4, "Мускули и движение",
+    "Научаваш как работят мускулите по двойки и как да пазиш опорно-двигателната система.",
+    ["biology.g8.skeleton"], 103, T8);
+  R("biology.g8.blood", "biology.g8.internal", 8, 5, "Кръв и имунитет",
+    "Описваш състава на кръвта, кръвните групи и как имунитетът и ваксините ни пазят.",
+    ["biology.g8.tissues"], 103, T8);
+  R("biology.body.circulation", "biology.g8.internal", 8, 6, "Кръв и кръвообращение",
+    "Научаваш строежа на сърцето, видовете съдове и кръвни клетки и смяташ пулс.",
+    ["biology.body.respiration", "math.arith.multiplication-table"], 103, T8);
+  R("biology.body.respiration", "biology.g8.internal", 8, 7, "Дишане",
+    "Научаваш пътя на въздуха, газообмена в белия дроб и как става вдишването.",
+    ["biology.cells.organelles"], 103, T8);
+  R("biology.body.digestion", "biology.g8.internal", 8, 8, "Храносмилане",
+    "Проследяваш пътя на храната и научаваш къде и как се разгражда и всмуква.",
+    ["biology.cells.unicellular"], 103, T8);
+  R("biology.body.nutrition", "biology.g8.internal", 8, 9, "Здравословно хранене",
+    "Научаваш кои са хранителните вещества, колко енергия дават и как да се храниш здравословно.",
+    ["biology.body.digestion", "math.decimals.intro"], 103, T8);
+  R("biology.g8.metabolism", "biology.g8.internal", 8, 10, "Обмяна на веществата и енергията",
+    "Научаваш как тялото използва храната за градеж и енергия и защо са нужни витамините.",
+    ["biology.body.nutrition", "biology.body.respiration"], 103, T8);
+  R("biology.g8.excretion", "biology.g8.internal", 8, 11, "Отделителна система",
+    "Описваш как бъбреците пречистват кръвта и образуват урина.",
+    ["biology.body.circulation"], 103, T8);
+  R("biology.g8.skin", "biology.g8.internal", 8, 12, "Кожа",
+    "Научаваш строежа и задачите на кожата и как да я пазиш от слънце и рани.",
+    ["biology.g8.tissues"], 103, T8);
+  R("biology.g8.nervous", "biology.g8.regulation", 8, 13, "Нервна система и рефлекси",
+    "Описваш частите на нервната система, неврона и рефлексната дъга.",
+    ["biology.g8.tissues"], 103, T8);
+  R("biology.g8.brain", "biology.g8.regulation", 8, 14, "Главен мозък, сън и памет",
+    "Научаваш задачите на дяловете на главния мозък и защо сънят е важен.",
+    ["biology.g8.nervous"], 103, T8);
+  R("biology.g8.eye", "biology.g8.regulation", 8, 15, "Зрение",
+    "Описваш строежа на окото, как се получава образът и как да пазиш зрението си.",
+    ["biology.g8.nervous"], 103, T8);
+  R("biology.g8.ear", "biology.g8.regulation", 8, 16, "Слух и равновесие",
+    "Описваш частите на ухото и как шумът уврежда слуха.",
+    ["biology.g8.nervous"], 103, T8);
+  R("biology.g8.endocrine", "biology.g8.regulation", 8, 17, "Жлези с вътрешна секреция",
+    "Научаваш кои са жлезите с вътрешна секреция, какви хормони отделят и какво регулират.",
+    ["biology.g8.nervous"], 103, T8);
+  R("biology.g8.reproduction", "biology.g8.health", 8, 18, "Размножаване и развитие на човека",
+    "Описваш половата система, оплождането, развитието на зародиша и промените в пубертета.",
+    ["biology.g8.endocrine"], 103, T8);
+  R("biology.g8.infections", "biology.g8.health", 8, 19, "Заразни болести и превенция",
+    "Научаваш как се предават заразните болести и как да се пазим от тях.",
+    ["biology.g8.blood", "biology.g7.viruses"], 103, T8);
+  R("biology.g8.risk", "biology.g8.health", 8, 20, "Вредни навици и рисково поведение",
+    "Научаваш как тютюнът, алкохолът и наркотиците увреждат тялото и как да кажеш „не“.",
+    ["biology.body.respiration", "biology.g8.nervous"], 103, T8);
+
+  /* ---- 9. клас ---- */
+  R("biology.g9.elements", "biology.g9.chemistry", 9, 1, "Химични елементи и вода в клетката",
+    "Научаваш кои елементи изграждат живите организми и защо водата е важна за клетката.",
+    ["biology.cells.organelles", "chemistry.atoms.elements"], 103, T9);
+  R("biology.g9.carbohydrates-lipids", "biology.g9.chemistry", 9, 2, "Въглехидрати и липиди",
+    "Различаваш видовете въглехидрати и липиди и тяхната роля в клетката.",
+    ["biology.g9.elements"], 103, T9);
+  R("biology.g9.proteins", "biology.g9.chemistry", 9, 3, "Белтъци и ензими",
+    "Научаваш как са изградени белтъците от аминокиселини и как ензимите ускоряват реакциите.",
+    ["biology.g9.elements"], 103, T9);
+  R("biology.genetics.dna", "biology.g9.chemistry", 9, 4, "ДНК, гени и хромозоми",
+    "Научаваш как е устроена ДНК, правилото за комплементарност и какво са ген и хромозома.",
+    ["biology.cells.organelles", "math.percent.intro"], 103, T9);
+  R("biology.g9.rna-atp", "biology.g9.chemistry", 9, 5, "РНК и АТФ",
+    "Сравняваш РНК с ДНК и научаваш защо АТФ е „енергийната валута“ на клетката.",
+    ["biology.genetics.dna"], 103, T9);
+  R("biology.g9.prokaryotes-eukaryotes", "biology.g9.structure", 9, 6, "Прокариотна и еукариотна клетка",
+    "Сравняваш клетките без ядро и с ядро и даваш примери за организми с всяка от тях.",
+    ["biology.cells.organelles", "biology.g7.bacteria"], 104, T9);
+  R("biology.g9.membrane", "biology.g9.structure", 9, 7, "Клетъчна мембрана и транспорт",
+    "Описваш строежа на мембраната и как веществата влизат и излизат: дифузия, осмоза, активен транспорт.",
+    ["biology.g9.carbohydrates-lipids", "biology.g9.proteins"], 104, T9);
+  R("biology.g9.organelles", "biology.g9.structure", 9, 8, "Органели на еукариотната клетка",
+    "Свързваш всеки органел със задачата му: ядро, митохондрии, пластиди, рибозоми, ЕПМ, апарат на Голджи.",
+    ["biology.g9.prokaryotes-eukaryotes"], 104, T9);
+  R("biology.g9.viruses", "biology.g9.structure", 9, 9, "Вирусите — неклетъчна форма на живот",
+    "Описваш строежа и размножаването на вирусите и как действат ваксините.",
+    ["biology.g7.viruses", "biology.genetics.dna"], 103, T9);
+  R("biology.g9.photosynthesis", "biology.g9.metabolism", 9, 10, "Фотосинтеза: двете фази",
+    "Описваш светлинната и тъмнинната фаза на фотосинтезата и какво се получава във всяка.",
+    ["biology.ecology.photosynthesis", "biology.g9.rna-atp"], 104, T9);
+  R("biology.g9.respiration", "biology.g9.metabolism", 9, 11, "Клетъчно дишане",
+    "Сравняваш кислородното и безкислородното разграждане на глюкозата и колко АТФ дават.",
+    ["biology.g9.rna-atp", "biology.g9.carbohydrates-lipids"], 104, T9);
+  R("biology.g9.protein-synthesis", "biology.g9.metabolism", 9, 12, "Биосинтеза на белтък",
+    "Проследяваш пътя от ген до белтък: транскрипция, транслация и генетичен код.",
+    ["biology.g9.rna-atp", "biology.g9.proteins"], 104, T9);
+  R("biology.g9.cell-cycle", "biology.g9.division", 9, 13, "Клетъчен цикъл",
+    "Научаваш етапите на клетъчния цикъл и защо ДНК се удвоява преди деленето.",
+    ["biology.genetics.dna"], 104, T9);
+  R("biology.genetics.cell-division", "biology.g9.division", 9, 14, "Делене на клетката: митоза и мейоза",
+    "Сравняваш митоза и мейоза и смяташ броя хромозоми в телесни клетки и гамети.",
+    ["biology.genetics.dna", "biology.cells.unicellular"], 104, T9);
+  R("biology.g9.biotech", "biology.g9.division", 9, 15, "Съвременни постижения на биологията",
+    "Обсъждаш генното инженерство, клонирането и стволовите клетки — ползи и рискове.",
+    ["biology.g9.protein-synthesis", "biology.genetics.cell-division"], 104, T9);
+
+  /* ---- 10. клас ---- */
+  R("biology.g10.levels", "biology.g10.multicellular", 10, 1, "Равнища на организация",
+    "Подреждаш равнищата от молекула до биосфера и даваш пример за всяко.",
+    ["biology.g8.tissues"], 104, T10A);
+  R("biology.g10.plant-processes", "biology.g10.multicellular", 10, 2, "Жизнени процеси при растенията",
+    "Описваш как растенията се хранят, дишат, пренасят вещества и реагират на средата.",
+    ["biology.g10.levels", "biology.g9.photosynthesis"], 104, T10A);
+  R("biology.g10.animal-processes", "biology.g10.multicellular", 10, 3, "Жизнени процеси при животните",
+    "Проследяваш как храносмилането, дишането и кръвообращението се усложняват от безгръбначните до бозайниците.",
+    ["biology.g10.levels", "biology.g7.vertebrates"], 104, T10A);
+  R("biology.g10.reproduction", "biology.g10.multicellular", 10, 4, "Безполово и полово размножаване",
+    "Сравняваш безполовото и половото размножаване и даваш примери.",
+    ["biology.genetics.cell-division"], 104, T10A);
+  R("biology.genetics.mendel", "biology.g10.heredity", 10, 5, "Опитите на Мендел",
+    "Решаваш задачи за едно кръстосване с решетка на Пънет и смяташ вероятности.",
+    ["biology.genetics.cell-division", "math.stats.probability"], 104, T10A);
+  R("biology.g10.dihybrid", "biology.g10.heredity", 10, 6, "Дихибридно кръстосване",
+    "Решаваш задачи с два белега и откриваш съотношението 9 : 3 : 3 : 1.",
+    ["biology.genetics.mendel"], 104, T10A);
+  R("biology.g10.sex-linked", "biology.g10.heredity", 10, 7, "Определяне на пола и свързано с пола унаследяване",
+    "Обясняваш ролята на X и Y хромозомите и решаваш задачи за далтонизъм и хемофилия.",
+    ["biology.genetics.mendel"], 104, T10A);
+  R("biology.g10.variation", "biology.g10.heredity", 10, 8, "Изменчивост: модификации и мутации",
+    "Различаваш изменчивостта, която не се унаследява, от мутациите и знаеш какво ги предизвиква.",
+    ["biology.genetics.mendel"], 104, T10A);
+  R("biology.g10.human-genetics", "biology.g10.heredity", 10, 9, "Генетика на човека",
+    "Научаваш методите за изучаване на наследствеността при човека и примери за наследствени болести.",
+    ["biology.g10.variation", "biology.g10.sex-linked"], 104, T10A);
+  R("biology.g10.population", "biology.g10.biosphere", 10, 10, "Популация",
+    "Описваш популацията по численост, плътност и възрастов състав и смяташ плътност.",
+    ["biology.ecology.ecosystem", "geography.population.density"], 104, T10B);
+  R("biology.g10.biocenosis", "biology.g10.biosphere", 10, 11, "Биоценоза и екосистема",
+    "Описваш връзките в биоценозата и как екосистемата се променя с времето.",
+    ["biology.g10.population"], 104, T10B);
+  R("biology.ecology.energy-pyramid", "biology.g10.biosphere", 10, 12, "Енергията във веригата: правило за 10%",
+    "Смяташ колко енергия минава от звено на звено в хранителната верига.",
+    ["biology.ecology.food-chains", "math.percent.intro"], 104, T10B);
+  R("biology.g10.cycles", "biology.g10.biosphere", 10, 13, "Кръговрат на веществата",
+    "Проследяваш кръговрата на въглерода, азота и водата в биосферата.",
+    ["biology.g10.biocenosis", "biology.g9.photosynthesis"], 104, T10B);
+  R("biology.g10.pollution", "biology.g10.biosphere", 10, 14, "Замърсяване на водата, въздуха и почвата",
+    "Описваш източниците и последиците от замърсяването и как може да се намали.",
+    ["biology.g10.cycles"], 104, T10B);
+  R("biology.g10.sustainability", "biology.g10.biosphere", 10, 15, "Опазване на биоразнообразието",
+    "Обясняваш защо изчезват видове и как ги пазят защитените територии и Червената книга.",
+    ["biology.g10.pollution", "biology.g7.biodiversity"], 104, T10B);
+  R("biology.g10.origin-life", "biology.g10.evolution", 10, 16, "Произход на живота",
+    "Описваш основните хипотези за произхода на живота на Земята.",
+    ["biology.g9.prokaryotes-eukaryotes"], 104, T10C);
+  R("biology.g10.darwin", "biology.g10.evolution", 10, 17, "Дарвин и естественият отбор",
+    "Обясняваш борбата за съществуване, естествения отбор и приспособяването.",
+    ["biology.g10.variation"], 104, T10C);
+  R("biology.g10.speciation", "biology.g10.evolution", 10, 18, "Вид и видообразуване",
+    "Описваш критериите за вид и как от един вид се образуват нови.",
+    ["biology.g10.darwin"], 104, T10C);
+  R("biology.g10.evidence", "biology.g10.evolution", 10, 19, "Доказателства за еволюцията",
+    "Разпознаваш вкаменелости, хомоложни органи и рудименти като доказателства за еволюцията.",
+    ["biology.g10.darwin"], 104, T10C);
+  R("biology.g10.human-origin", "biology.g10.evolution", 10, 20, "Произход на човека",
+    "Проследяваш основните етапи в еволюцията на човека.",
+    ["biology.g10.evidence", "biology.g8.human-mammal"], 104, T10C);
+
   var G = K.registerGenerator;
-  var skills = [];
-  function add(s) { s.subject = S; skills.push(s); }
+  /* Съдържание: урок, задачи, генератор. Мета-данните (клас, раздел, ред, prereqs, източник) са в CAT. */
+  var CONTENT = {};
+  function add(s) { CONTENT[s.id] = s; }
 
   /* =================== КЛЕТКАТА =================== */
 
@@ -862,5 +1194,14 @@
     generator: "bioMendel"
   });
 
+  /* ---------- сглобяване: каталог + съдържание ---------- */
+  var skills = [];
+  CAT.forEach(function (c) {
+    var s = CONTENT[c.id], o = { id: c.id, subject: S, unitId: c.unitId, grade: c.grade, order: c.order,
+      title: c.title, summary: c.summary, prereqs: c.prereqs, source: c.source };
+    if (s) { o.lesson = s.lesson; o.exercises = s.exercises; if (s.generator) o.generator = s.generator; }
+    else o.planned = true;
+    skills.push(o);
+  });
   K.registerSkills(skills);
 })(window.KOREN);
