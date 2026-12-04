@@ -1223,7 +1223,22 @@ window.KOREN = window.KOREN || {};
   }
   function near(a, b, tol) { return Math.abs(a - b) <= Math.max(tol || 0, 1e-9 * Math.max(1, Math.abs(b))); }
 
-  function numberHint(ex, ua) {
+  /* Въпроси според предмета — без числа и без думи от отговора. */
+  var SUBJ_NUM = {
+    physics: ["Коя формула свързва дадените величини? Запиши я, преди да заместиш.",
+      "Провери мерните единици: в едни и същи единици ли са всички величини, преди да смяташ?"],
+    chemistry: ["Коя формула или кое правило от урока ползваш тук? Запиши го, преди да смяташ.",
+      "Провери индексите във формулата: колко атома от всеки вид има?"],
+    biology: ["Кое правило от урока описва това? Запиши го с думи, после с числа.",
+      "Какво се случва на всяка стъпка: увеличава ли се, или намалява?"],
+    geography: ["Провери мащаба: на колко на терена отговаря 1 см на картата?",
+      "Какво е дадено и какво се търси? Помогни си с карта или скица."],
+    history: ["Подреди събитията по време: кое е преди и кое след?",
+      "Помисли за века: той е с едно повече от стотиците в годината."],
+    bulgarian: ["Преброй още веднъж, бавно, като отбелязваш всяко нещо, което броиш.",
+      "Прочети текста отново и потърси точно това, за което пита задачата."]
+  };
+  function numberHint(ex, ua, subj) {
     var a = Number(ex.answer), u = parseNum(ua), tol = Number(ex.tolerance) || 0;
     var raw = String(ua == null ? "" : ua).trim();
     if (raw === "") return { kind: "empty", q: "Полето е празно. Какво число според теб е отговорът? Дори предположение помага." };
@@ -1233,14 +1248,15 @@ window.KOREN = window.KOREN || {};
       var unitTxt = ex.unit ? " Мерната единица (" + plain(ex.unit) + ") вече е написана до полето." : "";
       if (near(u, a, tol)) return { kind: "letters", q: "Пиши само числото — без мерни единици и думи." + unitTxt };
       // правилната единица вече се приема от ядрото — съдим само по числото
-      return numberHint(ex, String(u));
+      return numberHint(ex, String(u), subj);
     }
     if (a !== 0 && u !== 0 && near(-u, a, tol)) return { kind: "sign", q: pick([
       "Помисли за знака: трябва ли резултатът да е положителен или отрицателен? Защо?",
       "Числото ти изглежда смислено — но в каква посока е промяната: нагоре или надолу?"]) };
     var nums = numsInPrompt(ex.prompt);
     if (nums.some(function (x) { return near(x, u, tol); }) && !nums.some(function (x) { return near(x, a, tol); }))
-      return { kind: "copied", q: "Това число вече е в условието. Какво трябва да направиш с него, за да стигнеш до търсеното?" };
+      return subj === "history" ? { kind: "copied", q: "Това число е в условието, но там е за друго. За кое събитие пита въпросът?" }
+        : { kind: "copied", q: "Това число вече е в условието. Какво трябва да направиш с него, за да стигнеш до търсеното?" };
     if (a !== 0 && u !== 0 && (u > 0) === (a > 0)) {
       var r = Math.log(Math.abs(u / a)) / Math.LN10, k = Math.round(r);
       if (k !== 0 && Math.abs(r - k) < 0.02) {
@@ -1261,6 +1277,14 @@ window.KOREN = window.KOREN || {};
         return { kind: "operation", q: "Изглежда си направил(а) действие с числата от условието. Кое действие наистина пасва — събиране, изваждане, умножение или деление? Подчертай ключовите думи." };
     }
     var rel = Math.abs(u - a) / Math.max(Math.abs(a), 1e-9);
+    var P = plain(ex.prompt).toLowerCase();
+    if (subj === "history" && /колко (години|века|столетия|дни|месеца)|продължил|траял/.test(P))
+      return { kind: "duration", q: pick(["Коя година е по-ранна и коя по-късна? Как се смята колко време е минало между тях?",
+        "Подреди двете дати по време. После помисли: с кое действие се намира разликата?"]) };
+    var yearLike = Math.round(a) === a && a >= 100 && a <= 2100 && (subj === "history" || /годин|век|г\./.test(P));
+    if (yearLike) return { kind: "year", q: pick(SUBJ_NUM.history.concat(["Спомни си от урока какво е станало точно тогава. Какво е било преди това?"])) };
+    if (subj === "geography" && /мащаб/.test(P)) return { kind: "scale", q: SUBJ_NUM.geography[0] };
+    if (SUBJ_NUM[subj] && rel > 0.05 && Math.abs(u - a) > 1) return { kind: "subject-number", q: pick(SUBJ_NUM[subj]) };
     if (rel <= 0.05 || Math.abs(u - a) <= 1) return { kind: "close", q: pick([
       "Много близо си. Коя стъпка може да е закръглена или пропусната?",
       "Почти. Провери последното действие — там често се крие малката разлика.",
@@ -1274,7 +1298,16 @@ window.KOREN = window.KOREN || {};
       "Провери отговора обратно: ако е вярен, какво би трябвало да се получи в условието?"]) };
   }
 
-  function choiceHint(ex, ua) {
+  var SUBJ_CHOICE = {
+    math: ["Опитай всеки вариант: замести го в условието. Кой пасва?"],
+    physics: ["Коя физична величина или кой закон е в основата на въпроса?", "Представи си опита от урока. Какво би се случило наистина?"],
+    chemistry: ["Кое свойство или правило от урока решава въпроса?", "Провери означенията: главни и малки букви, индекси."],
+    biology: ["Помисли за ролята: каква работа върши това в организма или в природата?", "Свържи с урока: в коя част или на кой етап става това?"],
+    history: ["Свържи с времето: какво е станало преди и какво след това?", "Кой е участвал в това събитие и защо е важно?"],
+    bulgarian: ["Кое правило от урока важи тук? Има ли изключение?", "Прочети откъса пак. Коя дума или изречение подкрепя отговора?"],
+    geography: ["Представи си картата: къде се намира това?", "Какви са климатът, релефът или водите там? Кое от тях решава въпроса?"]
+  };
+  function choiceHint(ex, ua, subj) {
     var idx = typeof ua === "number" ? ua : parseInt(ua, 10);
     var chosen = ex.choices && ex.choices[idx] != null ? plain(ex.choices[idx]) : null;
     var qs = [
@@ -1284,6 +1317,7 @@ window.KOREN = window.KOREN || {};
     ];
     if (chosen) qs.push("Ако „" + chosen + "“ беше верният отговор, какво още трябваше да е вярно? Вярно ли е?");
     if (chosen) qs.push("Какво те накара да избереш „" + chosen + "“? Има ли друг вариант, който пасва по-точно?");
+    if (SUBJ_CHOICE[subj]) qs = qs.concat(SUBJ_CHOICE[subj]);
     return { kind: "choice", q: pick(qs) };
   }
 
@@ -1357,11 +1391,22 @@ window.KOREN = window.KOREN || {};
       return { kind: "partial", q: "Част от отговора е вярна. Какво липсва или е в повече?" };
     if (subj === "physics" || subj === "chemistry" || subj === "biology") return { kind: "text-science", q: pick([
       "Кой научен термин от урока описва точно това?",
-      "Провери названието или означението — точно ли е записано?",
+      subj === "chemistry" ? "Провери означението: главни и малки букви, индекси." : "Провери названието — точно ли е записано?",
       "Върни се към примера в урока. Коя дума отговаря на същия въпрос там?"]) };
+    if (subj === "history") return { kind: "text-history", q: pick([
+      "Какво точно се пита: име, място, година или събитие?",
+      "Свържи с времето: какво е станало преди и какво след това? Кой е участвал?",
+      "Върни се към урока. Кое име или място е свързано с това събитие?"]) };
+    if (subj === "geography") return { kind: "text-geo", q: pick([
+      "Представи си картата: къде се намира това? Какво има около него?",
+      "Какво точно се пита: име на място, понятие или посока?",
+      "Върни се към урока. Как е наречено това там?"]) };
+    if (subj === "bulgarian") return { kind: "text-bg", q: pick([
+      "Кое правило от урока важи тук? Провери го дума по дума.",
+      "Прочети думата или изречението на глас. Как звучи? Как се пише според правилото?",
+      "Върни се към примера в урока. Какво е направено там?"]) };
     return { kind: "text", q: pick([
       "Препрочети условието. Кой термин от урока пасва тук?",
-      "Какво точно се пита: име, място, дата или понятие?",
       "Върни се към примера в урока. Коя дума отговаря на същия въпрос там?"]) };
   }
 
@@ -1384,27 +1429,102 @@ window.KOREN = window.KOREN || {};
   }
   M._subjectOf = subjectOfExercise;
 
+  /* ---------- предпазител: съобщението никога не съдържа верния отговор ---------- */
+  function tokens(s) { return " " + normText(plain(s)).replace(/[^0-9a-zа-яёѝ]+/gi, " ").trim() + " "; }
+  function expectedTexts(ex) {
+    var out = [];
+    if (ex.type === "text") out = (Array.isArray(ex.answer) ? ex.answer : [ex.answer]);
+    else if (ex.type === "choice" && ex.choices) out = [ex.choices[ex.answer]];
+    else if (ex.type === "multi" && ex.choices && Array.isArray(ex.answer)) out = ex.answer.map(function (i) { return ex.choices[i]; });
+    else if (ex.type === "number" && isFinite(Number(ex.answer))) { var n = Number(ex.answer); out = [String(n), String(n).replace(".", ",")]; }
+    return out.filter(function (x) { return x != null; }).map(function (x) { return tokens(x).trim(); }).filter(function (x) { return x.length >= 1; });
+  }
+  function leaks(msg, ex) {
+    var m = tokens(msg);
+    return expectedTexts(ex).some(function (t) { return m.indexOf(" " + t + " ") >= 0; });
+  }
+  M._leaks = leaks;
+  var SAFE_GENERIC = ["Какво точно се пита в задачата? Опиши го с твои думи.", "Прочети условието отново. Какво е дадено и какво се търси?",
+    "Върни се към урока и потърси правилото за този случай."];
+
+  /* ---------- засичане на гадаене (много бързи грешни отговори) ---------- */
+  var GUESS_FAST_MS = 4000, GUESS_STREAK = 3, GUESS_GAP_MS = 3 * 60000;
+  function isBlank(ua) { return ua == null || ua === "" || ua === -1 || (Array.isArray(ua) && !ua.length) || (typeof ua === "string" && !ua.trim()); }
+  function fastMs() { var e = E(); return (e && e.GUESS && +e.GUESS.fastMs) || GUESS_FAST_MS; }
+  function isFastWrong(a) { return a && !a.correct && a.timeMs > 0 && a.timeMs < fastMs() && !isBlank(a.userAnswer); }
+  /* Брой поредни бързи грешни отговори в края на сесията (празните „Не знам“ не се броят). */
+  function trailingFastWrong(session) {
+    var ans = (session && Array.isArray(session.answers)) ? session.answers : [], k = 0;
+    for (var i = ans.length - 1; i >= 0; i--) { if (isFastWrong(ans[i])) k++; else if (!isBlank(ans[i] && ans[i].userAnswer) || (ans[i] && ans[i].correct)) break; }
+    return k;
+  }
+  function guessingNow(session) {
+    if (session && Array.isArray(session.answers)) {
+      var e = E(), sig = null;
+      if (e && typeof e.guessingSignal === "function") sig = safe(function () { return e.guessingSignal(session); }, null);
+      var local = trailingFastWrong(session) >= ((E() && E().GUESS && +E().GUESS.streak) || GUESS_STREAK);
+      if (sig && typeof sig === "object" && typeof sig.guessing === "boolean") return sig.guessing && trailingFastWrong(session) >= 2 || local;
+      return local;
+    }
+    // Без сесия: последните отговори от историята на всички умения (време между тях < 6 s).
+    var list = [], now = Date.now();
+    allSkills().forEach(function (s) {
+      var hs = state(s.id).history || [];
+      for (var i = hs.length - 1; i >= 0 && i >= hs.length - 6; i--) { var t = toMs(hs[i].t); if (t && now - t < 120000) list.push({ t: t, c: !!hs[i].correct }); }
+    });
+    list.sort(function (x, y) { return y.t - x.t; });
+    var k = 0;
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].c) break;
+      if (j > 0 && list[j - 1].t - list[j].t > 6000) break;
+      k++;
+    }
+    return k >= GUESS_STREAK;
+  }
+  var lastGuessTip = 0;
+  var SLOW_TIPS = ["Изглежда бързаш. Няма закъде — забави и прочети условието пак.",
+    "Няколко бързи отговора подред. Спри за малко и прочети задачата още веднъж, бавно.",
+    "По-бавно е по-бързо: прочети условието пак и чак тогава отговори."];
+  /* Мек съвет „забави“ или "". Най-много веднъж на 3 минути. */
+  M.paceTip = function (session) {
+    if (!safe(function () { return guessingNow(session); }, false)) return "";
+    var now = Date.now(), d = loadData();
+    if (now - Math.max(lastGuessTip, d.guess.last) < GUESS_GAP_MS) return "";
+    lastGuessTip = now;
+    var wk = weekKey();
+    if (d.guess.week !== wk) { d.guess.week = wk; d.guess.count = 0; }
+    d.guess.count++; d.guess.last = now; saveData(d);
+    return SLOW_TIPS[d.guess.count % SLOW_TIPS.length];
+  };
+
   M.onWrongAnswer = function (exercise, userAnswer, attemptNo, ctx) {
     var ex = exercise || {}, n = Math.max(1, parseInt(attemptNo, 10) || 1), r;
     var subj = safe(function () { return subjectOfExercise(ex, ctx); }, null);
+    var session = ctx && typeof ctx === "object" && ctx.session && typeof ctx.session === "object" ? ctx.session : null;
     var wrongUnit = !!(ctx && typeof ctx === "object" && ctx.wrongUnit);
     if (!wrongUnit && ex.type === "number" && E() && E().checkAnswer)
       wrongUnit = !!safe(function () { return E().checkAnswer(ex, userAnswer).wrongUnit; }, false);
     try {
       if (wrongUnit) r = ex.unit ? { kind: "wrong-unit", q: "Провери мерната единица — какво пита задачата?" }
         : { kind: "wrong-unit", q: "Тук отговорът е само число — без мерна единица и букви. Какво пита задачата?" };
-      else if (ex.type === "number") r = numberHint(ex, userAnswer);
-      else if (ex.type === "choice") r = choiceHint(ex, userAnswer);
+      else if (ex.type === "number") r = numberHint(ex, userAnswer, subj);
+      else if (ex.type === "choice") r = choiceHint(ex, userAnswer, subj);
       else if (ex.type === "multi") r = multiHint(ex, userAnswer);
       else if (ex.type === "text") r = textHint(ex, userAnswer, subj);
     } catch (e) { r = null; }
-    if (!r) r = { kind: "generic", q: "Какво точно се пита в задачата? Опиши го с твои думи." };
+    if (!r) r = { kind: "generic", q: SAFE_GENERIC[0] };
+    if (leaks(r.q, ex)) {
+      var alt = SAFE_GENERIC.filter(function (g) { return !leaks(g, ex); });
+      r = { kind: "generic", q: alt[0] || "Прочети условието отново, бавно." };
+    }
     var parts = [r.q];
     var hasHints = ex.hints && ex.hints.length;
     if (n >= 3) parts.push(hasHints ? "Отвори подсказка — тя е стъпка, не изневяра. После опитай пак." : "Върни се за минута на урока и опитай пак.");
     else if (n === 2 && hasHints) parts.push("Ако искаш, виж първата подсказка.");
-    if (n >= 2 || vary % 3 === 0) parts.push(GROWTH[(vary + n) % GROWTH.length]);
-    return { message: parts.join(" "), kind: r.kind, suggestHint: n >= 2 && !!hasHints };
+    var slow = n === 1 ? M.paceTip(session) : "";
+    if (slow) parts.unshift(slow);
+    else if (n >= 2 || vary % 3 === 0) parts.push(GROWTH[(vary + n) % GROWTH.length]);
+    return { message: parts.join(" "), kind: r.kind, suggestHint: n >= 2 && !!hasHints, guessing: !!slow, subject: subj };
   };
 
   /* ========== 4. Поздравление ========== */
@@ -1422,6 +1542,45 @@ window.KOREN = window.KOREN || {};
     var t = arr.slice(0, max).map(function (c) { return "„" + skillTitle(c.skillId) + "“"; }).join(", ");
     return arr.length > max ? t + " и още " + (arr.length - max) : t;
   }
+  function attemptedOf(result) {
+    var a = result && Array.isArray(result.attempted) ? result.attempted : [];
+    var ch = result && Array.isArray(result.changes) ? result.changes.filter(function (c) { return c && c.attemptedOnly; }).map(function (c) { return c.skillId; }) : [];
+    return a.concat(ch.filter(function (x) { return a.indexOf(x) < 0; }));
+  }
+  function attemptedLine(n) {
+    return n === 1 ? "1 ново умение вече е „Опитано“ — видя го за първи път." : n + " нови умения вече са „Опитано“ — видя ги за първи път.";
+  }
+  /* Текст за празния списък „Промени в нивата“ (нисък бъг 3). */
+  M.levelChangesNote = function (result) {
+    var n = attemptedOf(result).length;
+    if (n) return "Нивата не се качиха. " + attemptedLine(n) + " „Опитано“ не е оценка — само показва, че си започнал(а).";
+    return "Този път нивата не се промениха. Опитай пак — с всеки опит ставаш по-добър!";
+  };
+  var OLD_NOTE = "Този път нивата не се промениха.";
+  /* Временно: докато Интерфейс не ползва levelChangesNote, поправяме стария ред в екрана с резултата. */
+  function patchOldNote(result) {
+    if (typeof document === "undefined" || !attemptedOf(result).length) return;
+    var ps = document.querySelectorAll("#app p.muted");
+    for (var i = 0; i < ps.length; i++) {
+      if (ps[i].textContent.indexOf(OLD_NOTE) === 0 && !ps[i].closest(".mn-wrap")) { ps[i].textContent = M.levelChangesNote(result); break; }
+    }
+  }
+  /* Брой отговори „сигурен съм“, които са грешни, и обратното. */
+  function confidenceStats(session) {
+    var ans = (session && Array.isArray(session.answers)) ? session.answers : [], o = { sureWrong: 0, unsureRight: 0, n: 0 };
+    ans.forEach(function (a) {
+      var c = a && (a.confidence != null ? a.confidence : a.conf);
+      if (c !== 1 && c !== 2 && c !== 3) return;
+      o.n++;
+      if (c === 3 && !a.correct) o.sureWrong++;
+      if (c === 1 && a.correct) o.unsureRight++;
+    });
+    return o;
+  }
+  function fastWrongTotal(session) {
+    var ans = (session && Array.isArray(session.answers)) ? session.answers : [];
+    return ans.filter(isFastWrong).length;
+  }
   M.celebrate = function (result, session) {
     result = result || {};
     var correct = result.correct || 0, total = result.total || 0;
@@ -1429,13 +1588,21 @@ window.KOREN = window.KOREN || {};
     var ups = changes.filter(realUp);
     var downs = changes.filter(function (c) { return c.newLevel < c.oldLevel; });
     var hinted = countHinted(result, session);
+    var attempted = attemptedOf(result);
+    var fw = fastWrongTotal(session), answered = session && session.answers ? session.answers.length : total;
+    var slowLine = fw >= GUESS_STREAK && fw >= 0.3 * Math.max(1, answered)
+      ? "Някои отговори бяха много бързи. Следващия път забави и прочети условието пак — така ще научиш повече." : "";
+    var cs = confidenceStats(session);
     var parts = [];
+    try { patchOldNote(result); } catch (e) { /* екранът не е наш — пропускаме */ }
     if (total) parts.push(correct + " от " + total + " верни.");
 
     if (total && correct === 0) {
       // 0% — насърчение и конкретна следваща стъпка, без празнуване и без „преговор“
       var sid = (session && session.skillId) || result.skillId || (changes.length === 1 ? changes[0].skillId : null);
       parts.push("Този път не се получи — това е нормално в началото на нещо ново.");
+      if (attempted.length > 1) parts.push(attemptedLine(attempted.length));
+      if (slowLine) parts.push(slowLine);
       parts.push(sid ? "Следваща стъпка: прочети урока „" + skillTitle(sid) + "“, разгледай примера и опитай пак, като отваряш подсказките."
         : "Следваща стъпка: в „Моят напредък“ избери едно умение от „Нужда от внимание“, прочети урока му и го упражни с подсказките.");
       return parts.join(" ");
@@ -1450,6 +1617,7 @@ window.KOREN = window.KOREN || {};
     if (other.length === 1) parts.push("„" + skillTitle(other[0].skillId) + "“ вече е на ниво „" + levelName(other[0].newLevel) + "“.");
     else if (other.length > 1) parts.push(other.length + " умения качиха ниво.");
     if (downs.length) parts.push("„" + skillTitle(downs[0].skillId) + "“ слезе до „" + levelName(downs[0].newLevel) + "“ — кратък преговор ще го върне.");
+    if (attempted.length && (session && session.kind !== "practice")) parts.push(attemptedLine(attempted.length));
     if (hinted > 0) parts.push((hinted === 1 ? "1 задача с подсказка" : hinted + " задачи с подсказка") +
       " — за нивото се броят като грешни. Следващия път опитай първо без подсказка.");
     var pts = typeof result.points === "number" ? result.points : ups.reduce(function (a, c) { return a + (c.pointsDelta || 0); }, 0);
@@ -1464,7 +1632,43 @@ window.KOREN = window.KOREN || {};
       else if (sc >= 0.7) parts.push("Още малко до следващото ниво — нужни са всички верни без подсказка в едно упражнение.");
       else if (total) parts.push("Нивото още не се качи. Прегледай урока и опитай отново след кратка почивка — така се учи по-добре.");
     }
+    if (cs.sureWrong) parts.push(cs.sureWrong === 1 ? "При 1 задача беше сигурен(на), но сгреши. Разгледай я пак — такива грешки учат най-много."
+      : "При " + cs.sureWrong + " задачи беше сигурен(на), но сгреши. Разгледай ги пак — такива грешки учат най-много.");
+    else if (cs.unsureRight >= 2) parts.push("Позна " + cs.unsureRight + " задачи, макар да не беше сигурен(на). Знаеш повече, отколкото мислиш.");
+    if (slowLine) parts.push(slowLine);
     return parts.join(" ") || "Сесията приключи.";
+  };
+
+  /* ========== Увереност преди отговор (по желание на ученика) ========== */
+  M.wantsConfidence = function () { return !!safe(function () { return loadData().prefs.askConfidence; }, false); };
+  M.setWantsConfidence = function (on) { var d = loadData(); d.prefs.askConfidence = !!on; saveData(d); return d.prefs.askConfidence; };
+  var pickerN = 0;
+  /* Готов елемент: три бутона. onChange(1|2|3|null). Повторен клик маха избора. */
+  M.confidencePicker = function (onChange) {
+    injectStyle();
+    pickerN++;
+    var id = "mn-conf-l-" + pickerN, value = null;
+    var fs = h("fieldset", { class: "mn-conf" }, h("legend", { id: id }, "Колко си сигурен(на)?"));
+    var row = h("div", { class: "mn-conf-btns", role: "group", "aria-labelledby": id });
+    [1, 2, 3].forEach(function (v) {
+      row.appendChild(h("button", { type: "button", "aria-pressed": "false", "data-conf": String(v), onclick: function () {
+        value = value === v ? null : v;
+        Array.prototype.forEach.call(row.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-conf") === value)); });
+        if (typeof onChange === "function") safe(function () { onChange(value); });
+      } }, CONF_NAMES[v]));
+    });
+    fs.appendChild(row);
+    fs.appendChild(h("small", null, "По желание. Помага ти да разбереш какво знаеш."));
+    fs.getValue = function () { return value; };
+    return fs;
+  };
+  /* Кратък текст след отговора (или ""), ако увереността не съвпада с резултата. */
+  M.confidenceFeedback = function (conf, correct) {
+    conf = +conf;
+    if (conf === 3 && !correct) return "Беше сигурен(на), но не е вярно. Разгледай решението — такива изненади се помнят най-добре.";
+    if (conf === 1 && correct) return "Позна, макар да не беше сигурен(на). Знаеш повече, отколкото мислиш.";
+    if (conf === 3 && correct) return "Сигурен(на) и вярно — добре усещаш какво знаеш.";
+    return "";
   };
 
   /* ========== 5. За учители и ментори (ДЕМО) ========== */
