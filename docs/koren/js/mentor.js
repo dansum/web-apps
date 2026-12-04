@@ -775,7 +775,7 @@ window.KOREN = window.KOREN || {};
         h("b", null, g.grade + " кл."),
         h("span", { class: "mn-gp" }, g.skills ? g.percent + "%" : "скоро"),
         h("span", { class: "mn-bar mn-thin", "aria-hidden": "true" }, g.skills ? h("i", { class: "mn-fill", style: { width: g.percent + "%" } }) : null),
-        h("small", null, g.skills + " с урок"), g.planned ? h("small", null, "+" + g.planned + " скоро") : null));
+        g.skills ? h("small", null, g.skills + " с урок") : null, g.planned ? h("small", null, (g.skills ? "+" : "") + g.planned + " скоро") : null));
     });
     return box;
   }
@@ -806,6 +806,9 @@ window.KOREN = window.KOREN || {};
       card.appendChild(h("p", { class: "mn-muted", text: "Препитването скоро ще е включено. Дотогава преговорът пази знанието." }));
     }
     if (compact) return card;
+    // следващите препитвания (най-близките)
+    var up = ps.list.filter(function (x) { return x.next != null && x.next > Date.now(); }).sort(function (a, b) { return a.next - b.next; }).slice(0, 4);
+    if (up.length && !ps.due.length) card.appendChild(h("p", { class: "mn-muted" }, "Скоро: " + up.map(function (x) { return "„" + skillTitle(x.skillId) + "“ " + inDaysText(x.next); }).join(", ") + "."));
     // загубени нива — честно и без срам
     if (ps.lost.length) {
       card.appendChild(h("h3", { text: "Загубени нива", style: { marginTop: "14px" } }));

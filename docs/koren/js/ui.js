@@ -305,6 +305,8 @@ window.KOREN = window.KOREN || {};
     return out;
   }
   function findCustomPath(id) {
+    var gp = api("getPath");
+    if (gp) { var r = safe(function () { return gp(id); }, null); if (r && r.kind === "custom") return r; }
     var f = null;
     allCustomPaths().forEach(function (p) { if (p.id === id) f = p; });
     return f;
@@ -315,17 +317,19 @@ window.KOREN = window.KOREN || {};
     if (!clean.id) delete clean.id;
     var f = api("saveCustomPath");
     if (f) {
+      // Ядро: {ok:true, path, dropped} | {ok:false, errors}
       var r = safe(function () { return f(clean); }, null);
-      if (r && typeof r === "object" && r.id) return r;
-      if (typeof r === "string" && r) { clean.id = r; return clean; }
-      if (r === false || r === null) return null;
-      return clean.id ? clean : null;
+      if (r && r.ok && r.path) return { path: r.path, dropped: r.dropped || [] };
+      if (r && r.ok === false) return { errors: (r.errors || []).map(String) };
+      if (r && typeof r === "object" && r.id) return { path: r };
+      return { errors: ["Не успяхме да запазим. Опитай пак."] };
     }
     if (!clean.id) clean.id = "custom-" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+    if (!validGrade(clean.grade)) return { errors: ["Избери клас."] };
     var list = localCustomPaths().filter(function (p) { return p.id !== clean.id; });
     list.push(clean);
     setUiPref("customPaths", list);
-    return clean;
+    return { path: clean };
   }
   function deleteCustom(id) {
     var f = api("deleteCustomPath");
@@ -607,9 +611,9 @@ window.KOREN = window.KOREN || {};
       if (t > lastT && (st.level | 0) < 4) { lastT = t; last = id; }
     });
     var plan = (K.mentor && typeof K.mentor.todayPlan === "function") ? (safe(function () { return K.mentor.todayPlan(5); }, []) || []) : [];
-    plan = plan.filter(function (p) { return p && p.skillId && p.skillId !== last && safe(function () { return e.getSkill(p.skillId); }); }).slice(0, 5);
+    plan = plan.filter(function (p) { return p && p.kind !== "retest" && p.skillId && p.skillId !== last && safe(function () { return e.getSkill(p.skillId); }); }).slice(0, 5);
     if (plan.length) {
-      var KIND = { review: "Преговор", "new": "Ново", "continue": "Продължи" };
+      var KIND = { review: "Преговор", "new": "Ново", "continue": "Продължи", path: "По пътя" };
       html += '<section class="card today-plan"><div class="row"><h2 style="margin:0">План за днес</h2><span class="spacer"></span>' +
         '<a class="btn btn-ghost btn-small" href="#/mentor">Към ментора →</a></div><ol class="list-plain plan-list">' +
         plan.map(function (p) { return "<li>" + nextItem(p.skillId, p.why || KIND[p.kind] || "") + "</li>"; }).join("") +
@@ -2289,7 +2293,9 @@ window.KOREN = window.KOREN || {};
     }
     html += "</section>";
     if (meta.kind === "retest") {
-      var dropped = changes.filter(function (c) { return c.newLevel < c.oldLevel; });
+      var dropped = res.retest && Array.isArray(res.retest.failed) ?
+        res.retest.failed.filter(function (c) { return c && getSkill(c.skillId) && c.newLevel < c.oldLevel; }) :
+        changes.filter(function (c) { return c.newLevel < c.oldLevel; });
       html += '<section class="card calm-card" style="margin-top:16px"><h2 class="h-small">' + (dropped.length ? "Какво да упражниш" : "Помниш ги!") + "</h2>" +
         (dropped.length ? '<p class="small">Тези умения паднаха с едно ниво. Това е нормално — паметта избледнява. Едно упражнение и пак са твои.</p>' +
           '<ul class="link-list">' + dropped.map(function (c) {
@@ -2338,11 +2344,23 @@ window.KOREN = window.KOREN || {};
     var inferredSet = {};
     inferredIds.forEach(function (id) { inferredSet[id] = 1; });
     changes.forEach(function (c) { if (c.inferred) inferredSet[c.skillId] = 1; });
-    var raised = changes.filter(function (c) { return c.newLevel > c.oldLevel && !inferredSet[c.skillId]; });
-    var inferred = changes.filter(function (c) { return c.newLevel > c.oldLevel && inferredSet[c.skillId]; });
-    inferredIds.forEach(function (id) {
-      if (!inferred.some(function (c) { return c.skillId === id; })) inferred.push({ skillId: id, oldLevel: null, newLevel: 2 });
-    });
+    var raised, inferred;
+    var P = res.placement && typeof res.placement === "object" ? res.placement : null;
+    function asChanges(list) {
+      return (Array.isArray(list) ? list : []).map(function (x) { return typeof x === "string" ? { skillId: x, oldLevel: null, newLevel: 2 } : x; })
+        .filter(function (c) { return c && getSkill(c.skillId); });
+    }
+    if (P && (Array.isArray(P.raised) || Array.isArray(P.inferred))) {
+      // Ядро: result.placement = {tested, raised:[{skillId, oldLevel, newLevel}], inferred:[…], failed}
+      raised = asChanges(P.raised);
+      inferred = asChanges(P.inferred);
+    } else {
+      raised = changes.filter(function (c) { return c.newLevel > c.oldLevel && !inferredSet[c.skillId]; });
+      inferred = changes.filter(function (c) { return c.newLevel > c.oldLevel && inferredSet[c.skillId]; });
+      inferredIds.forEach(function (id) {
+        if (!inferred.some(function (c) { return c.skillId === id; })) inferred.push({ skillId: id, oldLevel: null, newLevel: 2 });
+      });
+    }
     var unlocked = idsOf(res.unlocked);
     var total = res.total || (session && session.items ? session.items.length : 0), correct = res.correct || 0;
 
@@ -2561,7 +2579,9 @@ window.KOREN = window.KOREN || {};
         pendingImport = null;
       } else {
         var s0 = subjectOf(Q.s) ? Q.s : ((subjectsList()[0] || {}).id || "");
-        draft = { kind: "custom", title: "", subject: s0, grade: validGrade(Q.g) || null, chapters: [{ title: "Глава 1", skills: [] }] };
+        var g0 = validGrade(Q.g) || studentGrade();
+        if (s0 && gradesOf(s0).indexOf(g0) < 0) g0 = gradesOf(s0)[0] || g0;
+        draft = { kind: "custom", title: "", subject: s0, grade: g0 || null, chapters: [{ title: "Глава 1", skills: [] }] };
       }
     } else {
       var p = findCustomPath(id);
@@ -2573,8 +2593,9 @@ window.KOREN = window.KOREN || {};
     var dirty = id === "new" && !!note;
     var focusKey = null;
 
+    var showAllGrades = false;
     function options() {
-      var gv = validGrade(draft.grade);
+      var gv = showAllGrades ? 0 : validGrade(draft.grade);
       var skills = getSkillsF({ subject: draft.subject }).filter(function (sk) { return !gv || (sk.grade | 0) === gv; });
       var byLabel = {}, labels = [];
       skills.forEach(function (sk) {
@@ -2594,8 +2615,9 @@ window.KOREN = window.KOREN || {};
         '<section class="card mb-meta"><div class="field"><label for="mb-title">Име</label><input id="mb-title" data-k="title" maxlength="80" placeholder="Например: Дроби за 5. клас"></div>' +
         '<div class="mb-two"><div class="field"><label for="mb-subj">Предмет</label><select id="mb-subj" data-k="subject">' +
         subs.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === draft.subject ? " selected" : "") + ">" + esc(s.name) + "</option>"; }).join("") + "</select></div>" +
-        '<div class="field"><label for="mb-grade">Клас</label>' + gradeSelect("mb-grade", validGrade(draft.grade), "Всички класове") + "</div></div>" +
-        '<p class="small muted" style="margin:0">Умения за добавяне: ' + opts.skills.length + ". Класът само стеснява списъка.</p></section>";
+        '<div class="field"><label for="mb-grade">Клас</label>' + gradeSelect("mb-grade", validGrade(draft.grade), "Избери клас") + "</div></div>" +
+        '<label class="kf-check"><input type="checkbox" data-k="all-grades"' + (showAllGrades ? " checked" : "") + "> Добавяй умения и от други класове</label>" +
+        '<p class="small muted" style="margin:0">Умения за добавяне: ' + opts.skills.length + ".</p></section>";
       html += '<datalist id="mb-skill-list">' + opts.labels.map(function (l) { return '<option value="' + esc(l) + '"></option>'; }).join("") + "</datalist>";
       html += draft.chapters.map(function (ch, ci) {
         return '<section class="card mb-chapter" data-ci="' + ci + '"><div class="mb-ch-head"><div class="field grow"><label for="mb-ch-' + ci + '">Глава ' + (ci + 1) + "</label>" +
@@ -2637,13 +2659,15 @@ window.KOREN = window.KOREN || {};
       draft.title = cleanStr(draft.title, 80);
       if (!draft.title) { say("Дай име на учебника."); var t = app.querySelector("#mb-title"); if (t) t.focus(); return false; }
       draft.chapters.forEach(function (c, i) { c.title = cleanStr(c.title, 80) || "Глава " + (i + 1); });
+      if (!validGrade(draft.grade)) { say("Избери клас."); var gs2 = app.querySelector("#mb-grade"); if (gs2) gs2.focus(); return false; }
       if (!draft.chapters.some(function (c) { return c.skills.length; })) { say("Добави поне едно умение."); return false; }
       return true;
     }
     function doSave(use) {
       if (!validate()) return;
-      var saved = saveCustom(draft);
-      if (!saved) { say("Не успяхме да запазим. Опитай пак."); return; }
+      var out = saveCustom(draft);
+      if (!out || !out.path) { say((out && out.errors && out.errors.join(" ")) || "Не успяхме да запазим. Опитай пак."); return; }
+      var saved = out.path;
       dirty = false;
       if (use) {
         var g = validGrade(saved.grade) || studentGrade() || gradesOf(saved.subject)[0] || 0;
@@ -2651,7 +2675,7 @@ window.KOREN = window.KOREN || {};
         navigate("#/subject/" + encodeURIComponent(saved.subject) + qs({ g: g }));
       } else if (id === "new") {
         navigate("#/mybook/" + encodeURIComponent(saved.id));
-      } else { draft = JSON.parse(JSON.stringify(saved)); say("Запазено."); }
+      } else { draft = JSON.parse(JSON.stringify(saved)); draw(); say("Запазено."); }
     }
     function addSkill(ci) {
       var inp = app.querySelector('[data-k="add"][data-ci="' + ci + '"]');
@@ -2687,6 +2711,8 @@ window.KOREN = window.KOREN || {};
         var keep = draft.chapters.some(function (c) { return c.skills.length; });
         if (keep && !window.confirm("Да сменим предмета? Уменията в главите остават.")) { ev.target.value = draft.subject; return; }
         draft.subject = ev.target.value; dirty = true; focusKey = "#mb-subj"; draw();
+      } else if (k === "all-grades") {
+        showAllGrades = ev.target.checked; focusKey = '[data-k="all-grades"]'; draw();
       } else if (ev.target.id === "mb-grade") {
         draft.grade = validGrade(ev.target.value) || null; dirty = true; focusKey = "#mb-grade"; draw();
       } else if (k === "add") {
