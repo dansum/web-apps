@@ -5,7 +5,10 @@
      KOREN.mentor.renderTeacherView(el)    „За учители и ментори“ (демо клас)
      KOREN.mentor.onWrongAnswer(exercise, userAnswer, attemptNo) → {message, kind, suggestHint}
      KOREN.mentor.celebrate(result) → string
-   Допълнително: KOREN.mentor.todayPlan(limit) → [{skillId, kind:"review"|"new", why}], KOREN.mentor.escape(str)
+   Допълнително: KOREN.mentor.todayPlan(limit) → [{skillId, kind:"retest"|"path"|"review"|"new"|"continue", why, href?, count?}], KOREN.mentor.escape(str)
+   v0.3: KOREN.mentor.provenSummary() → {proven, due:[id], next, history:[…], lost:[…]}, KOREN.mentor.gradeProgress(subjectId) → [{grade, percent, skills, planned}],
+         KOREN.mentor.nextOnPath(subjectId?, grade?) → {skillId, pathTitle, grade} | null, KOREN.mentor.recordSession(result, session)
+   Новото API на ядрото (grades, gradeMastery, isPracticable, dueForRetest, paths, activePath…) се ползва само ако го има (typeof).
    Без външни библиотеки, без eval. Потребителски текст се вмъква само чрез textContent. */
 window.KOREN = window.KOREN || {};
 (function (K) {

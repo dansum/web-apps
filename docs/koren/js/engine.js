@@ -552,15 +552,34 @@ window.KOREN = window.KOREN || {};
     }).sort(skillCmp).map(function (id) { return I.skills[id]; });
   }
 
+  // grades(subjectId?) → [1, 2, …] — класовете, в които предметът има умения (с planned).
+  function grades(subjectId) {
+    var I = ix(), seen = {};
+    Object.keys(I.skills).forEach(function (id) {
+      var s = I.skills[id];
+      if ((!subjectId || s.subject === subjectId) && typeof s.grade === "number") seen[s.grade] = 1;
+    });
+    return Object.keys(seen).map(Number).sort(function (a, b) { return a - b; });
+  }
+
   function prereqsOf(id) {
     var s = getSkill(id), I = ix();
     return s ? (s.prereqs || []).filter(function (p) { return !!I.skills[p]; }) : [];
   }
   function dependentsOf(id) { return (ix().dependents[id] || []).slice(); }
   function levelOf(id) { var s = skillState(id); return s ? s.level : 0; }
+  // Planned умение (само в каталога): няма урок и задачи, не се упражнява.
+  function isPlanned(id) { var s = getSkill(id); return !!(s && s.planned === true); }
+  // Може ли да се упражнява: съществува, не е planned и има поне една задача или генератор.
+  function isPracticable(id) {
+    var s = getSkill(id);
+    if (!s || s.planned === true) return false;
+    return (Array.isArray(s.exercises) && s.exercises.length > 0) || !!s.generator;
+  }
   // Отключено е, когато всички предпоставки са поне „Запознат“.
+  // Planned предпоставка не пречи: тя още не може да се докаже.
   function isUnlocked(id) {
-    return prereqsOf(id).every(function (p) { return levelOf(p) >= 2; });
+    return prereqsOf(id).every(function (p) { return levelOf(p) >= 2 || !isPracticable(p); });
   }
 
   /* ------------------------------------------------------------------ */
@@ -743,7 +762,7 @@ window.KOREN = window.KOREN || {};
   // задача в една сесия; ако уникалните не стигат, връща по-малко.
   function pickExercises(skillId, n, rng, usedKeys) {
     var s = getSkill(skillId);
-    if (!s || n <= 0) return [];
+    if (!s || n <= 0 || !isPracticable(skillId)) return [];
     usedKeys = usedKeys || {};
     var statics = shuffle((s.exercises || []).filter(function (ex) { return !validateExercise(ex).length; }).map(function (ex) { return { ex: ex, src: "static" }; }), rng);
     var gens = [];
@@ -1120,28 +1139,70 @@ window.KOREN = window.KOREN || {};
   }
 
   // Ниво на курса/раздела като в Кан Академия: точки по нивата 0/0/50/80/100.
+  // Броят се само уменията, които могат да се упражняват; planned („скоро“) се броят отделно.
   function masteryOf(skills) {
-    var counts = [0, 0, 0, 0, 0], points = 0;
-    skills.forEach(function (s) { var l = levelOf(s.id); counts[l]++; points += LEVELS[l].points; });
-    var maxPoints = skills.length * LEVELS[LEVELS.length - 1].points;
-    return { percent: maxPoints ? Math.round(100 * points / maxPoints) : 0, counts: counts, points: points, maxPoints: maxPoints };
+    var counts = [0, 0, 0, 0, 0], points = 0, n = 0, planned = 0;
+    skills.forEach(function (s) {
+      if (!isPracticable(s.id)) { if (s.planned === true) planned++; return; }
+      var l = levelOf(s.id); counts[l]++; points += LEVELS[l].points; n++;
+    });
+    var maxPoints = n * LEVELS[LEVELS.length - 1].points;
+    return {
+      percent: maxPoints ? Math.round(100 * points / maxPoints) : 0, counts: counts, points: points, maxPoints: maxPoints,
+      skills: n, planned: planned, total: skills.length,
+      proven: counts[3] + counts[4]
+    };
   }
+  function practicableOnly(arr) { return arr.filter(function (s) { return isPracticable(s.id); }); }
   function subjectMastery(subjectId) { return masteryOf(getSkills({ subject: subjectId })); }
-  // courseMastery(subjectId) → {percent, points, maxPoints, counts, skills, units:[{unitId, title, percent}]}
+  // Групира уменията на предмета по раздел и клас с един проход (бързо и при ~1000 умения).
+  function groupSkills(subjectId) {
+    var I = ix(), byUnit = {}, byGrade = {}, all = [];
+    Object.keys(I.skills).forEach(function (id) {
+      var s = I.skills[id];
+      if (subjectId && s.subject !== subjectId) return;
+      all.push(s);
+      (byUnit[s.unitId] = byUnit[s.unitId] || []).push(s);
+      (byGrade[s.grade] = byGrade[s.grade] || []).push(s);
+    });
+    return { all: all, byUnit: byUnit, byGrade: byGrade };
+  }
+  // courseMastery(subjectId) → {percent, points, maxPoints, counts, skills, planned, total, proven,
+  //   units:[{unitId, title, grade, percent, skills, planned}], grades:[{grade, percent, skills, planned}]}
+  // skills = брой умения с упражнения; planned = предстоящи (без урок); total = всички.
   function courseMastery(subjectId) {
-    var skills = getSkills({ subject: subjectId });
-    var m = masteryOf(skills);
-    m.skills = skills.length;
+    var G = groupSkills(subjectId);
+    var m = masteryOf(G.all);
+    m.subjectId = subjectId;
     m.units = getUnits(subjectId).map(function (u) {
-      return { unitId: u.id, title: u.title, percent: masteryOf(getSkills({ unitId: u.id })).percent };
+      var um = masteryOf(G.byUnit[u.id] || []);
+      return { unitId: u.id, title: u.title, grade: u.grade, percent: um.percent, skills: um.skills, planned: um.planned };
+    });
+    m.grades = Object.keys(G.byGrade).map(Number).sort(function (a, b) { return a - b; }).map(function (g) {
+      var gm = masteryOf(G.byGrade[g]);
+      return { grade: g, percent: gm.percent, skills: gm.skills, planned: gm.planned };
     });
     return m;
   }
-  // unitMastery(unitId) → {percent, points, maxPoints, counts, skills, unitId}
+  // gradeMastery(subjectId, grade) → като courseMastery, но само за класа (units — разделите на класа).
+  function gradeMastery(subjectId, grade) {
+    grade = +grade;
+    var G = groupSkills(subjectId);
+    var list = G.byGrade[grade] || [];
+    var m = masteryOf(list);
+    m.subjectId = subjectId; m.grade = grade;
+    var unitsSeen = {};
+    list.forEach(function (s) { unitsSeen[s.unitId] = 1; });
+    m.units = getUnits(subjectId).filter(function (u) { return unitsSeen[u.id]; }).map(function (u) {
+      var um = masteryOf((G.byUnit[u.id] || []).filter(function (s) { return s.grade === grade; }));
+      return { unitId: u.id, title: u.title, grade: u.grade, percent: um.percent, skills: um.skills, planned: um.planned };
+    });
+    return m;
+  }
+  // unitMastery(unitId) → {percent, points, maxPoints, counts, skills, planned, total, proven, unitId}
   function unitMastery(unitId) {
     var skills = unitId ? getSkills({ unitId: unitId }) : [];
     var m = masteryOf(skills);
-    m.skills = skills.length;
     m.unitId = unitId;
     return m;
   }
@@ -1235,13 +1296,14 @@ window.KOREN = window.KOREN || {};
     getSubjects: getSubjects, getSubject: getSubject, getUnits: getUnits, getUnit: getUnit,
     getSkill: getSkill, getSkills: getSkills,
     prereqsOf: prereqsOf, dependentsOf: dependentsOf, isUnlocked: isUnlocked,
+    isPracticable: isPracticable, isPlanned: isPlanned, grades: grades,
     layout: layout,
     getSkillState: getSkillState,
     levelName: function (l) { return (LEVELS[l] || LEVELS[0]).name; },
     startPractice: startPractice, startQuiz: startQuiz, startCourseChallenge: startCourseChallenge, startReview: startReview,
     checkAnswer: checkAnswer, submitAnswer: submitAnswer, finishSession: finishSession,
     nextUp: nextUp, dueForReview: dueForReview,
-    subjectMastery: subjectMastery, courseMastery: courseMastery, unitMastery: unitMastery,
+    subjectMastery: subjectMastery, courseMastery: courseMastery, unitMastery: unitMastery, gradeMastery: gradeMastery,
     totals: totals, activity: activity,
     guessingSignal: guessingSignal, calibration: calibration,
     storage: storage,
