@@ -347,31 +347,31 @@
   var T1 = "Литература, I гимназиален етап", T2 = "Литература, II гимназиален етап";
 
   K.registerUnits([
-    { id: "bulgarian.g8.spelling", subject: S, title: "8. клас: Правоговор и правопис", grade: 8, order: 1 },
-    { id: "bulgarian.g8.grammar", subject: S, title: "8. клас: Граматични и лексикални норми", grade: 8, order: 2 },
-    { id: "bulgarian.g8.punctuation", subject: S, title: "8. клас: Пунктуация", grade: 8, order: 3 },
-    { id: "bulgarian.g8.texts", subject: S, title: "8. клас: Текст и общуване", grade: 8, order: 4 },
-    { id: "bulgarian.g8.theory", subject: S, title: "8. клас: Литературни понятия", grade: 8, order: 5 },
-    { id: "bulgarian.g8.antiquity", subject: S, title: "8. клас: Античност и Библия", grade: 8, order: 6 },
-    { id: "bulgarian.g8.medieval", subject: S, title: "8. клас: Средновековие и Ренесанс", grade: 8, order: 7 },
+    { id: "bulgarian.g8.spelling", subject: S, title: "Правоговор и правопис", grade: 8, order: 1 },
+    { id: "bulgarian.g8.grammar", subject: S, title: "Граматични и лексикални норми", grade: 8, order: 2 },
+    { id: "bulgarian.g8.punctuation", subject: S, title: "Пунктуация", grade: 8, order: 3 },
+    { id: "bulgarian.g8.texts", subject: S, title: "Текст и общуване", grade: 8, order: 4 },
+    { id: "bulgarian.g8.theory", subject: S, title: "Литературни понятия", grade: 8, order: 5 },
+    { id: "bulgarian.g8.antiquity", subject: S, title: "Античност и Библия", grade: 8, order: 6 },
+    { id: "bulgarian.g8.medieval", subject: S, title: "Средновековие и Ренесанс", grade: 8, order: 7 },
 
-    { id: "bulgarian.g9.norms", subject: S, title: "9. клас: Правопис и пунктуация", grade: 9, order: 1 },
-    { id: "bulgarian.g9.styles", subject: S, title: "9. клас: Функционални стилове", grade: 9, order: 2 },
-    { id: "bulgarian.g9.texts", subject: S, title: "9. клас: Делови и научни текстове", grade: 9, order: 3 },
-    { id: "bulgarian.g9.literature", subject: S, title: "9. клас: Просвещение и Романтизъм", grade: 9, order: 4 },
-    { id: "bulgarian.g9.revival", subject: S, title: "9. клас: Българско възраждане", grade: 9, order: 5 },
+    { id: "bulgarian.g9.norms", subject: S, title: "Правопис и пунктуация", grade: 9, order: 1 },
+    { id: "bulgarian.g9.styles", subject: S, title: "Функционални стилове", grade: 9, order: 2 },
+    { id: "bulgarian.g9.texts", subject: S, title: "Делови и научни текстове", grade: 9, order: 3 },
+    { id: "bulgarian.g9.literature", subject: S, title: "Просвещение и Романтизъм", grade: 9, order: 4 },
+    { id: "bulgarian.g9.revival", subject: S, title: "Българско възраждане", grade: 9, order: 5 },
 
-    { id: "bulgarian.g10.norms", subject: S, title: "10. клас: Книжовни норми и стил", grade: 10, order: 1 },
-    { id: "bulgarian.g10.texts", subject: S, title: "10. клас: Медии и общуване", grade: 10, order: 2 },
-    { id: "bulgarian.g10.literature", subject: S, title: "10. клас: Реализъм и модернизъм", grade: 10, order: 3 },
-    { id: "bulgarian.g10.liberation", subject: S, title: "10. клас: От Освобождението до Първата световна война", grade: 10, order: 4 },
-    { id: "bulgarian.g10.interwar", subject: S, title: "10. клас: Между двете войни и след Втората световна война", grade: 10, order: 5 },
+    { id: "bulgarian.g10.norms", subject: S, title: "Книжовни норми и стил", grade: 10, order: 1 },
+    { id: "bulgarian.g10.texts", subject: S, title: "Медии и общуване", grade: 10, order: 2 },
+    { id: "bulgarian.g10.literature", subject: S, title: "Реализъм и модернизъм", grade: 10, order: 3 },
+    { id: "bulgarian.g10.liberation", subject: S, title: "От Освобождението до Първата световна война", grade: 10, order: 4 },
+    { id: "bulgarian.g10.interwar", subject: S, title: "Между двете войни и след Втората световна война", grade: 10, order: 5 },
 
-    { id: "bulgarian.g11.language", subject: S, title: "11. клас: Език и общуване", grade: 11, order: 1 },
-    { id: "bulgarian.g11.literature", subject: S, title: "11. клас: Общочовешки теми в литературата", grade: 11, order: 2 },
+    { id: "bulgarian.g11.language", subject: S, title: "Език и общуване", grade: 11, order: 1 },
+    { id: "bulgarian.g11.literature", subject: S, title: "Общочовешки теми в литературата", grade: 11, order: 2 },
 
-    { id: "bulgarian.g12.language", subject: S, title: "12. клас: Език и общуване", grade: 12, order: 1 },
-    { id: "bulgarian.g12.literature", subject: S, title: "12. клас: Общочовешки теми и матура", grade: 12, order: 2 }
+    { id: "bulgarian.g12.language", subject: S, title: "Език и общуване", grade: 12, order: 1 },
+    { id: "bulgarian.g12.literature", subject: S, title: "Общочовешки теми и матура", grade: 12, order: 2 }
   ]);
 
   /* [id, unit, grade, title, summary, prereqs, source] — редът в масива е редът в годината (order). */
