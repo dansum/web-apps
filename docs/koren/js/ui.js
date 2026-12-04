@@ -838,7 +838,7 @@ window.KOREN = window.KOREN || {};
       var hasReady = m.total > 0;
       return '<section class="lane" style="--c:' + subjColorCss(s.id, s.color) + '" aria-label="' + esc(s.name + ", " + grade + " клас") + '">' +
         '<div class="lane-head"><span class="lane-stripe" aria-hidden="true"></span><h3><a href="#/subject/' + encodeURIComponent(s.id) + qs({ g: grade }) + '">' +
-        esc(s.name) + "</a></h3>" + (hasReady ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
+        (s.icon ? '<span aria-hidden="true">' + esc(s.icon) + "</span> " : "") + esc(s.name) + "</a></h3>" + (hasReady ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
         '<div class="lane-sub"><span class="small muted">' + esc(countLine(list, cache)) + "</span>" +
         (hasReady ? testLink(s.id, grade, null, "Тествай ме") : "") + "</div>" +
         unitBlocks(list, cache) + "</section>";
@@ -874,7 +874,7 @@ window.KOREN = window.KOREN || {};
     gs.sort(function (a, b) { return a - b; });
     var used = subs.filter(function (s) { return skills.some(function (sk) { return sk.subject === s.id; }); });
     var html = '<div class="kmatrix" style="--cols:' + used.length + '"><div class="km-row km-head" aria-hidden="true"><span class="km-grade"></span>' +
-      used.map(function (s) { return '<span class="km-subj" style="--c:' + subjColorCss(s.id, s.color) + '" title="' + esc(s.name) + '">' + esc(shortSubj(s.name)) + "</span>"; }).join("") + "</div>";
+      used.map(function (s) { return '<span class="km-subj" style="--c:' + subjColorCss(s.id, s.color) + '" title="' + esc(s.name) + '">' + (s.icon ? '<span class="km-ic">' + esc(s.icon) + "</span>" : "") + esc(shortSubj(s.name)) + "</span>"; }).join("") + "</div>";
     gs.forEach(function (g) {
       html += '<div class="km-row"><a class="km-grade" href="#/map' + qs({ g: g }) + '">' + (g ? g + '<span class="km-kl">&nbsp;клас</span>' : "—") + "</a>";
       used.forEach(function (s) {
@@ -883,7 +883,7 @@ window.KOREN = window.KOREN || {};
         var ready = list.filter(function (sk) { return !skillInfo(sk, cache).planned; }).length;
         html += '<a class="km-cell" style="--c:' + subjColorCss(s.id, s.color) + '" href="#/map' + qs({ g: g, s: s.id }) + '" aria-label="' +
           esc(s.name + ", " + g + " клас: " + list.length + " умения, " + ready + " с урок") + '">' +
-          '<span class="km-name" aria-hidden="true">' + esc(s.name) + '</span><span class="km-dots" aria-hidden="true">' +
+          '<span class="km-name" aria-hidden="true">' + esc((s.icon ? s.icon + " " : "") + s.name) + '</span><span class="km-dots" aria-hidden="true">' +
           list.map(function (sk) {
             var inf = skillInfo(sk, cache);
             return '<i class="kd ' + (inf.planned ? "planned" : inf.locked ? "locked" : "lc-" + inf.lvl) + '" data-id="' + esc(sk.id) + '" title="' + esc(sk.title + " · " + stateWord(inf)) + '"></i>';
@@ -913,8 +913,13 @@ window.KOREN = window.KOREN || {};
       '<button type="button" class="all" data-g="all" aria-pressed="' + (sel === "all" ? "true" : "false") + '">Всички</button></div>';
   }
 
+  // На тесен екран 17 бутона заемат цял екран — там е падащ списък (CSS показва едното или другото).
   function subjChips(sel) {
-    return '<div class="subject-tabs" role="group" aria-label="Предмет">' +
+    var opts = '<option value="">Всички предмети</option>' + subjectsList().map(function (s) {
+      return '<option value="' + esc(s.id) + '"' + (sel === s.id ? " selected" : "") + ">" + esc((s.icon ? s.icon + " " : "") + s.name) + "</option>";
+    }).join("");
+    return '<label class="sr-only" for="map-subj">Предмет</label><select id="map-subj" class="subj-select" data-subj-select>' + opts + "</select>" +
+      '<div class="subject-tabs subj-chips" role="group" aria-label="Предмет">' +
       '<button type="button" data-s="" style="--c:var(--navy)" aria-pressed="' + (sel ? "false" : "true") + '">Всички</button>' +
       subjectsList().map(function (s) {
         return '<button type="button" data-s="' + esc(s.id) + '" style="--c:' + subjColorCss(s.id, s.color) + '" aria-pressed="' + (sel === s.id ? "true" : "false") + '">' +
@@ -1075,6 +1080,15 @@ window.KOREN = window.KOREN || {};
       s = v;
       app.querySelector("[data-schips]").innerHTML = subjChips(s);
       var nb = app.querySelector('[data-schips] [data-s="' + cssEsc(s) + '"]'); if (nb) nb.focus();
+      rerender();
+    });
+    app.querySelector("[data-schips]").addEventListener("change", function (ev) {
+      if (!ev.target.matches("[data-subj-select]")) return;
+      var v = ev.target.value;
+      if (v === s) return;
+      s = v;
+      app.querySelector("[data-schips]").innerHTML = subjChips(s);
+      var ns = app.querySelector("[data-subj-select]"); if (ns) ns.focus();
       rerender();
     });
     app.querySelector("[data-cross]").addEventListener("change", function (ev) { showCross = ev.target.checked; persist(); drawLinks(null); });
