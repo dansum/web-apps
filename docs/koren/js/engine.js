@@ -206,6 +206,7 @@ window.KOREN = window.KOREN || {};
     if (s.normalize) s = s.normalize("NFC");
     s = s.toLowerCase().replace(/ё/g, "е").replace(/[\s.]/g, "").replace(/²/g, "2").replace(/³/g, "3").replace(/\^/g, "");
     if (!s) return "";
+    if (UNIT_CANON[s]) return UNIT_CANON[s];   // първо познатите: „квт“ е киловат, не „кв. т“
     var pre = /^(квадратни|квадратен|квадратна|кв|sq)(.+)$/.exec(s);
     if (pre) return canonUnit(pre[2]) + "2";
     pre = /^(кубични|кубичен|кубически|куб|cu)(.+)$/.exec(s);

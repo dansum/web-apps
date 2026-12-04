@@ -255,10 +255,83 @@ function uBad(answer, unit, ua) { var r = E.checkAnswer({ type: "number", answer
  ["°C", "20 Дж"], ["км/ч", "20 м/с"], ["W", "20 V"], ["A", "20 N"]
 ].forEach(function (c) { ok(uBad(20, c[0], c[1]), "единици: „" + c[1] + "“ при „" + c[0] + "“ е грешно"); });
 
+// 6д. Доклад 4, т. 6: кратни единици с превръщане и равни дроби
+function N(prompt, answer, unit, tol) { var o = { type: "number", prompt: prompt, answer: answer, unit: unit, hints: ["a", "b"], explanation: "e" }; if (tol != null) o.tolerance = tol; return o; }
+var work = N("Сила 200 Н премества тяло на 3 м. Каква е работата?", 600, "Дж");
+["0,6 кДж", "0.6 kJ", "600 Дж", "600 J", "600"].forEach(function (a) { ok(E.checkAnswer(work, a).correct, "т.6: „" + a + "“ за 600 Дж"); });
+eq(E.checkAnswer(work, "0,6 кДж").converted, true, "т.6: converted:true при превръщане");
+var r6w = E.checkAnswer(work, "6 кДж"); ok(!r6w.correct && r6w.wrongUnit, "т.6: „6 кДж“ за 600 Дж е грешно (wrongUnit)");
+ok(E.checkAnswer(work, "600 кДж").wrongUnit, "т.6: „600 кДж“ за 600 Дж → wrongUnit");
+ok(E.checkAnswer(work, "600 Вт").wrongUnit && !E.checkAnswer(work, "0,6 кВт").correct, "т.6: друга величина (Вт) не се превръща");
+[[N("Колко килоджаула (кДж) са 3500 Дж?", 3.5, "кДж"), "3500 Дж"],
+ [N("Колко грама са 0,6 кг?", 600, "г"), "0,6 кг"],
+ [N("Колко грама са 2 кг?", 2000, "г"), "2 kg"],
+ [N("Превърни 2 ч в минути.", 120, "мин"), "2 ч"],
+ [N("Изрази 1,5 км в метри.", 1500, "м"), "1,5 км"],
+ [N("Сила 200 Н, път 3 м. Изчисли работата в Дж.", 600, "Дж"), "0,6 кДж"],
+ [N("Каква е масата (в г) на 0,25 кг брашно?", 250, "г"), "0,25 кг"]
+].forEach(function (c) { ok(!E.checkAnswer(c[0], c[1]).correct, "т.6: задача за превръщане — „" + c[1] + "“ не се приема (" + c[0].prompt + ")"); });
+[[N("Правоъгълник 20 см на 30 см. Лице?", 600, "см²"), ["6 дм²", "0,06 м²", "60000 мм2", "600 кв. см"]],
+ [N("В кана наливаме 3 чаши по 500 мл. Колко вода има?", 1500, "мл"), ["1,5 л", "1500 см³", "1500 cm3"]],
+ [N("Кола минава 144 км за 2 ч. Скорост?", 72, "км/ч"), ["20 м/с", "20 m/s"]],
+ [N("Ток през лампа.", 2, "А"), ["2000 мА", "2000 mA"]],
+ [N("Атмосферно налягане.", 1013, "хПа"), ["101,3 кПа", "101300 Па", "1013 hPa"]],
+ [N("Сила на тежестта.", 1500, "Н"), ["1,5 кН", "1.5 kN"]],
+ [N("Мощност на уред.", 2000, "Вт"), ["2 кВт", "2 kW"]],
+ [N("Време на бягане.", 90, "с"), ["1,5 мин"]],
+ [N("Маса на камион.", 3, "т"), ["3000 кг"]],
+ [N("Дължина на пътя.", 2.4, "км", 0.001), ["2400 м"]]
+].forEach(function (c) { c[1].forEach(function (a) { ok(E.checkAnswer(c[0], a).correct, "т.6: „" + a + "“ за " + c[0].answer + " " + c[0].unit); }); });
+ok(E.checkAnswer(N("Колко сантиметра е дължината на листа?", 30, "см"), "0,3 м").correct === false, "т.6: „колко сантиметра“ иска см");
+ok(E.checkAnswer(N("Температура.", 20, "°C"), "20 Дж").wrongUnit, "т.6: °C не се превръща");
+ok(E.checkAnswer(N("Лице на нива.", 2, "т²"), "2 кВт").wrongUnit && E.checkAnswer(N("Мощност.", 2, "кВт"), "2 kW").correct, "„кВт“ е киловат, не „кв. т“");
+ok(E.checkAnswer(N("Напрежение.", 2, "кВ"), "2000 V").correct && E.checkAnswer(N("Лице.", 2, "кв. м"), "2 м²").correct, "„кВ“ е киловолт, „кв. м“ остава квадратен метър");
+function T6(prompt, ans) { return { type: "text", prompt: prompt, answer: ans, hints: ["a", "b"], explanation: "e" }; }
+var dice = T6("Хвърляме зар. Каква е вероятността да се падне 3? Запиши като дроб.", ["1/6"]);
+["1/6", "2/12", "3/18", "2 / 12"].forEach(function (a) { ok(E.checkAnswer(dice, a).correct, "т.6: дроб „" + a + "“ = 1/6"); });
+ok(!E.checkAnswer(dice, "2/11").correct && !E.checkAnswer(dice, "1/0").correct, "т.6: неравна дроб и деление на 0 са грешни");
+ok(E.checkAnswer(T6("Пресметни 2/7 + 3/7. Запиши като дроб (напр. 3/4).", ["5/7"]), "10/14").correct, "т.6: „10/14“ = 5/7");
+ok(!E.checkAnswer(T6("Съкрати дробта 6/8.", ["3/4"]), "6/8").correct, "т.6: при „Съкрати“ несъкратена дроб е грешна");
+ok(!E.checkAnswer(T6("Запиши вероятността като несъкратима дроб.", ["1/6"]), "2/12").correct, "т.6: при „несъкратима“ 2/12 е грешно");
+ok(!E.checkAnswer(T6("Коя е столицата?", ["София"]), "2/12").correct, "т.6: дроб срещу нечислов отговор");
+
+// Доклад 4, т. 12: нечислов текст в числова задача не е опит
+var inv = N("2 + 3 = ?", 5);
+["abc", "пет", "5,5,5", "-", "?"].forEach(function (a) { var r = E.checkAnswer(inv, a); ok(r.invalid && !r.correct, "т.12: „" + a + "“ → invalid"); });
+["", "   ", null].forEach(function (a) { ok(!E.checkAnswer(inv, a).invalid, "т.12: празен отговор не е invalid"); });
+ok(!E.checkAnswer(inv, "5 abc").invalid && E.checkAnswer(inv, "5 abc").wrongUnit, "т.12: „5 abc“ е опит с грешна единица");
+ok(!E.checkAnswer(inv, "7").invalid, "т.12: грешно число не е invalid");
+ok(!E.checkAnswer(dice, "abc").invalid, "т.12: invalid е само за числови задачи");
+var k12 = makeCtx(fakeStorage(false)), E12 = k12.E; E12.init();
+var s12 = E12.startPractice("math.b.three", 3, { seed: 4 });
+s12.items[0].exercise = N("2 + 3 = ?", 5);
+var r12 = E12.submitAnswer(s12, "abc", { timeMs: 500 });
+eq([r12.invalid, r12.correct, r12.expected, r12.done, s12.index, s12.answers.length], [true, false, "", false, 0, 0], "т.12: submitAnswer(„abc“) → invalid, без запис, без издаден отговор");
+eq(E12.getSkillState("math.b.three").attempts, 0, "т.12: опитът не е записан");
+eq(E12.totals().attempts, 0, "т.12: дневната активност не е променена");
+var r12b = E12.submitAnswer(s12, "5", { timeMs: 3000 });
+eq([r12b.correct, r12b.invalid, s12.index], [true, false, 1], "т.12: след това верният отговор се записва нормално");
+var r12c = E12.submitAnswer(s12, "", {});
+eq([r12c.invalid, s12.index, E12.getSkillState("math.b.three").attempts], [false, 2, 2], "т.12: „Не знам“ (празно) още се записва");
+
 var fEx = { type: "text", answer: ["5/7"] };
 ["5 / 7", "5/ 7", "5 /7"].forEach(function (a) { ok(E.checkAnswer(fEx, a).correct, "нисък 3: „" + a + "“"); });
 ok(E.checkAnswer({ type: "text", answer: "1 : 4" }, "1 :4").correct, "нисък 3: „1 :4“ = „1 : 4“");
 ok(E.checkAnswer({ type: "text", answer: "13, 30, 31" }, "13 ,30, 31").correct, "нисък 3: „13 ,30, 31“");
+
+// 6е. Доклад 4, т. 11: преговорът е от началото на календарния ден (местно време)
+var k11 = makeCtx(fakeStorage(false)), E11 = k11.E; E11.init();
+var mon10 = new Date(2026, 11, 7, 10, 0, 0).getTime();          // понеделник 10:00
+var clk11 = mon10; E11._setNow(function () { return clk11; });
+answerAll(E11, E11.startPractice("math.a.one", 6), function (i) { return i < 5; });   // → Запознат, преговор „след 1 ден“
+eq(E11.getSkillState("math.a.one").nextReview, new Date(2026, 11, 8, 0, 0, 0).getTime(), "т.11: nextReview = вторник 00:00");
+clk11 = new Date(2026, 11, 8, 9, 59, 0).getTime();               // вторник 9:59
+ok(E11.dueForReview().indexOf("math.a.one") >= 0, "т.11: във вторник 9:59 умението е за преговор");
+clk11 = new Date(2026, 11, 7, 23, 59, 0).getTime();
+ok(E11.dueForReview().indexOf("math.a.one") < 0, "т.11: в понеделник 23:59 още не е");
+clk11 = new Date(2026, 11, 8, 0, 0, 0).getTime();
+answerAll(E11, E11.startPractice("math.a.one", 6), "right");    // поредица 2 → 3 дни
+eq(E11.getSkillState("math.a.one").nextReview, new Date(2026, 11, 11, 0, 0, 0).getTime(), "т.11: следващият е 3 календарни дни по-късно, в 00:00");
 
 // 7. Упадък: Усвоено → Владее при просрочие > 2 интервала
 answerAll(E, E.startQuiz("math.a"), "right");
