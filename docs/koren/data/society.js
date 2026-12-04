@@ -110,7 +110,7 @@
     ["society.g4.samuil", "society.g4.first-state", "Цар Самуил и краят на Първата държава", "Научаваш за борбата на цар Самуил и как България попада под византийска власт.", 72, A_HER, ["society.g4.simeon"]],
     ["society.g4.second-state", "society.g4.second-state", "Второто българско царство", "Разказваш за Асен и Петър, Търново и цар Иван Асен II.", 72, A_HER, ["society.g4.samuil"]],
     ["society.g4.ottoman", "society.g4.second-state", "Под османска власт", "Научаваш как България попада под османска власт и как българите пазят езика и вярата си.", 72, A_HER, ["society.g4.second-state"]],
-    ["society.g4.language-faith", "society.g4.second-state", "Език, вяра и традиции пазят народа", "Обясняваш защо езикът, вярата и обичаите са важни за народа.", 72, A_HER, ["society.g4.ottoman"]],
+    ["society.g4.language-faith", "society.g4.second-state", "Език, вяра и традиции пазят народа", "Обясняваш защо езикът, вярата и обичаите са важни за народа.", 72, A_HER, ["society.g4.ottoman", "bulgarian.g4.homeland-identity"]],
     ["society.g4.paisii", "society.g4.revival", "Паисий Хилендарски и Възраждането", "Научаваш какво е Възраждане и защо Паисий пише своята история.", 72, A_HER, ["society.g4.language-faith"]],
     ["society.g4.schools", "society.g4.revival", "Училища, читалища и книги", "Разказваш за първите нови български училища, читалищата и буквара на Петър Берон.", 72, A_HER, ["society.g4.paisii"]],
     ["society.g4.revolutionaries", "society.g4.revival", "Раковски, Левски и Ботев", "Разказваш за тримата големи борци за свобода.", 72, A_HER, ["society.g4.schools"]],
