@@ -1497,14 +1497,14 @@ window.KOREN = window.KOREN || {};
 
       function invalidText() {
         var m = K.mentor;
-        var fns = m ? ["invalidAnswerNote", "invalidHint", "formatHint"] : [];
+        var fns = m ? ["invalidAnswerNote", "invalidNumberMessage"] : [];
         for (var i = 0; i < fns.length; i++) {
           if (typeof m[fns[i]] === "function") {
             var t = safe(function () { return m[fns[i]](ex); }, "");
             if (t && typeof t === "string") return t;
           }
         }
-        return "Напиши число, например 12 или 3,5.";
+        return "Тук отговорът е число. Напиши го с цифри."; // без примерни числа — да не издават отговора
       }
       function showInvalid() {
         var note = card.querySelector(".input-note");
