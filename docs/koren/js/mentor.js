@@ -1224,13 +1224,19 @@ window.KOREN = window.KOREN || {};
       "Провери индексите във формулата: колко атома от всеки вид има?"],
     biology: ["Кое правило от урока описва това? Запиши го с думи, после с числа.",
       "Какво се случва на всяка стъпка: увеличава ли се, или намалява?"],
-    geography: ["Провери мащаба: на колко на терена отговаря 1 см на картата?",
+    geography: ["Коя формула или кое правило от урока ползваш? Запиши го, преди да смяташ.",
       "Какво е дадено и какво се търси? Помогни си с карта или скица."],
     history: ["Подреди събитията по време: кое е преди и кое след?",
-      "Помисли за века: той е с едно повече от стотиците в годината."],
+      "Помисли за века: първи век е от 1 до 100 г., втори — от 101 до 200 г. Кой век съдържа тази година?"],
     bulgarian: ["Преброй още веднъж, бавно, като отбелязваш всяко нещо, което броиш.",
       "Прочети текста отново и потърси точно това, за което пита задачата."]
   };
+  /* Истинска мерна единица (см, кг, м/с, °…), а не дума за брой („пъти“, „деца“). */
+  var MEASURE_RE = /^(мм|см|дм|м|км|мг|г|кг|т|мл|л|дка|ха|с|сек|мин|ч|ден|дни|години|год\.|век|°c?|°|%|‰|€|евро|н|n|дж|j|кдж|kj|вт|w|квт|в|v|а|a|ом|па|pa|хц|hz|мол|mol|кал|ккал)$/i;
+  function isMeasure(u) {
+    var t = plain(u).toLowerCase().replace(/\s+/g, "").replace(/[²³23]$/, "");
+    return /\//.test(t) || /^кв\.|^куб\./.test(t) || MEASURE_RE.test(t);
+  }
   function numberHint(ex, ua, subj) {
     var a = Number(ex.answer), u = parseNum(ua), tol = Number(ex.tolerance) || 0;
     var raw = String(ua == null ? "" : ua).trim();
@@ -1250,10 +1256,11 @@ window.KOREN = window.KOREN || {};
     if (nums.some(function (x) { return near(x, u, tol); }) && !nums.some(function (x) { return near(x, a, tol); }))
       return subj === "history" ? { kind: "copied", q: "Това число е в условието, но там е за друго. За кое събитие пита въпросът?" }
         : { kind: "copied", q: "Това число вече е в условието. Какво трябва да направиш с него, за да стигнеш до търсеното?" };
-    if (a !== 0 && u !== 0 && (u > 0) === (a > 0)) {
+    var calcSubj = !subj || subj === "math" || subj === "physics" || subj === "chemistry";
+    if (calcSubj && a !== 0 && u !== 0 && (u > 0) === (a > 0)) {
       var r = Math.log(Math.abs(u / a)) / Math.LN10, k = Math.round(r);
       if (k !== 0 && Math.abs(r - k) < 0.02) {
-        if (ex.unit) return { kind: "unit", q: pick([
+        if (ex.unit && isMeasure(ex.unit)) return { kind: "unit", q: pick([
           "Отговорът е в „" + plain(ex.unit) + "“. Има ли нужда да преобразуваш мерни единици?",
           "Погледни мерната единица (" + plain(ex.unit) + "). На колко от по-малките единици отговаря една по-голяма?"]) };
         return { kind: "magnitude", q: pick([
@@ -1274,9 +1281,10 @@ window.KOREN = window.KOREN || {};
     if (subj === "history" && /колко (години|века|столетия|дни|месеца)|продължил|траял/.test(P))
       return { kind: "duration", q: pick(["Коя година е по-ранна и коя по-късна? Как се смята колко време е минало между тях?",
         "Подреди двете дати по време. После помисли: с кое действие се намира разликата?"]) };
-    var yearLike = Math.round(a) === a && a >= 100 && a <= 2100 && (subj === "history" || /годин|век|г\./.test(P));
+    if (subj === "history" && /век/.test(P) && a > 0 && a <= 21 && Math.round(a) === a) return { kind: "century", q: SUBJ_NUM.history[1] };
+    var yearLike = subj === "history" && Math.round(a) === a && a >= 100 && a <= 2100;
     if (yearLike) return { kind: "year", q: pick(SUBJ_NUM.history.concat(["Спомни си от урока какво е станало точно тогава. Какво е било преди това?"])) };
-    if (subj === "geography" && /мащаб/.test(P)) return { kind: "scale", q: SUBJ_NUM.geography[0] };
+    if (subj === "geography" && /мащаб/.test(P)) return { kind: "scale", q: "Провери мащаба: на колко на терена отговаря 1 см на картата?" };
     if (SUBJ_NUM[subj] && rel > 0.05 && Math.abs(u - a) > 1) return { kind: "subject-number", q: pick(SUBJ_NUM[subj]) };
     if (rel <= 0.05 || Math.abs(u - a) <= 1) return { kind: "close", q: pick([
       "Много близо си. Коя стъпка може да е закръглена или пропусната?",
@@ -1337,7 +1345,8 @@ window.KOREN = window.KOREN || {};
     var isConcept = !isWords && (CONCEPT_RE.test(P) || (subj === "math" && !numeric));
     if (!u) return { kind: "empty", q: isConcept ? "Полето е празно. Каква дума от урока описва това? Дори предположение помага."
       : isWords ? "Полето е празно. Как се казва числото на глас? Запиши го с букви."
-      : (subj === "math" || numeric) ? "Полето е празно. Пресметни на чернова и запиши само резултата." : "Полето е празно. Каква дума или израз от урока подхожда тук?" };
+      : subj === "math" || (numeric && !subj) ? "Полето е празно. Пресметни на чернова и запиши само резултата."
+      : "Полето е празно. Какъв е отговорът според теб? Запиши го така, както иска задачата." };
     var best0 = Infinity;
     answers.forEach(function (a) { best0 = Math.min(best0, lev(u, a)); });
     var near0 = best0 <= (Math.min.apply(null, answers.map(function (a) { return a.length; })) <= 4 ? 1 : 2);
