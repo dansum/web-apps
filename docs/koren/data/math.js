@@ -1682,6 +1682,887 @@
     generator: "mathProbability"
   });
 
+  /* =================== 7. КЛАС (v0.3) =================== */
+  /* задача с избор, в която верният отговор не е винаги на едно място:
+     при 4+ избора ги завъртаме с отместване от текста на условието (детерминирано) */
+  function CR(prompt, choices, answer, hints, explanation) {
+    if (choices.length < 4) return C(prompt, choices, answer, hints, explanation);
+    var h = 0;
+    for (var i = 0; i < prompt.length; i++) h = (h * 31 + prompt.charCodeAt(i)) % 9973;
+    var k = h % choices.length, rot = choices.slice(k).concat(choices.slice(0, k));
+    return C(prompt, rot, (answer - k + choices.length) % choices.length, hints, explanation);
+  }
+  function MR(prompt, choices, answer, hints, explanation) {
+    if (choices.length < 4) return M(prompt, choices, answer, hints, explanation);
+    var h = 0;
+    for (var i = 0; i < prompt.length; i++) h = (h * 31 + prompt.charCodeAt(i)) % 9973;
+    var k = h % choices.length, rot = choices.slice(k).concat(choices.slice(0, k));
+    return M(prompt, rot, answer.map(function (a) { return (a - k + choices.length) % choices.length; }).sort(function (a, b) { return a - b; }), hints, explanation);
+  }
+  /* --- помощни функции за изрази --- */
+  // един член: c·v^p (p = 0 → само число); first — дали е пръв в израза
+  function termS(c, p, v, first) {
+    if (c === 0) return "";
+    var a = Math.abs(c), body;
+    if (p === 0) body = fmt(a);
+    else body = (a === 1 ? "" : fmt(a)) + v + (p > 1 ? "<sup>" + p + "</sup>" : "");
+    if (first) return (c < 0 ? "−" : "") + body;
+    return (c < 0 ? " − " : " + ") + body;
+  }
+  // многочлен от [[коеф, степен], ...]
+  function polyS(list, v) {
+    var out = "", first = true;
+    list.forEach(function (t) { if (t[0] === 0) return; out += termS(t[0], t[1], v || "x", first); first = false; });
+    return out || "0";
+  }
+  // квадратен тричлен ax² + bx + c
+  function quadS(a, b, c, v) { return polyS([[a, 2], [b, 1], [c, 0]], v); }
+  // линеен израз ax + b
+  function linS(a, b, v) { return polyS([[a, 1], [b, 0]], v); }
+  // едночлен с x и y: c·x^a·y^b
+  function monoS(c, a, b) {
+    if (c === 0) return "0";
+    var letters = (a ? "x" + (a > 1 ? "<sup>" + a + "</sup>" : "") : "") + (b ? "y" + (b > 1 ? "<sup>" + b + "</sup>" : "") : "");
+    if (!letters) return fmt(c);
+    var k = Math.abs(c) === 1 ? (c < 0 ? "−" : "") : fmt(c);
+    return k + letters;
+  }
+  // (x + a) или (x − a)
+  function binS(a, k) { return "(" + (k && k !== 1 ? k : "") + "x " + (a < 0 ? "− " + (-a) : "+ " + a) + ")"; }
+  // знаците за неравенство като HTML-ентитета (за да не изглеждат като таг)
+  var LT = "&lt;", GT = "&gt;", LE = "≤", GE = "≥";
+  function flipSign(s) { return s === LT ? GT : s === GT ? LT : s === LE ? GE : LE; }
+  // няколко различни грешни отговора (без верния), поне n на брой
+  function distinctWrong(correct, cands, n, extra) {
+    var out = [];
+    cands.concat(extra || []).forEach(function (w) { w = String(w); if (w !== String(correct) && out.indexOf(w) < 0) out.push(w); });
+    return out.slice(0, n || 3);
+  }
+
+  /* --- генератори за 7. клас --- */
+  G("mathMonoMul", function (rng) {
+    var k1 = pick(rng, [-5, -4, -3, -2, 2, 3, 4, 5]), k2 = pick(rng, [-4, -3, -2, -1, 2, 3, 4]);
+    var a = ri(rng, 1, 3), b = ri(rng, 0, 2), c = ri(rng, 1, 3), d = ri(rng, 1, 2);
+    var k = k1 * k2, right = monoS(k, a + c, b + d);
+    var wrong = distinctWrong(right, [monoS(k, a * c, b * d), monoS(k1 + k2, a + c, b + d), monoS(-k, a + c, b + d), monoS(k, a + c + 1, b + d), monoS(k, a + c, b + d + 1)]);
+    return choiceEx(rng, "Умножи едночлените: (" + monoS(k1, a, b) + ") · (" + monoS(k2, c, d) + ")", right, wrong,
+      ["Умножи коефициентите: " + par(k1) + " · " + par(k2) + " = " + fmt(k) + ".", "При равни основи показателите се събират: x<sup>" + a + "</sup> · x<sup>" + c + "</sup> = x<sup>" + (a + c) + "</sup>."],
+      "(" + monoS(k1, a, b) + ") · (" + monoS(k2, c, d) + ") = " + right + ".");
+  });
+
+  G("mathPolyAddSub", function (rng) {
+    function nz(lo, hi) { var v = 0; while (v === 0) v = ri(rng, lo, hi); return v; }
+    var a = nz(-6, 6), b = nz(-9, 9), c = nz(-9, 9), d = nz(-6, 6), e = nz(-9, 9), f = nz(-9, 9);
+    var minus = rng() < 0.6;
+    var r = minus ? [a - d, b - e, c - f] : [a + d, b + e, c + f];
+    var P = quadS(a, b, c), Q = quadS(d, e, f), right = quadS(r[0], r[1], r[2]);
+    var cands = minus
+      ? [quadS(a - d, b + e, c + f), quadS(a + d, b + e, c + f), quadS(a - d, b - e, c + f), quadS(-r[0], -r[1], -r[2])]
+      : [quadS(a + d, b + e, c - f), quadS(a + d, b - e, c + f), quadS(a - d, b - e, c - f), quadS(a + d + 1, b + e, c + f)];
+    var wrong = distinctWrong(right, cands, 3, [quadS(r[0], r[1], r[2] + 1), quadS(r[0], r[1] - 1, r[2])]);
+    return choiceEx(rng, "(" + P + ") " + (minus ? "−" : "+") + " (" + Q + ") = ?", right, wrong,
+      [minus ? "Минус пред скоба сменя знака на ВСЕКИ член в нея: −(" + Q + ") = " + quadS(-d, -e, -f) + "." : "Плюс пред скоба не сменя знаците — просто махни скобите.",
+        "Приведи подобните: x<sup>2</sup>: " + fmt(r[0]) + "; x: " + fmt(r[1]) + "; число: " + fmt(r[2]) + "."],
+      "(" + P + ") " + (minus ? "−" : "+") + " (" + Q + ") = " + right + ".");
+  });
+
+  G("mathBinomialProduct", function (rng) {
+    function nz() { var v = 0; while (v === 0) v = ri(rng, -9, 9); return v; }
+    var a = nz(), b = nz(), s = a + b, p = a * b, mode = ri(rng, 0, 2);
+    var expr = binS(a) + binS(b), full = quadS(1, s, p);
+    var hints = ["Умножи всеки член от първата скоба с всеки член от втората: x · x, x · " + par(b) + ", " + par(a) + " · x, " + par(a) + " · " + par(b) + ".",
+      "Членовете с x: " + par(b) + "x + " + par(a) + "x = " + fmt(s) + "x; числото: " + par(a) + " · " + par(b) + " = " + fmt(p) + "."];
+    var expl = expr + " = x<sup>2</sup>" + termS(b, 1, "x") + termS(a, 1, "x") + termS(p, 0, "x") + " = " + full + ".";
+    if (mode === 0) return num("Какъв е коефициентът пред x в " + expr + " след разкриване на скобите?", s, hints, expl);
+    if (mode === 1) return num("Какъв е свободният член (числото без x) в " + expr + " след разкриване на скобите?", p, hints, expl);
+    var wrong = distinctWrong(full, [quadS(1, 0, p), quadS(1, p, s), quadS(1, s, s), quadS(1, -s, p), quadS(1, s, -p)]);
+    return choiceEx(rng, expr + " = ?", full, wrong, hints, expl);
+  });
+
+  G("mathSquareBinomial", function (rng) {
+    if (rng() < 0.5) {
+      var k = pick(rng, [1, 1, 2, 3]), m = ri(rng, 1, 9), sg = rng() < 0.5 ? 1 : -1;
+      var right = quadS(k * k, 2 * k * m * sg, m * m);
+      var wrong = distinctWrong(right, [quadS(k * k, 0, m * m), quadS(k * k, k * m * sg, m * m), quadS(k * k, -2 * k * m * sg, m * m), quadS(k, 2 * k * m * sg, m * m), quadS(k * k, 2 * k * m * sg, 2 * m)]);
+      var expr = "(" + (k === 1 ? "" : k) + "x " + (sg < 0 ? "−" : "+") + " " + m + ")<sup>2</sup>";
+      return choiceEx(rng, expr + " = ?", right, wrong,
+        ["(a " + (sg < 0 ? "−" : "+") + " b)<sup>2</sup> = a<sup>2</sup> " + (sg < 0 ? "−" : "+") + " 2ab + b<sup>2</sup>, тук a = " + (k === 1 ? "" : k) + "x, b = " + m + ".",
+          "a<sup>2</sup> = " + monoS(k * k, 2, 0) + ", 2ab = " + monoS(2 * k * m, 1, 0) + ", b<sup>2</sup> = " + (m * m) + "."],
+        expr + " = " + right + ".");
+    }
+    var B = pick(rng, [20, 30, 40, 50, 60, 70, 80, 90, 100, 200]), dd = ri(rng, 1, 9);
+    if (rng() < 0.5) {
+      return num("Пресметни удобно: " + (B + dd) + " · " + (B - dd), B * B - dd * dd,
+        ["(a + b)(a − b) = a<sup>2</sup> − b<sup>2</sup>, тук a = " + B + ", b = " + dd + ".", B + "<sup>2</sup> − " + dd + "<sup>2</sup> = " + (B * B) + " − " + (dd * dd) + " = ?"],
+        "(" + B + " + " + dd + ")(" + B + " − " + dd + ") = " + (B * B) + " − " + (dd * dd) + " = " + (B * B - dd * dd) + ".");
+    }
+    var n2 = B + dd;
+    return num("Пресметни удобно: " + n2 + "<sup>2</sup>", n2 * n2,
+      ["(a + b)<sup>2</sup> = a<sup>2</sup> + 2ab + b<sup>2</sup>, тук " + n2 + " = " + B + " + " + dd + ".", (B * B) + " + " + (2 * B * dd) + " + " + (dd * dd) + " = ?"],
+      n2 + "<sup>2</sup> = " + (B * B) + " + " + (2 * B * dd) + " + " + (dd * dd) + " = " + (n2 * n2) + ".");
+  });
+
+  G("mathFactor", function (rng) {
+    var mode = ri(rng, 0, 2);
+    if (mode === 0) {
+      var m = ri(rng, 2, 12), k = pick(rng, [1, 1, 2, 3]);
+      var expr = quadS(k * k, 0, -m * m), right = "(" + (k === 1 ? "" : k) + "x − " + m + ")(" + (k === 1 ? "" : k) + "x + " + m + ")";
+      var kx = (k === 1 ? "" : k) + "x";
+      var wrong = distinctWrong(right, ["(" + kx + " − " + m + ")<sup>2</sup>", "(" + kx + " + " + m + ")<sup>2</sup>", "x(" + monoS(k * k, 1, 0) + " − " + (m * m) + ")"]);
+      return choiceEx(rng, "Разложи на множители: " + expr, right, wrong,
+        ["a<sup>2</sup> − b<sup>2</sup> = (a − b)(a + b).", "Тук a = " + kx + ", b = " + m + ", защото " + (m * m) + " = " + m + "<sup>2</sup>."],
+        expr + " = " + right + ".");
+    }
+    if (mode === 1) {
+      var g = ri(rng, 2, 6), p = ri(rng, 1, 5), q = pick(rng, [-7, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7]);
+      while (gcd(p, Math.abs(q)) !== 1) p++;
+      var ex2 = quadS(g * p, g * q, 0), right2 = monoS(g, 1, 0) + "(" + linS(p, q) + ")";
+      var wrong2 = distinctWrong(right2, [g + "(" + quadS(p, q, 0) + ")" === right2 ? "" : g + "x(" + linS(p, g * q) + ")", "x(" + linS(g * p, q) + ")", monoS(g, 1, 0) + "(" + linS(p, -q) + ")", g + "x(" + linS(p * g, q) + ")"]);
+      wrong2 = wrong2.filter(function (w) { return w; });
+      return choiceEx(rng, "Изнеси общия множител пред скоби: " + ex2, right2, wrong2,
+        ["Най-големият общ делител на " + (g * p) + " и " + Math.abs(g * q) + " е " + g + ". Двата члена имат и общ множител x.", "Общият множител е " + g + "x. Раздели всеки член на " + g + "x."],
+        ex2 + " = " + right2 + ".");
+    }
+    var s = pick(rng, [50, 100, 200]), t = ri(rng, 1, Math.floor(s / 2) - 1), A = s / 2 + t, B2 = s / 2 - t;
+    return num("Пресметни удобно: " + A + "<sup>2</sup> − " + B2 + "<sup>2</sup>", A * A - B2 * B2,
+      ["a<sup>2</sup> − b<sup>2</sup> = (a − b)(a + b).", "(" + A + " − " + B2 + ")(" + A + " + " + B2 + ") = " + (A - B2) + " · " + (A + B2) + " = ?"],
+      A + "<sup>2</sup> − " + B2 + "<sup>2</sup> = " + (A - B2) + " · " + (A + B2) + " = " + (A * A - B2 * B2) + ".");
+  });
+
+  G("mathPolyValue", function (rng) {
+    var a = pick(rng, [-3, -2, -1, 1, 2, 3]), b = ri(rng, -6, 6), c = ri(rng, -9, 9), x = ri(rng, -4, 4);
+    var v = a * x * x + b * x + c, e = quadS(a, b, c);
+    return num("Намери стойността на " + e + " при x = " + fmt(x) + ".", v,
+      ["Замести x с " + par(x) + ". Отрицателното число пиши в скоби.", "x<sup>2</sup> = " + par(x) + "<sup>2</sup> = " + (x * x) + ". После: " + fmt(a) + " · " + (x * x) + (b ? " + " + par(b) + " · " + par(x) : "") + (c ? " + " + par(c) : "") + "."],
+      fmt(a) + " · " + (x * x) + (b ? " + " + par(b) + " · " + par(x) : "") + (c ? " + " + par(c) : "") + " = " + fmt(v) + ".");
+  });
+
+  G("mathLinearBothSides", function (rng) {
+    var x0 = ri(rng, -9, 9), a = 0, c = 0;
+    while (a === 0 || a === c) { a = ri(rng, -6, 9); c = ri(rng, -6, 9); }
+    var b = ri(rng, -20, 20), d = a * x0 + b - c * x0;
+    return num("Реши уравнението: " + linS(a, b) + " = " + linS(c, d), x0,
+      ["Събери членовете с x вляво, а числата вдясно. При пренасяне знакът се сменя.", fmt(a - c) + "x = " + fmt(d - b) + ". Раздели на " + par(a - c) + "."],
+      linS(a, b) + " = " + linS(c, d) + " → " + fmt(a - c) + "x = " + fmt(d - b) + " → x = " + fmt(x0) + ". Проверка: двете страни са равни на " + fmt(a * x0 + b) + ".");
+  });
+
+  G("mathProductEq", function (rng) {
+    var r1 = ri(rng, -9, 9), r2 = r1;
+    while (r2 === r1) r2 = ri(rng, -9, 9);
+    var k1 = pick(rng, [1, 1, 2, 3]), k2 = pick(rng, [1, 1, 2]);
+    var f1 = r1 === 0 ? (k1 === 1 ? "" : k1) + "x" : binS(-k1 * r1, k1), f2 = r2 === 0 ? (k2 === 1 ? "" : k2) + "x" : binS(-k2 * r2, k2);
+    var eq = (r2 === 0 ? f2 + f1 : f1 + f2) + " = 0";   // множител без скоби (kx) отпред: 2x(x − 3) = 0
+    var hints = ["Произведение е 0, когато поне един от множителите е 0.", "Първата скоба е 0 при x = " + fmt(r1) + ", втората — при x = " + fmt(r2) + "."];
+    var expl = "Корените са " + fmt(r1) + " и " + fmt(r2) + ".";
+    var mode = ri(rng, 0, 2);
+    if (mode === 0) return num("Колко е сборът на корените на " + eq + "?", r1 + r2, hints, expl + " Сборът е " + fmt(r1 + r2) + ".");
+    if (mode === 1) return num("Кой е по-големият корен на " + eq + "?", Math.max(r1, r2), hints, expl + " По-големият е " + fmt(Math.max(r1, r2)) + ".");
+    return num("Кой е по-малкият корен на " + eq + "?", Math.min(r1, r2), hints, expl + " По-малкият е " + fmt(Math.min(r1, r2)) + ".");
+  });
+
+  G("mathAbsEq", function (rng) {
+    var k = pick(rng, [1, 1, 2, 3]), x2 = ri(rng, -9, 5), dd = ri(rng, 1, 8);
+    if (k % 2 === 1 && dd % 2 === 1) dd++;
+    var x1 = x2 + dd, c = k * dd / 2, a = -k * (x1 + x2) / 2;
+    var eq = "|" + linS(k, a) + "| = " + c;
+    var hints = ["|A| = " + c + " означава A = " + c + " или A = −" + c + ".", linS(k, a) + " = " + c + " дава x = " + fmt(x1) + "; " + linS(k, a) + " = −" + c + " дава x = " + fmt(x2) + "."];
+    var expl = "Корените са " + fmt(x1) + " и " + fmt(x2) + ".";
+    if (rng() < 0.5) return num("Колко е сборът на корените на " + eq + "?", x1 + x2, hints, expl + " Сборът е " + fmt(x1 + x2) + ".");
+    return num("Кой е по-големият корен на " + eq + "?", x1, hints, expl + " По-големият е " + fmt(x1) + ".");
+  });
+
+  G("mathMotionEq", function (rng) {
+    if (rng() < 0.5) {
+      var v1 = 5 * ri(rng, 8, 18), v2 = 5 * ri(rng, 8, 18), t = ri(rng, 2, 5), S2 = (v1 + v2) * t;
+      return num("Два влака тръгват едновременно един срещу друг от два града на " + S2 + " км един от друг. Скоростите им са " + v1 + " км/ч и " + v2 + " км/ч. След колко часа ще се срещнат?", t,
+        ["За 1 час разстоянието между тях намалява с " + v1 + " + " + v2 + " = " + (v1 + v2) + " км.", "Уравнение: " + (v1 + v2) + " · t = " + S2 + "."],
+        (v1 + v2) + "t = " + S2 + " → t = " + t + " ч.", "ч");
+    }
+    var D, tt, h, slow, fast, tries = 0;
+    do { D = pick(rng, [10, 20, 30, 40]); tt = ri(rng, 1, 5); h = ri(rng, 1, 3); slow = D * tt / h; tries++; }
+    while ((slow % 1 !== 0 || slow < 30 || slow > 90 || slow % 5 !== 0) && tries < 200);
+    if (slow % 1 !== 0 || slow < 30 || slow > 90 || slow % 5 !== 0) { D = 20; tt = 3; h = 1; slow = 60; }
+    fast = slow + D;
+    return num("Камион тръгва от град със скорост " + slow + " км/ч. След " + pl(h, "час", "часа") + " по същия път тръгва кола със скорост " + fast + " км/ч. След колко часа от тръгването си колата ще настигне камиона?", tt,
+      ["Когато колата тръгне, камионът е изминал " + slow + " · " + h + " = " + (slow * h) + " км.", "Колата скъсява разстоянието с " + fast + " − " + slow + " = " + D + " км всеки час: " + D + " · t = " + (slow * h) + "."],
+      D + "t = " + (slow * h) + " → t = " + tt + " ч. Проверка: колата изминава " + (fast * tt) + " км, камионът — " + slow + " · " + (tt + h) + " = " + (slow * (tt + h)) + " км.", "ч");
+  });
+
+  G("mathSimpleInterest", function (rng) {
+    var Kp = 100 * ri(rng, 5, 50), p = pick(rng, [2, 3, 4, 5, 6, 8, 10]), n = ri(rng, 1, 5), I = Kp * p * n / 100;
+    var mode = ri(rng, 0, 2);
+    if (mode === 0) return num("Колко евро лихва ще донесат " + Kp + " евро за " + pl(n, "година", "години") + " при " + p + " % проста годишна лихва?", I,
+      ["Лихвата за 1 година е " + p + " % от " + Kp + ": " + Kp + " · " + p + " : 100 = " + (Kp * p / 100) + ".", "За " + pl(n, "година", "години") + ": " + (Kp * p / 100) + " · " + n + " = ?"],
+      Kp + " · " + p + " % · " + n + " = " + I + " евро.", "евро");
+    if (mode === 1) return num("Влагаш " + Kp + " евро при " + p + " % проста годишна лихва. Колко евро ще имаш след " + pl(n, "година", "години") + "?", Kp + I,
+      ["Лихвата е " + Kp + " · " + p + " % · " + n + ".", "Лихвата е " + I + " евро. Събери я с вложената сума."],
+      "Лихва " + I + " евро; общо " + Kp + " + " + I + " = " + (Kp + I) + " евро.", "евро");
+    return num("Влог от " + Kp + " евро е донесъл " + I + " евро проста лихва за " + pl(n, "година", "години") + ". Колко процента е годишната лихва?", p,
+      ["За 1 година лихвата е " + I + " : " + n + " = " + (I / n) + " евро.", "Колко процента е " + (I / n) + " от " + Kp + "? " + (I / n) + " : " + Kp + " · 100 = ?"],
+      (I / n) + " : " + Kp + " · 100 = " + p + " %.", "%");
+  });
+
+  G("mathAnglePairs", function (rng) {
+    var a = ri(rng, 10, 170);
+    if (a === 90) a = 75;
+    var mode = ri(rng, 0, 2);
+    if (mode === 0) return num("Ъгъл е " + a + "°. Колко градуса е съседният му ъгъл?", 180 - a,
+      ["Сборът на два съседни ъгъла е 180°.", "180° − " + a + "° = ?"], "180° − " + a + "° = " + (180 - a) + "°.", "°");
+    if (mode === 1) return num("Ъгъл е " + a + "°. Колко градуса е връхният му ъгъл?", a,
+      ["Връхните ъгли са равни.", "Връхният ъгъл има същата мярка."], "Връхният ъгъл също е " + a + "°.", "°");
+    return num("Две прави се пресичат. Един от ъглите е " + a + "°. Колко градуса е сборът на другите три ъгъла?", 360 - a,
+      ["Четирите ъгъла около точката имат сбор 360°.", "360° − " + a + "° = ?"], "360° − " + a + "° = " + (360 - a) + "°.", "°");
+  });
+
+  G("mathParallelAngles", function (rng) {
+    var a = ri(rng, 20, 160);
+    if (a === 90) a = 110;
+    var mode = ri(rng, 0, 2), names = ["кръстни", "съответни", "прилежащи"];
+    var ans = mode === 2 ? 180 - a : a;
+    return num("Правите a и b са успоредни, а правата c ги пресича. Единият от два " + names[mode] + " ъгъла е " + a + "°. Колко градуса е другият?", ans,
+      [mode === 2 ? "Прилежащите ъгли при успоредни прави имат сбор 180°." : "При успоредни прави " + names[mode] + "те ъгли са равни.", mode === 2 ? "180° − " + a + "° = ?" : "Другият ъгъл има същата мярка."],
+      mode === 2 ? "180° − " + a + "° = " + ans + "°." : "Другият ъгъл също е " + a + "°.", "°");
+  });
+
+  G("mathTriangleAngles", function (rng) {
+    var A = ri(rng, 20, 100), B = ri(rng, 15, 150 - A), Cc = 180 - A - B, mode = ri(rng, 0, 2);
+    if (mode === 0) return num("В △ABC ∠A = " + A + "° и ∠B = " + B + "°. Колко градуса е ∠C?", Cc,
+      ["Сборът на ъглите в триъгълник е 180°.", "180° − " + A + "° − " + B + "° = ?"], "∠C = 180° − " + A + "° − " + B + "° = " + Cc + "°.", "°");
+    if (mode === 1) return num("В △ABC ∠A = " + A + "° и ∠B = " + B + "°. Колко градуса е външният ъгъл при върха C?", A + B,
+      ["Външният ъгъл е равен на сбора на двата вътрешни ъгъла, които не са съседни на него.", A + "° + " + B + "° = ?"], "Външният ъгъл при C = " + A + "° + " + B + "° = " + (A + B) + "°.", "°");
+    return num("Външният ъгъл при върха C на △ABC е " + (A + B) + "°, а ∠A = " + A + "°. Колко градуса е ∠B?", B,
+      ["Външният ъгъл при C = ∠A + ∠B.", (A + B) + "° − " + A + "° = ?"], "∠B = " + (A + B) + "° − " + A + "° = " + B + "°.", "°");
+  });
+
+  G("mathIsosceles", function (rng) {
+    var mode = ri(rng, 0, 2);
+    if (mode === 0) {
+      var top = 2 * ri(rng, 10, 80);
+      return num("Ъгълът при върха на равнобедрен триъгълник е " + top + "°. Колко градуса е ъгълът при основата?", (180 - top) / 2,
+        ["Ъглите при основата са равни, а сборът на трите ъгъла е 180°.", "(180° − " + top + "°) : 2 = ?"], "(180° − " + top + "°) : 2 = " + ((180 - top) / 2) + "°.", "°");
+    }
+    if (mode === 1) {
+      var base = ri(rng, 20, 85);
+      return num("Ъгълът при основата на равнобедрен триъгълник е " + base + "°. Колко градуса е ъгълът при върха?", 180 - 2 * base,
+        ["Двата ъгъла при основата са равни: по " + base + "°.", "180° − 2 · " + base + "° = ?"], "180° − " + (2 * base) + "° = " + (180 - 2 * base) + "°.", "°");
+    }
+    var leg = ri(rng, 4, 20), bs = ri(rng, 2, 2 * leg - 1), P2 = 2 * leg + bs;
+    return num("Равнобедрен триъгълник има обиколка " + P2 + " см и основа " + bs + " см. Колко сантиметра е бедрото?", leg,
+      ["Двете бедра са равни: P = 2 · бедро + основа.", "2 · бедро = " + P2 + " − " + bs + " = " + (P2 - bs) + "."], "Бедро = (" + P2 + " − " + bs + ") : 2 = " + leg + " см.", "см");
+  });
+
+  G("mathRightTriangle", function (rng) {
+    var h = 2 * ri(rng, 2, 25), mode = ri(rng, 0, 3);
+    if (mode === 0) return num("Хипотенузата на правоъгълен триъгълник е " + h + " см. Колко сантиметра е медианата към нея?", h / 2,
+      ["Медианата към хипотенузата е равна на половината от хипотенузата.", h + " : 2 = ?"], h + " : 2 = " + (h / 2) + " см.", "см");
+    if (mode === 1) return num("Медианата към хипотенузата на правоъгълен триъгълник е " + (h / 2) + " см. Колко сантиметра е хипотенузата?", h,
+      ["Медианата към хипотенузата е половината от хипотенузата.", (h / 2) + " · 2 = ?"], "Хипотенузата е 2 · " + (h / 2) + " = " + h + " см.", "см");
+    if (mode === 2) return num("В правоъгълен триъгълник единият остър ъгъл е 30°, а хипотенузата е " + h + " см. Колко сантиметра е катетът срещу ъгъла от 30°?", h / 2,
+      ["Катетът срещу ъгъл 30° е половината от хипотенузата.", h + " : 2 = ?"], h + " : 2 = " + (h / 2) + " см.", "см");
+    var a = ri(rng, 5, 85);
+    return num("Единият остър ъгъл на правоъгълен триъгълник е " + a + "°. Колко градуса е другият остър ъгъл?", 90 - a,
+      ["Острите ъгли на правоъгълния триъгълник имат сбор 90°.", "90° − " + a + "° = ?"], "90° − " + a + "° = " + (90 - a) + "°.", "°");
+  });
+
+  G("mathLinearIneq", function (rng) {
+    var a = pick(rng, [-5, -4, -3, -2, -1, 2, 3, 4, 5]), x0 = ri(rng, -9, 9), b = ri(rng, -10, 10), c = a * x0 + b;
+    var sg = pick(rng, [LT, GT, LE, GE]), res = a < 0 ? flipSign(sg) : sg;
+    var right = "x " + res + " " + fmt(x0);
+    var wrong = distinctWrong(right, ["x " + flipSign(res) + " " + fmt(x0), "x " + res + " " + fmt(-x0), "x " + flipSign(res) + " " + fmt(-x0), "x " + res + " " + fmt(x0 + 1)]);
+    return choiceEx(rng, "Реши неравенството: " + linS(a, b) + " " + sg + " " + fmt(c), right, wrong,
+      ["Първо премести числото: " + fmt(a) + "x " + sg + " " + fmt(c - b) + ".", a < 0 ? "Делиш на отрицателно число (" + fmt(a) + ") — знакът се обръща." : "Делиш на положително число (" + fmt(a) + ") — знакът се запазва."],
+      fmt(a) + "x " + sg + " " + fmt(c - b) + ", значи " + right + (a < 0 ? " (знакът се обърна, защото делихме на " + fmt(a) + ")." : "."));
+  });
+
+  G("mathTriangleIneq", function (rng) {
+    var a = ri(rng, 2, 12), b = ri(rng, 2, 12), mode = ri(rng, 0, 2);
+    if (mode === 0) return num("Две страни на триъгълник са " + a + " см и " + b + " см. Третата страна е цяло число сантиметри. Колко е най-голямата ѝ възможна дължина?", a + b - 1,
+      ["Всяка страна е по-малка от сбора на другите две.", "Третата е по-малка от " + a + " + " + b + " = " + (a + b) + "."], "Третата страна е по-малка от " + (a + b) + " см, значи най-много " + (a + b - 1) + " см.", "см");
+    if (mode === 1) return num("Две страни на триъгълник са " + a + " см и " + b + " см. Третата страна е цяло число сантиметри. Колко е най-малката ѝ възможна дължина?", Math.abs(a - b) + 1,
+      ["Всяка страна е по-голяма от разликата на другите две.", "Третата е по-голяма от |" + a + " − " + b + "| = " + Math.abs(a - b) + "."], "Третата страна е по-голяма от " + Math.abs(a - b) + " см, значи поне " + (Math.abs(a - b) + 1) + " см.", "см");
+    var c = ri(rng, 2, 25), ok = a + b > c && a + c > b && b + c > a;
+    var mx = Math.max(a, b, c), rest = a + b + c - mx;
+    return { type: "choice", prompt: "Могат ли отсечки с дължини " + a + " см, " + b + " см и " + c + " см да са страни на триъгълник?", choices: ["да", "не"], answer: ok ? 0 : 1,
+      hints: ["Провери дали най-голямата отсечка е по-малка от сбора на другите две.", "Най-голямата е " + mx + " см, сборът на другите е " + rest + " см."],
+      explanation: ok ? "Да: " + mx + " е по-малко от " + rest + "." : "Не: " + mx + " не е по-малко от " + rest + "." };
+  });
+
+  G("mathParallelogram", function (rng) {
+    var mode = ri(rng, 0, 3), A = ri(rng, 30, 150);
+    if (A === 90) A = 65;
+    if (mode === 0) return num("В успоредника ABCD ∠A = " + A + "°. Колко градуса е ∠B?", 180 - A,
+      ["Съседните ъгли на успоредника имат сбор 180°.", "180° − " + A + "° = ?"], "∠B = 180° − " + A + "° = " + (180 - A) + "°.", "°");
+    if (mode === 1) return num("В успоредника ABCD ∠B = " + A + "°. Колко градуса е ∠D?", A,
+      ["Срещуположните ъгли на успоредника са равни.", "∠D е срещу ∠B."], "∠D = ∠B = " + A + "°.", "°");
+    var a = ri(rng, 3, 20), b = ri(rng, 2, 15);
+    if (mode === 2) return num("Успоредник има страни " + a + " см и " + b + " см. Колко сантиметра е обиколката му?", 2 * (a + b),
+      ["Срещуположните страни са равни: P = 2 · (a + b).", "2 · (" + a + " + " + b + ") = ?"], "P = 2 · " + (a + b) + " = " + (2 * (a + b)) + " см.", "см");
+    var d = 2 * ri(rng, 3, 15);
+    return num("Диагоналите на успоредника ABCD се пресичат в точка O. AC = " + d + " см. Колко сантиметра е AO?", d / 2,
+      ["Диагоналите на успоредника се разполовяват.", d + " : 2 = ?"], "AO = " + d + " : 2 = " + (d / 2) + " см.", "см");
+  });
+
+  G("mathPieChart", function (rng) {
+    var mode = ri(rng, 0, 2), p = pick(rng, [5, 10, 15, 20, 25, 30, 40, 50, 60, 75]);
+    if (mode === 0) return num("Колко градуса е секторът за " + p + " % в кръгова диаграма?", p * 3.6,
+      ["Целият кръг е 360° = 100 %, значи 1 % = 3,6°.", p + " · 3,6° = ?"], p + " · 3,6° = " + fmt(p * 3.6) + "°.", "°");
+    if (mode === 1) return num("Секторът в кръгова диаграма е " + fmt(p * 3.6) + "°. Колко процента от цялото е той?", p,
+      ["1 % = 3,6°.", fmt(p * 3.6) + " : 3,6 = ?"], fmt(p * 3.6) + " : 3,6 = " + p + " %.", "%");
+    var total = pick(rng, [20, 40, 60, 80, 120, 200, 240]);
+    if (total * p % 100 !== 0) total = 200;
+    return num("Анкетирани са " + total + " ученици. В кръговата диаграма секторът „спорт“ е " + fmt(p * 3.6) + "°. Колко ученици са избрали спорт?", total * p / 100,
+      ["Първо намери процента: " + fmt(p * 3.6) + "° : 3,6° = " + p + " %.", p + " % от " + total + " = " + total + " · " + p + " : 100."], p + " % от " + total + " = " + (total * p / 100) + " ученици.", "ученици");
+  });
+
+  G("mathDiceSum", function (rng) {
+    var s = ri(rng, 2, 12), ways = 6 - Math.abs(7 - s);
+    var right = fr(ways, 36), wrongC = [];
+    [fr(1, 36), fr(1, 6), fr(1, 12), fr(ways, 12), fr(ways + 1, 36), fr(1, 11), fr(5, 36)].forEach(function (w) { if (w !== right && wrongC.indexOf(w) < 0) wrongC.push(w); });
+    return choiceEx(rng, "Хвърляме два зара. Каква е вероятността сборът да е " + s + "?", right, wrongC.slice(0, 3),
+      ["Всички изходи са 6 · 6 = 36 (първият зар и вторият зар).", "Сбор " + s + " се получава по " + pl(ways, "начин", "начина") + "."],
+      "Благоприятни " + ways + " от 36: P = " + ways + "/36" + (right !== ways + "/36" ? " = " + right : "") + ".");
+  });
+
+  /* --- умения за 7. клас --- */
+  add({
+    id: "math.g7.monomials", unitId: "math.g7.expressions", grade: 7, title: "Едночлени",
+    summary: "Записваш едночлен в нормален вид и извършваш действия с едночлени.", prereqs: ["math.powers.rules", "math.equations.expressions"],
+    lesson: [
+      { type: "text", html: "<p><b>Едночлен</b> е произведение на числа и променливи, например 3a<sup>2</sup>b. В <b>нормален вид</b> има един числов множител отпред (<b>коефициент</b>) и всяка буква се среща само веднъж.</p>" },
+      { type: "example", html: "<p>2a · 3ab = 6a<sup>2</sup>b. Коефициентът е 6.<br>5x<sup>2</sup> + 3x<sup>2</sup> = 8x<sup>2</sup> — <b>подобните</b> едночлени (с еднаква буквена част) се събират.</p>" },
+      { type: "tip", html: "<p><b>Степен</b> на едночлена е сборът от показателите на буквите: 5a<sup>2</sup>b<sup>3</sup> е от 5-та степен.</p>" }
+    ],
+    exercises: [
+      CR("Кой е нормалният вид на 2a · 3b · a?", ["6a<sup>2</sup>b", "5ab", "6ab", "6a<sup>3</sup>b"], 0, ["Умножи числата: 2 · 3.", "a · a = a<sup>2</sup>."], "2 · 3 = 6 и a · a = a<sup>2</sup>, значи 6a<sup>2</sup>b."),
+      N("Какъв е коефициентът на едночлена −4x<sup>3</sup>y?", -4, ["Коефициентът е числовият множител.", "Знакът минус е част от коефициента."], "Коефициентът е −4."),
+      N("От коя степен е едночленът 5a<sup>2</sup>b<sup>3</sup>?", 5, ["Събери показателите на буквите.", "2 + 3 = ?"], "2 + 3 = 5, едночленът е от 5-та степен."),
+      MR("Кои едночлени са подобни на 3x<sup>2</sup>y?", ["−x<sup>2</sup>y", "3xy<sup>2</sup>", "7yx<sup>2</sup>", "3x<sup>2</sup>"], [0, 2], ["Подобните имат същата буквена част x<sup>2</sup>y.", "7yx<sup>2</sup> = 7x<sup>2</sup>y — редът на буквите не е важен."], "Подобни са −x<sup>2</sup>y и 7yx<sup>2</sup>."),
+      CR("Опрости: 7m<sup>2</sup> − 3m<sup>2</sup> + m<sup>2</sup>", ["5m<sup>2</sup>", "4m<sup>2</sup>", "5m<sup>6</sup>", "3m<sup>2</sup>"], 0, ["Събираш само коефициентите: 7 − 3 + 1.", "Буквената част m<sup>2</sup> не се променя."], "7 − 3 + 1 = 5, значи 5m<sup>2</sup>."),
+      CR("(−2a<sup>2</sup>)<sup>3</sup> = ?", ["−8a<sup>6</sup>", "−6a<sup>5</sup>", "8a<sup>6</sup>", "−8a<sup>5</sup>"], 0, ["Повдигни на трета степен и числото, и буквата: (−2)<sup>3</sup> и (a<sup>2</sup>)<sup>3</sup>.", "(−2)<sup>3</sup> = −8, (a<sup>2</sup>)<sup>3</sup> = a<sup>6</sup>."], "(−2a<sup>2</sup>)<sup>3</sup> = −8a<sup>6</sup>."),
+      N("Намери стойността на едночлена 3a<sup>2</sup>b при a = −2 и b = 5.", 60, ["a<sup>2</sup> = (−2)<sup>2</sup> = 4.", "3 · 4 · 5 = ?"], "3 · 4 · 5 = 60.")
+    ],
+    generator: "mathMonoMul"
+  });
+
+  add({
+    id: "math.g7.polynomials", unitId: "math.g7.expressions", grade: 7, title: "Многочлени: събиране и изваждане",
+    summary: "Записваш многочлен в нормален вид, събираш и изваждаш многочлени.", prereqs: ["math.g7.monomials"],
+    lesson: [
+      { type: "text", html: "<p><b>Многочлен</b> е сбор от едночлени, например 3x<sup>2</sup> − 2x + 5. В <b>нормален вид</b> подобните членове са приведени, а членовете са подредени по степени.</p>" },
+      { type: "example", html: "<p>(3x<sup>2</sup> − 2x + 5) − (x<sup>2</sup> + 4x − 1) = 3x<sup>2</sup> − 2x + 5 − x<sup>2</sup> − 4x + 1 = 2x<sup>2</sup> − 6x + 6.</p>" },
+      { type: "tip", html: "<p>Минус пред скоба сменя знака на <b>всеки</b> член в скобата. Плюс пред скоба не променя нищо.</p>" }
+    ],
+    exercises: [
+      CR("Приведи подобните членове: 4x + 3y − x + 2y", ["3x + 5y", "5x + 5y", "3x + y", "8xy"], 0, ["Събери отделно членовете с x и с y.", "4x − x = 3x; 3y + 2y = 5y."], "4x − x + 3y + 2y = 3x + 5y."),
+      CR("(2a − 3) + (5a + 7) = ?", ["7a + 4", "7a − 10", "3a + 4", "7a + 10"], 0, ["Махни скобите — пред тях има плюс.", "2a + 5a = 7a; −3 + 7 = 4."], "(2a − 3) + (5a + 7) = 7a + 4."),
+      CR("(x<sup>2</sup> + 2x) − (x<sup>2</sup> − 3x) = ?", ["5x", "−x", "2x<sup>2</sup> + 5x", "2x<sup>2</sup> − x"], 0, ["−(x<sup>2</sup> − 3x) = −x<sup>2</sup> + 3x.", "x<sup>2</sup> − x<sup>2</sup> = 0; 2x + 3x = ?"], "x<sup>2</sup> + 2x − x<sup>2</sup> + 3x = 5x."),
+      N("От коя степен е многочленът 3x<sup>4</sup> − 2x<sup>2</sup> + 7?", 4, ["Степента на многочлена е най-голямата степен на член в нормалния му вид.", "Най-големият показател е 4."], "Многочленът е от 4-та степен."),
+      N("Колко члена има нормалният вид на 2x + 3 − 2x + x<sup>2</sup>?", 2, ["Приведи подобните: 2x − 2x = 0.", "Остават x<sup>2</sup> + 3."], "Нормалният вид е x<sup>2</sup> + 3 — 2 члена."),
+      MR("Кои изрази са равни на −(a − b + 3)?", ["−a + b − 3", "−a − b − 3", "b − a − 3", "−a + b + 3"], [0, 2], ["Смени знака на всеки член в скобата.", "−(a − b + 3) = −a + b − 3. Редът на членовете не е важен."], "−a + b − 3 = b − a − 3.")
+    ],
+    generator: "mathPolyAddSub"
+  });
+
+  add({
+    id: "math.g7.poly-multiply", unitId: "math.g7.expressions", grade: 7, title: "Умножение на многочлени",
+    summary: "Умножаваш многочлен с едночлен и многочлен с многочлен.", prereqs: ["math.g7.polynomials"],
+    lesson: [
+      { type: "text", html: "<p>Многочлен по едночлен: a(b + c) = ab + ac.<br>Многочлен по многочлен: всеки член на първия по всеки член на втория: (a + b)(c + d) = ac + ad + bc + bd.</p>" },
+      { type: "example", html: "<p>2x(3x − 4) = 6x<sup>2</sup> − 8x.<br>(x + 3)(x − 5) = x<sup>2</sup> − 5x + 3x − 15 = x<sup>2</sup> − 2x − 15.</p>" },
+      { type: "tip", html: "<p>Броят на произведенията преди привеждането е (брой членове в първия) · (брой членове във втория). Не пропускай нито едно.</p>" }
+    ],
+    exercises: [
+      CR("2x(3x − 4) = ?", ["6x<sup>2</sup> − 8x", "6x − 8", "5x<sup>2</sup> − 8x", "6x<sup>2</sup> − 4"], 0, ["Умножи 2x по всеки член в скобата.", "2x · 3x = 6x<sup>2</sup>; 2x · (−4) = −8x."], "2x(3x − 4) = 6x<sup>2</sup> − 8x."),
+      CR("(x + 2)(x + 5) = ?", ["x<sup>2</sup> + 7x + 10", "x<sup>2</sup> + 10", "x<sup>2</sup> + 7x + 7", "x<sup>2</sup> + 10x + 7"], 0, ["x · x + x · 5 + 2 · x + 2 · 5.", "5x + 2x = 7x; 2 · 5 = 10."], "(x + 2)(x + 5) = x<sup>2</sup> + 7x + 10."),
+      CR("(a − 3)(a + 4) = ?", ["a<sup>2</sup> + a − 12", "a<sup>2</sup> − a − 12", "a<sup>2</sup> + 7a − 12", "a<sup>2</sup> − 12"], 0, ["a · a + 4a − 3a − 12.", "4a − 3a = a."], "(a − 3)(a + 4) = a<sup>2</sup> + a − 12."),
+      N("Какъв е коефициентът пред x в (x − 4)(x − 6) след разкриване на скобите?", -10, ["Членовете с x са x · (−6) и (−4) · x.", "−6x − 4x = ?"], "−6x − 4x = −10x, коефициентът е −10."),
+      N("Какъв е свободният член (числото без x) в (2x + 3)(x − 5)?", -15, ["Свободният член е произведението на числата в скобите.", "3 · (−5) = ?"], "3 · (−5) = −15."),
+      N("Намери стойността на (x + 1)(x − 1) − x<sup>2</sup> при x = 2026.", -1, ["Първо разкрий скобите: (x + 1)(x − 1) = x<sup>2</sup> − 1.", "x<sup>2</sup> − 1 − x<sup>2</sup> = ?"], "Изразът е равен на −1 за всяко x.")
+    ],
+    generator: "mathBinomialProduct"
+  });
+
+  add({
+    id: "math.g7.special-products", unitId: "math.g7.expressions", grade: 7, title: "Формули за съкратено умножение",
+    summary: "Прилагаш (a ± b)², (a − b)(a + b) и другите формули за съкратено умножение.", prereqs: ["math.g7.poly-multiply"],
+    lesson: [
+      { type: "text", html: "<p>(a + b)<sup>2</sup> = a<sup>2</sup> + 2ab + b<sup>2</sup><br>(a − b)<sup>2</sup> = a<sup>2</sup> − 2ab + b<sup>2</sup><br>(a − b)(a + b) = a<sup>2</sup> − b<sup>2</sup></p>" },
+      { type: "example", html: "<p>(x + 3)<sup>2</sup> = x<sup>2</sup> + 6x + 9.<br>99 · 101 = (100 − 1)(100 + 1) = 10 000 − 1 = 9999.</p>" },
+      { type: "tip", html: "<p>Има и формули за трета степен: (a ± b)<sup>3</sup> = a<sup>3</sup> ± 3a<sup>2</sup>b + 3ab<sup>2</sup> ± b<sup>3</sup> и (a ± b)(a<sup>2</sup> ∓ ab + b<sup>2</sup>) = a<sup>3</sup> ± b<sup>3</sup>. Честа грешка: (a + b)<sup>2</sup> НЕ е a<sup>2</sup> + b<sup>2</sup>.</p>" }
+    ],
+    exercises: [
+      CR("(x + 4)<sup>2</sup> = ?", ["x<sup>2</sup> + 8x + 16", "x<sup>2</sup> + 16", "x<sup>2</sup> + 4x + 16", "x<sup>2</sup> + 8x + 8"], 0, ["(a + b)<sup>2</sup> = a<sup>2</sup> + 2ab + b<sup>2</sup>.", "2 · x · 4 = 8x; 4<sup>2</sup> = 16."], "(x + 4)<sup>2</sup> = x<sup>2</sup> + 8x + 16."),
+      CR("(2a − 1)<sup>2</sup> = ?", ["4a<sup>2</sup> − 4a + 1", "4a<sup>2</sup> + 1", "2a<sup>2</sup> − 4a + 1", "4a<sup>2</sup> − 2a + 1"], 0, ["(2a)<sup>2</sup> = 4a<sup>2</sup>.", "2 · 2a · 1 = 4a, със знак минус."], "(2a − 1)<sup>2</sup> = 4a<sup>2</sup> − 4a + 1."),
+      CR("(y − 5)(y + 5) = ?", ["y<sup>2</sup> − 25", "y<sup>2</sup> + 25", "y<sup>2</sup> − 10y − 25", "y<sup>2</sup> − 10"], 0, ["(a − b)(a + b) = a<sup>2</sup> − b<sup>2</sup>.", "5<sup>2</sup> = 25."], "(y − 5)(y + 5) = y<sup>2</sup> − 25."),
+      N("Пресметни удобно: 51<sup>2</sup> − 49<sup>2</sup>", 200, ["a<sup>2</sup> − b<sup>2</sup> = (a − b)(a + b).", "(51 − 49)(51 + 49) = 2 · 100."], "2 · 100 = 200."),
+      N("Пресметни удобно: 98 · 102", 9996, ["98 = 100 − 2, 102 = 100 + 2.", "100<sup>2</sup> − 2<sup>2</sup> = 10 000 − 4."], "98 · 102 = 10 000 − 4 = 9996."),
+      CR("(a + 1)<sup>3</sup> = ?", ["a<sup>3</sup> + 3a<sup>2</sup> + 3a + 1", "a<sup>3</sup> + 1", "a<sup>3</sup> + 3a + 1", "a<sup>3</sup> + a<sup>2</sup> + a + 1"], 0, ["(a + b)<sup>3</sup> = a<sup>3</sup> + 3a<sup>2</sup>b + 3ab<sup>2</sup> + b<sup>3</sup>.", "Тук b = 1: 3a<sup>2</sup> · 1 и 3a · 1<sup>2</sup>."], "(a + 1)<sup>3</sup> = a<sup>3</sup> + 3a<sup>2</sup> + 3a + 1."),
+      MR("Кои равенства са верни за всяко x?", ["(x − 3)<sup>2</sup> = x<sup>2</sup> − 6x + 9", "(x + 3)<sup>2</sup> = x<sup>2</sup> + 9", "(x − 3)(x + 3) = x<sup>2</sup> − 9", "(x − 3)<sup>2</sup> = (3 − x)<sup>2</sup>"], [0, 2, 3], ["Провери всяко с формулите.", "(x + 3)<sup>2</sup> има и член 6x. А (3 − x)<sup>2</sup> = 9 − 6x + x<sup>2</sup>."], "Вярни са (x − 3)<sup>2</sup> = x<sup>2</sup> − 6x + 9, (x − 3)(x + 3) = x<sup>2</sup> − 9 и (x − 3)<sup>2</sup> = (3 − x)<sup>2</sup>.")
+    ],
+    generator: "mathSquareBinomial"
+  });
+
+  add({
+    id: "math.g7.factoring", unitId: "math.g7.expressions", grade: 7, title: "Разлагане на множители",
+    summary: "Разлагаш многочлен на множители чрез общ множител, формули и групиране.", prereqs: ["math.g7.special-products"],
+    lesson: [
+      { type: "text", html: "<p>Да разложиш многочлен на множители значи да го запишеш като <b>произведение</b>. Начини:</p><ul><li>общ множител: 6x<sup>2</sup> + 9x = 3x(2x + 3);</li><li>формули: x<sup>2</sup> − 16 = (x − 4)(x + 4); x<sup>2</sup> + 6x + 9 = (x + 3)<sup>2</sup>;</li><li>групиране: ax + ay + bx + by = a(x + y) + b(x + y) = (a + b)(x + y).</li></ul>" },
+      { type: "example", html: "<p>2x<sup>3</sup> − 8x = 2x(x<sup>2</sup> − 4) = 2x(x − 2)(x + 2) — първо общ множител, после формула.</p>" },
+      { type: "tip", html: "<p>Провери разлагането, като умножиш обратно. Трябва да получиш дадения многочлен.</p>" }
+    ],
+    exercises: [
+      CR("Разложи на множители: 5a + 15", ["5(a + 3)", "5(a + 15)", "15(a + 5)", "a(5 + 15)"], 0, ["Общият множител на 5a и 15 е 5.", "5a : 5 = a; 15 : 5 = 3."], "5a + 15 = 5(a + 3)."),
+      CR("Разложи на множители: x<sup>2</sup> − 49", ["(x − 7)(x + 7)", "(x − 7)<sup>2</sup>", "(x − 49)(x + 1)", "x(x − 49)"], 0, ["Това е разлика на квадрати: 49 = 7<sup>2</sup>.", "a<sup>2</sup> − b<sup>2</sup> = (a − b)(a + b)."], "x<sup>2</sup> − 49 = (x − 7)(x + 7)."),
+      CR("Разложи на множители: a<sup>2</sup> − 10a + 25", ["(a − 5)<sup>2</sup>", "(a + 5)<sup>2</sup>", "(a − 5)(a + 5)", "(a − 25)<sup>2</sup>"], 0, ["25 = 5<sup>2</sup>, а 10a = 2 · a · 5.", "Средният член е с минус: (a − b)<sup>2</sup>."], "a<sup>2</sup> − 10a + 25 = (a − 5)<sup>2</sup>."),
+      CR("Разложи на множители: 6x<sup>2</sup> − 4x", ["2x(3x − 2)", "6x(x − 4)", "2x(3x − 4)", "x(6 − 4x)"], 0, ["Общ множител на 6 и 4 е 2; и двата члена имат x.", "6x<sup>2</sup> : 2x = 3x; 4x : 2x = 2."], "6x<sup>2</sup> − 4x = 2x(3x − 2)."),
+      CR("Разложи чрез групиране: xy + 2x + 3y + 6", ["(x + 3)(y + 2)", "(x + 2)(y + 3)", "(x + 6)(y + 1)", "(x + 1)(y + 6)"], 0, ["Групирай: (xy + 2x) + (3y + 6).", "x(y + 2) + 3(y + 2) = ?"], "x(y + 2) + 3(y + 2) = (x + 3)(y + 2)."),
+      N("Пресметни удобно: 37 · 13 + 37 · 87", 3700, ["Изнеси общия множител 37.", "37 · (13 + 87) = 37 · 100."], "37 · 100 = 3700."),
+      N("Пресметни удобно: 125<sup>2</sup> − 25<sup>2</sup>", 15000, ["a<sup>2</sup> − b<sup>2</sup> = (a − b)(a + b).", "100 · 150 = ?"], "(125 − 25)(125 + 25) = 100 · 150 = 15 000.")
+    ],
+    generator: "mathFactor"
+  });
+
+  add({
+    id: "math.g7.expression-value", unitId: "math.g7.expressions", grade: 7, title: "Числена стойност на израз",
+    summary: "Намираш числената стойност на израз, като първо го опростиш.", prereqs: ["math.g7.polynomials"],
+    lesson: [
+      { type: "text", html: "<p>За да намериш стойността на израз, <b>замести</b> буквите с числата. Ако изразът е сложен, първо го <b>опрости</b> — смятането става по-кратко.</p>" },
+      { type: "example", html: "<p>(x + 2)<sup>2</sup> − x(x + 4) при x = 37:<br>x<sup>2</sup> + 4x + 4 − x<sup>2</sup> − 4x = 4. Стойността е 4 за всяко x.</p>" },
+      { type: "tip", html: "<p>Отрицателно число замествай в скоби: при x = −3 пиши (−3)<sup>2</sup> = 9, а не −3<sup>2</sup>.</p>" }
+    ],
+    exercises: [
+      N("Намери стойността на 3x<sup>2</sup> − 2x + 1 при x = −2.", 17, ["(−2)<sup>2</sup> = 4, значи 3 · 4 = 12.", "12 − 2 · (−2) + 1 = 12 + 4 + 1."], "12 + 4 + 1 = 17."),
+      N("Опрости и пресметни при a = 5: (a + 3)(a − 3) − a<sup>2</sup>", -9, ["(a + 3)(a − 3) = a<sup>2</sup> − 9.", "a<sup>2</sup> − 9 − a<sup>2</sup> = ?"], "Изразът е −9 за всяко a."),
+      N("Опрости и пресметни при x = 0,5: 2x(x + 4) − 2x<sup>2</sup>", 4, ["2x(x + 4) = 2x<sup>2</sup> + 8x.", "Остава 8x; 8 · 0,5 = ?"], "Изразът е 8x = 8 · 0,5 = 4."),
+      N("Намери стойността на a<sup>2</sup> − 2ab + b<sup>2</sup> при a = 17 и b = 7.", 100, ["a<sup>2</sup> − 2ab + b<sup>2</sup> = (a − b)<sup>2</sup>.", "(17 − 7)<sup>2</sup> = 10<sup>2</sup>."], "(17 − 7)<sup>2</sup> = 100."),
+      CR("Изразът (x + 1)<sup>2</sup> − (x − 1)<sup>2</sup> е равен на:", ["4x", "2", "0", "2x<sup>2</sup> + 2"], 0, ["Разкрий двете скоби по формулите.", "(x<sup>2</sup> + 2x + 1) − (x<sup>2</sup> − 2x + 1) = ?"], "x<sup>2</sup> + 2x + 1 − x<sup>2</sup> + 2x − 1 = 4x."),
+      N("Намери стойността на x<sup>3</sup> − x при x = −3.", -24, ["(−3)<sup>3</sup> = −27.", "−27 − (−3) = −27 + 3."], "−27 + 3 = −24.")
+    ],
+    generator: "mathPolyValue"
+  });
+
+  add({
+    id: "math.g7.equivalent-equations", unitId: "math.g7.equations", grade: 7, title: "Еквивалентни уравнения",
+    summary: "Преобразуваш уравнение в еквивалентно и решаваш линейни уравнения.", prereqs: ["math.equations.linear-two-step"],
+    lesson: [
+      { type: "text", html: "<p><b>Еквивалентни</b> са уравнения с едни и същи корени. Получаваме еквивалентно уравнение, когато:</p><ul><li>прибавим или извадим едно и също число от двете страни (пренасяме член с обратен знак);</li><li>умножим или разделим двете страни с едно и също число, различно от 0.</li></ul>" },
+      { type: "example", html: "<p>3(x − 2) = x + 4 → 3x − 6 = x + 4 → 3x − x = 4 + 6 → 2x = 10 → x = 5.</p>" },
+      { type: "tip", html: "<p>Уравнението ax = b: при a ≠ 0 има един корен; 0 · x = 0 има безброй много корени; 0 · x = 5 няма корен.</p>" }
+    ],
+    exercises: [
+      N("Реши уравнението: 5x − 7 = 3x + 9", 8, ["Пренеси 3x вляво и −7 вдясно.", "2x = 16."], "5x − 3x = 9 + 7 → 2x = 16 → x = 8."),
+      N("Реши уравнението: 2(x + 3) = 4x − 8", 7, ["Разкрий скобите: 2x + 6 = 4x − 8.", "6 + 8 = 4x − 2x → 14 = 2x."], "x = 7. Проверка: 2 · 10 = 20 и 28 − 8 = 20."),
+      N("Реши уравнението: x : 3 + 2 = 5", 9, ["Първо извади 2: x : 3 = 3.", "Умножи по 3."], "x : 3 = 3 → x = 9."),
+      CR("Колко корена има уравнението 2(x + 1) = 2x + 2?", ["нито един", "точно един", "безброй много"], 2, ["Разкрий скобите отляво.", "Получаваш 2x + 2 = 2x + 2 — вярно за всяко x."], "0 · x = 0 — всяко число е корен."),
+      CR("Колко корена има уравнението 3x − 1 = 3x + 4?", ["нито един", "точно един", "безброй много"], 0, ["Пренеси 3x вляво.", "Получаваш 0 · x = 5."], "0 · x = 5 няма решение."),
+      MR("Кои уравнения са еквивалентни на 2x = 6?", ["x = 3", "2x + 1 = 7", "x + 3 = 6", "4x = 6"], [0, 1, 2], ["Коренът на 2x = 6 е 3.", "Провери дали 3 е единственият корен на всяко."], "x = 3, 2x + 1 = 7 и x + 3 = 6 имат корен 3; 4x = 6 има корен 1,5."),
+      N("Реши уравнението: 0,5x − 1,5 = 2", 7, ["0,5x = 3,5.", "3,5 : 0,5 = ?"], "x = 7.")
+    ],
+    generator: "mathLinearBothSides"
+  });
+
+  add({
+    id: "math.g7.product-equations", unitId: "math.g7.equations", grade: 7, title: "Уравнения (ax + b)(cx + d) = 0",
+    summary: "Решаваш уравнения, в които произведение е равно на нула.", prereqs: ["math.g7.equivalent-equations", "math.g7.factoring"],
+    lesson: [
+      { type: "text", html: "<p>Произведение е равно на 0, когато <b>поне един</b> множител е 0. Затова (x − 3)(x + 5) = 0 дава x − 3 = 0 или x + 5 = 0, т.е. x = 3 или x = −5.</p>" },
+      { type: "example", html: "<p>x<sup>2</sup> − 4x = 0 → x(x − 4) = 0 → x = 0 или x = 4.<br>(2x − 6)(x + 1) = 0 → x = 3 или x = −1.</p>" },
+      { type: "tip", html: "<p>Не дели двете страни на x — ще изгубиш корена x = 0. По-добре разложи на множители.</p>" }
+    ],
+    exercises: [
+      CR("Кои са корените на (x − 2)(x + 7) = 0?", ["2 и −7", "−2 и 7", "2 и 7", "само 2"], 0, ["Приравни всяка скоба на 0.", "x − 2 = 0 → x = 2; x + 7 = 0 → x = −7."], "x = 2 или x = −7."),
+      MR("Кои числа са корени на x(x − 6) = 0?", ["0", "6", "−6", "1"], [0, 1], ["Множителите са x и (x − 6).", "x = 0 или x − 6 = 0."], "Корените са 0 и 6."),
+      N("Колко е сборът на корените на (x − 4)(x + 1) = 0?", 3, ["Корените са 4 и −1.", "4 + (−1) = ?"], "4 + (−1) = 3."),
+      N("Колко е произведението на корените на (2x − 6)(x + 5) = 0?", -15, ["2x − 6 = 0 → x = 3; x + 5 = 0 → x = −5.", "3 · (−5) = ?"], "3 · (−5) = −15."),
+      CR("Реши: x<sup>2</sup> − 9 = 0", ["3 и −3", "само 3", "9 и −9", "няма корени"], 0, ["Разложи: (x − 3)(x + 3) = 0.", "Всяка скоба дава по един корен."], "x = 3 или x = −3."),
+      N("Кой е по-големият корен на x<sup>2</sup> = 5x?", 5, ["Пренеси: x<sup>2</sup> − 5x = 0 → x(x − 5) = 0.", "Корените са 0 и 5."], "По-големият корен е 5.")
+    ],
+    generator: "mathProductEq"
+  });
+
+  add({
+    id: "math.g7.abs-equations", unitId: "math.g7.equations", grade: 7, title: "Уравнения с модул",
+    summary: "Решаваш уравнения от вида |ax + b| = c.", prereqs: ["math.g7.equivalent-equations", "math.integers.intro"],
+    lesson: [
+      { type: "text", html: "<p>|a| е разстоянието от a до 0 на числовата ос. За уравнението |x| = c:</p><ul><li>c > 0: два корена, x = c или x = −c;</li><li>c = 0: един корен, x = 0;</li><li>c е отрицателно: няма корен.</li></ul>" },
+      { type: "example", html: "<p>|x − 2| = 5 → x − 2 = 5 или x − 2 = −5 → x = 7 или x = −3.</p>" },
+      { type: "tip", html: "<p>Провери корените, като ги заместиш: |7 − 2| = 5 и |−3 − 2| = 5.</p>" }
+    ],
+    exercises: [
+      CR("Реши: |x| = 4", ["4 и −4", "само 4", "само −4", "няма корени"], 0, ["Кои числа са на разстояние 4 от нулата?", "Едното е вдясно, другото — вляво от 0."], "x = 4 или x = −4."),
+      CR("Реши: |x| = −3", ["3 и −3", "само −3", "няма корени", "0"], 2, ["Модулът е разстояние.", "Може ли разстояние да е отрицателно?"], "Модулът не е отрицателен, затова няма корени."),
+      N("Колко е сборът на корените на |x − 3| = 5?", 6, ["x − 3 = 5 или x − 3 = −5.", "Корените са 8 и −2."], "8 + (−2) = 6."),
+      N("Кой е по-големият корен на |2x + 1| = 9?", 4, ["2x + 1 = 9 или 2x + 1 = −9.", "Корените са 4 и −5."], "По-големият корен е 4."),
+      CR("Колко корена има уравнението |x + 6| = 0?", ["нито един", "един", "два"], 1, ["|A| = 0 само когато A = 0.", "x + 6 = 0."], "Един корен: x = −6."),
+      MR("Кои числа са корени на |x + 1| = 3?", ["2", "−4", "4", "−2"], [0, 1], ["x + 1 = 3 или x + 1 = −3.", "x = 2 или x = −4."], "Корените са 2 и −4.")
+    ],
+    generator: "mathAbsEq"
+  });
+
+  add({
+    id: "math.g7.applied-equations", unitId: "math.g7.equations", grade: 7, title: "Задачи за движение, работа и смеси",
+    summary: "Моделираш с уравнение задачи за движение, работа, капитал, смеси и сплави.", prereqs: ["math.equations.word-problems", "math.g7.equivalent-equations"],
+    lesson: [
+      { type: "text", html: "<p>Стъпки: 1) означи неизвестното с x; 2) изрази другите величини чрез x; 3) състави уравнение; 4) реши го; 5) провери отговора в условието.</p>" },
+      { type: "example", html: "<p><b>Движение:</b> път = скорост · време. Две коли един срещу друг се приближават със сбора на скоростите си.<br><b>Работа:</b> ако някой свършва работата за 6 часа, за 1 час свършва 1/6 от нея.<br><b>Смеси:</b> 200 г разтвор с 5 % сол съдържа 200 · 0,05 = 10 г сол.</p>" },
+      { type: "tip", html: "<p>Нарисувай схема или таблица (скорост, време, път). Така по-лесно ще видиш уравнението.</p>" }
+    ],
+    exercises: [
+      N("Два влака тръгват едновременно един срещу друг от два града на 360 км един от друг. Скоростите им са 70 км/ч и 50 км/ч. След колко часа ще се срещнат?", 3, ["За 1 час се приближават с 70 + 50 = 120 км.", "120 · t = 360."], "t = 360 : 120 = 3 ч.", "ч"),
+      N("Камион се движи с 60 км/ч. Един час след него по същия път тръгва кола с 80 км/ч. След колко часа от тръгването си колата ще настигне камиона?", 3, ["Уравнение: 80t = 60(t + 1).", "20t = 60."], "t = 3 ч. Проверка: колата изминава 240 км, камионът 60 · 4 = 240 км.", "ч"),
+      N("Един работник боядисва ограда за 6 часа, а друг — за 3 часа. За колко часа ще я боядисат заедно?", 2, ["За 1 час заедно свършват 1/6 + 1/3 от работата.", "1/6 + 2/6 = 1/2 за час."], "За 1 час — половината, значи цялата за 2 ч.", "ч"),
+      N("Колко грама сол има в 200 г разтвор с 5 % сол?", 10, ["5 % = 0,05.", "200 · 0,05 = ?"], "200 · 0,05 = 10 г.", "г"),
+      N("Към 300 г разтвор с 10 % сол добавяме вода и получаваме разтвор с 6 % сол. Колко грама вода сме добавили?", 200, ["Солта не се променя: 300 · 0,1 = 30 г.", "30 = 0,06 · (300 + x)."], "300 + x = 500 → x = 200 г.", "г"),
+      CR("Сплав от мед и цинк тежи 120 кг. Медта е с 40 кг повече от цинка. Кое уравнение е вярно, ако цинкът е x кг?", ["x + (x + 40) = 120", "x + 40 = 120", "2x = 120 + 40", "x(x + 40) = 120"], 0, ["Медта е x + 40 кг.", "Цинк + мед = 120."], "x + (x + 40) = 120 → x = 40 кг цинк и 80 кг мед."),
+      N("Ани внася сума при 5 % проста годишна лихва. След една година има 1050 евро. Колко евро е внесла?", 1000, ["Ако е внесла x, след година има x + 0,05x = 1,05x.", "1,05x = 1050."], "x = 1050 : 1,05 = 1000 евро.", "евро")
+    ],
+    generator: "mathMotionEq"
+  });
+
+  add({
+    id: "math.g7.interest", unitId: "math.g7.equations", grade: 7, title: "Проста лихва",
+    summary: "Пресмяташ проста лихва и сумата след лихвата.", prereqs: ["math.percent.problems"],
+    lesson: [
+      { type: "text", html: "<p><b>Лихва</b> е сумата, която банката плаща за вложените пари. При <b>проста лихва</b> всяка година лихвата е една и съща: <b>лихва = капитал · p % · брой години</b>.</p>" },
+      { type: "example", html: "<p>1500 евро при 4 % годишна лихва за 3 години: 1500 · 0,04 · 3 = 180 евро лихва. Накрая: 1500 + 180 = 1680 евро.</p>" },
+      { type: "tip", html: "<p>Внимавай какво пита задачата: само лихвата или цялата сума (капитал + лихва).</p>" }
+    ],
+    exercises: [
+      N("Колко евро е годишната лихва за 800 евро при 5 % проста лихва?", 40, ["5 % = 0,05.", "800 · 0,05 = ?"], "800 · 0,05 = 40 евро.", "евро"),
+      N("Колко евро лихва ще донесат 2000 евро за 3 години при 2 % проста годишна лихва?", 120, ["За година: 2000 · 0,02 = 40 евро.", "За 3 години: 40 · 3."], "40 · 3 = 120 евро.", "евро"),
+      N("Влагаш 1200 евро при 3 % проста годишна лихва. Колко евро ще имаш след 2 години?", 1272, ["Лихва за година: 1200 · 0,03 = 36 евро.", "За 2 години: 72 евро. Събери с 1200."], "1200 + 72 = 1272 евро.", "евро"),
+      N("Влог от 500 евро е донесъл 60 евро проста лихва за 3 години. Колко процента е годишната лихва?", 4, ["За 1 година: 60 : 3 = 20 евро.", "20 от 500 е колко процента? 20 : 500 · 100."], "20 : 500 · 100 = 4 %.", "%"),
+      N("Каква сума трябва да вложиш при 4 % проста годишна лихва, за да получиш 100 евро лихва за 1 година?", 2500, ["4 % от сумата = 100 евро.", "Сума = 100 : 0,04."], "100 : 0,04 = 2500 евро.", "евро"),
+      CR("Кое е вярно за простата лихва?", ["Всяка година лихвата е една и съща.", "Всяка година лихвата расте.", "Лихвата се смята върху сумата заедно с предишната лихва.", "Лихвата не зависи от процента."], 0, ["При простата лихва основата е само вложената сума.", "Затова лихвата за всяка година е еднаква."], "При проста лихва годишната лихва е една и съща всяка година.")
+    ],
+    generator: "mathSimpleInterest"
+  });
+
+  add({
+    id: "math.g7.triangle-lines", unitId: "math.g7.geometry", grade: 7, title: "Медиана и ъглополовяща",
+    summary: "Познаваш среда на отсечка, медиана и ъглополовяща в триъгълник.", prereqs: ["math.g5.triangles-quads"],
+    lesson: [
+      { type: "text", html: "<p><b>Среда</b> на отсечка е точката, която я дели на две равни части.<br><b>Медиана</b> в триъгълник е отсечката от връх до средата на срещуположната страна.<br><b>Ъглополовяща</b> на ъгъл е лъчът, който го дели на два равни ъгъла. Ъглополовяща в триъгълник е отсечката от върха до срещуположната страна.</p>" },
+      { type: "example", html: "<p>AM е медиана в △ABC и BC = 10 см → BM = MC = 5 см.<br>AL е ъглополовяща на ∠A = 80° → ∠BAL = ∠LAC = 40°.</p>" },
+      { type: "tip", html: "<p>Всеки триъгълник има 3 медиани и 3 ъглополовящи.</p>" }
+    ],
+    exercises: [
+      N("M е средата на отсечката AB, AB = 14 см. Колко сантиметра е AM?", 7, ["Средата дели отсечката на две равни части.", "14 : 2 = ?"], "AM = 7 см.", "см"),
+      N("CM е медиана в △ABC и AM = 6 см. Колко сантиметра е AB?", 12, ["M е средата на AB.", "AB = 2 · AM."], "AB = 12 см.", "см"),
+      N("AL е ъглополовяща на ∠BAC = 70°. Колко градуса е ∠BAL?", 35, ["Ъглополовящата дели ъгъла на две равни части.", "70° : 2 = ?"], "∠BAL = 35°.", "°"),
+      N("BD е ъглополовяща в △ABC и ∠ABD = 25°. Колко градуса е ∠ABC?", 50, ["∠ABC е два пъти по-голям от ∠ABD.", "2 · 25° = ?"], "∠ABC = 50°.", "°"),
+      CR("Медианата в триъгълник свързва връх с:", ["средата на срещуположната страна", "средата на съседна страна", "върха срещу него", "произволна точка от страната"], 0, ["Помисли за думата „среда“.", "Медианата отива към страната срещу върха."], "Медианата свързва върха със средата на срещуположната страна."),
+      N("Колко медиани има един триъгълник?", 3, ["От всеки връх излиза една медиана.", "Колко върха има триъгълникът?"], "3 медиани."),
+      MR("Кои твърдения са верни?", ["Ъглополовящата дели ъгъла на два равни ъгъла.", "Медианата винаги е перпендикулярна на страната.", "Средата на отсечка я дели на две равни части.", "Триъгълникът има само една медиана."], [0, 2], ["Медианата е перпендикулярна само в някои триъгълници.", "Триъгълникът има 3 медиани."], "Вярно е, че ъглополовящата дели ъгъла на два равни ъгъла и че средата дели отсечката на две равни части.")
+    ]
+  });
+
+  add({
+    id: "math.g7.angle-pairs", unitId: "math.g7.geometry", grade: 7, title: "Съседни и връхни ъгли",
+    summary: "Намираш съседни и връхни ъгли.", prereqs: ["math.geometry.angles"],
+    lesson: [
+      { type: "text", html: "<p><b>Съседни ъгли</b> имат общо рамо, а другите им рамене са противоположни лъчи. Сборът им е <b>180°</b>.<br><b>Връхни ъгли</b>: раменете на единия са продължения на раменете на другия. Връхните ъгли са <b>равни</b>.</p>" },
+      { type: "example", html: "<p>Две прави се пресичат и единият ъгъл е 65°. Тогава: връхният му е 65°, а двата съседни са по 180° − 65° = 115°.</p>" },
+      { type: "tip", html: "<p>Около точката на пресичане четирите ъгъла имат сбор 360°.</p>" }
+    ],
+    exercises: [
+      N("Ъгъл е 40°. Колко градуса е съседният му ъгъл?", 140, ["Сборът на съседните ъгли е 180°.", "180° − 40° = ?"], "180° − 40° = 140°.", "°"),
+      N("Ъгъл е 123°. Колко градуса е връхният му ъгъл?", 123, ["Връхните ъгли са равни.", "Същата мярка."], "Връхният ъгъл е 123°.", "°"),
+      N("Два съседни ъгъла се отнасят както 1 : 2. Колко градуса е по-малкият?", 60, ["Сборът им е 180°, а частите са 1 + 2 = 3.", "180° : 3 = ?"], "Една част е 60°: ъглите са 60° и 120°.", "°"),
+      N("Един от двата съседни ъгъла е с 30° по-голям от другия. Колко градуса е по-големият?", 105, ["x + (x + 30°) = 180°.", "2x = 150°, x = 75°."], "Ъглите са 75° и 105°.", "°"),
+      N("Две прави се пресичат. Един от ъглите е 70°. Колко градуса е сборът на другите три ъгъла?", 290, ["Четирите ъгъла имат сбор 360°.", "360° − 70° = ?"], "360° − 70° = 290°.", "°"),
+      CR("Сборът на два съседни ъгъла е:", ["180°", "90°", "360°", "зависи от ъглите"], 0, ["Двата съседни ъгъла образуват изправен ъгъл.", "Изправеният ъгъл е 180°."], "Сборът е 180°."),
+      MR("Две прави се пресичат. Единият ъгъл е 50°. Кои мерки имат другите три ъгъла?", ["50°", "130°", "40°", "310°"], [0, 1], ["Връхният е равен на 50°.", "Съседните са по 180° − 50°."], "Другите ъгли са 50°, 130° и 130°.")
+    ],
+    generator: "mathAnglePairs"
+  });
+
+  add({
+    id: "math.g7.parallel-lines", unitId: "math.g7.geometry", grade: 7, title: "Успоредни прави и ъгли",
+    summary: "Използваш кръстни, съответни и прилежащи ъгли при успоредни прави.", prereqs: ["math.g7.angle-pairs"],
+    lesson: [
+      { type: "text", html: "<p>Правата c пресича успоредните прави a и b. Тогава:</p><ul><li><b>кръстните</b> ъгли са равни;</li><li><b>съответните</b> ъгли са равни;</li><li><b>прилежащите</b> (едностранните) ъгли имат сбор 180°.</li></ul>" },
+      { type: "example", html: "<p>a ∥ b и единият кръстен ъгъл е 72° → другият кръстен ъгъл също е 72°, а прилежащият на него е 108°.</p>" },
+      { type: "tip", html: "<p><b>Признак:</b> ако кръстните (или съответните) ъгли са равни, или прилежащите имат сбор 180°, то правите са успоредни.</p>" }
+    ],
+    exercises: [
+      N("a ∥ b, правата c ги пресича. Единият кръстен ъгъл е 72°. Колко градуса е другият кръстен ъгъл?", 72, ["При успоредни прави кръстните ъгли са равни.", "Същата мярка."], "Другият кръстен ъгъл е 72°.", "°"),
+      N("a ∥ b, правата c ги пресича. Единият от два прилежащи ъгъла е 115°. Колко градуса е другият?", 65, ["Прилежащите ъгли имат сбор 180°.", "180° − 115° = ?"], "180° − 115° = 65°.", "°"),
+      N("a ∥ b, правата c ги пресича. Колко градуса е съответният ъгъл на ъгъл от 48°?", 48, ["Съответните ъгли при успоредни прави са равни.", "Същата мярка."], "Съответният ъгъл е 48°.", "°"),
+      CR("Две прави, пресечени от трета, образуват кръстни ъгли 75° и 75°. Какви са правите?", ["успоредни", "перпендикулярни", "пресичащи се", "не може да се каже"], 0, ["Спомни си признака за успоредност.", "Равни кръстни ъгли → успоредни прави."], "Правите са успоредни."),
+      CR("Две прави, пресечени от трета, образуват прилежащи ъгли 100° и 90°. Успоредни ли са правите?", ["да", "не", "не може да се каже"], 1, ["При успоредни прави прилежащите ъгли имат сбор 180°.", "100° + 90° = 190°."], "190° ≠ 180°, значи правите не са успоредни."),
+      N("a ∥ b. Два прилежащи ъгъла се отнасят както 2 : 3. Колко градуса е по-големият?", 108, ["Сборът им е 180°, частите са 2 + 3 = 5.", "Една част е 36°."], "3 · 36° = 108°.", "°")
+    ],
+    generator: "mathParallelAngles"
+  });
+
+  add({
+    id: "math.g7.triangle-angles", unitId: "math.g7.geometry", grade: 7, title: "Ъгли в триъгълник и четириъгълник",
+    summary: "Използваш сбора на ъглите и външния ъгъл на триъгълник.", prereqs: ["math.g7.parallel-lines"],
+    lesson: [
+      { type: "text", html: "<p>Сборът на ъглите в <b>триъгълник</b> е <b>180°</b>, а в <b>четириъгълник</b> — <b>360°</b>.<br><b>Външен ъгъл</b> на триъгълник е съседен на вътрешен ъгъл. Той е равен на сбора на двата вътрешни ъгъла, които не са съседни на него.</p>" },
+      { type: "example", html: "<p>∠A = 50°, ∠B = 60° → ∠C = 180° − 110° = 70°. Външният ъгъл при C е 50° + 60° = 110°.</p>" },
+      { type: "tip", html: "<p>Триъгълникът може да има най-много един прав или един тъп ъгъл.</p>" }
+    ],
+    exercises: [
+      N("В △ABC ∠A = 47° и ∠B = 68°. Колко градуса е ∠C?", 65, ["Сборът на ъглите е 180°.", "180° − 47° − 68° = ?"], "∠C = 65°.", "°"),
+      N("Външният ъгъл при върха C на △ABC е 130°, а ∠A = 55°. Колко градуса е ∠B?", 75, ["Външният ъгъл при C = ∠A + ∠B.", "130° − 55° = ?"], "∠B = 75°.", "°"),
+      N("Три от ъглите на четириъгълник са 80°, 95° и 110°. Колко градуса е четвъртият?", 75, ["Сборът на ъглите в четириъгълник е 360°.", "360° − 285° = ?"], "Четвъртият ъгъл е 75°.", "°"),
+      N("Ъглите на триъгълник се отнасят както 1 : 2 : 3. Колко градуса е най-големият?", 90, ["Частите са 1 + 2 + 3 = 6, а сборът е 180°.", "Една част е 30°."], "3 · 30° = 90°.", "°"),
+      CR("Може ли триъгълник да има два тъпи ъгъла?", ["да", "не"], 1, ["Тъпият ъгъл е над 90°.", "Два тъпи ъгъла имат сбор над 180°."], "Не: сборът на всички ъгли е само 180°."),
+      N("Колко градуса е всеки ъгъл на равностранен триъгълник?", 60, ["Трите ъгъла са равни.", "180° : 3 = ?"], "Всеки ъгъл е 60°.", "°")
+    ],
+    generator: "mathTriangleAngles"
+  });
+
+  add({
+    id: "math.g7.constructions", unitId: "math.g7.geometry", grade: 7, title: "Основни построения",
+    summary: "Построяваш ъгъл, равен на даден, успоредна и перпендикулярна права.", prereqs: ["math.g7.parallel-lines"],
+    lesson: [
+      { type: "text", html: "<p>В <b>построителните задачи</b> ползваме само <b>линийка</b> (за прави) и <b>пергел</b> (за окръжности и за пренасяне на отсечки).</p><ul><li>ъгъл, равен на даден;</li><li>сбор и разлика на ъгли;</li><li>права, успоредна на дадена;</li><li>перпендикуляр към права.</li></ul>" },
+      { type: "example", html: "<p>Ъгъл, равен на ∠AOB: с център O чертаеш дъга, която пресича раменете в M и N. Същата дъга чертаеш с център в началото на новия лъч. После пренасяш разстоянието MN с пергела.</p>" },
+      { type: "tip", html: "<p>През точка извън права минава <b>точно една</b> права, успоредна на дадената. Две прави, перпендикулярни на трета, са успоредни.</p>" }
+    ],
+    exercises: [
+      CR("Колко прави, успоредни на дадена права, минават през точка извън нея?", ["точно една", "две", "безброй много", "нито една"], 0, ["Това е аксиомата за успоредните прави.", "Права през точката е успоредна само ако не пресича дадената."], "Точно една."),
+      MR("Кои инструменти ползваме в построителните задачи?", ["линийка без деления", "пергел", "транспортир", "калкулатор"], [0, 1], ["Не мерим ъгли в градуси.", "Чертаем прави и окръжности."], "Линийка и пергел."),
+      CR("Две прави, перпендикулярни на една и съща права, са:", ["успоредни", "перпендикулярни една на друга", "пресичащи се под 45°", "съвпадащи винаги"], 0, ["И двете образуват 90° с третата права.", "Съответните ъгли са равни."], "Те са успоредни."),
+      N("Построяваме ъгъл, равен на сбора на ъгли от 35° и 48°. Колко градуса е той?", 83, ["Сборът на ъглите е 35° + 48°.", "35 + 48 = ?"], "35° + 48° = 83°.", "°"),
+      N("Построяваме разликата на ъгли от 110° и 45°. Колко градуса е тя?", 65, ["110° − 45° = ?", "110 − 45 = 65."], "110° − 45° = 65°.", "°"),
+      CR("За да построим ъгъл, равен на даден, първо чертаем с пергела:", ["дъга с център върха на дадения ъгъл", "окръжност с център произволна точка", "права през върха", "перпендикуляр към рамото"], 0, ["Дъгата пресича двете рамена.", "Центърът е във върха на ъгъла."], "Дъга с център върха на дадения ъгъл."),
+      T("Как се нарича правата, която минава през средата на отсечка и е перпендикулярна на нея?", ["симетрала", "симетралата"], ["Тя е свързана със симетрията.", "Сим…"], "Тази права е симетралата на отсечката.")
+    ]
+  });
+
+  add({
+    id: "math.g7.theorem", unitId: "math.g7.geometry", grade: 7, title: "Определение и теорема",
+    summary: "Различаваш определение, аксиома и теорема, условие и заключение.", prereqs: ["math.g6.logic"],
+    lesson: [
+      { type: "text", html: "<p><b>Определение</b> казва какво е едно понятие. <b>Аксиома</b> е твърдение, което приемаме без доказателство. <b>Теорема</b> е твърдение, което доказваме.</p>" },
+      { type: "example", html: "<p>„<b>Ако</b> два ъгъла са връхни, <b>то</b> те са равни.“ Условие: ъглите са връхни. Заключение: ъглите са равни.<br>Обратното твърдение е „Ако два ъгъла са равни, то те са връхни“ — то не е вярно.</p>" },
+      { type: "tip", html: "<p>Доказателство чрез <b>допускане на противното</b>: допускаме, че заключението не е вярно, и стигаме до нещо невъзможно.</p>" }
+    ],
+    exercises: [
+      CR("„Ако два ъгъла са връхни, то те са равни.“ Кое е условието?", ["двата ъгъла са връхни", "ъглите са равни", "ъглите са съседни"], 0, ["Условието е след „ако“.", "Заключението е след „то“."], "Условието е „двата ъгъла са връхни“."),
+      CR("„Ако триъгълникът е равностранен, то ъглите му са по 60°.“ Кое е заключението?", ["ъглите му са по 60°", "триъгълникът е равностранен", "триъгълникът има три страни"], 0, ["Заключението е след „то“.", "Какво следва от условието?"], "Заключението е „ъглите му са по 60°“."),
+      CR("Кое от изброените е определение?", ["Медиана е отсечката, която свързва връх със средата на срещуположната страна.", "Връхните ъгли са равни.", "Сборът на ъглите в триъгълник е 180°."], 0, ["Определението казва какво е понятието.", "Другите две са твърдения, които се доказват."], "Първото е определение на медиана."),
+      CR("„През две точки минава точно една права.“ Това е:", ["аксиома", "теорема", "определение"], 0, ["Това твърдение се приема без доказателство.", "То е в основата на геометрията."], "Това е аксиома."),
+      CR("Кое е обратното твърдение на „Ако едно число се дели на 4, то се дели на 2“?", ["Ако едно число се дели на 2, то се дели на 4.", "Ако едно число не се дели на 4, то не се дели на 2.", "Всяко число се дели на 2."], 0, ["В обратното твърдение условието и заключението си сменят местата.", "Новото условие е „се дели на 2“."], "Обратното е „Ако едно число се дели на 2, то се дели на 4“."),
+      CR("Вярно ли е твърдението „Ако едно число се дели на 2, то се дели на 4“?", ["да", "не"], 1, ["Опитай с числото 6.", "6 се дели на 2, но не и на 4."], "Не е вярно: 6 е контрапример."),
+      MR("Кои от изброените са теореми (доказват се)?", ["Сборът на ъглите в триъгълник е 180°.", "Връхните ъгли са равни.", "Ъглополовяща е лъчът, който дели ъгъла на два равни ъгъла."], [0, 1], ["Третото казва какво е понятие.", "Определенията не се доказват."], "Първите две са теореми, третото е определение.")
+    ]
+  });
+
+  add({
+    id: "math.g7.congruent", unitId: "math.g7.congruent", grade: 7, title: "Еднакви триъгълници",
+    summary: "Прилагаш признаците за еднаквост на триъгълници.", prereqs: ["math.g7.triangle-angles"],
+    lesson: [
+      { type: "text", html: "<p>Два триъгълника са <b>еднакви</b>, ако съответните им страни и ъгли са равни. Признаци за еднаквост:</p><ul><li><b>I</b> — две страни и ъгълът между тях;</li><li><b>II</b> — страна и двата ъгъла към нея;</li><li><b>III</b> — три страни.</li></ul>" },
+      { type: "example", html: "<p>AB = MN, BC = NP и ∠B = ∠N → △ABC ≅ △MNP по I признак. Тогава и AC = MP, ∠A = ∠M, ∠C = ∠P.</p>" },
+      { type: "tip", html: "<p>Три равни ъгъла НЕ стигат: малък и голям равностранен триъгълник имат еднакви ъгли, но не са еднакви.</p>" }
+    ],
+    exercises: [
+      CR("△ABC и △MNP: AB = MN, BC = NP, ∠B = ∠N. По кой признак са еднакви?", ["I (две страни и ъгълът между тях)", "II (страна и два ъгъла към нея)", "III (три страни)", "не са еднакви"], 0, ["∠B е между страните AB и BC.", "Две страни и ъгълът между тях."], "По I признак."),
+      CR("△ABC и △MNP: AB = MN, ∠A = ∠M, ∠B = ∠N. По кой признак са еднакви?", ["I", "II", "III", "не са еднакви"], 1, ["Ъглите A и B са при страната AB.", "Страна и двата ъгъла към нея."], "По II признак."),
+      CR("△ABC и △KLM: AB = KL, BC = LM, AC = KM. По кой признак са еднакви?", ["I", "II", "III", "не са еднакви"], 2, ["Дадени са три страни.", "Кой признак е за три страни?"], "По III признак."),
+      CR("Два триъгълника имат съответно равни ъгли. Непременно ли са еднакви?", ["да", "не"], 1, ["Помисли за малък и голям равностранен триъгълник.", "Ъглите им са по 60°, но страните са различни."], "Не: равни ъгли не стигат."),
+      N("△ABC ≅ △KLM, AB = 7 см, BC = 9 см, AC = 5 см. Колко сантиметра е LM?", 9, ["LM съответства на BC.", "Съответните страни са равни."], "LM = BC = 9 см.", "см"),
+      N("△ABC ≅ △DEF, ∠A = 40°, ∠B = 75°. Колко градуса е ∠F?", 65, ["∠F съответства на ∠C.", "∠C = 180° − 40° − 75°."], "∠F = ∠C = 65°.", "°"),
+      MR("Кои данни стигат, за да са еднакви два триъгълника?", ["три съответно равни страни", "две страни и ъгълът между тях", "три съответно равни ъгъла", "страна и двата ъгъла към нея"], [0, 1, 3], ["Сравни с признаците I, II и III.", "Само ъгли не стигат."], "Стигат три страни, две страни и ъгълът между тях, или страна и двата ъгъла към нея.")
+    ]
+  });
+
+  add({
+    id: "math.g7.isosceles", unitId: "math.g7.congruent", grade: 7, title: "Равнобедрен триъгълник",
+    summary: "Прилагаш свойствата на равнобедрения триъгълник.", prereqs: ["math.g7.congruent"],
+    lesson: [
+      { type: "text", html: "<p><b>Равнобедреният</b> триъгълник има две равни страни — <b>бедра</b>. Третата страна е <b>основа</b>.</p><ul><li>Ъглите при основата са равни.</li><li>Медианата, ъглополовящата и височината към основата съвпадат.</li></ul>" },
+      { type: "example", html: "<p>Ъгълът при върха е 40° → всеки ъгъл при основата е (180° − 40°) : 2 = 70°.</p>" },
+      { type: "tip", html: "<p>Обратното също е вярно: ако два ъгъла на триъгълник са равни, той е равнобедрен.</p>" }
+    ],
+    exercises: [
+      N("Ъгълът при върха на равнобедрен триъгълник е 50°. Колко градуса е ъгълът при основата?", 65, ["Ъглите при основата са равни.", "(180° − 50°) : 2 = ?"], "(180° − 50°) : 2 = 65°.", "°"),
+      N("Ъгълът при основата на равнобедрен триъгълник е 72°. Колко градуса е ъгълът при върха?", 36, ["Двата ъгъла при основата са по 72°.", "180° − 144° = ?"], "180° − 144° = 36°.", "°"),
+      N("Бедрото на равнобедрен триъгълник е 8 см, а основата е 5 см. Колко сантиметра е обиколката?", 21, ["Бедрата са две.", "8 + 8 + 5 = ?"], "P = 21 см.", "см"),
+      N("Обиколката на равнобедрен триъгълник е 30 см, а основата е 10 см. Колко сантиметра е бедрото?", 10, ["Двете бедра заедно са 30 − 10 = 20 см.", "20 : 2 = ?"], "Бедрото е 10 см. Триъгълникът е и равностранен.", "см"),
+      CR("В равнобедрения △ABC (AC = BC) CM е медиана към основата. Какво още е CM?", ["ъглополовяща и височина", "само ъглополовяща", "само височина", "нищо друго"], 0, ["Медианата към основата има специално свойство.", "Медиана, ъглополовяща и височина съвпадат."], "CM е и ъглополовяща, и височина."),
+      N("Външният ъгъл при върха (срещу основата) на равнобедрен триъгълник е 100°. Колко градуса е ъгълът при основата?", 50, ["Външният ъгъл е сбор на двата ъгъла при основата.", "Те са равни: 100° : 2."], "Всеки ъгъл при основата е 50°.", "°")
+    ],
+    generator: "mathIsosceles"
+  });
+
+  add({
+    id: "math.g7.right-triangle", unitId: "math.g7.congruent", grade: 7, title: "Правоъгълен триъгълник",
+    summary: "Прилагаш свойствата на медианата към хипотенузата и на ъгъла от 30°.", prereqs: ["math.g7.isosceles"],
+    lesson: [
+      { type: "text", html: "<p>В правоъгълния триъгълник страната срещу правия ъгъл е <b>хипотенуза</b>, а другите две са <b>катети</b>. Острите ъгли имат сбор 90°.</p><ul><li>Медианата към хипотенузата е равна на половината от хипотенузата.</li><li>Катетът срещу ъгъл 30° е равен на половината от хипотенузата.</li></ul>" },
+      { type: "example", html: "<p>Хипотенуза 12 см и ъгъл 30° → катетът срещу 30° е 6 см, а медианата към хипотенузата също е 6 см.</p>" },
+      { type: "tip", html: "<p>Обратно: ако катет е половината от хипотенузата, ъгълът срещу него е 30°.</p>" }
+    ],
+    exercises: [
+      N("Хипотенузата на правоъгълен триъгълник е 14 см. Колко сантиметра е медианата към нея?", 7, ["Медианата към хипотенузата е половината от нея.", "14 : 2 = ?"], "7 см.", "см"),
+      N("Медианата към хипотенузата е 6 см. Колко сантиметра е хипотенузата?", 12, ["Хипотенузата е два пъти по-дълга от медианата към нея.", "6 · 2 = ?"], "12 см.", "см"),
+      N("В правоъгълен триъгълник единият остър ъгъл е 30°, а хипотенузата е 18 см. Колко сантиметра е катетът срещу ъгъла от 30°?", 9, ["Катетът срещу 30° е половината от хипотенузата.", "18 : 2 = ?"], "9 см.", "см"),
+      N("Катетът срещу ъгъл от 30° е 5 см. Колко сантиметра е хипотенузата?", 10, ["Хипотенузата е два пъти по-дълга от този катет.", "5 · 2 = ?"], "10 см.", "см"),
+      N("Единият остър ъгъл на правоъгълен триъгълник е 58°. Колко градуса е другият?", 32, ["Острите ъгли имат сбор 90°.", "90° − 58° = ?"], "32°.", "°"),
+      CR("В △ABC ∠C = 90°, ∠A = 60°, AB = 20 см. Кой катет е 10 см?", ["AC", "BC"], 0, ["∠B = 30°.", "Срещу ∠B лежи катетът AC."], "AC е срещу ъгъла от 30°, значи AC = 10 см.")
+    ],
+    generator: "mathRightTriangle"
+  });
+
+  add({
+    id: "math.g7.bisector", unitId: "math.g7.congruent", grade: 7, title: "Симетрала и ъглополовяща",
+    summary: "Използваш свойствата на точките от симетралата и от ъглополовящата.", prereqs: ["math.g7.congruent", "math.g7.constructions"],
+    lesson: [
+      { type: "text", html: "<p><b>Симетрала</b> на отсечка е правата през средата ѝ, перпендикулярна на отсечката. Всяка точка от симетралата е на <b>равни разстояния от краищата</b> на отсечката.</p><p>Всяка точка от <b>ъглополовящата</b> на ъгъл е на <b>равни разстояния от раменете</b> му.</p>" },
+      { type: "example", html: "<p>M е на симетралата на AB и MA = 9 см → MB = 9 см.<br>K е на ъглополовящата на ∠O и е на 4 см от едното рамо → и от другото рамо е на 4 см.</p>" },
+      { type: "tip", html: "<p>И обратното е вярно: точка, равноотдалечена от A и B, лежи на симетралата на AB.</p>" }
+    ],
+    exercises: [
+      N("Точка M лежи на симетралата на AB и MA = 9 см. Колко сантиметра е MB?", 9, ["Точките от симетралата са на равни разстояния от A и B.", "MB = MA."], "MB = 9 см.", "см"),
+      CR("Точка P е на равни разстояния от A и от B. Къде лежи P?", ["на симетралата на AB", "непременно на отсечката AB", "на окръжност с център A"], 0, ["Спомни си обратното свойство.", "Равноотдалечените от A и B точки образуват една права."], "P лежи на симетралата на AB."),
+      N("Точка K е на ъглополовящата на ∠AOB. Разстоянието от K до OA е 4 см. Колко сантиметра е разстоянието от K до OB?", 4, ["Точките от ъглополовящата са на равни разстояния от раменете.", "Същото разстояние."], "4 см.", "см"),
+      N("Симетралата на AB пресича AB в точка M. AB = 16 см. Колко сантиметра е AM?", 8, ["Симетралата минава през средата на отсечката.", "16 : 2 = ?"], "AM = 8 см.", "см"),
+      N("Симетралата на страната AB на △ABC минава през C. AC = 11 см. Колко сантиметра е BC?", 11, ["C е на симетралата на AB.", "CA = CB."], "BC = 11 см.", "см"),
+      CR("Под какъв ъгъл симетралата пресича отсечката?", ["90°", "45°", "60°", "180°"], 0, ["Симетралата е перпендикулярна на отсечката.", "Перпендикулярните прави образуват прав ъгъл."], "Под ъгъл 90°."),
+      N("Симетралата на AB минава през C. BC = 7 см, AB = 5 см. Колко сантиметра е обиколката на △ABC?", 19, ["AC = BC = 7 см.", "7 + 7 + 5 = ?"], "P = 19 см.", "см")
+    ]
+  });
+
+  add({
+    id: "math.g7.numeric-inequalities", unitId: "math.g7.inequalities", grade: 7, title: "Числови неравенства",
+    summary: "Знаеш свойствата на числовите неравенства и ги прилагаш.", prereqs: ["math.g6.logic"],
+    lesson: [
+      { type: "text", html: "<p>Ако a &lt; b, то:</p><ul><li>a + c &lt; b + c (прибавяме едно и също число);</li><li>при умножение с <b>положително</b> число знакът се <b>запазва</b>: 2a &lt; 2b;</li><li>при умножение с <b>отрицателно</b> число знакът се <b>обръща</b>: −a &gt; −b.</li></ul>" },
+      { type: "example", html: "<p>3 &lt; 5, но −3 &gt; −5. Ако a &lt; b и b &lt; c, то a &lt; c.</p>" },
+      { type: "tip", html: "<p>&lt; и &gt; са <b>строги</b> неравенства; ≤ и ≥ са <b>нестроги</b> (допускат и равенство).</p>" }
+    ],
+    exercises: [
+      CR("Знаем, че a &lt; b. Кое неравенство е вярно?", ["a + 5 &lt; b + 5", "a − 5 &gt; b − 5", "−a &lt; −b", "2a &gt; 2b"], 0, ["Прибавянето на число не сменя знака.", "Умножението с −1 го обръща."], "Вярно е a + 5 &lt; b + 5."),
+      CR("Знаем, че a &gt; b. Кой знак е верен: −3a ? −3b", ["&lt;", "&gt;", "="], 0, ["Умножаваме с отрицателно число.", "Знакът се обръща."], "−3a &lt; −3b."),
+      MR("Знаем, че x &gt; 2. Кои неравенства са верни?", ["x + 1 &gt; 3", "2x &gt; 4", "−x &gt; −2", "x − 2 &gt; 0"], [0, 1, 3], ["Провери всяко със свойствата.", "При −x знакът се обръща: −x &lt; −2."], "Вярни са x + 1 &gt; 3, 2x &gt; 4 и x − 2 &gt; 0."),
+      CR("Кое неравенство е вярно?", ["−7 &lt; −3", "−7 &gt; −3", "0 &lt; −1", "1/2 &lt; 1/3"], 0, ["На числовата ос −7 е вляво от −3.", "По-лявото число е по-малко."], "−7 &lt; −3."),
+      CR("Знаем, че a &lt; b и b &lt; c. Какво следва?", ["a &lt; c", "a &gt; c", "a = c", "нищо не следва"], 0, ["Подреди числата на оста.", "a е вляво от b, b е вляво от c."], "a &lt; c."),
+      N("Колко цели числа x изпълняват −3 &lt; x &lt; 4?", 6, ["Изброй ги, без −3 и 4.", "−2, −1, 0, 1, 2, 3."], "6 числа: −2, −1, 0, 1, 2, 3."),
+      CR("Кое неравенство е строго?", ["x &lt; 5", "x ≤ 5", "x ≥ 5"], 0, ["Строгото не допуска равенство.", "≤ значи „по-малко или равно“."], "x &lt; 5 е строго.")
+    ]
+  });
+
+  add({
+    id: "math.g7.linear-inequalities", unitId: "math.g7.inequalities", grade: 7, title: "Линейни неравенства",
+    summary: "Решаваш линейни неравенства и записваш решението с интервал.", prereqs: ["math.g7.numeric-inequalities", "math.g7.equivalent-equations"],
+    lesson: [
+      { type: "text", html: "<p>Линейно неравенство решаваме като уравнение, но с едно правило: при умножение или деление с <b>отрицателно</b> число знакът се <b>обръща</b>.</p>" },
+      { type: "example", html: "<p>2x − 5 &lt; 7 → 2x &lt; 12 → x &lt; 6. Решение: (−∞; 6).<br>−3x ≤ 12 → x ≥ −4. Решение: [−4; +∞).</p>" },
+      { type: "tip", html: "<p>Кръгла скоба: краят не е решение (&lt;, &gt;). Квадратна скоба: краят е решение (≤, ≥).</p>" }
+    ],
+    exercises: [
+      CR("Реши неравенството: x + 4 &gt; 9", ["x &gt; 5", "x &lt; 5", "x &gt; 13", "x = 5"], 0, ["Извади 4 от двете страни.", "9 − 4 = 5."], "x &gt; 5."),
+      CR("Реши неравенството: −2x &lt; 8", ["x &gt; −4", "x &lt; −4", "x &gt; 4", "x &lt; 4"], 0, ["Дели на −2.", "При деление на отрицателно число знакът се обръща."], "x &gt; −4."),
+      CR("Реши неравенството: 3x − 2 ≥ 10", ["x ≥ 4", "x ≤ 4", "x ≥ 8/3", "x &gt; 4"], 0, ["3x ≥ 12.", "Дели на 3 — знакът остава."], "x ≥ 4."),
+      N("Кое е най-малкото цяло число, което е решение на 5x − 3 &gt; 12?", 4, ["5x &gt; 15, значи x &gt; 3.", "Най-малкото цяло число, по-голямо от 3."], "x &gt; 3, най-малкото цяло е 4."),
+      N("Кое е най-голямото цяло число, което е решение на 2(x − 1) ≤ 9?", 5, ["2x − 2 ≤ 9 → 2x ≤ 11.", "x ≤ 5,5."], "Най-голямото цяло е 5."),
+      CR("Как се записва с интервал x ≤ 2?", ["(−∞; 2]", "(−∞; 2)", "[2; +∞)", "(2; +∞)"], 0, ["Числата са по-малки от 2 или равни на 2.", "2 е решение — скобата е квадратна."], "(−∞; 2].")
+    ],
+    generator: "mathLinearIneq"
+  });
+
+  add({
+    id: "math.g7.triangle-inequality", unitId: "math.g7.inequalities", grade: 7, title: "Неравенство на триъгълника",
+    summary: "Проверяваш дали три отсечки образуват триъгълник и сравняваш страни и ъгли.", prereqs: ["math.g7.triangle-angles", "math.g7.numeric-inequalities"],
+    lesson: [
+      { type: "text", html: "<p><b>Неравенство на триъгълника:</b> всяка страна е по-малка от сбора на другите две и по-голяма от разликата им.</p><p>В триъгълника срещу по-голямата страна лежи по-големият ъгъл (и обратно).</p>" },
+      { type: "example", html: "<p>3, 4 и 8 см: 8 не е по-малко от 3 + 4 = 7 → няма такъв триъгълник.<br>5, 6 и 10 см: 10 &lt; 11 → има.</p>" },
+      { type: "tip", html: "<p>Стига да провериш само най-голямата отсечка: тя трябва да е по-малка от сбора на другите две.</p>" }
+    ],
+    exercises: [
+      CR("Могат ли отсечки 3 см, 4 см и 8 см да са страни на триъгълник?", ["да", "не"], 1, ["Сравни най-голямата със сбора на другите две.", "3 + 4 = 7, а 8 не е по-малко от 7."], "Не."),
+      CR("Могат ли отсечки 5 см, 6 см и 10 см да са страни на триъгълник?", ["да", "не"], 0, ["Най-голямата е 10.", "5 + 6 = 11, а 10 &lt; 11."], "Да."),
+      N("Две страни на триъгълник са 4 см и 9 см. Третата страна е цяло число сантиметри. Колко е най-малката ѝ възможна дължина?", 6, ["Третата е по-голяма от 9 − 4 = 5.", "Най-малкото цяло число над 5."], "6 см.", "см"),
+      N("Две страни на триъгълник са 4 см и 9 см. Третата страна е цяло число сантиметри. Колко е най-голямата ѝ възможна дължина?", 12, ["Третата е по-малка от 4 + 9 = 13.", "Най-голямото цяло число под 13."], "12 см.", "см"),
+      CR("В △ABC AB = 5 см, BC = 7 см, AC = 9 см. Кой ъгъл е най-голям?", ["∠B", "∠A", "∠C"], 0, ["Най-голямата страна е AC.", "Срещу AC е върхът B."], "Най-голям е ∠B."),
+      N("Равнобедрен триъгълник има страни 4 см и 9 см. Колко сантиметра е обиколката му?", 22, ["Ако бедрата са по 4 см: 4 + 4 = 8 &lt; 9 — не става.", "Значи бедрата са по 9 см."], "9 + 9 + 4 = 22 см.", "см")
+    ],
+    generator: "mathTriangleIneq"
+  });
+
+  add({
+    id: "math.g7.parallelogram", unitId: "math.g7.parallelogram", grade: 7, title: "Успоредник",
+    summary: "Прилагаш свойствата и признаците на успоредника.", prereqs: ["math.g7.congruent", "math.g7.parallel-lines"],
+    lesson: [
+      { type: "text", html: "<p><b>Успоредник</b> е четириъгълник с две двойки успоредни страни. Свойства:</p><ul><li>срещуположните страни са равни;</li><li>срещуположните ъгли са равни;</li><li>съседните ъгли имат сбор 180°;</li><li>диагоналите се разполовяват.</li></ul>" },
+      { type: "example", html: "<p>В успоредника ABCD ∠A = 65° → ∠C = 65°, ∠B = ∠D = 115°.</p>" },
+      { type: "tip", html: "<p><b>Признаци:</b> четириъгълникът е успоредник, ако срещуположните му страни са равни по двойки, или две страни са успоредни и равни, или диагоналите се разполовяват.</p>" }
+    ],
+    exercises: [
+      N("В успоредника ABCD ∠A = 65°. Колко градуса е ∠B?", 115, ["∠A и ∠B са съседни.", "180° − 65° = ?"], "∠B = 115°.", "°"),
+      N("В успоредника ABCD ∠A = 65°. Колко градуса е ∠C?", 65, ["∠C е срещу ∠A.", "Срещуположните ъгли са равни."], "∠C = 65°.", "°"),
+      N("Успоредник има страни 8 см и 5 см. Колко сантиметра е обиколката му?", 26, ["P = 2 · (a + b).", "2 · 13 = ?"], "P = 26 см.", "см"),
+      N("Диагоналите на успоредника ABCD се пресичат в точка O. AC = 14 см. Колко сантиметра е AO?", 7, ["Диагоналите се разполовяват.", "14 : 2 = ?"], "AO = 7 см.", "см"),
+      N("Обиколката на успоредник е 40 см, а едната му страна е 12 см. Колко сантиметра е другата страна?", 8, ["a + b = 40 : 2 = 20.", "20 − 12 = ?"], "Другата страна е 8 см.", "см"),
+      MR("Кои са признаци, че четириъгълникът е успоредник?", ["Срещуположните страни са равни по двойки.", "Диагоналите се разполовяват.", "Има прав ъгъл.", "Две срещуположни страни са успоредни и равни."], [0, 1, 3], ["Прав ъгъл има и трапецът.", "Сравни с признаците от урока."], "Признаци са: равни по двойки срещуположни страни, разполовяващи се диагонали, две успоредни и равни страни.")
+    ],
+    generator: "mathParallelogram"
+  });
+
+  add({
+    id: "math.g7.rect-rhombus", unitId: "math.g7.parallelogram", grade: 7, title: "Правоъгълник, ромб и квадрат",
+    summary: "Прилагаш свойствата на правоъгълника, ромба и квадрата.", prereqs: ["math.g7.parallelogram"],
+    lesson: [
+      { type: "text", html: "<p>Те са специални успоредници:</p><ul><li><b>Правоъгълник</b> — успоредник с прав ъгъл. Диагоналите му са <b>равни</b>.</li><li><b>Ромб</b> — успоредник с равни съседни страни. Диагоналите му са <b>перпендикулярни</b> и са ъглополовящи на ъглите.</li><li><b>Квадрат</b> — и правоъгълник, и ромб.</li></ul>" },
+      { type: "example", html: "<p>Правоъгълник с диагонал AC = 10 см → BD = 10 см, а AO = 5 см.<br>Ромб с ∠A = 70° → диагоналът AC дели ∠A на два ъгъла по 35°.</p>" },
+      { type: "tip", html: "<p>Всичко, което е вярно за успоредника, е вярно и за правоъгълника, ромба и квадрата.</p>" }
+    ],
+    exercises: [
+      CR("Кой от тези успоредници винаги има равни диагонали?", ["правоъгълникът", "ромбът", "всеки успоредник"], 0, ["Спомни си свойствата от урока.", "Ромбът има перпендикулярни диагонали."], "Правоъгълникът има равни диагонали."),
+      CR("Под какъв ъгъл се пресичат диагоналите на ромба?", ["90°", "60°", "45°", "зависи от ромба"], 0, ["Диагоналите на ромба са перпендикулярни.", "Перпендикулярни → прав ъгъл."], "Под ъгъл 90°."),
+      N("Ромб има страна 6 см. Колко сантиметра е обиколката му?", 24, ["Четирите страни са равни.", "4 · 6 = ?"], "P = 24 см.", "см"),
+      N("В правоъгълника ABCD диагоналът AC е 10 см. Колко сантиметра е BD?", 10, ["Диагоналите на правоъгълника са равни.", "BD = AC."], "BD = 10 см.", "см"),
+      N("В ромба ABCD ∠A = 70°. Диагоналът AC дели ∠A на два равни ъгъла. Колко градуса е всеки от тях?", 35, ["Диагоналът е ъглополовяща.", "70° : 2 = ?"], "По 35°.", "°"),
+      MR("Кои твърдения са верни за квадрата?", ["Той е правоъгълник.", "Той е ромб.", "Диагоналите му са равни и перпендикулярни.", "Всичките му ъгли са различни."], [0, 1, 2], ["Квадратът има свойствата и на правоъгълника, и на ромба.", "Ъглите му са по 90°."], "Квадратът е и правоъгълник, и ромб, а диагоналите му са равни и перпендикулярни."),
+      N("Диагоналите на правоъгълник се пресичат в точка O, AO = 4,5 см. Колко сантиметра е BD?", 9, ["AC = 2 · AO = 9 см.", "BD = AC."], "BD = 9 см.", "см")
+    ]
+  });
+
+  add({
+    id: "math.g7.pie-charts", unitId: "math.g7.stats", grade: 7, title: "Кръгови диаграми",
+    summary: "Четеш и построяваш кръгови диаграми.", prereqs: ["math.g6.bar-charts", "math.g6.ratio-percent"],
+    lesson: [
+      { type: "text", html: "<p><b>Кръговата диаграма</b> показва частите на едно цяло. Целият кръг е 100 % = 360°. Значи <b>1 % = 3,6°</b>.</p>" },
+      { type: "example", html: "<p>25 % → 25 · 3,6° = 90° (четвърт от кръга).<br>Сектор 72° → 72 : 3,6 = 20 %.</p>" },
+      { type: "tip", html: "<p>Сборът на всички сектори е 360°, а сборът на процентите е 100 %.</p>" }
+    ],
+    exercises: [
+      N("Колко градуса е секторът за 50 % в кръгова диаграма?", 180, ["50 % е половината от кръга.", "360° : 2 = ?"], "180°.", "°"),
+      N("Колко градуса е секторът за 10 %?", 36, ["1 % = 3,6°.", "10 · 3,6° = ?"], "36°.", "°"),
+      N("Сектор в кръгова диаграма е 72°. Колко процента е той?", 20, ["1 % = 3,6°.", "72 : 3,6 = ?"], "20 %.", "%"),
+      N("В клас има 30 ученици. В кръговата диаграма секторът „футбол“ е 40 %. Колко ученици обичат футбол?", 12, ["40 % от 30.", "30 · 0,4 = ?"], "12 ученици.", "ученици"),
+      N("Анкетирани са 120 ученици. Секторът „пеша“ е 90°. Колко ученици идват пеша?", 30, ["90° е четвърт от кръга.", "120 : 4 = ?"], "30 ученици.", "ученици"),
+      CR("За какво е най-подходяща кръгова диаграма?", ["за частите на едно цяло", "за промяна във времето", "за координати на точки"], 0, ["Кръгът е цялото.", "Секторите са частите."], "За частите на едно цяло.")
+    ],
+    generator: "mathPieChart"
+  });
+
+  add({
+    id: "math.g7.chance", unitId: "math.g7.stats", grade: 7, title: "Шанс на случаен изход",
+    summary: "Оценяваш вероятността на изходи със случаен характер.", prereqs: ["math.stats.probability"],
+    lesson: [
+      { type: "text", html: "<p>Когато всички изходи са еднакво възможни: <b>вероятност = благоприятни изходи : всички изходи</b>. Вероятността е от 0 (невъзможно) до 1 (сигурно).</p>" },
+      { type: "example", html: "<p>Два зара имат 6 · 6 = 36 изхода. Сбор 7 се пада по 6 начина (1+6, 2+5, 3+4, 4+3, 5+2, 6+1), затова P = 6/36 = 1/6.</p>" },
+      { type: "tip", html: "<p>При две монети изходите са 4: ЕЕ, ЕТ, ТЕ, ТТ. „Едно ези и една тура“ се пада по 2 начина.</p>" }
+    ],
+    exercises: [
+      N("Хвърляме две монети. Колко са всички възможни изходи?", 4, ["Всяка монета има 2 изхода.", "2 · 2 = ?"], "4 изхода: ЕЕ, ЕТ, ТЕ, ТТ."),
+      N("Хвърляме две монети. Каква е вероятността и двете да паднат ези? Запиши като десетична дроб.", 0.25, ["Всички изходи са 4.", "Благоприятен е само ЕЕ: 1 : 4."], "P = 1/4 = 0,25."),
+      N("Хвърляме два зара. Колко са всички възможни изходи?", 36, ["Всеки зар има 6 изхода.", "6 · 6 = ?"], "36 изхода."),
+      CR("Хвърляме два зара. Каква е вероятността сборът да е 12?", ["1/36", "1/12", "1/6", "1/11"], 0, ["Сбор 12 е само 6 + 6.", "1 благоприятен от 36."], "P = 1/36."),
+      CR("Хвърляме два зара. Кое е по-вероятно?", ["сбор 7", "сбор 2", "еднакво вероятни са"], 0, ["Сбор 2 е само 1 + 1.", "Сбор 7 има 6 начина."], "Сбор 7 е по-вероятен: 6/36 срещу 1/36."),
+      N("В торба има 3 червени, 5 сини и 2 зелени топки. Вадим една, без да гледаме. Каква е вероятността тя да е синя? Запиши като десетична дроб.", 0.5, ["Всички топки са 10.", "5 : 10 = ?"], "P = 5/10 = 0,5."),
+      MR("Кои събития са сигурни?", ["При хвърляне на зар се пада число от 1 до 6.", "При хвърляне на монета се пада ези.", "Сборът на два зара е поне 2.", "Сборът на два зара е 13."], [0, 2], ["Сигурното събитие става винаги.", "Сборът на два зара е от 2 до 12."], "Сигурни са „число от 1 до 6“ и „сбор поне 2“.")
+    ],
+    generator: "mathDiceSum"
+  });
+
   /* =================== КАТАЛОГ ПО УЧЕБНАТА ПРОГРАМА (v0.3) ===================
      Всички теми и очаквани резултати от УП Математика 1.–7. клас (МОН, 2026),
      източник: koren/sources/mon/math.json. Редът в списъка е редът в годината (order).
@@ -1690,6 +2571,10 @@
      Когато planned умение получи урок, пишем го с add({...}) със същото id —
      тогава P(...) само му дава раздел, източник и ред. */
   function src(g, page, topic, note) {
+    if (topic === "очаквани резултати") {
+      // стр. 1–2: „Очаквани резултати от обучението в края на класа“ — общата част преди темите
+      note = "Очакван резултат в края на класа (общата част на програмата, преди темите)." + (note ? " " + note : "");
+    }
     return { doc: "УП Математика, " + g + " кл.", page: page, topic: String(topic), note: note || "" };
   }
   var CAT = [];
@@ -1717,7 +2602,7 @@
   P("math.g1.terms", "math.g1.add20-carry", 1, "Събираемо, умаляемо, умалител", "Знаеш имената на числата при събиране и изваждане и проверяваш изваждането със събиране.", ["math.g1.add-sub-20-simple"], 6, 5);
   P("math.g1.more-less", "math.g1.add20-carry", 1, "С … повече, с … по-малко", "Решаваш задачи с „с … повече“ и „с … по-малко“.", ["math.g1.word-problems", "math.g1.add-sub-20-simple"], 6, 5);
   P("math.g1.clock", "math.g1.add20-carry", 1, "Час. Кръгли часове", "Казваш колко е часът по часовник в кръгли часове.", ["math.numbers.count-to-20"], 6, 5);
-  P("math.g1.round-tens", "math.g1.add20-carry", 1, "Кръглите десетици до 100", "Четеш, пишеш, събираш и изваждаш числата 10, 20, 30, … 100.", ["math.numbers.count-to-20"], 2, R);
+  P("math.g1.round-tens", "math.g1.add20-carry", 1, "Кръглите десетици до 100", "Четеш, пишеш, събираш и изваждаш числата 10, 20, 30, … 100.", ["math.numbers.count-to-20"], 2, R, "„Чете и пише естествените числа 10, 20, 30, …, 100.“");
 
   /* ---------- 2. клас ---------- */
   E("math.numbers.to-100", "math.g2.to100", 2, 3, 1);
@@ -1736,9 +2621,9 @@
   E("math.arith.division", "math.g2.multiplication", 2, 4, 4);
   P("math.g2.mult-properties", "math.g2.multiplication", 2, "Свойства на умножението", "Разместваш и групираш множителите, за да смяташ по-лесно.", ["math.arith.multiplication-table"], 4, 4);
   P("math.g2.even-odd", "math.g2.multiplication", 2, "Четни и нечетни числа", "Различаваш четни и нечетни числа според делимостта на 2.", ["math.arith.multiplication-table"], 4, 4);
-  P("math.g2.unknown-factor", "math.g2.multiplication", 2, "Неизвестен множител", "Намираш неизвестен множител чрез деление.", ["math.arith.division"], 2, R);
-  P("math.g2.times-more", "math.g2.multiplication", 2, "Пъти повече, пъти по-малко", "Решаваш задачи с „… пъти повече“ и „… пъти по-малко“.", ["math.arith.division"], 2, R);
-  P("math.g2.time-units", "math.g2.multiplication", 2, "Минута, денонощие, седмица, месец, година", "Знаеш мерните единици за време и връзките между тях.", ["math.arith.multiplication-table"], 2, R);
+  P("math.g2.unknown-factor", "math.g2.multiplication", 2, "Неизвестен множител", "Намираш неизвестен множител чрез деление.", ["math.arith.division"], 2, R, "„Намира неизвестно събираемо и неизвестен множител.“");
+  P("math.g2.times-more", "math.g2.multiplication", 2, "Пъти повече, пъти по-малко", "Решаваш задачи с „… пъти повече“ и „… пъти по-малко“.", ["math.arith.division"], 2, R, "„Моделира с числови изрази ситуации, описани с отношенията „пъти повече“ и „пъти по-малко“.“");
+  P("math.g2.time-units", "math.g2.multiplication", 2, "Минута, денонощие, седмица, месец, година", "Знаеш мерните единици за време и връзките между тях.", ["math.arith.multiplication-table"], 2, R, "„Познава мерните единици за … време (минута, денонощие, седмица, месец, година) и връзката между тях.“");
 
   /* ---------- 3. клас ---------- */
   E("math.numbers.to-1000", "math.g3.to1000", 3, 3, 1);
@@ -1759,7 +2644,7 @@
   P("math.g3.unknown-dividend", "math.g3.divide", 3, "Неизвестно делимо", "Намираш неизвестно делимо чрез умножение.", ["math.g3.divide-1digit"], 4, 5);
   P("math.g3.gram-ton", "math.g3.divide", 3, "Грам и тон", "Превръщаш между грам, килограм и тон.", ["math.g1.kilogram", "math.g3.multiply-1digit"], 4, 5);
   E("math.graphs.charts", "math.g3.divide", 3, 2, R, "„Извлича информация от различни източници – таблици и чертежи.“");
-  P("math.g3.unit-fractions", "math.g3.divide", 3, "Половинка, третинка, четвъртинка", "Разпознаваш половинка, третинка, четвъртинка и десетинка от цяло.", ["math.arith.division"], 2, R);
+  P("math.g3.unit-fractions", "math.g3.divide", 3, "Половинка, третинка, четвъртинка", "Разпознаваш половинка, третинка, четвъртинка и десетинка от цяло.", ["math.arith.division"], 2, R, "„Разпознава половинка, третинка, четвъртинка и десетинка като части от цяло.“");
 
   /* ---------- 4. клас ---------- */
   E("math.multidigit.place-value", "math.g4.big-numbers", 4, 3, 1);
@@ -1815,7 +2700,7 @@
   P("math.g5.box", "math.g5.solids", 5, "Куб и правоъгълен паралелепипед", "Познаваш елементите и развивките на куб и правоъгълен паралелепипед.", ["math.g4.solids", "math.geometry.area-rectangle"], 6, 5);
   P("math.g5.surface-area", "math.g5.solids", 5, "Лице на повърхнина", "Пресмяташ лице на повърхнина на куб и правоъгълен паралелепипед.", ["math.g5.box"], 6, 5);
   E("math.geometry.volume", "math.g5.solids", 5, 6, 5);
-  P("math.g5.logic", "math.g5.solids", 5, "„И“, „или“, „не“", "Разбираш съюзите „и“, „или“, „ако…, то…“ и образуваш отрицание на твърдение.", [], 1, R);
+  P("math.g5.logic", "math.g5.solids", 5, "„И“, „или“, „не“", "Разбираш съюзите „и“, „или“, „ако…, то…“ и образуваш отрицание на твърдение.", [], 1, R, "„Разбира на конкретно ниво смисъла на логическите съюзи „и“, „или“, „ако…, то…“, отрицанието „не“…“");
 
   /* ---------- 6. клас ---------- */
   E("math.integers.intro", "math.g6.rational", 6, 3, 1);
@@ -1859,14 +2744,14 @@
   P("math.g7.product-equations", "math.g7.equations", 7, "Уравнения (ax + b)(cx + d) = 0", "Решаваш уравнения, в които произведение е равно на нула.", ["math.g7.equivalent-equations", "math.g7.factoring"], 3, 2);
   P("math.g7.abs-equations", "math.g7.equations", 7, "Уравнения с модул", "Решаваш уравнения от вида |ax + b| = c.", ["math.g7.equivalent-equations", "math.integers.intro"], 3, 2);
   P("math.g7.applied-equations", "math.g7.equations", 7, "Задачи за движение, работа и смеси", "Моделираш с уравнение задачи за движение, работа, капитал, смеси и сплави.", ["math.equations.word-problems", "math.g7.equivalent-equations"], 3, 2);
-  P("math.g7.interest", "math.g7.equations", 7, "Проста лихва", "Пресмяташ проста лихва и сумата след лихвата.", ["math.percent.problems"], 2, R);
+  P("math.g7.interest", "math.g7.equations", 7, "Проста лихва", "Пресмяташ проста лихва и сумата след лихвата.", ["math.percent.problems"], 2, R, "„Знае понятието лихва и го прилага в задачи.“");
   P("math.g7.triangle-lines", "math.g7.geometry", 7, "Медиана и ъглополовяща", "Познаваш среда на отсечка, медиана и ъглополовяща в триъгълник.", ["math.g5.triangles-quads"], 4, 3);
   E("math.geometry.angles", "math.g7.geometry", 7, 4, 3);
   P("math.g7.angle-pairs", "math.g7.geometry", 7, "Съседни и връхни ъгли", "Намираш съседни и връхни ъгли.", ["math.geometry.angles"], 4, 3);
   P("math.g7.parallel-lines", "math.g7.geometry", 7, "Успоредни прави и ъгли", "Използваш кръстни, съответни и прилежащи ъгли при успоредни прави.", ["math.g7.angle-pairs"], 4, 3);
   P("math.g7.triangle-angles", "math.g7.geometry", 7, "Ъгли в триъгълник и четириъгълник", "Използваш сбора на ъглите и външния ъгъл на триъгълник.", ["math.g7.parallel-lines"], 4, 3);
   P("math.g7.constructions", "math.g7.geometry", 7, "Основни построения", "Построяваш ъгъл, равен на даден, успоредна и перпендикулярна права.", ["math.g7.parallel-lines"], 4, 3);
-  P("math.g7.theorem", "math.g7.geometry", 7, "Определение и теорема", "Различаваш определение, аксиома и теорема, условие и заключение.", ["math.g6.logic"], 2, R);
+  P("math.g7.theorem", "math.g7.geometry", 7, "Определение и теорема", "Различаваш определение, аксиома и теорема, условие и заключение.", ["math.g6.logic"], 2, R, "„Разбира смисъла на думите определение, аксиома, теорема, разграничава условие от заключение на теорема.“");
   P("math.g7.congruent", "math.g7.congruent", 7, "Еднакви триъгълници", "Прилагаш признаците за еднаквост на триъгълници.", ["math.g7.triangle-angles"], 4, 4);
   P("math.g7.isosceles", "math.g7.congruent", 7, "Равнобедрен триъгълник", "Прилагаш свойствата на равнобедрения триъгълник.", ["math.g7.congruent"], 4, 4);
   P("math.g7.right-triangle", "math.g7.congruent", 7, "Правоъгълен триъгълник", "Прилагаш свойствата на медианата към хипотенузата и на ъгъла от 30°.", ["math.g7.isosceles"], 4, 4);
