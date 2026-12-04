@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-/* Корен — проверка на съдържанието. Пускане: node tools/validate-content.js
- * Зарежда registry.js, engine.js и app/data/*.js в изолиран vm контекст
+/* Корен — проверка на съдържанието.
+ * Пускане:  node koren/tools/validate-content.js            (всичко)
+ *           node koren/tools/validate-content.js physics    (само съобщенията за един предмет)
+ * Зарежда registry.js, engine.js и docs/koren/data/*.js в изолиран vm контекст
  * (фалшив window/localStorage) и проверява всичко по спецификацията.
- * Изход с код 1 при грешки. Собственик: агент Ядро. */
+ * Изход с код 1 при грешки (във всички предмети, и с филтър). Собственик: агент Ядро. */
 "use strict";
 var fs = require("fs");
 var path = require("path");
@@ -11,6 +13,16 @@ var vm = require("vm");
 var ROOT = path.join(__dirname, "..", "..", "docs", "koren");
 var DATA = path.join(ROOT, "data");
 var errors = [], warnings = [];
+var FILTER = (process.argv[2] || "").replace(/\.js$/, "").toLowerCase();
+var FILE_SUBJECT = { "math.js": "math", "physics.js": "physics", "chemistry.js": "chemistry", "biology.js": "biology", "history.js": "history", "bulgarian.js": "bulgarian", "geography.js": "geography" };
+var SUBJECT_FILE = {}; Object.keys(FILE_SUBJECT).forEach(function (f) { SUBJECT_FILE[FILE_SUBJECT[f]] = f; });
+var SPEC_SUBJECTS = {
+  math: { name: "Математика", color: "#2E7D32" }, physics: { name: "Физика", color: "#1565C0" },
+  chemistry: { name: "Химия", color: "#6A1B9A" }, biology: { name: "Биология", color: "#00897B" },
+  history: { name: "История", color: "#8D6E63" }, bulgarian: { name: "Български език и литература", color: "#C62828" },
+  geography: { name: "География", color: "#EF6C00" }
+};
+var GEN_RUNS = 200;   // пускания на всеки генератор
 function err(where, msg) { errors.push((where ? where + ": " : "") + msg); }
 function wrn(where, msg) { warnings.push((where ? where + ": " : "") + msg); }
 
@@ -39,7 +51,13 @@ function load(rel) {
     vm.runInContext(fs.readFileSync(file, "utf8"), ctx, { filename: rel, timeout: 5000 });
     return true;
   } catch (e) {
-    err(rel, "грешка при зареждане — " + e.message);
+    var line = "";
+    var m = /:(\d+)/.exec(String(e.stack || "").split("\n")[0] || "");
+    if (m) line = " (ред " + m[1] + ")";
+    var hint = "";
+    if (/already been declared/.test(e.message)) hint = " — друг data-файл вече обявява същото глобално име. Оградете целия файл в (function () { ... })();";
+    else if (e instanceof SyntaxError) hint = " — синтактична грешка: проверете кавички, запетаи и скоби" + line;
+    err(rel, "грешка при зареждане — " + e.message + hint);
     return false;
   }
 }
@@ -56,14 +74,49 @@ dataFiles.sort(function (a, b) {
 });
 known.forEach(function (f) { if (dataFiles.indexOf(f) < 0) wrn("data/" + f, "файлът още липсва"); });
 var origin = {}; // id → файл
+// Генератор с вече заето име тихо подменя чуждия — засичаме го.
+var genOrigin = {}, curFile = null;
+(function () {
+  var reg = win.KOREN.registerGenerator;
+  win.KOREN.registerGenerator = function (name, fn) {
+    if (genOrigin[name] && genOrigin[name] !== curFile) err("data/" + curFile, "генераторът „" + name + "“ вече е регистриран от " + genOrigin[name] + " и ще го подмени. Сложете префикс на предмета в името");
+    else if (genOrigin[name]) err("data/" + curFile, "генераторът „" + name + "“ е регистриран два пъти");
+    genOrigin[name] = curFile;
+    return reg.apply(this, arguments);
+  };
+})();
+var globalsBy = {}; // глобално име → файл
 dataFiles.forEach(function (f) {
   var c = win.KOREN.content;
-  var before = { u: c.units.length, s: c.skills.length, g: Object.keys(c.generators).length };
+  var before = { u: c.units.length, s: c.skills.length, sub: c.subjects.length };
+  var keysBefore = {}; Object.keys(ctx).forEach(function (k) { keysBefore[k] = ctx[k]; });
+  curFile = f;
+  var src = "";
+  try { src = fs.readFileSync(path.join(DATA, f), "utf8"); } catch (e) { /* load() ще съобщи */ }
   if (load("data/" + f)) {
     c.units.slice(before.u).forEach(function (u) { origin["u:" + (u && u.id)] = f; });
     c.skills.slice(before.s).forEach(function (s) { origin["k:" + (s && s.id)] = f; });
+    c.subjects.slice(before.sub).forEach(function (s) { origin["s:" + (s && s.id)] = f; });
+    // Изтекли глобални имена: в браузъра всички файлове делят едно глобално пространство.
+    Object.keys(ctx).forEach(function (k) {
+      if (!(k in keysBefore)) {
+        globalsBy[k] = f;
+        wrn("data/" + f, "глобално име „" + k + "“ излиза извън файла. Оградете файла в (function () { ... })();");
+      } else if (keysBefore[k] !== ctx[k] && k !== "KOREN") {
+        err("data/" + f, "подменя глобалното име „" + k + "“" + (globalsBy[k] ? " от " + globalsBy[k] : "") + " — генераторите на другия файл ще се счупят. Оградете файла в (function () { ... })();");
+      }
+    });
+    var top = /^(let|const|class)\s+([A-Za-z_$][\w$]*)/gm, mm;
+    while ((mm = top.exec(src))) wrn("data/" + f, "глобално „" + mm[1] + " " + mm[2] + "“ на първо ниво — сблъсък с друг файл ще спре зареждането. Оградете файла в (function () { ... })();");
+    var subj = FILE_SUBJECT[f];
+    if (subj) {
+      c.skills.slice(before.s).forEach(function (s) { if (s && s.subject !== subj) err("data/" + f, "умението " + (s && s.id) + " е от предмет „" + (s && s.subject) + "“, а файлът е за „" + subj + "“"); });
+      c.units.slice(before.u).forEach(function (u) { if (u && u.subject !== subj) err("data/" + f, "разделът " + (u && u.id) + " е от предмет „" + (u && u.subject) + "“, а файлът е за „" + subj + "“"); });
+      if (c.skills.length === before.s) err("data/" + f, "файлът не регистрира нито едно умение");
+    }
   }
 });
+curFile = null;
 
 var K = win.KOREN, E = K.engine, C = K.content;
 function where(id) { return origin["k:" + id] ? origin["k:" + id] + " › " + id : id; }
@@ -77,6 +130,13 @@ C.subjects.forEach(function (s) {
   subjIds[s.id] = 1;
   if (!SUBJECTS[s.id]) wrn("предмети", "непознат предмет " + s.id + " (не е в спецификацията)");
   if (!s.name || !s.color || !s.icon) err("предмет " + s.id, "липсва name, color или icon");
+  var spec = SPEC_SUBJECTS[s.id];
+  if (spec && s.name !== spec.name) wrn("предмет " + s.id, "името е „" + s.name + "“, а по спецификацията е „" + spec.name + "“");
+  if (spec && String(s.color).toUpperCase() !== spec.color) wrn("предмет " + s.id, "цветът е " + s.color + ", а по спецификацията е " + spec.color);
+});
+SPEC_SUBJECTS && Object.keys(FILE_SUBJECT).forEach(function (f) {
+  var subj = FILE_SUBJECT[f];
+  if (dataFiles.indexOf(f) >= 0 && !subjIds[subj]) err("data/" + f, "липсва KOREN.registerSubject({ id: \"" + subj + "\", ... })");
 });
 var unitIds = {};
 C.units.forEach(function (u) {
@@ -114,7 +174,13 @@ C.skills.forEach(function (s) {
   if (!s.summary) wrn(w, "липсва summary");
   if (!Array.isArray(s.prereqs)) err(w, "prereqs трябва да е масив");
   (s.prereqs || []).forEach(function (p) {
-    if (!skillIds[p]) err(w, "несъществуваща предпоставка „" + p + "“");
+    if (!skillIds[p]) {
+      var pf = SUBJECT_FILE[String(p).split(".")[0]];
+      var near = closest(p);
+      var tip = near ? " Може би „" + near + "“?" : "";
+      if (pf && dataFiles.indexOf(pf) < 0) wrn(w, "предпоставката „" + p + "“ още я няма (" + pf + " липсва)");
+      else err(w, "несъществуваща предпоставка „" + p + "“" + (pf ? " (няма такова умение в " + pf + ")" : "") + "." + tip);
+    }
     else if (skillIds[p].grade > s.grade) wrn(w, "предпоставката „" + p + "“ е от по-горен клас (" + skillIds[p].grade + " > " + s.grade + ")");
   });
   // Урок
@@ -129,9 +195,22 @@ C.skills.forEach(function (s) {
   if (!Array.isArray(s.exercises)) err(w, "exercises трябва да е масив");
   var min = s.generator ? 3 : 6;
   if (ex.length < min) err(w, "твърде малко задачи: " + ex.length + " (минимум " + min + (s.generator ? " при генератор" : "") + ")");
-  var prompts = {};
+  var prompts = {}, types = {}, choiceIdx = [];
+  if (s.generator && typeof C.generators[s.generator] === "function") {
+    try { var gx = C.generators[s.generator](E.makeRng(1)); if (gx && gx.type) types[gx.type] = 1; } catch (e) { /* виж раздел 5 */ }
+  }
   ex.forEach(function (e, i) {
     E.validateExercise(e).forEach(function (m) { err(w, "задача " + (i + 1) + ": " + m); });
+    if (!e) return;
+    types[e.type] = 1;
+    if (e.type === "choice" && typeof e.answer === "number") choiceIdx.push(e.answer);
+    badText(e).forEach(function (m) { err(w, "задача " + (i + 1) + ": " + m); });
+    if (e.type === "text") {
+      (Array.isArray(e.answer) ? e.answer : [e.answer]).forEach(function (a) {
+        if (typeof a === "string" && a.trim().split(/\s+/).length > 3) wrn(w, "задача " + (i + 1) + ": текстовият отговор „" + a + "“ е над 3 думи — трудно се въвежда точно");
+      });
+    }
+    if (Array.isArray(e.hints) && e.hints.length > 4) wrn(w, "задача " + (i + 1) + ": " + e.hints.length + " подсказки (препоръка: 2–3)");
     if (e && e.type === "number" && e.unit && typeof e.answer === "number" &&
         !E.checkAnswer(e, String(e.answer).replace(".", ",") + " " + e.unit).correct) {
       err(w, "задача " + (i + 1) + ": верен отговор с единицата „" + e.unit + "“ не се приема");
@@ -140,8 +219,10 @@ C.skills.forEach(function (s) {
     if (k && prompts[k]) wrn(w, "задача " + (i + 1) + " повтаря задача " + prompts[k]);
     else if (k) prompts[k] = i + 1;
   });
+  if (Object.keys(types).length < 2) wrn(w, "задачите са само от тип „" + Object.keys(types).join(", ") + "“ — нужни са поне 2 типа");
+  if (choiceIdx.length >= 4 && choiceIdx.every(function (a) { return a === choiceIdx[0]; })) wrn(w, "всички " + choiceIdx.length + " задачи с избор имат верен отговор на място " + (choiceIdx[0] + 1) + " — разместете избора");
   if (s.generator) {
-    if (typeof C.generators[s.generator] !== "function") err(w, "несъществуващ генератор „" + s.generator + "“");
+    if (typeof C.generators[s.generator] !== "function") err(w, "несъществуващ генератор „" + s.generator + "“" + (genOrigin[s.generator] ? "" : " (никой файл не го регистрира)"));
     else generatorUse[s.generator] = (generatorUse[s.generator] || []).concat(s.id);
   }
   perSubject[s.subject] = perSubject[s.subject] || { skills: 0, exercises: 0, generators: 0 };
@@ -164,30 +245,36 @@ function dfs(id) {
 }
 Object.keys(skillIds).forEach(function (id) { if (!color[id]) dfs(id); });
 
-// ---- 5. Генератори: всеки по 20 пъти ----
+// ---- 5. Генератори: всеки по GEN_RUNS пъти ----
 var genStats = {};
 Object.keys(C.generators).forEach(function (name) {
-  var fn = C.generators[name], w = "генератор " + name, bad = 0, seen = {};
+  var fn = C.generators[name], w = (genOrigin[name] ? genOrigin[name] + " › " : "") + "генератор " + name, bad = 0, seen = {};
   if (typeof fn !== "function") return err(w, "не е функция");
-  for (var i = 0; i < 20; i++) {
+  // Еднакъв seed → еднаква задача (иначе генераторът ползва Math.random).
+  try {
+    var a1 = JSON.stringify(fn(E.makeRng(777))), a2 = JSON.stringify(fn(E.makeRng(777)));
+    if (a1 !== a2) wrn(w, "дава различни задачи при еднакъв seed — ползвайте само rng(), не Math.random()");
+  } catch (e) { /* грешката ще излезе по-долу */ }
+  for (var i = 0; i < GEN_RUNS; i++) {
     var rng = E.makeRng(1000 + i * 7919);
     try {
       var ex = fn(rng);
-      var m = E.validateExercise(ex);
+      var m = E.validateExercise(ex).concat(badText(ex));
       if (m.length) { bad++; if (bad <= 2) err(w, "пускане " + (i + 1) + ": " + m.join("; ")); }
       else {
         seen[ex.prompt] = 1;
         // Самопроверка: верният отговор трябва да минава през checkAnswer.
         var ua = ex.type === "text" ? (Array.isArray(ex.answer) ? ex.answer[0] : ex.answer) : ex.answer;
         if (ex.type === "number") ua = String(ex.answer).replace(".", ",");
-        if (!E.checkAnswer(ex, ua).correct) { bad++; err(w, "пускане " + (i + 1) + ": верният отговор не минава проверката"); }
-        else if (ex.type === "number" && ex.unit && !E.checkAnswer(ex, ua + " " + ex.unit).correct) { bad++; err(w, "пускане " + (i + 1) + ": верен отговор с единицата „" + ex.unit + "“ не се приема"); }
+        if (!E.checkAnswer(ex, ua).correct) { bad++; if (bad <= 2) err(w, "пускане " + (i + 1) + ": верният отговор не минава проверката"); }
+        else if (ex.type === "number" && ex.unit && !E.checkAnswer(ex, ua + " " + ex.unit).correct) { bad++; if (bad <= 2) err(w, "пускане " + (i + 1) + ": верен отговор с единицата „" + ex.unit + "“ не се приема"); }
       }
     } catch (e) { bad++; if (bad <= 2) err(w, "пускане " + (i + 1) + " хвърли грешка: " + e.message); }
   }
   var uniq = Object.keys(seen).length;
   genStats[name] = uniq;
-  if (!bad && uniq < 5) wrn(w, "само " + uniq + " различни задачи от 20 пускания");
+  if (bad > 2) err(w, "общо " + bad + " лоши задачи от " + GEN_RUNS + " пускания");
+  if (!bad && uniq < 5) wrn(w, "само " + uniq + " различни задачи от " + GEN_RUNS + " пускания");
   if (!generatorUse[name]) wrn(w, "не се ползва от нито едно умение");
 });
 
@@ -201,7 +288,7 @@ var ANCHORS = {
   "physics.motion.speed": ["math.arith.division"], "biology.cells.cell": []
 };
 // Котва от файл, който още липсва (напр. спрян агент), е предупреждение, не грешка.
-var ANCHOR_FILE = { math: "math.js", physics: "physics.js", biology: "biology.js", bulgarian: "bulgarian.js", geography: "geography.js" };
+var ANCHOR_FILE = SUBJECT_FILE;
 Object.keys(ANCHORS).forEach(function (id) {
   var file = ANCHOR_FILE[id.split(".")[0]];
   if (!skillIds[id] && dataFiles.indexOf(file) < 0) return wrn("котви", "липсва " + id + " (файлът " + file + " още го няма)");
@@ -212,6 +299,29 @@ Object.keys(ANCHORS).forEach(function (id) {
 });
 
 if (!Object.keys(skillIds).length) err("съдържание", "няма нито едно умение");
+
+// ---- 6б. Обем и връзки между предметите (задачи за v0.2, раздел 11) ----
+var cross = {};   // предмет → [„умение ← предпоставка“]
+Object.keys(skillIds).forEach(function (id) {
+  var s = skillIds[id];
+  (s.prereqs || []).forEach(function (p) {
+    if (skillIds[p] && skillIds[p].subject !== s.subject) (cross[s.subject] = cross[s.subject] || []).push(id + " ← " + p);
+  });
+});
+Object.keys(subjIds).forEach(function (subj) {
+  var f = SUBJECT_FILE[subj] || subj;
+  var nUnits = Object.keys(unitIds).filter(function (k) { return unitIds[k].subject === subj; }).length;
+  var nSkills = perSubject[subj] ? perSubject[subj].skills : 0;
+  if (subj !== "math") {
+    if (nUnits < 3 || nUnits > 4) wrn(f, nUnits + " раздела (по задачата за v0.2: 3–4)");
+    if (nSkills < 12 || nSkills > 16) wrn(f, nSkills + " умения (по задачата за v0.2: 12–16)");
+    if ((cross[subj] || []).length < 2) wrn(f, (cross[subj] || []).length + " връзки към други предмети (нужни са поне 2)");
+    Object.keys(skillIds).forEach(function (id) {
+      var s = skillIds[id];
+      if (s.subject === subj && (s.grade < 5 || s.grade > 10)) wrn(where(id), "клас " + s.grade + " (по задачата за v0.2: 5.–10.)");
+    });
+  }
+});
 
 // ---- 7. Двигателят върху реалното съдържание ----
 try {
@@ -224,7 +334,24 @@ try {
     var ses = E.startPractice(id, 7, { seed: 1 });
     if (!ses.items.length) err(where(id), "не може да се направи упражнение (няма валидни задачи)");
   });
-  E.getUnits().forEach(function (u) { if (!E.getSkills({ unitId: u.id }).length) wrn("раздел " + u.id, "няма умения"); });
+  E.getUnits().forEach(function (u) {
+    if (!E.getSkills({ unitId: u.id }).length) return wrn((origin["u:" + u.id] || "?") + " › раздел " + u.id, "няма умения");
+    var q = E.startQuiz(u.id, { seed: 2 });
+    var need = E.getSkills({ unitId: u.id }).length * 2;
+    if (q.items.length < need) wrn((origin["u:" + u.id] || "?") + " › раздел " + u.id, "тестът на раздела има " + q.items.length + " задачи вместо " + need + " (повтарящи се задачи?)");
+  });
+  E.getSubjects().forEach(function (sub) {
+    var ch = E.startCourseChallenge(sub.id, { seed: 3 });
+    if (!ch.items.length) err("предмет " + sub.id, "предизвикателството за курса е празно");
+    var Ls = E.layout(sub.id);
+    var bad = false;
+    Ls.nodes.forEach(function (a) { Ls.nodes.forEach(function (b) {
+      if (a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) bad = true;
+    }); });
+    if (bad) err("ядро", "layout(" + sub.id + ") има застъпени възли");
+    var cm = E.courseMastery(sub.id);
+    if (cm.percent !== 0 || cm.skills !== E.getSkills({ subject: sub.id }).length) err("ядро", "courseMastery(" + sub.id + ") е неправилно в началото");
+  });
 } catch (e) { err("ядро", "грешка при пускане върху съдържанието: " + e.message); }
 
 report();
@@ -232,6 +359,11 @@ report();
 function report() {
   errors = errors.filter(function (e, i) { return errors.indexOf(e) === i; });
   warnings = warnings.filter(function (e, i) { return warnings.indexOf(e) === i; });
+  var allErrors = errors.length;
+  if (FILTER) {
+    var mine = function (m) { var l = m.toLowerCase(); return l.indexOf(FILTER + ".js") >= 0 || l.indexOf(FILTER + ".") >= 0 || l.indexOf(" " + FILTER + ")") >= 0 || l.indexOf("(" + FILTER + ")") >= 0 || l.indexOf("предмет " + FILTER) >= 0; };
+    errors = errors.filter(mine); warnings = warnings.filter(mine);
+  }
   var names = { math: "Математика", physics: "Физика", chemistry: "Химия", biology: "Биология", history: "История", bulgarian: "БЕЛ", geography: "География" };
   console.log("Корен — проверка на съдържанието");
   console.log("Файлове с данни: " + (dataFiles.length ? dataFiles.join(", ") : "няма"));
@@ -243,6 +375,14 @@ function report() {
   });
   console.log(pad("ОБЩО", 15) + pad(String(Object.keys(skillIds).length), 8) + pad(String(totalEx), 8) + Object.keys(C.generators).length + " генератора");
   console.log("Раздели: " + Object.keys(unitIds).length);
+  if (typeof cross !== "undefined") {
+    var cs = Object.keys(cross).filter(function (k) { return !FILTER || k === FILTER; }).sort();
+    if (cs.length) {
+      console.log("Връзки към други предмети:");
+      cs.forEach(function (k) { console.log("  " + pad(names[k] || k, 13) + cross[k].length + ": " + cross[k].join("; ")); });
+    }
+  }
+  if (FILTER) console.log("Филтър: само съобщенията за „" + FILTER + "“ (" + allErrors + " грешки общо във всички предмети).");
   console.log("");
   if (warnings.length) {
     console.log("ПРЕДУПРЕЖДЕНИЯ (" + warnings.length + "):");
@@ -256,7 +396,42 @@ function report() {
     console.log("Резултат: НЕУСПЕХ — " + errors.length + " грешки.");
     process.exit(1);
   }
+  if (FILTER && allErrors) { console.log("Резултат: няма грешки за „" + FILTER + "“, но има " + allErrors + " в другите предмети."); process.exit(1); }
   console.log("Резултат: УСПЕХ — няма грешки.");
   process.exit(0);
+}
+
+// Текст, който издава бъг в данните: undefined, NaN, null, [object Object].
+function badText(ex) {
+  var out = [];
+  if (!ex || typeof ex !== "object") return out;
+  var parts = [ex.prompt, ex.explanation, ex.unit].concat(ex.hints || [], ex.choices || [], ex.type === "text" ? [].concat(ex.answer) : []);
+  parts.forEach(function (t) {
+    if (t == null) return;
+    var m = /\b(undefined|NaN|null)\b|\[object Object\]|Infinity/.exec(String(t));
+    if (m) out.push("текстът съдържа „" + m[0] + "“: " + String(t).slice(0, 60));
+  });
+  if (ex.type === "number" && typeof ex.answer === "number" && !isFinite(ex.answer)) out.push("отговорът не е крайно число");
+  return out;
+}
+
+// Най-близкото съществуващо id (за съобщенията „Може би …?“).
+function closest(id) {
+  var best = null, bd = 1e9;
+  Object.keys(skillIds).forEach(function (k) {
+    var d = lev(String(id), k);
+    if (d < bd) { bd = d; best = k; }
+  });
+  return bd <= Math.max(3, Math.floor(String(id).length / 4)) ? best : null;
+}
+function lev(a, b) {
+  var prev = [], cur, i, j;
+  for (j = 0; j <= b.length; j++) prev[j] = j;
+  for (i = 1; i <= a.length; i++) {
+    cur = [i];
+    for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
 }
 function pad(s, n) { s = String(s); while (s.length < n) s += " "; return s; }

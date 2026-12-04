@@ -445,31 +445,26 @@ window.KOREN = window.KOREN || {};
       stat(t.activeDays || 0, "активни дни"),
       stat(Math.round(t.minutes || 0), "минути учене")));
 
-    // По предмети
-    var subjCard = h("section", { class: "mn-card", "aria-labelledby": "mn-h-subj" }, h("h3", { id: "mn-h-subj", text: "По предмети" }));
-    var grid = h("div", { class: "mn-grid" });
-    subs.forEach(function (s) {
-      var m = mastery(s.id);
-      var n = m.counts.reduce(function (a, b) { return a + b; }, 0);
-      grid.appendChild(h("div", null,
-        h("div", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name),
-          h("span", { class: "mn-pct" }, (m.percent || 0) + "%")),
-        levelBar(m.counts),
-        h("small", { class: "mn-muted" }, plural(n, "умение", "умения") + " · усвоени: " + m.counts[4] + " · владее: " + m.counts[3])));
-    });
-    if (!subs.length) grid.appendChild(h("p", { class: "mn-muted", text: "Още няма заредени предмети." }));
-    subjCard.appendChild(grid);
-    subjCard.appendChild(legend());
-    wrap.appendChild(subjCard);
+    var d = loadData();
+    if (ensureWeekBase(d)) saveData(d);
+
+    // Ниво на курса по предмети
+    wrap.appendChild(coursesCard(subs, d));
+
+    // Тази седмица + увереност
+    var g2 = h("div", { class: "mn-grid" });
+    g2.appendChild(weekCard(subs, d));
+    g2.appendChild(calibrationCard());
+    wrap.appendChild(g2);
+
+    // Раздели и умения
+    wrap.appendChild(skillGridCard(subs));
 
     // Активност + силни/слаби
     var two = h("div", { class: "mn-grid" });
     two.appendChild(activityCard());
     two.appendChild(strengthsCard());
     wrap.appendChild(two);
-
-    // Решетка на уменията
-    wrap.appendChild(skillGridCard(subs));
 
     // Износ / внос
     wrap.appendChild(exportCard(el));
