@@ -158,7 +158,9 @@ eq(E.getSkillState("math.a.one").streak, 0, "грешка нулира поре�
 
 // 6. Преговор и препоръки
 var nrBefore = E.getSkillState("math.a.one").nextReview;
-ok(nrBefore > clock + 5 * DAY, "провалът не насрочва нов (по-ранен) преговор");
+// v0.3: грешка при доказано умение (Усвоено → Владее) почва препитването отначало: 3 дни.
+eq(nrBefore, dayStart(clock + 3 * DAY), "грешка: Усвоено → Владее, препитването почва отначало (3 дни)");
+eq(E.getSkillState("math.a.one").nextRetest, nrBefore, "nextReview === nextRetest за доказано умение");
 clock += 2 * DAY;
 ok(E.dueForReview().indexOf("math.a.one") < 0, "math.a.one не е за преговор преди стария срок");
 clock = nrBefore;
@@ -353,8 +355,8 @@ eq(E11.getSkillState("math.a.one").nextReview, new Date(2026, 11, 11, 0, 0, 0).g
 answerAll(E, E.startQuiz("math.a"), "right");
 var lvl = E.getSkillState("math.a.one");
 eq(lvl.level, 4, "отново Усвоено");
-var interval = E.INTERVALS[Math.min(4, lvl.streak - 1)];
-clock = lvl.nextReview + (2 * interval + 1) * DAY;
+var interval = E.RETEST_INTERVALS[lvl.retestStep];
+clock = lvl.nextRetest + (2 * interval + 1) * DAY;
 E.dueForReview();
 eq(E.getSkillState("math.a.one").level, 3, "просрочен преговор сваля Усвоено → Владее");
 
@@ -448,7 +450,7 @@ eq([smOld.percent, smOld.points, smOld.maxPoints, smOld.counts], [cm1.percent, c
 answerAll(E1, E1.startQuiz("math.a"), function (i) { return true; });
 eq(E1.getSkillState("math.a.one").level, 4, "Усвоено след теста");
 eq(E1.unitMastery("math.a").points, 100 + 80 + 50, "unitMastery: Усвоено = 100, Владее = 80, Запознат = 50");
-eq(E1.unitMastery("math.nope"), { percent: 0, counts: [0, 0, 0, 0, 0], points: 0, maxPoints: 0, skills: 0, unitId: "math.nope" }, "unitMastery на непознат раздел");
+eq(E1.unitMastery("math.nope"), { percent: 0, counts: [0, 0, 0, 0, 0], points: 0, maxPoints: 0, skills: 0, planned: 0, total: 0, proven: 0, unitId: "math.nope" }, "unitMastery на непознат раздел");
 eq(E1.courseMastery("nope").skills, 0, "courseMastery на непознат предмет");
 
 // 14. v0.2: засичане на гадаене
@@ -535,7 +537,230 @@ var pBad = E3.getSkillState("math.a.one").pKnown;
 ok(typeof pBad === "number" && pBad >= 0 && pBad <= 1, "pKnown при повредена история е число 0..1 (" + pBad + ")");
 eq(E3.calibration(null).total, 0, "calibration при повредена история");
 eq(E3.getSkillState("math.a.one").history, [{ t: 0, kind: "", correct: true, hint: false }, { t: 0, kind: "", correct: false, hint: false }], "импортът чисти историята до познатите полета");
-eq(E3.version, "0.2", "версия на ядрото");
+eq(E3.version, "0.3", "версия на ядрото");
+
+// 16. v0.3: planned умения, класове, проценти
+function makeCtx3() {
+  var x = makeCtx(fakeStorage(false)), K = x.K;
+  function six(prefix) { var a = []; for (var i = 0; i < 6; i++) a.push({ type: "choice", prompt: prefix + " " + i, choices: ["А", "Б", "В"], answer: i % 3, hints: ["п1", "п2"], explanation: "о" }); return a; }
+  K.registerSubject({ id: "nature", name: "Човекът и природата", color: "#558B2F", icon: "🌱" });
+  K.registerUnits([{ id: "nature.g5.a", subject: "nature", title: "Тела", grade: 5, order: 1 }, { id: "nature.g5.b", subject: "nature", title: "Вещества", grade: 5, order: 2 }]);
+  K.registerSkills([
+    { id: "math.b.planned", subject: "math", unitId: "math.b", grade: 6, order: 5, planned: true, title: "Скоро", summary: "Ще научиш.", prereqs: ["math.a.one"], source: { doc: "УП Математика, 6 кл." } },
+    { id: "math.b.after", subject: "math", unitId: "math.b", grade: 6, order: 6, title: "След", prereqs: ["math.b.planned"], exercises: six("after") },
+    { id: "nature.g5.second", subject: "nature", unitId: "nature.g5.a", grade: 5, order: 2, title: "Второ", prereqs: [], exercises: six("n2") },
+    { id: "nature.g5.third", subject: "nature", unitId: "nature.g5.b", grade: 5, order: 3, title: "Трето", prereqs: [], exercises: six("n3") },
+    { id: "nature.g5.first", subject: "nature", unitId: "nature.g5.b", grade: 5, order: 1, title: "Първо", prereqs: [], exercises: six("n1") },
+    { id: "nature.g5.soon", subject: "nature", unitId: "nature.g5.a", grade: 5, order: 4, planned: true, title: "Скоро", summary: "Ще научиш.", prereqs: ["nature.g5.first"], source: { doc: "УП ЧП, 5 кл." } }
+  ]);
+  x.E._setNow(function () { return clock; });
+  x.E.init();
+  return x;
+}
+function levels(Ex, ids) { return ids.map(function (id) { return Ex.getSkillState(id).level; }); }
+clock = t0;
+var v3 = makeCtx3(), V = v3.E;
+ok(!V.isPracticable("math.b.planned") && V.isPlanned("math.b.planned"), "planned не се упражнява");
+ok(V.isPracticable("math.b.three") && V.isPracticable("math.a.one") && !V.isPracticable("math.nope"), "isPracticable за умения със задачи/генератор");
+eq(V.startPractice("math.b.planned", 7).items.length, 0, "упражнение по planned е празно");
+ok(V.isUnlocked("math.b.after"), "planned предпоставка не заключва");
+eq(V.grades("math"), [4, 5, 6], "grades(math)");
+eq(V.grades("nature"), [5], "grades(nature)");
+eq(V.grades(null), [4, 5, 6, 7], "grades() за всички");
+eq(V.getSkills({ subject: "math", grade: 6 }).map(function (s) { return s.id; }), ["math.b.planned", "math.b.after", "math.b.three"], "getSkills по клас: първо по order, после без order");
+var cmv = V.courseMastery("math");
+eq([cmv.skills, cmv.planned, cmv.total, cmv.percent], [5, 1, 6, 0], "courseMastery: planned се брои отделно");
+eq(cmv.grades.map(function (g) { return g.grade + ":" + g.skills + "/" + g.planned; }), ["4:1/0", "5:2/0", "6:2/1"], "courseMastery.grades");
+var gmv = V.gradeMastery("math", 6);
+eq([gmv.grade, gmv.skills, gmv.planned, gmv.units.map(function (u) { return u.unitId; })], [6, 2, 1, ["math.b"]], "gradeMastery(math, 6)");
+eq(V.gradeMastery("math", 9).skills, 0, "gradeMastery на празен клас");
+ok(V.startCourseChallenge("math").items.every(function (it) { return it.skillId !== "math.b.planned"; }), "предизвикателството прескача planned");
+eq(V.startQuiz("math.b").items.length, 4, "тестът на раздела прескача planned (2 умения × 2)");
+var lv3 = V.layout("math");
+ok(lv3.nodes.filter(function (n) { return n.id === "math.b.planned"; })[0].planned === true, "layout: planned възел е отбелязан");
+var lg6 = V.layout({ subject: "math", grade: 6 });
+eq(lg6.nodes.filter(function (n) { return !n.external; }).map(function (n) { return n.id; }).sort(), ["math.b.after", "math.b.planned", "math.b.three"], "layout по клас");
+ok(lg6.nodes.some(function (n) { return n.external && n.id === "math.a.one"; }), "layout по клас показва външните предпоставки");
+eq(V.nextUp("math", 10).map(function (n) { return n.skillId; }).indexOf("math.b.planned"), -1, "nextUp прескача planned");
+
+// 17. Тест за ниво
+var events = [];
+V.on("levelup", function (c) { events.push(c.skillId); });
+var pl = V.startPlacement({ subject: "math", grade: 6 }, { seed: 5 });
+eq([pl.kind, pl.subjectId, pl.grade], ["placement", "math", 6], "сесия placement");
+eq(pl.skillIds.slice().sort(), ["math.b.after", "math.b.three"], "тестват се само упражнимите умения от класа");
+eq(pl.items.length, 4, "по 2 задачи от умение");
+var pres = answerAll(V, pl, "right");
+eq(levels(V, ["math.b.three", "math.b.after"]), [3, 3], "2/2 → Владее");
+eq(levels(V, ["math.a.one", "math.a.two", "math.a.solo"]), [2, 2, 0], "предпоставките по веригата → Запознат; чуждите не");
+ok(V.getSkillState("math.a.one").inferred === true && V.getSkillState("math.b.three").inferred === false, "inferred е отбелязан само при изведените");
+eq(pres.placement.raised.map(function (c) { return c.skillId; }).sort(), ["math.b.after", "math.b.three"], "result.placement.raised");
+eq(pres.placement.inferred.map(function (c) { return c.skillId; }).sort(), ["math.a.one", "math.a.two"], "result.placement.inferred");
+eq(pres.inferred.slice().sort(), ["math.a.one", "math.a.two"], "result.inferred (id)");
+eq(pres.unlocked, ["physics.m.speed"], "result.unlocked: физиката се отключи");
+ok(pres.changes.filter(function (c) { return c.inferred; }).length === 2, "changes съдържа изведените с inferred:true");
+eq(pres.points, 2 * 50 + 4 * 10, "точки: само за пряко доказаните");
+eq(events.sort(), ["math.b.after", "math.b.three"], "levelup само за пряко доказаните");
+eq(V.getSkillState("math.b.three").nextRetest, dayStart(clock + 3 * DAY), "доказано → препитване след 3 дни");
+eq(V.getSkillState("math.a.one").nextReview, null, "изведеното няма преговор");
+// грешките не свалят; подсказка = грешно; частичен отговор не стига
+answerAll(V, V.startPractice("math.a.solo", 6), "right");
+eq(V.getSkillState("math.a.solo").level, 3, "solo е Владее");
+var pw = answerAll(V, V.startPlacement({ subject: "math", grade: 4 }), "wrong");
+eq(V.getSkillState("math.a.solo").level, 3, "грешка в теста за ниво не сваля");
+eq(pw.placement.failed, ["math.a.solo"], "result.placement.failed");
+var ph = V.startPlacement({ subject: "nature" }, { seed: 9 });
+eq(ph.skillIds, ["nature.g5.first", "nature.g5.second", "nature.g5.third"], "по реда на програмата (order), без planned");
+while (ph.index < ph.items.length) V.submitAnswer(ph, rightAns(ph.items[ph.index].exercise), { usedHint: ph.items[ph.index].skillId === "nature.g5.first", timeMs: 3000 });
+V.finishSession(ph);
+eq(levels(V, ["nature.g5.first", "nature.g5.second"]), [1, 3], "с подсказка → не се вдига (само „Опитано“)");
+var pp = V.startPlacement({ unitId: "nature.g5.b" });
+eq(pp.subjectId, "nature", "placement по раздел знае предмета");
+V.submitAnswer(pp, rightAns(pp.items[0].exercise), { timeMs: 3000 });
+V.finishSession(pp);
+ok(V.getSkillState(pp.items[0].skillId).level < 3, "1 от 2 отговорени не стига за Владее");
+var pm = V.startPlacement({ subject: "math" }, { maxItems: 4, seed: 3 });
+eq([pm.items.length, pm.skillIds.length], [4, 2], "maxItems ограничава");
+ok(pm.skillIds.every(function (id) { return V.getSkillState(id).level < 3; }), "първо недоказаните");
+eq(V.startPlacement({}).items.length, 0, "без обхват → празна сесия");
+
+// 18. Препитване
+eq(V.dueForRetest(), [], "още няма препитване");
+eq(V.startRetest().items.length, 0, "празна сесия без чакащи");
+clock += 3 * DAY;
+eq(V.dueForRetest(), ["math.a.solo", "math.b.after", "math.b.three", "nature.g5.second", "nature.g5.third"], "след 3 дни: препитване (най-старите първи, после по реда на програмата)");
+ok(V.dueForReview().indexOf("math.b.three") >= 0, "препитването е и в dueForReview");
+eq(V.nextUp("math", 5)[0].kind, "retest", "nextUp: първо препитването");
+var rs = V.startRetest(2, { seed: 4 });
+eq([rs.kind, rs.items.length], ["retest", 2], "startRetest(n) — по 1 задача, до n умения");
+var rsIds = rs.skillIds.slice();
+var rr = answerAll(V, rs, function (i) { return rs.items[i].skillId === rsIds[0]; });
+var okId = rsIds[0], badId = rsIds[1];
+eq(V.getSkillState(okId).level, 4, "вярно: Владее → Усвоено");
+eq([V.getSkillState(okId).retestStep, V.getSkillState(okId).nextRetest], [1, dayStart(clock + 7 * DAY)], "вярно → следващ интервал (7 дни)");
+eq(V.getSkillState(badId).level, 2, "грешно: Владее → Запознат");
+eq([V.getSkillState(badId).nextRetest, V.getSkillState(badId).nextReview], [null, dayStart(clock + DAY)], "под Владее: без препитване, преговор от утре");
+eq(rr.retest.passed, [okId], "result.retest.passed");
+eq(rr.retest.failed, [{ skillId: badId, oldLevel: 3, newLevel: 2 }], "result.retest.failed");
+eq(V.levelDrops(30).map(function (d) { return [d.skillId, d.from, d.to, d.kind]; }), [[badId, 3, 2, "retest"]], "levelDrops");
+// поредица интервали за okId: 7 → 16 → 35 → 90 → 90
+[16, 35, 90, 90].forEach(function (d, i) {
+  clock = V.getSkillState(okId).nextRetest;
+  var s1 = V.startRetest(10);
+  answerAll(V, s1, "right");
+  eq(V.getSkillState(okId).nextRetest, dayStart(clock + d * DAY), "интервал " + (i + 2) + ": " + d + " дни");
+});
+// грешно при Усвоено → Владее, интервалът отначало
+clock = V.getSkillState(okId).nextRetest;
+var s2 = V.startRetest(10);
+answerAll(V, s2, function (i) { return s2.items[i].skillId !== okId; });
+eq([V.getSkillState(okId).level, V.getSkillState(okId).retestStep, V.getSkillState(okId).nextRetest], [3, 0, dayStart(clock + 3 * DAY)], "грешно: Усвоено → Владее, отначало 3 дни");
+ok(V.upcomingRetests(10).every(function (u, i, a) { return !i || a[i - 1].nextRetest <= u.nextRetest; }), "upcomingRetests е по срок");
+// упражнение не мести срока на препитването
+var nrt = V.getSkillState(okId).nextRetest;
+answerAll(V, V.startPractice(okId, 6), "right");
+eq(V.getSkillState(okId).nextRetest, nrt, "упражнението не мести препитването");
+// преговорът (startReview) се оценява като препитване
+clock = nrt;
+var rv = V.startReview();
+ok(rv.skillIds.indexOf(okId) >= 0, "startReview включва препитването");
+answerAll(V, rv, "right");
+eq([V.getSkillState(okId).level, V.getSkillState(okId).retestStep], [4, 1], "startReview: вярно → Усвоено, следващ интервал");
+// упадък
+clock = V.getSkillState(okId).nextRetest + (2 * 7 + 1) * DAY;
+V.dueForRetest();
+eq(V.getSkillState(okId).level, 3, "просрочено препитване (> 2 интервала): Усвоено → Владее");
+eq(V.levelDrops(365)[0].kind, "decay", "упадъкът се записва в levelDrops");
+
+// 19. Запис и преход от v0.2
+var exp3 = JSON.parse(V.exportProgress());
+ok(exp3.skills[okId].nextRetest > 0 && exp3.drops.length >= 2, "износът пази nextRetest и drops");
+var v3b = makeCtx3(); ok(v3b.E.importProgress(JSON.stringify(exp3)), "внос");
+eq(v3b.E.getSkillState("math.a.one").inferred, true, "вносът пази inferred");
+eq(v3b.E.levelDrops(365).length, V.levelDrops(365).length, "вносът пази drops");
+var old2 = { version: 1, skills: { "math.a.one": { level: 3, nextReview: 12345, streak: 2, history: [] }, "math.a.two": { level: 2, nextReview: 999, streak: 1, history: [], inferred: true, nextRetest: 5 } } };
+ok(v3b.E.importProgress(old2), "внос на запис от v0.2");
+eq([v3b.E.getSkillState("math.a.one").nextRetest, v3b.E.getSkillState("math.a.one").retestStep], [12345, 0], "v0.2: Владее получава срока на стария преговор");
+eq([v3b.E.getSkillState("math.a.two").nextRetest, v3b.E.getSkillState("math.a.two").nextReview, v3b.E.getSkillState("math.a.two").inferred], [null, 999, true], "Запознат: без препитване, преговорът остава");
+
+// 20. Пътища
+clock = t0;
+var w3 = makeCtx3(), W = w3.E;
+w3.K.registerTextbook({ id: "tb.nature.5.test", subject: "nature", grade: 5, title: "Учебник", publisher: "П", year: 2026, chapters: [{ title: "Г1", skills: ["nature.g5.third", "nature.nope"] }, { title: "Г2", skills: ["nature.g5.first"] }] });
+var ps = W.paths("nature", 5);
+eq(ps.map(function (p) { return p.id + "|" + p.kind; }), ["mon:nature:5|mon", "tb.nature.5.test|textbook"], "paths: МОН и учебник");
+eq(ps[0].chapters.map(function (c) { return c.title + ":" + c.skills.join(","); }), ["Вещества:nature.g5.first,nature.g5.third", "Тела:nature.g5.second,nature.g5.soon"], "МОН: по order, глави по раздели");
+eq(ps[1].chapters[0].skills, ["nature.g5.third"], "учебник: непознатите умения се махат");
+var ap = W.activePath("nature", 5);
+eq([ap.id, ap.explicit], ["mon:nature:5", false], "activePath по подразбиране: МОН");
+eq(W.activePath("nature").grade, 5, "activePath без клас: най-малкият клас");
+ok(!W.setActivePath("nature", 5, "tb.nope"), "setActivePath с непознат път → false");
+var sv = W.saveCustomPath({ subject: "nature", grade: 5, title: "Мой", chapters: [{ title: "А", skills: ["nature.g5.second", "nature.zzz.x", "nature.g5.second"] }, { title: "Б", skills: ["nature.g5.first"] }] });
+ok(sv.ok && /^custom:/.test(sv.path.id), "saveCustomPath дава id");
+eq([sv.dropped, sv.path.chapters[0].skills], [["nature.zzz.x"], ["nature.g5.second"]], "saveCustomPath: махнати непознати и повторени");
+eq(W.saveCustomPath({ subject: "xxx", grade: 15, chapters: [] }).ok, false, "saveCustomPath: грешки");
+eq(W.saveCustomPath("{bad").ok, false, "saveCustomPath: лош JSON");
+var sv2 = W.saveCustomPath(JSON.stringify({ id: sv.path.id, subject: "nature", grade: 5, title: "Мой 2", chapters: [{ title: "А", skills: ["nature.g5.third"] }] }));
+ok(sv2.ok && sv2.path.id === sv.path.id && W.paths("nature", 5).length === 3, "saveCustomPath от JSON обновява същия път");
+ok(W.setActivePath("nature", 5, sv.path.id), "setActivePath");
+eq([W.activePath("nature").id, W.activePath("nature").explicit], [sv.path.id, true], "activePath: избраният");
+var nu = W.nextUp("nature", 3);
+eq([nu[0].skillId, nu[0].kind, nu[0].pathId], ["nature.g5.third", "path", sv.path.id], "nextUp следва пътя");
+var pm3 = W.pathMastery(sv.path.id);
+eq([pm3.skills, pm3.percent, pm3.chapters.length], [1, 0, 1], "pathMastery");
+// заключено умение по пътя → липсващата предпоставка
+ok(W.setActivePath("math", 6, "mon:math:6"), "активен МОН за math 6");
+var nm = W.nextUp("math", 3).filter(function (n) { return n.kind === "path"; });
+eq(nm.map(function (n) { return n.skillId; }), ["math.b.after", "math.a.one"], "път: отключеното; за заключеното — липсващата предпоставка");
+ok(/Нужно за/.test(nm[1].reason), "причина „Нужно за …“");
+ok(W.deleteCustomPath(sv.path.id) && !W.deleteCustomPath(sv.path.id), "deleteCustomPath");
+eq([W.activePath("nature", 5).id, W.activePath("nature", 5).explicit], ["mon:nature:5", false], "след триене активен е МОН");
+eq(W.getPath("mon:nope:5"), null, "getPath на непознат предмет");
+// вносът чисти пътищата
+var expP = JSON.parse(W.exportProgress());
+expP.paths.custom["custom:x"] = { id: "custom:x", subject: "nature", grade: 5, title: "<b>x</b>", chapters: [{ title: "A", skills: ["nature.g5.first", "javascript:alert(1)", 5] }] };
+expP.paths.custom["bad"] = { id: "bad", subject: "nature", grade: 5, chapters: [] };
+expP.paths.active["nature|5"] = "custom:x";
+ok(W.importProgress(expP), "внос с пътища");
+eq(Object.keys(JSON.parse(W.exportProgress()).paths.custom), ["custom:x"], "вносът маха лошите пътища");
+eq(W.getPath("custom:x").chapters[0].skills, ["nature.g5.first"], "вносът маха лошите id");
+eq(W.activePath("nature", 5).id, "custom:x", "активният път се пази");
+
+// 21. Скорост: ~1000 умения
+var big = makeCtx(fakeStorage(false)), BK = big.K, BE = big.E;
+var bigSkills = [], bigUnits = [];
+for (var g = 1; g <= 12; g++) for (var u = 0; u < 4; u++) bigUnits.push({ id: "math.g" + g + "u" + u, subject: "math", title: "Р", grade: g, order: u });
+BK.registerUnits(bigUnits);
+for (var i = 0; i < 1000; i++) {
+  var gg = 1 + (i % 12), pre = [];
+  if (i >= 12) pre.push("math.big.s" + (i - 12));
+  if (i >= 30 && i % 3 === 0) pre.push("math.big.s" + (i - 30));
+  bigSkills.push({ id: "math.big.s" + i, subject: "math", unitId: "math.g" + gg + "u" + (i % 4), grade: gg, order: i, title: "У" + i, prereqs: pre, planned: i % 2 === 1,
+    exercises: i % 2 ? undefined : [{ type: "number", prompt: "1+" + i, answer: 1 + i, hints: ["a", "b"], explanation: "e" }] });
+}
+BK.registerSkills(bigSkills);
+BE.init();
+var tb0 = Date.now(); var BL = BE.layout(null); var tLayout = Date.now() - tb0;
+ok(BL.nodes.length === 1005 && tLayout < 1500, "layout на 1005 умения: " + tLayout + " ms");
+tb0 = Date.now(); BE.courseMastery("math"); BE.grades("math").forEach(function (g) { BE.gradeMastery("math", g); BE.paths("math", g); }); BE.nextUp(null, 5);
+var tPct = Date.now() - tb0;
+ok(tPct < 500, "проценти, пътища и nextUp на 1005 умения: " + tPct + " ms");
+
+// 22. Единици във физиката (8.–10. клас): нм, мкм, еВ, МеВ, км/с, К, мГр, мЗв
+[[620, "нм", "620 nm"], [620, "нм", "620 нм"], [620, "нм", "620 нанометра"], [620, "nm", "620 нм"],
+ [620, "нм", "0,62 мкм"], [3, "мкм", "3 µm"], [3, "мкм", "3 μm"], [3, "мкм", "3 um"], [3, "µm", "3 мкм"],
+ [2, "еВ", "2 eV"], [2, "еВ", "2 ев"], [2, "eV", "2 еВ"], [2, "МеВ", "2 MeV"], [2, "МеВ", "2000000 eV"], [0.5, "МеВ", "500000 еВ"],
+ [30, "км/с", "30 km/s"], [30, "км/с", "30000 м/с"], [11.2, "km/s", "11,2 км/с"],
+ [300, "К", "300 K"], [300, "К", "300 К"], [300, "К", "300 к"], [300, "К", "300 келвина"], [300, "K", "300 К"],
+ [2, "mGy", "2 мГр"], [2, "mGy", "2 mgy"], [2, "мГр", "2 mGy"],
+ [5, "mSv", "5 мЗв"], [5, "mSv", "0,005 Sv"], [5, "мЗв", "5 mSv"]
+].forEach(function (c) { ok(uOk(c[0], c[1], c[2]), "единица: „" + c[2] + "“ при " + c[0] + " " + c[1]); });
+[[620, "нм", "620 м"], [620, "нм", "620 мм"], [2, "еВ", "2 Дж"], [2, "МеВ", "2 eV"], [30, "км/с", "30 км/ч"],
+ [300, "К", "300 °C"], [300, "К", "300 кг"], [300, "К", "300 км"], [3, "км", "3 К"],
+ [2, "mGy", "2 гр"], [5, "mSv", "5 mGy"], [5, "mSv", "5 Sv"]
+].forEach(function (c) { ok(uBad(c[0], c[1], c[2]), "друга единица: „" + c[2] + "“ при " + c[0] + " " + c[1]); });
+ok(E.checkAnswer({ type: "number", answer: 1, unit: "г" }, "1 гр").correct, "„гр“ остава грам");
+ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в нанометри.", answer: 620, unit: "нм" }, "0,62 мкм").correct, "при превръщане друга единица не се приема");
 
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);

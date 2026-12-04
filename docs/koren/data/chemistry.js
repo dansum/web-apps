@@ -1,4 +1,6 @@
-/* Корен — Химия и опазване на околната среда, 7.–8. клас. Собственик: агент Химия.
+/* Корен — Химия и опазване на околната среда, 7.–10. клас. Собственик: агент Химия.
+   v0.3: каталог на всички очаквани резултати от ДОС (Наредба 5, прил. 17) по класове;
+   неготовите умения са planned: true. Класът е по памет — за проверка.
    Раздели, умения, уроци, статични задачи и генератори.
    Генераторите получават rng() → [0,1) от ядрото (seeded) и връщат нова задача.
    Мерни единици като в българските учебници: g, mol, g/mol, %. */
@@ -180,11 +182,28 @@
 
   K.registerSubject({ id: "chemistry", name: "Химия", color: "#6A1B9A", icon: "⚗️" });
 
+  /* Раздели по клас и тема. Старите четири id остават (7. клас), за да не се губи нищо. */
   K.registerUnits([
-    { id: "chemistry.substances", subject: S, title: "Вещества и смеси", grade: 7, order: 1 },
-    { id: "chemistry.atoms", subject: S, title: "Атом и периодична система", grade: 7, order: 2 },
+    { id: "chemistry.substances", subject: S, title: "Безопасна работа, вещества и смеси", grade: 7, order: 1 },
+    { id: "chemistry.atoms", subject: S, title: "Химични елементи, атом и Периодична система", grade: 7, order: 2 },
     { id: "chemistry.formulas", subject: S, title: "Химични формули", grade: 7, order: 3 },
-    { id: "chemistry.reactions", subject: S, title: "Химични реакции и изчисления", grade: 7, order: 4 }
+    { id: "chemistry.reactions", subject: S, title: "Химични реакции", grade: 7, order: 4 },
+    { id: "chemistry.g7.compounds", subject: S, title: "Метали, неметали и техни съединения", grade: 7, order: 5 },
+    { id: "chemistry.g7.groups", subject: S, title: "Алкални метали и халогени", grade: 7, order: 6 },
+    { id: "chemistry.g7.environment", subject: S, title: "Вещества, човек и околна среда", grade: 7, order: 7 },
+    { id: "chemistry.g8.atom", subject: S, title: "Строеж на атома и Периодичен закон", grade: 8, order: 1 },
+    { id: "chemistry.g8.bonds", subject: S, title: "Химична връзка и строеж на веществата", grade: 8, order: 2 },
+    { id: "chemistry.g8.inorganic", subject: S, title: "Неорганични вещества: класове и свойства", grade: 8, order: 3 },
+    { id: "chemistry.g8.quantities", subject: S, title: "Количество вещество и изчисления", grade: 8, order: 4 },
+    { id: "chemistry.g8.nonmetals", subject: S, title: "Неметали и техни съединения", grade: 8, order: 5 },
+    { id: "chemistry.g9.metals", subject: S, title: "Метали и техни съединения", grade: 9, order: 1 },
+    { id: "chemistry.g9.processes", subject: S, title: "Химични процеси", grade: 9, order: 2 },
+    { id: "chemistry.g9.solutions", subject: S, title: "Разтвори и електролити", grade: 9, order: 3 },
+    { id: "chemistry.g9.organic", subject: S, title: "Въглеводороди", grade: 9, order: 4 },
+    { id: "chemistry.g10.oxygen", subject: S, title: "Кислородсъдържащи органични съединения", grade: 10, order: 1 },
+    { id: "chemistry.g10.biomolecules", subject: S, title: "Въглехидрати и белтъци", grade: 10, order: 2 },
+    { id: "chemistry.g10.reactions", subject: S, title: "Органични реакции и полимери", grade: 10, order: 3 },
+    { id: "chemistry.g10.society", subject: S, title: "Химия, здраве и околна среда", grade: 10, order: 4 }
   ]);
 
   /* =================== ГЕНЕРАТОРИ =================== */
@@ -602,7 +621,7 @@
         ["Веществата са две — значи е смес.", "Виждаш ли песъчинките?"],
         "Пясъкът във вода е нееднородна смес: песъчинките се виждат и се утаяват."),
       T("Как се нарича смес, в която не можеш да различиш отделните съставки? (1–2 думи)", ["еднородна", "еднородна смес", "хомогенна", "хомогенна смес"],
-        ["Противоположното е „нееднородна“.", "Думата започва с „едно-“."],
+        ["В такава смес съставът е еднакъв навсякъде. Как ще го кажеш с една дума?", "Думата започва с „едно-“."],
         "Такава смес се нарича еднородна (хомогенна)."),
       M("Кои твърдения за смесите са верни?", ["Съставът им може да е различен.", "Всяко вещество в сместа запазва свойствата си.", "Имат точна и постоянна температура на кипене.", "Могат да се разделят с физични методи."], [0, 1, 3],
         ["Сравни със свойствата на чистото вещество.", "Постоянната температура на кипене е признак на чисто вещество."],
@@ -633,7 +652,7 @@
         ["Олиото и водата не се смесват — образуват два слоя.", "Трябва ни съд с кран отдолу."],
         "С делителна фуния: изпускаме долния слой (водата), олиото остава."),
       T("Как се нарича методът, при който течността се изпарява, а парите ѝ се охлаждат и пак стават течност?", ["дестилация", "дестилиране"],
-        ["Така се получава „дестилирана“ вода.", "Думата започва с „дест…“."],
+        ["Така се получава чистата вода за ютии и акумулатори.", "Думата започва с „дест…“."],
         "Това е дестилация."),
       M("С кои методи можеш да отделиш пясък от вода?", ["утаяване и преливане", "филтриране", "с магнит", "с делителна фуния"], [0, 1],
         ["Пясъкът е по-тежък от водата и не се разтваря.", "Магнитът привлича само желязо. Фунията е за две течности."],
@@ -755,7 +774,7 @@
   });
 
   add({
-    id: "chemistry.atoms.structure", unitId: "chemistry.atoms", grade: 8, title: "Строеж на атома",
+    id: "chemistry.atoms.structure", unitId: "chemistry.atoms", grade: 7, title: "Строеж на атома",
     summary: "Намираш броя на протоните, неутроните и електроните в атом.", prereqs: ["chemistry.atoms.elements"],
     lesson: [
       { type: "text", html: "<p>Атомът има <b>ядро</b> и <b>електронна обвивка</b>.</p><ul><li>В ядрото: <b>протони</b> (p<sup>+</sup>, заряд +1) и <b>неутрони</b> (n<sup>0</sup>, без заряд).</li><li>Около ядрото: <b>електрони</b> (e<sup>−</sup>, заряд −1).</li></ul>" },
@@ -793,7 +812,7 @@
   });
 
   add({
-    id: "chemistry.atoms.periodic-table", unitId: "chemistry.atoms", grade: 8, title: "Периодична система: периоди и групи",
+    id: "chemistry.atoms.periodic-table", unitId: "chemistry.g8.atom", grade: 8, title: "Периодична система: периоди и групи",
     summary: "Намираш периода и групата на елемент по разпределението на електроните му.", prereqs: ["chemistry.atoms.structure"],
     lesson: [
       { type: "text", html: "<p>В <b>периодичната система</b> (Менделеев, 1869) елементите са подредени по нарастващ атомен номер Z.</p><ul><li><b>Период</b> (ред) = брой на електронните слоеве.</li><li><b>А група</b> (колона) = брой на електроните във външния слой.</li></ul>" },
@@ -1063,7 +1082,7 @@
   });
 
   add({
-    id: "chemistry.reactions.mole", unitId: "chemistry.reactions", grade: 8, title: "Количество вещество и моларна маса",
+    id: "chemistry.reactions.mole", unitId: "chemistry.g8.quantities", grade: 8, title: "Количество вещество и моларна маса",
     summary: "Преминаваш от грамове към молове и обратно.", prereqs: ["chemistry.formulas.molecular-mass", "math.ratio.proportion"],
     lesson: [
       { type: "text", html: "<p><b>Количеството вещество n</b> се мери в <b>молове (mol)</b>. 1 mol съдържа 6,02 · 10<sup>23</sup> частици (числото на Авогадро).</p><p><b>Моларната маса M</b> е масата на 1 mol. Мери се в g/mol и е числено равна на M<sub>r</sub>: M(H<sub>2</sub>O) = 18 g/mol.</p>" },
@@ -1098,7 +1117,7 @@
   });
 
   add({
-    id: "chemistry.reactions.calculations", unitId: "chemistry.reactions", grade: 8, title: "Изчисления по химично уравнение",
+    id: "chemistry.reactions.calculations", unitId: "chemistry.g8.quantities", grade: 8, title: "Изчисления по химично уравнение",
     summary: "Намираш масата на продукт или реагент по химичното уравнение.", prereqs: ["chemistry.reactions.mole", "chemistry.reactions.balancing", "math.ratio.proportion"],
     lesson: [
       { type: "text", html: "<p>Коефициентите в изравненото уравнение показват <b>отношението на моловете</b>. В 2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O: 2 mol H<sub>2</sub> реагират с 1 mol O<sub>2</sub> и дават 2 mol H<sub>2</sub>O.</p>" },
@@ -1128,6 +1147,3211 @@
     ],
     generator: "chemStoich"
   });
+
+  /* ===== catalog.js ===== */
+/* =================== v0.3: източник, ред и каталог =================== */
+/* Източник: Наредба № 5, прил. 17 (ДОС по химия и опазване на околната среда), стр. 112–117 на PDF.
+   ДОС е по етапи (5.–7. и 8.–10. клас). Разпределението по класове е по памет — за проверка. */
+var DOC = "Наредба 5, прил. 17", NOTE = "клас по памет — за проверка";
+var T_CLS = "Класификация на веществата и номенклатура", T_STR = "Строеж и свойства на веществата",
+  T_ENV = "Значение на веществата и опазване на околната среда", T_PRC = "Химични процеси",
+  T_EXP = "Експеримент, изследване и изчисления";
+function src(page, topic) { return { doc: DOC, page: page, topic: topic, note: NOTE }; }
+
+/* Старите 16 умения (v0.2): id → [order, страница, област] */
+var OLD = {
+  "chemistry.substances.pure-mixtures": [3, 113, T_CLS],
+  "chemistry.substances.separation": [4, 114, T_EXP],
+  "chemistry.substances.phenomena": [5, 114, T_PRC],
+  "chemistry.substances.solutions": [6, 114, T_EXP],
+  "chemistry.atoms.elements": [7, 113, T_CLS],
+  "chemistry.atoms.structure": [8, 113, T_STR],
+  "chemistry.formulas.reading": [11, 113, T_CLS],
+  "chemistry.formulas.valence": [13, 113, T_CLS],
+  "chemistry.formulas.molecular-mass": [15, 114, T_EXP],
+  "chemistry.formulas.mass-fraction": [16, 114, T_EXP],
+  "chemistry.reactions.intro": [17, 114, T_PRC],
+  "chemistry.reactions.balancing": [18, 114, T_PRC],
+  "chemistry.reactions.types": [19, 114, T_PRC],
+  "chemistry.atoms.periodic-table": [2, 115, T_STR],
+  "chemistry.reactions.mole": [11, 117, T_EXP],
+  "chemistry.reactions.calculations": [13, 117, T_EXP]
+};
+
+/* Каталог на новите умения: [id, раздел, клас, order, заглавие, summary, prereqs, страница, област].
+   Ако за id има съдържание във FULL, умението е готово; иначе е planned. */
+var U7 = "chemistry.g7.", U8 = "chemistry.g8.", U9 = "chemistry.g9.", U10 = "chemistry.g10.";
+var CAT = [
+  /* ---------- 7. клас (ДОС, прогимназиален етап, стр. 113–114) ---------- */
+  ["chemistry.lab.safety", "chemistry.substances", 7, 1, "Безопасна работа в химичния кабинет",
+    "Знаеш правилата за безопасна работа с киселини и основи и как се дава първа помощ.", [], 114, T_EXP],
+  ["chemistry.lab.hazard-signs", "chemistry.substances", 7, 2, "Предупредителни знаци за опасни вещества",
+    "Разпознаваш международните знаци за опасност по етикета на веществото.", ["chemistry.lab.safety"], 114, T_EXP],
+  ["chemistry.atoms.pt-structure", "chemistry.atoms", 7, 9, "Структура на Периодичната таблица",
+    "Описваш периодите и групите и намираш мястото на елемент в таблицата.", ["chemistry.atoms.elements"], 113, T_CLS],
+  ["chemistry.atoms.periodic-law", "chemistry.atoms", 7, 10, "Периодичен закон: място и свойства",
+    "Свързваш мястото на елемента в таблицата със свойствата на веществата му.", ["chemistry.atoms.pt-structure", "chemistry.atoms.structure"], 113, T_CLS],
+  ["chemistry.formulas.simple-compound", "chemistry.formulas", 7, 12, "Прости вещества и химични съединения",
+    "Различаваш просто вещество от химично съединение по формулата и по модела.", ["chemistry.formulas.reading"], 113, T_CLS],
+  ["chemistry.formulas.naming-binary", "chemistry.formulas", 7, 14, "Наименования на бинарни съединения",
+    "Образуваш по правила името на бинарно съединение по формулата му.", ["chemistry.formulas.valence"], 113, T_CLS],
+  ["chemistry.compounds.metals-nonmetals", U7 + "compounds", 7, 20, "Метали и неметали",
+    "Разделяш простите вещества на метали и неметали по свойства и по мястото им в таблицата.", ["chemistry.formulas.simple-compound", "chemistry.atoms.pt-structure"], 113, T_CLS],
+  ["chemistry.compounds.classes", U7 + "compounds", 7, 21, "Оксиди, киселини, основи и соли",
+    "Познаваш по формулата дали веществото е оксид, киселина, основа или сол.", ["chemistry.compounds.metals-nonmetals", "chemistry.formulas.naming-binary"], 113, T_CLS],
+  ["chemistry.compounds.indicators", U7 + "compounds", 7, 22, "Киселини, основи и индикатори",
+    "Разпознаваш киселина и основа с индикатор и описваш опита в протокол.", ["chemistry.compounds.classes", "chemistry.lab.safety"], 114, T_EXP],
+  ["chemistry.compounds.neutralization", U7 + "compounds", 7, 23, "Неутрализация",
+    "Описваш реакцията между киселина и основа и записваш уравнението ѝ.", ["chemistry.compounds.indicators", "chemistry.reactions.balancing"], 114, T_PRC],
+  ["chemistry.groups.alkali-metals", U7 + "groups", 7, 24, "Алкални метали",
+    "Разпознаваш алкалните метали по мястото и по свойствата им.", ["chemistry.atoms.periodic-law", "chemistry.compounds.metals-nonmetals"], 113, T_CLS],
+  ["chemistry.groups.sodium", U7 + "groups", 7, 25, "Натрий и натриева основа",
+    "Описваш свойствата на натрия и натриевата основа и ги изразяваш с уравнения.", ["chemistry.groups.alkali-metals", "chemistry.compounds.classes"], 113, T_STR],
+  ["chemistry.groups.halogens", U7 + "groups", 7, 26, "Халогени",
+    "Разпознаваш халогените по мястото и по свойствата им.", ["chemistry.atoms.periodic-law", "chemistry.compounds.metals-nonmetals"], 113, T_CLS],
+  ["chemistry.groups.chlorine", U7 + "groups", 7, 27, "Хлор, хлороводород и солна киселина",
+    "Описваш свойствата на хлора и солната киселина и ги изразяваш с уравнения.", ["chemistry.groups.halogens", "chemistry.compounds.classes"], 113, T_STR],
+  ["chemistry.groups.predict", U7 + "groups", 7, 28, "Предвиждане на свойства по Периодичната таблица",
+    "Предвиждаш свойства на метал или неметал по мястото му в групата.", ["chemistry.groups.sodium", "chemistry.groups.chlorine"], 113, T_STR],
+  ["chemistry.env.uses", U7 + "environment", 7, 29, "Свойства и приложение на веществата",
+    "Свързваш свойствата на веществото с това за какво се използва.", ["chemistry.compounds.classes"], 113, T_ENV],
+  ["chemistry.env.pollution", U7 + "environment", 7, 30, "Вещества, които замърсяват",
+    "Описваш как някои вещества вредят на човека и на природата.", ["chemistry.env.uses"], 113, T_ENV],
+  ["chemistry.env.protection", U7 + "environment", 7, 31, "Опазване на околната среда",
+    "Оценяваш кои дейности пазят природата и здравето на хората.", ["chemistry.env.pollution"], 114, T_ENV],
+  ["chemistry.env.data-tables", U7 + "environment", 7, 32, "Информация за вещества от таблици",
+    "Четеш данни за веществата от таблица и правиш изводи.", ["chemistry.substances.phenomena", "math.graphs.charts"], 114, T_EXP],
+
+  /* ---------- 8. клас (ДОС, първи гимназиален етап, стр. 115–117) ---------- */
+  ["chemistry.atoms.shells", U8 + "atom", 8, 1, "Електронна обвивка на атома",
+    "Записваш електронната конфигурация на атомите от първите три периода.", ["chemistry.atoms.structure", "chemistry.atoms.pt-structure"], 115, T_STR],
+  ["chemistry.atoms.trends", U8 + "atom", 8, 3, "Изменение на свойствата в Периодичната система",
+    "Предвиждаш как се менят радиусът и металните свойства в периода и в групата.", ["chemistry.atoms.periodic-table", "chemistry.atoms.periodic-law"], 115, T_STR],
+  ["chemistry.bonds.covalent", U8 + "bonds", 8, 4, "Ковалентна връзка",
+    "Различаваш ковалентна неполярна от ковалентна полярна връзка.", ["chemistry.atoms.shells", "chemistry.atoms.trends"], 116, T_STR],
+  ["chemistry.bonds.ionic", U8 + "bonds", 8, 5, "Йонна връзка",
+    "Обясняваш как се образуват йони и йонна връзка.", ["chemistry.atoms.shells", "chemistry.atoms.trends"], 116, T_STR],
+  ["chemistry.bonds.metallic", U8 + "bonds", 8, 6, "Метална връзка",
+    "Обясняваш свойствата на металите с металната връзка.", ["chemistry.bonds.ionic"], 116, T_STR],
+  ["chemistry.bonds.lattices", U8 + "bonds", 8, 7, "Кристални решетки и свойства",
+    "Свързваш вида на кристалната решетка със свойствата на веществото.", ["chemistry.bonds.covalent", "chemistry.bonds.ionic", "chemistry.bonds.metallic"], 116, T_STR],
+  ["chemistry.inorganic.classify", U8 + "inorganic", 8, 8, "Класификация на неорганичните вещества",
+    "Класифицираш оксиди, киселини, основи и соли по състав и свойства.", ["chemistry.compounds.classes", "chemistry.substances.pure-mixtures"], 115, T_CLS],
+  ["chemistry.inorganic.naming", U8 + "inorganic", 8, 9, "Наименования на киселини, основи и соли",
+    "Съставяш формула по име и име по формула на киселина, основа или сол.", ["chemistry.inorganic.classify", "chemistry.formulas.naming-binary"], 115, T_CLS],
+  ["chemistry.inorganic.properties", U8 + "inorganic", 8, 10, "Свойства на оксиди, киселини и основи",
+    "Описваш с уравнения типичните реакции на оксидите, киселините и основите.", ["chemistry.inorganic.classify", "chemistry.compounds.neutralization"], 116, T_STR],
+  ["chemistry.quantities.molar-volume", U8 + "quantities", 8, 12, "Моларен обем на газовете",
+    "Пресмяташ обема на газ от количеството вещество и обратно.", ["chemistry.reactions.mole"], 117, T_EXP],
+  ["chemistry.nonmetals.hydrogen", U8 + "nonmetals", 8, 14, "Водород",
+    "Описваш свойствата, получаването и употребата на водорода.", ["chemistry.inorganic.properties"], 116, T_STR],
+  ["chemistry.nonmetals.oxygen", U8 + "nonmetals", 8, 15, "Кислород и озон",
+    "Описваш свойствата на кислорода и ролята на озона.", ["chemistry.inorganic.properties", "biology.body.respiration"], 116, T_STR],
+  ["chemistry.nonmetals.water", U8 + "nonmetals", 8, 16, "Вода",
+    "Обясняваш особените свойства на водата и реакциите ѝ.", ["chemistry.nonmetals.hydrogen", "chemistry.nonmetals.oxygen", "chemistry.bonds.covalent"], 116, T_STR],
+  ["chemistry.nonmetals.halogens", U8 + "nonmetals", 8, 17, "Халогени и техни съединения",
+    "Обясняваш свойствата на халогените със строежа на атомите им.", ["chemistry.groups.halogens", "chemistry.atoms.shells"], 116, T_STR],
+  ["chemistry.nonmetals.sulfur", U8 + "nonmetals", 8, 18, "Сяра и съединенията ѝ",
+    "Описваш сярата, серните оксиди и сярната киселина.", ["chemistry.nonmetals.oxygen"], 116, T_STR],
+  ["chemistry.nonmetals.nitrogen", U8 + "nonmetals", 8, 19, "Азот и съединенията му",
+    "Описваш азота, амоняка, азотната киселина и нитратите.", ["chemistry.inorganic.properties"], 116, T_STR],
+  ["chemistry.nonmetals.phosphorus", U8 + "nonmetals", 8, 20, "Фосфор и торове",
+    "Описваш фосфора, фосфорната киселина и минералните торове.", ["chemistry.nonmetals.nitrogen"], 116, T_STR],
+  ["chemistry.nonmetals.carbon", U8 + "nonmetals", 8, 21, "Въглерод и съединенията му",
+    "Описваш формите на въглерода, въглеродните оксиди и карбонатите.", ["chemistry.inorganic.properties"], 116, T_STR],
+  ["chemistry.nonmetals.silicon", U8 + "nonmetals", 8, 22, "Силиций и силикати",
+    "Описваш силиция, силициевия диоксид и употребата им.", ["chemistry.nonmetals.carbon"], 116, T_STR],
+
+  /* ---------- 9. клас ---------- */
+  ["chemistry.metals.general", U9 + "metals", 9, 1, "Метали: свойства и ред на активност",
+    "Предвиждаш реакциите на металите по реда на активност.", ["chemistry.bonds.metallic", "chemistry.inorganic.properties"], 116, T_STR],
+  ["chemistry.metals.alkaline-earth", U9 + "metals", 9, 2, "Магнезий и калций. Твърдост на водата",
+    "Описваш магнезия, калция и съединенията им и как се омекотява водата.", ["chemistry.metals.general", "chemistry.nonmetals.water"], 116, T_STR],
+  ["chemistry.metals.aluminium", U9 + "metals", 9, 3, "Алуминий",
+    "Описваш свойствата и употребата на алуминия.", ["chemistry.metals.general"], 116, T_STR],
+  ["chemistry.metals.iron", U9 + "metals", 9, 4, "Желязо и корозия",
+    "Описваш желязото, сплавите му и как се пази от ръжда.", ["chemistry.metals.general"], 116, T_STR],
+  ["chemistry.processes.classify", U9 + "processes", 9, 5, "Класификация на химичните процеси",
+    "Класифицираш реакциите по различни признаци.", ["chemistry.reactions.types", "chemistry.inorganic.properties"], 117, T_PRC],
+  ["chemistry.processes.thermal", U9 + "processes", 9, 6, "Топлинни ефекти на реакциите",
+    "Различаваш екзотермични от ендотермични реакции.", ["chemistry.processes.classify", "physics.energy.conservation"], 117, T_PRC],
+  ["chemistry.processes.rate", U9 + "processes", 9, 7, "Скорост на химичните реакции",
+    "Обясняваш как температурата, концентрацията и катализаторът менят скоростта.", ["chemistry.processes.classify"], 117, T_PRC],
+  ["chemistry.processes.equilibrium", U9 + "processes", 9, 8, "Химично равновесие",
+    "Предвиждаш накъде се измества равновесието при промяна на условията.", ["chemistry.processes.rate"], 117, T_PRC],
+  ["chemistry.processes.redox", U9 + "processes", 9, 9, "Окислително-редукционни процеси",
+    "Разпознаваш окислител и редуктор по промяната на степента на окисление.", ["chemistry.processes.classify", "chemistry.atoms.shells"], 117, T_PRC],
+  ["chemistry.solutions.solubility", U9 + "solutions", 9, 10, "Разтворимост",
+    "Обясняваш от какво зависи разтворимостта и четеш крива на разтворимост.", ["chemistry.substances.solutions", "chemistry.bonds.covalent"], 116, T_STR],
+  ["chemistry.solutions.molarity", U9 + "solutions", 9, 11, "Молна концентрация",
+    "Пресмяташ молната концентрация на разтвор.", ["chemistry.reactions.mole", "chemistry.substances.solutions"], 117, T_EXP],
+  ["chemistry.solutions.dissociation", U9 + "solutions", 9, 12, "Електролитна дисоциация",
+    "Записваш дисоциацията на киселини, основи и соли.", ["chemistry.bonds.ionic", "chemistry.inorganic.classify", "physics.electricity.current"], 116, T_STR],
+  ["chemistry.solutions.ph", U9 + "solutions", 9, 13, "Киселинност на разтворите: pH",
+    "Определяш по pH дали разтворът е кисел, неутрален или основен.", ["chemistry.solutions.dissociation", "chemistry.compounds.indicators"], 116, T_STR],
+  ["chemistry.solutions.ionic-equations", U9 + "solutions", 9, 14, "Йонообменни реакции",
+    "Записваш йонни уравнения и предвиждаш кога реакцията протича.", ["chemistry.solutions.dissociation"], 117, T_PRC],
+  ["chemistry.organic.intro", U9 + "organic", 9, 15, "Органични съединения",
+    "Описваш особеностите на органичните съединения и пишеш структурни формули.", ["chemistry.bonds.covalent"], 116, T_STR],
+  ["chemistry.organic.alkanes", U9 + "organic", 9, 16, "Алкани",
+    "Описваш строежа, имената и свойствата на алканите.", ["chemistry.organic.intro"], 116, T_STR],
+  ["chemistry.organic.alkenes", U9 + "organic", 9, 17, "Алкени",
+    "Описваш двойната връзка и реакциите на присъединяване.", ["chemistry.organic.alkanes"], 116, T_STR],
+  ["chemistry.organic.alkynes", U9 + "organic", 9, 18, "Алкини",
+    "Описваш тройната връзка и свойствата на етина.", ["chemistry.organic.alkenes"], 116, T_STR],
+  ["chemistry.organic.arenes", U9 + "organic", 9, 19, "Арени: бензен",
+    "Описваш строежа и свойствата на бензена.", ["chemistry.organic.alkenes"], 116, T_STR],
+  ["chemistry.organic.fuels", U9 + "organic", 9, 20, "Природни източници на въглеводороди",
+    "Описваш нефта, природния газ и въглищата и как се използват разумно.", ["chemistry.organic.alkanes", "chemistry.env.pollution"], 116, T_ENV],
+
+  /* ---------- 10. клас ---------- */
+  ["chemistry.oxygen-organic.alcohols", U10 + "oxygen", 10, 1, "Алкохоли",
+    "Описваш строежа и свойствата на алкохолите и вредата от етанола.", ["chemistry.organic.alkanes"], 116, T_STR],
+  ["chemistry.oxygen-organic.carbonyl", U10 + "oxygen", 10, 2, "Алдехиди и кетони",
+    "Разпознаваш алдехидите и кетоните по функционалната група.", ["chemistry.oxygen-organic.alcohols", "chemistry.processes.redox"], 116, T_STR],
+  ["chemistry.oxygen-organic.acids", U10 + "oxygen", 10, 3, "Монокарбоксилни киселини",
+    "Описваш свойствата на оцетната киселина и другите карбоксилни киселини.", ["chemistry.oxygen-organic.carbonyl", "chemistry.solutions.dissociation"], 116, T_STR],
+  ["chemistry.oxygen-organic.esters", U10 + "oxygen", 10, 4, "Естери и естерификация",
+    "Записваш реакцията на естерификация и описваш естерите.", ["chemistry.oxygen-organic.acids"], 117, T_PRC],
+  ["chemistry.oxygen-organic.fats", U10 + "oxygen", 10, 5, "Мазнини",
+    "Описваш строежа и свойствата на мазнините.", ["chemistry.oxygen-organic.esters"], 116, T_STR],
+  ["chemistry.oxygen-organic.soaps", U10 + "oxygen", 10, 6, "Сапуни и миещи средства",
+    "Обясняваш как сапунът мие и как се получава.", ["chemistry.oxygen-organic.fats"], 116, T_STR],
+  ["chemistry.biomolecules.carbohydrates", U10 + "biomolecules", 10, 7, "Въглехидрати",
+    "Описваш глюкозата, захарозата, нишестето и целулозата.", ["chemistry.oxygen-organic.alcohols", "biology.ecology.photosynthesis"], 116, T_STR],
+  ["chemistry.biomolecules.amino-acids", U10 + "biomolecules", 10, 8, "Аминокиселини",
+    "Описваш строежа на аминокиселините и пептидната връзка.", ["chemistry.oxygen-organic.acids"], 116, T_STR],
+  ["chemistry.biomolecules.proteins", U10 + "biomolecules", 10, 9, "Белтъци",
+    "Описваш строежа и свойствата на белтъците.", ["chemistry.biomolecules.amino-acids"], 116, T_STR],
+  ["chemistry.biomolecules.functions", U10 + "biomolecules", 10, 10, "Биологични функции на мазнини, въглехидрати и белтъци",
+    "Обясняваш ролята на мазнините, въглехидратите и белтъците в организма.", ["chemistry.biomolecules.carbohydrates", "chemistry.biomolecules.proteins", "chemistry.oxygen-organic.fats", "biology.body.digestion"], 116, T_ENV],
+  ["chemistry.organic-reactions.functional-groups", U10 + "reactions", 10, 11, "Функционални групи и свойства",
+    "Обясняваш свойствата на органичното вещество с функционалната му група.", ["chemistry.oxygen-organic.acids", "chemistry.biomolecules.amino-acids"], 116, T_STR],
+  ["chemistry.organic-reactions.types", U10 + "reactions", 10, 12, "Видове органични реакции",
+    "Разпознаваш горене, присъединяване, заместване, естерификация и полимеризация.", ["chemistry.organic.alkenes", "chemistry.oxygen-organic.esters"], 116, T_PRC],
+  ["chemistry.organic-reactions.polymers", U10 + "reactions", 10, 13, "Полимери и пластмаси",
+    "Описваш как се получават полимерите и как да ги използваме отговорно.", ["chemistry.organic-reactions.types"], 117, T_PRC],
+  ["chemistry.society.applications", U10 + "society", 10, 14, "Приложение на веществата",
+    "Свързваш практическото приложение на веществата с техните свойства.", ["chemistry.inorganic.properties", "chemistry.organic-reactions.polymers"], 116, T_ENV],
+  ["chemistry.society.health", U10 + "society", 10, 15, "Вещества, здраве и околна среда",
+    "Оценяваш въздействието на някои вещества върху здравето и природата.", ["chemistry.env.pollution", "chemistry.biomolecules.functions"], 116, T_ENV],
+  ["chemistry.society.drugs", U10 + "society", 10, 16, "Вещества с наркотично действие",
+    "Обсъждаш вредата от никотина, алкохола и наркотиците и как да се пазиш.", ["chemistry.oxygen-organic.alcohols", "chemistry.society.health"], 116, T_ENV],
+  ["chemistry.society.resources", U10 + "society", 10, 17, "Природни ресурси и екологични проблеми",
+    "Оценяваш начини за разумно използване на ресурсите.", ["chemistry.organic.fuels", "chemistry.env.protection"], 116, T_ENV],
+  ["chemistry.society.experiment", U10 + "society", 10, 18, "Планиране на химичен експеримент",
+    "Планираш опит, наблюдаваш и правиш извод.", ["chemistry.lab.safety", "chemistry.processes.rate"], 117, T_EXP],
+  ["chemistry.society.data", U10 + "society", 10, 19, "Анализ на информация: таблици и графики",
+    "Анализираш данни за вещества и процеси от таблици и графики.", ["chemistry.env.data-tables", "math.graphs.coordinate-plane"], 117, T_EXP]
+];
+
+/* Съдържание на готовите нови умения: id → { lesson, exercises, generator? } */
+var FULL = {};
+
+  /* ===== full-g10a.js ===== */
+/* ---------- 10. клас: кислородсъдържащи органични съединения ---------- */
+
+/* класове по функционална група (съкратени структурни формули) */
+var FG_T = ["алкохол", "алдехид", "кетон", "карбоксилна киселина", "естер"];
+var FG = {
+  "алкохол": ["CH3OH", "C2H5OH", "CH3–CH2–CH2–OH", "CH3–CH(OH)–CH3", "C4H9OH"],
+  "алдехид": ["HCHO", "CH3–CHO", "C2H5–CHO", "C3H7–CHO"],
+  "кетон": ["CH3–CO–CH3", "CH3–CO–C2H5", "C2H5–CO–C2H5"],
+  "карбоксилна киселина": ["HCOOH", "CH3–COOH", "C2H5–COOH", "C17H35COOH", "C3H7–COOH"],
+  "естер": ["CH3–COO–C2H5", "HCOO–CH3", "CH3–COO–CH3", "C2H5–COO–C2H5", "C3H7–COO–C2H5"]
+};
+var FG_G = { "алкохол": "–OH (хидроксилна)", "алдехид": "–CHO (алдехидна)", "кетон": "–CO– между два въглеводородни остатъка (карбонилна)", "карбоксилна киселина": "–COOH (карбоксилна)", "естер": "–COO– между два остатъка (естерна)" };
+function fgHtml(f) { return f.replace(/([A-Z])(\d+)/g, "$1<sub>$2</sub>"); }
+G("chemFunctionalGroup", function (rng) {
+  var t = pick(rng, FG_T), f = pick(rng, FG[t]);
+  return { type: "choice", prompt: "Към кой клас е веществото " + fgHtml(f) + "?", choices: FG_T.slice(), answer: FG_T.indexOf(t),
+    hints: ["Търси функционалната група: –OH алкохол; –CHO алдехид; –CO– в средата кетон; –COOH киселина; –COO– в средата естер.",
+      "Виж какво има в края или в средата на формулата."],
+    explanation: fgHtml(f) + " е " + t + ": група " + FG_G[t] + "." };
+});
+
+FULL["chemistry.oxygen-organic.alcohols"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Алкохолите</b> имат хидроксилна група <b>–OH</b>, свързана с въглеводороден остатък. Имената завършват на <b>-ол</b>: метанол CH<sub>3</sub>OH, етанол C<sub>2</sub>H<sub>5</sub>OH. Глицеролът има три групи OH.</p>" },
+    { type: "text", html: "<ul><li>Между молекулите има водородни връзки — затова етанолът кипи при 78 °C (етанът — при −89 °C) и се смесва с водата.</li><li>Горене: C<sub>2</sub>H<sub>5</sub>OH + 3O<sub>2</sub> → 2CO<sub>2</sub> + 3H<sub>2</sub>O.</li><li>С натрий: 2C<sub>2</sub>H<sub>5</sub>OH + 2Na → 2C<sub>2</sub>H<sub>5</sub>ONa + H<sub>2</sub>↑.</li><li>Окисляване до алдехид.</li></ul>" },
+    { type: "example", html: "<p>Етанолът се получава при <b>алкохолна ферментация</b>: C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> → 2C<sub>2</sub>H<sub>5</sub>OH + 2CO<sub>2</sub>. Използва се като разтворител, дезинфектант и гориво.</p>" },
+    { type: "tip", html: "<p><b>Метанолът е силно отровен</b> — малко количество причинява слепота и смърт. Етанолът в напитките уврежда черния дроб и мозъка и води до зависимост. За подрастващите е особено вреден.</p>" }
+  ],
+  exercises: [
+    C("Каква е функционалната група на алкохолите?", ["–COOH", "–OH", "–CHO", "–NH<sub>2</sub>"], 1,
+      ["Хидроксилна група.", "Кислород и водород."],
+      "Алкохолите имат група –OH."),
+    T("Напиши формулата на етанола (със C<sub>2</sub>H<sub>5</sub>).", fAns("C2H5OH").concat(fAns("CH3CH2OH")),
+      ["Етан C<sub>2</sub>H<sub>6</sub> без един H + OH.", "C<sub>2</sub>H<sub>5</sub> + OH."],
+      "C<sub>2</sub>H<sub>5</sub>OH. Пиши C2H5OH."),
+    C("Кой алкохол е силно отровен и причинява слепота?", ["етанол", "метанол", "глицерол", "всички еднакво"], 1,
+      ["Най-простият алкохол.", "CH<sub>3</sub>OH."],
+      "Метанолът е силно отровен."),
+    N("Изравни: C<sub>2</sub>H<sub>5</sub>OH + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O. Какъв е коефициентът пред O<sub>2</sub>?", 3,
+      ["2 атома C → 2CO<sub>2</sub>; 6 атома H → 3H<sub>2</sub>O.", "O вдясно: 4 + 3 = 7; в етанола вече има 1 → трябват 6 атома = 3O<sub>2</sub>."],
+      "C<sub>2</sub>H<sub>5</sub>OH + 3O<sub>2</sub> → 2CO<sub>2</sub> + 3H<sub>2</sub>O."),
+    M("Защо етанолът се смесва с вода и кипи по-високо от етана? Избери верните.", ["има водородни връзки", "има група OH", "той е метал", "той е йонен"], [0, 1],
+      ["Групата OH образува водородни връзки.", "Етанолът не е йонен."],
+      "Групата –OH образува водородни връзки с водата и между молекулите."),
+    C("Как се нарича получаването на етанол от глюкоза с дрожди?", ["дестилация", "алкохолна ферментация", "полимеризация", "неутрализация"], 1,
+      ["Процесът става в тестото и в гроздовата мъст.", "Дрождите „ферментират“ захарта."],
+      "Алкохолна ферментация.")
+  ],
+  generator: "chemFunctionalGroup"
+};
+
+FULL["chemistry.oxygen-organic.carbonyl"] = {
+  lesson: [
+    { type: "text", html: "<p>И алдехидите, и кетоните имат <b>карбонилна група</b> C=O.</p><ul><li><b>Алдехиди</b> — групата е в края: <b>–CHO</b>. Имената завършват на <b>-ал</b>: метанал HCHO (формалдехид), етанал CH<sub>3</sub>CHO.</li><li><b>Кетони</b> — групата е в средата: <b>R–CO–R′</b>. Имената завършват на <b>-он</b>: пропанон CH<sub>3</sub>COCH<sub>3</sub> (ацетон).</li></ul>" },
+    { type: "text", html: "<p>Алдехидите лесно се окисляват до карбоксилни киселини. Затова дават <b>реакция на сребърно огледало</b> (с амонячен разтвор на Ag<sub>2</sub>O) и червена утайка Cu<sub>2</sub>O с Cu(OH)<sub>2</sub>. Кетоните не дават тези реакции.</p>" },
+    { type: "example", html: "<p>Алкохол → алдехид → киселина: C<sub>2</sub>H<sub>5</sub>OH → CH<sub>3</sub>CHO → CH<sub>3</sub>COOH. Така виното на въздуха става на оцет.</p>" },
+    { type: "tip", html: "<p>Ацетонът е разтворител (лакочистител). Разтворът на формалдехид (формалин) е отровен и се използва за консервиране.</p>" }
+  ],
+  exercises: [
+    C("Към кой клас е CH<sub>3</sub>–CO–CH<sub>3</sub>?", ["алдехид", "кетон", "алкохол", "киселина"], 1,
+      ["Групата C=O е в средата.", "Това е ацетонът."],
+      "Кетон (пропанон, ацетон)."),
+    C("Коя реакция разпознава алдехидите?", ["сребърно огледало", "обезцветяване на лакмус", "помътняване на варова вода", "син цвят с йод"], 0,
+      ["Алдехидите лесно се окисляват.", "По стената на епруветката се отлага сребро."],
+      "Реакцията на сребърно огледало."),
+    T("Какво е окончанието в имената на алдехидите? (напр. метан-…)", ["-ал", "ал"],
+      ["Етанал, метанал.", "Две букви."],
+      "Окончанието е „-ал“."),
+    M("Кои вещества имат карбонилна група C=O? Избери всички.", ["етанал", "ацетон", "етанол", "метанал"], [0, 1, 3],
+      ["Етанолът има група OH.", "Алдехидите и кетоните имат C=O."],
+      "Етаналът, ацетонът и метаналът имат C=O."),
+    C("До какво се окислява етаналът?", ["етанол", "оцетна киселина", "етан", "етен"], 1,
+      ["Алдехидът се окислява до киселина.", "CH<sub>3</sub>CHO → CH<sub>3</sub>COOH."],
+      "До оцетна киселина."),
+    C("За какво се използва ацетонът?", ["като разтворител", "като храна", "като гориво за коли", "като тор"], 0,
+      ["Има го в лакочистителя.", "Разтваря лакове и бои."],
+      "Като разтворител.")
+  ]
+};
+
+FULL["chemistry.oxygen-organic.acids"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Карбоксилните киселини</b> имат група <b>–COOH</b>. Монокарбоксилните имат една такава група: мравчена (метанова) HCOOH, <b>оцетна (етанова)</b> CH<sub>3</sub>COOH. Висши мастни киселини: палмитинова C<sub>15</sub>H<sub>31</sub>COOH, стеаринова C<sub>17</sub>H<sub>35</sub>COOH, олеинова C<sub>17</sub>H<sub>33</sub>COOH (ненаситена).</p>" },
+    { type: "text", html: "<p>Те са <b>слаби киселини</b> — лакмусът почервенява. Реагират:</p><ul><li>с активни метали: 2CH<sub>3</sub>COOH + Mg → (CH<sub>3</sub>COO)<sub>2</sub>Mg + H<sub>2</sub>↑</li><li>с основи: CH<sub>3</sub>COOH + NaOH → CH<sub>3</sub>COONa + H<sub>2</sub>O</li><li>с карбонати: 2CH<sub>3</sub>COOH + Na<sub>2</sub>CO<sub>3</sub> → 2CH<sub>3</sub>COONa + H<sub>2</sub>O + CO<sub>2</sub>↑</li><li>с алкохоли — естерификация.</li></ul>" },
+    { type: "example", html: "<p>Трапезният оцет е 6–9% разтвор на оцетна киселина. Когато поръсиш сода за хляб с оцет, тя кипи — отделя се CO<sub>2</sub>.</p>" },
+    { type: "tip", html: "<p>Солите на оцетната киселина се наричат <b>ацетати</b> (етаноати): CH<sub>3</sub>COONa — натриев ацетат.</p>" }
+  ],
+  exercises: [
+    C("Каква е функционалната група на карбоксилните киселини?", ["–OH", "–CHO", "–COOH", "–NH<sub>2</sub>"], 2,
+      ["Карбоксилна = карбонилна + хидроксилна.", "C=O и OH на един въглерод."],
+      "–COOH."),
+    T("Как се нарича CH<sub>3</sub>COOH? (2 думи)", ["оцетна киселина", "етанова киселина"],
+      ["Има я в оцета.", "„… киселина“"],
+      "Оцетна (етанова) киселина."),
+    C("Какъв газ се отделя, когато оцет капне върху сода?", ["водород", "кислород", "въглероден диоксид", "хлор"], 2,
+      ["Содата е карбонат (хидрогенкарбонат).", "Карбонат + киселина → сол + вода + ?"],
+      "CO<sub>2</sub>."),
+    M("С кои вещества реагира оцетната киселина? Избери всички.", ["Mg", "NaOH", "Na<sub>2</sub>CO<sub>3</sub>", "Cu"], [0, 1, 2],
+      ["Медта е след водорода в реда на активност.", "Три от тях реагират."],
+      "С магнезий, основа и карбонат."),
+    C("Каква киселина е оцетната?", ["силна", "слаба", "неутрална", "не е киселина"], 1,
+      ["Тя се разпада на йони само отчасти.", "Можем да я ядем в оцета."],
+      "Слаба киселина."),
+    N("Колко въглеродни атома има в молекулата на стеариновата киселина C<sub>17</sub>H<sub>35</sub>COOH?", 18,
+      ["17 в остатъка и още 1 в групата COOH.", "17 + 1 = ?"],
+      "18 въглеродни атома.")
+  ]
+};
+
+FULL["chemistry.oxygen-organic.esters"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Естерификация</b> — реакция между киселина и алкохол. Получават се естер и вода. Реакцията е обратима и се ускорява от концентрирана H<sub>2</sub>SO<sub>4</sub>:</p><p>CH<sub>3</sub>COOH + C<sub>2</sub>H<sub>5</sub>OH ⇌ CH<sub>3</sub>COOC<sub>2</sub>H<sub>5</sub> + H<sub>2</sub>O</p><p>Получава се етилацетат (етилов етаноат).</p>" },
+    { type: "text", html: "<p>Естерите имат групата <b>–COO–</b> между два въглеводородни остатъка. Нисшите естери са летливи течности с <b>приятен плодов мирис</b> — те дават аромата на плодовете и цветята. Използват се за есенции и като разтворители.</p>" },
+    { type: "example", html: "<p>Обратната реакция — разлагането на естер с вода — се нарича <b>хидролиза</b>. С основа (NaOH) тя върви докрай.</p>" },
+    { type: "tip", html: "<p>Името на естера: първо остатъкът на алкохола, после на киселината: етил + ацетат = етилацетат.</p>" }
+  ],
+  exercises: [
+    C("Кои вещества реагират при естерификация?", ["киселина и основа", "киселина и алкохол", "алкохол и метал", "алкен и вода"], 1,
+      ["Естерът има остатък от киселина и от алкохол.", "Отделя се вода."],
+      "Киселина и алкохол."),
+    C("Какъв мирис имат много естери?", ["на развалени яйца", "плодов", "на амоняк", "нямат мирис"], 1,
+      ["Есенциите в сладкарството са естери. Какъв аромат имат?", "Те дават аромата на плодовете."],
+      "Приятен плодов мирис."),
+    T("Освен естер, какво още се получава при естерификация? (1 дума)", ["вода", "H2O", "Н2О"],
+      ["Киселината дава OH, алкохолът — H.", "H<sub>2</sub>O."],
+      "Вода."),
+    C("Какъв катализатор се използва при естерификацията?", ["концентрирана H<sub>2</sub>SO<sub>4</sub>", "NaOH", "MnO<sub>2</sub>", "желязо"], 0,
+      ["Киселинен катализатор, който поема и вода.", "Сярна киселина."],
+      "Концентрирана сярна киселина."),
+    M("Кои твърдения за естерификацията са верни? Избери всички.", ["обратима е", "получава се естер и вода", "участва алкохол", "получава се сол"], [0, 1, 2],
+      ["Сол се получава при неутрализация.", "Три от твърденията са верни."],
+      "Естерификацията е обратима, участва алкохол и се получават естер и вода."),
+    T("Как се нарича разлагането на естер с вода? (1 дума)", ["хидролиза"],
+      ["„Хидро-“ вода, „лизис“ разлагане.", "Започва с „хидр…“."],
+      "Хидролиза.")
+  ]
+};
+
+FULL["chemistry.oxygen-organic.fats"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Мазнините</b> са естери на тривалентния алкохол <b>глицерол</b> и <b>висши мастни киселини</b> (триглицериди).</p><ul><li><b>Твърдите</b> (животински: масло, свинска мас) съдържат главно наситени киселини — палмитинова, стеаринова.</li><li><b>Течните</b> — <b>масла</b> (растителни: слънчогледово, зехтин) съдържат ненаситени киселини — олеинова.</li></ul>" },
+    { type: "text", html: "<p>Мазнините не се разтварят във вода (по-леки са и плуват), но се разтварят в бензин. При <b>хидрогениране</b> (присъединяване на водород) течните масла стават твърди — така се прави маргарин. При хидролиза с NaOH се получават глицерол и сапун.</p>" },
+    { type: "example", html: "<p>1 g мазнина дава около 37 kJ енергия — двойно повече от 1 g захар или белтък (около 17 kJ).</p>" },
+    { type: "tip", html: "<p>Мазнините на въздуха гранясват — окисляват се и придобиват неприятен вкус. Пазим ги на тъмно и хладно.</p>" }
+  ],
+  exercises: [
+    C("Естери на кой алкохол са мазнините?", ["етанол", "метанол", "глицерол", "пропанол"], 2,
+      ["Алкохолът има три групи OH.", "Свързва три мастни киселини."],
+      "Глицерол."),
+    C("Защо растителните масла са течни?", ["съдържат ненаситени мастни киселини", "съдържат вода", "са смес със спирт", "са горещи"], 0,
+      ["Двойните връзки пречат на плътното подреждане.", "Олеиновата киселина е ненаситена."],
+      "Съдържат ненаситени мастни киселини."),
+    T("Как се нарича превръщането на течно масло в твърда мазнина с водород? (1 дума)", ["хидрогениране", "хидрогенизация"],
+      ["Присъединяване на водород.", "„хидро-ген-…“"],
+      "Хидрогениране."),
+    M("Кои твърдения за мазнините са верни? Избери всички.", ["не се разтварят във вода", "разтварят се в бензин", "дават около 37 kJ/g", "са соли"], [0, 1, 2],
+      ["Мазнините са естери, не соли.", "Три твърдения са верни."],
+      "Мазнините не се разтварят във вода, разтварят се в бензин и дават около 37 kJ/g."),
+    N("Колко остатъка от мастни киселини има в една молекула мазнина (триглицерид)?", 3,
+      ["Глицеролът има три групи OH.", "„Три-глицерид“."],
+      "Три."),
+    C("Какво се получава при хидролиза на мазнина с NaOH?", ["глицерол и сапун", "етанол и оцет", "захар и вода", "въглероден диоксид"], 0,
+      ["Солите на мастните киселини са сапуни.", "Освобождава се и алкохолът."],
+      "Глицерол и сапун (осапуняване).")
+  ]
+};
+
+FULL["chemistry.oxygen-organic.soaps"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Сапуните</b> са натриеви или калиеви соли на висшите мастни киселини, напр. C<sub>17</sub>H<sub>35</sub>COONa (натриев стеарат). Натриевите сапуни са твърди, калиевите — течни. Получават се при <b>осапуняване</b>: мазнина + NaOH → глицерол + сапун.</p>" },
+    { type: "text", html: "<p>Частицата на сапуна има:</p><ul><li><b>хидрофилна „глава“</b> –COO<sup>−</sup> — привлича се от водата;</li><li><b>хидрофобна „опашка“</b> — дълга въглеводородна верига, разтваря се в мазнината.</li></ul><p>Опашките влизат в капката мазнина, главите остават към водата. Мазнината се откъсва на малки капчици и се отмива.</p>" },
+    { type: "example", html: "<p>В твърда вода сапунът пени слабо: йоните Ca<sup>2+</sup> и Mg<sup>2+</sup> дават с него неразтворими соли (бели люспи). Синтетичните миещи средства работят и в твърда вода.</p>" },
+    { type: "tip", html: "<p>Избирай препарати, които се разграждат в природата, и не прекалявай с количеството.</p>" }
+  ],
+  exercises: [
+    C("Какво е сапунът по химичния си състав?", ["естер", "натриева или калиева сол на висша мастна киселина", "алкохол", "белтък"], 1,
+      ["Получава се от мазнина и основа.", "C<sub>17</sub>H<sub>35</sub>COONa."],
+      "Натриева или калиева сол на висша мастна киселина."),
+    C("Коя част на сапунената частица се свързва с мазнината?", ["хидрофилната глава", "хидрофобната въглеводородна опашка", "натриевият йон", "никоя"], 1,
+      ["„Подобното разтваря подобно“.", "Мазнината е неполярна — като дългата верига."],
+      "Хидрофобната опашка."),
+    T("Как се нарича получаването на сапун от мазнина и основа? (1 дума)", ["осапуняване"],
+      ["Думата идва от „сапун“.", "„о-сапун-яване“"],
+      "Осапуняване."),
+    C("Защо сапунът пени слабо в твърда вода?", ["Ca<sup>2+</sup> и Mg<sup>2+</sup> дават с него неразтворими соли", "водата е студена", "в нея има захар", "сапунът се изпарява"], 0,
+      ["Твърдостта е от калциеви и магнезиеви соли.", "Те „утаяват“ сапуна."],
+      "Калциевите и магнезиевите йони образуват неразтворими соли със сапуна."),
+    M("Кои сапуни са твърди и кои течни? Избери верните твърдения.", ["натриевите са твърди", "калиевите са течни", "натриевите са течни", "калиевите са газове"], [0, 1],
+      ["Твърдият сапун за ръце е натриев.", "Течният — калиев."],
+      "Натриевите сапуни са твърди, калиевите — течни."),
+    N("Колко въглеродни атома има в натриевия стеарат C<sub>17</sub>H<sub>35</sub>COONa?", 18,
+      ["17 в остатъка + 1 в групата COO.", "17 + 1."],
+      "18.")
+  ]
+};
+
+  /* ===== full-g10b.js ===== */
+/* ---------- 10. клас: биомолекули, органични реакции, полимери, общество ---------- */
+
+/* алкохолна ферментация и фотосинтеза: C6H12O6 → 2C2H5OH + 2CO2 */
+G("chemFermentation", function (rng) {
+  var k = pick(rng, [0.5, 1, 1.5, 2, 2.5, 3, 4, 5]), mg = round(k * 180, 3), v = ri(rng, 0, 2);
+  var ar = " " + arList(["C6H12O6", "C2H5OH"]) + ".", eq = "C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> → 2C<sub>2</sub>H<sub>5</sub>OH + 2CO<sub>2</sub>";
+  var h1 = "M(C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>) = 180 g/mol; n = " + fmt(mg) + " : 180 = " + fmt(k) + " mol.";
+  if (v === 0) {
+    var me = round(2 * k * 46, 3);
+    return num("При ферментация " + eq + " се разграждат " + fmt(mg) + " g глюкоза. Колко грама етанол се получават?" + ar, me,
+      [h1, "От 1 mol глюкоза се получават 2 mol етанол; M(C<sub>2</sub>H<sub>5</sub>OH) = 46 g/mol."],
+      h1 + " n(етанол) = 2 · " + fmt(k) + " = " + fmt(2 * k) + " mol; m = " + fmt(2 * k) + " · 46 = " + fmt(me) + " g.", "g", 0.05);
+  }
+  if (v === 1) {
+    var V = round(2 * k * 22.4, 3);
+    return num("При ферментация " + eq + " се разграждат " + fmt(mg) + " g глюкоза. Какъв обем CO<sub>2</sub> се отделя (при нормални условия)?" + ar, V,
+      [h1, "От 1 mol глюкоза се получават 2 mol CO<sub>2</sub>; 1 mol газ заема 22,4 l."],
+      h1 + " n(CO<sub>2</sub>) = " + fmt(2 * k) + " mol; V = " + fmt(2 * k) + " · 22,4 = " + fmt(V) + " l.", "l", 0.05);
+  }
+  var Vc = round(6 * k * 22.4, 3);
+  return num("Фотосинтеза: 6CO<sub>2</sub> + 6H<sub>2</sub>O → C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> + 6O<sub>2</sub>. Колко литра CO<sub>2</sub> (при нормални условия) са нужни за " + fmt(mg) + " g глюкоза?" + ar, Vc,
+    [h1, "За 1 mol глюкоза трябват 6 mol CO<sub>2</sub>; 1 mol газ заема 22,4 l."],
+    h1 + " n(CO<sub>2</sub>) = 6 · " + fmt(k) + " = " + fmt(6 * k) + " mol; V = " + fmt(6 * k) + " · 22,4 = " + fmt(Vc) + " l.", "l", 0.05);
+});
+
+/* мономер ↔ полимер */
+var POLYM = [
+  ["етен", "CH2=CH2", "полиетилен"],
+  ["пропен", "CH2=CH–CH3", "полипропилен"],
+  ["винилхлорид", "CH2=CHCl", "поливинилхлорид (PVC)"],
+  ["стирен", "CH2=CH–C6H5", "полистирен"],
+  ["тетрафлуороетен", "CF2=CF2", "тефлон"]
+];
+G("chemPolymer", function (rng) {
+  var i = ri(rng, 0, POLYM.length - 1), p = POLYM[i];
+  if (rng() < 0.5) {
+    return { type: "choice", prompt: "Кой полимер се получава при полимеризация на " + p[0] + " " + fgHtml(p[1]) + "?",
+      choices: POLYM.map(function (x) { return x[2]; }), answer: i,
+      hints: ["Името на полимера е „поли-“ + името на мономера.", "Тефлонът се получава от CF<sub>2</sub>=CF<sub>2</sub>."],
+      explanation: "Много молекули " + p[0] + " се свързват в дълга верига: " + p[2] + "." };
+  }
+  return { type: "choice", prompt: "От кой мономер се получава " + p[2] + "?",
+    choices: POLYM.map(function (x) { return x[0] + " " + fgHtml(x[1]); }), answer: i,
+    hints: ["Мономерът има двойна връзка C=C.", "Махни „поли-“ от името (тефлонът е от CF<sub>2</sub>=CF<sub>2</sub>)."],
+    explanation: p[2] + " се получава от " + p[0] + " " + fgHtml(p[1]) + "." };
+});
+
+FULL["chemistry.biomolecules.carbohydrates"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Въглехидратите</b> са изградени от C, H и O. Растенията ги образуват при фотосинтеза: 6CO<sub>2</sub> + 6H<sub>2</sub>O → C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> + 6O<sub>2</sub>.</p><ul><li><b>Монозахариди</b>: глюкоза и фруктоза C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> (изомери).</li><li><b>Дизахариди</b>: захароза C<sub>12</sub>H<sub>22</sub>O<sub>11</sub> (глюкоза + фруктоза).</li><li><b>Полизахариди</b>: нишесте и целулоза (C<sub>6</sub>H<sub>10</sub>O<sub>5</sub>)<sub>n</sub>.</li></ul>" },
+    { type: "text", html: "<p>Глюкозата има алдехидна група и дава сребърно огледало. Нишестето с йод се оцветява в <b>синьо-виолетово</b>. При хидролиза полизахаридите и захарозата се разграждат до монозахариди.</p>" },
+    { type: "example", html: "<p>Ферментация: C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> → 2C<sub>2</sub>H<sub>5</sub>OH + 2CO<sub>2</sub>. От 180 g глюкоза (1 mol) се получават 2 mol етанол = 92 g.</p>" },
+    { type: "tip", html: "<p>Целулозата изгражда стените на растителните клетки. Човек не може да я смели, но тя е полезна като фибри.</p>" }
+  ],
+  exercises: [
+    C("Каква е формулата на глюкозата?", ["C<sub>12</sub>H<sub>22</sub>O<sub>11</sub>", "C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>", "C<sub>2</sub>H<sub>5</sub>OH", "CH<sub>4</sub>"], 1,
+      ["Монозахарид с 6 въглеродни атома.", "Получава се при фотосинтеза."],
+      "C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>."),
+    C("С какво се доказва нишестето?", ["с йод — синьо-виолетов цвят", "с лакмус — червен цвят", "с варова вода", "с фенолфталеин"], 0,
+      ["Капни йодна тинктура върху картоф.", "Цветът е син."],
+      "С йод — синьо-виолетов цвят."),
+    M("Кои вещества са полизахариди? Избери всички.", ["нишесте", "целулоза", "глюкоза", "захароза"], [0, 1],
+      ["Глюкозата е монозахарид, захарозата — дизахарид.", "Полизахаридите са (C<sub>6</sub>H<sub>10</sub>O<sub>5</sub>)<sub>n</sub>."],
+      "Нишестето и целулозата."),
+    C("От кои монозахариди е изградена захарозата?", ["глюкоза и глюкоза", "глюкоза и фруктоза", "само фруктоза", "нишесте и целулоза"], 1,
+      ["Обикновената захар е дизахарид.", "Два различни монозахарида."],
+      "От глюкоза и фруктоза."),
+    N("Колко грама етанол се получават при ферментация на 360 g глюкоза? (M(глюкоза) = 180 g/mol, M(етанол) = 46 g/mol)", 184,
+      ["360 : 180 = 2 mol глюкоза → 4 mol етанол.", "4 · 46 = ?"],
+      "n(глюкоза) = 2 mol; n(етанол) = 4 mol; m = 4 · 46 = 184 g.", "g"),
+    T("Как се нарича процесът, при който растенията образуват глюкоза от CO<sub>2</sub> и вода? (1 дума)", ["фотосинтеза"],
+      ["Става на светлина.", "„фото-“ светлина."],
+      "Фотосинтеза.")
+  ],
+  generator: "chemFermentation"
+};
+
+FULL["chemistry.biomolecules.amino-acids"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Аминокиселините</b> имат две функционални групи: <b>амино група –NH<sub>2</sub></b> (основна) и <b>карбоксилна група –COOH</b> (киселинна). Най-простата е глицин: H<sub>2</sub>N–CH<sub>2</sub>–COOH.</p>" },
+    { type: "text", html: "<p>Затова аминокиселините са <b>амфотерни</b> — реагират и с киселини, и с основи. Две аминокиселини се свързват с <b>пептидна връзка</b> –CO–NH–, като се отделя вода. Така се образуват пептиди и белтъци.</p>" },
+    { type: "example", html: "<p>Белтъците в организма са изградени от 20 вида аминокиселини. Някои от тях организмът не може да синтезира — те са <b>незаменими</b> и трябва да идват с храната.</p>" },
+    { type: "tip", html: "<p>Запомни: амино група + киселинна група = аминокиселина.</p>" }
+  ],
+  exercises: [
+    M("Кои функционални групи има всяка аминокиселина? Избери всички.", ["–NH<sub>2</sub>", "–COOH", "–CHO", "C=C"], [0, 1],
+      ["Името казва: „амино-“ и „киселина“.", "Две групи."],
+      "Амино група –NH<sub>2</sub> и карбоксилна група –COOH."),
+    C("Как се нарича връзката между две аминокиселини в белтъка?", ["йонна", "пептидна", "водородна", "естерна"], 1,
+      ["–CO–NH–", "Образува пептиди."],
+      "Пептидна връзка –CO–NH–."),
+    C("Защо аминокиселините са амфотерни?", ["имат и основна, и киселинна група", "разтварят се във вода", "съдържат метал", "горят"], 0,
+      ["–NH<sub>2</sub> е основна, –COOH е киселинна.", "Реагират и с киселини, и с основи."],
+      "Имат и основна (–NH<sub>2</sub>), и киселинна (–COOH) група."),
+    T("Как се нарича най-простата аминокиселина H<sub>2</sub>N–CH<sub>2</sub>–COOH? (1 дума)", ["глицин"],
+      ["Започва с „гли…“.", "Има сладък вкус."],
+      "Глицин."),
+    C("Какво се отделя при образуване на пептидна връзка?", ["вода", "водород", "въглероден диоксид", "амоняк"], 0,
+      ["OH от –COOH и H от –NH<sub>2</sub>.", "H<sub>2</sub>O."],
+      "Отделя се вода."),
+    C("Какви са незаменимите аминокиселини?", ["организмът не може да ги синтезира и ги приема с храната", "те са отровни", "не влизат в белтъците", "те са въглехидрати"], 0,
+      ["„Незаменими“ — нищо не може да ги замени.", "Трябва да ги ядем."],
+      "Организмът не може да ги синтезира; трябва да идват с храната.")
+  ]
+};
+
+FULL["chemistry.biomolecules.proteins"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Белтъците</b> (протеините) са полимери от аминокиселини, свързани с пептидни връзки. Веригата се нагъва в определена пространствена форма. От нея зависи функцията на белтъка.</p>" },
+    { type: "text", html: "<ul><li><b>Денатурация</b> — разрушаване на пространствената форма при нагряване, от киселини, основи, соли на тежки метали, алкохол. Пример: сварено яйце.</li><li><b>Хидролиза</b> — разграждане до аминокиселини (при храносмилането).</li></ul>" },
+    { type: "example", html: "<p>Доказване на белтък:</p><ul><li><b>биуретова реакция</b> — с CuSO<sub>4</sub> в основна среда се появява <b>виолетов</b> цвят;</li><li><b>ксантопротеинова реакция</b> — с концентрирана HNO<sub>3</sub> се появява <b>жълт</b> цвят.</li></ul>" },
+    { type: "tip", html: "<p>Солите на тежките метали (олово, живак) са отровни, защото денатурират белтъците. Първа помощ при такова отравяне е мляко или белтък от яйце.</p>" }
+  ],
+  exercises: [
+    C("От какво са изградени белтъците?", ["глюкоза", "аминокиселини", "мастни киселини", "нуклеотиди"], 1,
+      ["Свързани са с пептидни връзки.", "Мономерите имат –NH<sub>2</sub> и –COOH."],
+      "От аминокиселини."),
+    T("Как се нарича разрушаването на формата на белтъка при нагряване? (1 дума)", ["денатурация"],
+      ["Става при варене на яйце.", "Започва с „ден…“."],
+      "Денатурация."),
+    C("Какъв цвят дава белтъкът с CuSO<sub>4</sub> в основна среда (биуретова реакция)?", ["син", "жълт", "виолетов", "червен"], 2,
+      ["Не е жълт — той е при HNO<sub>3</sub>.", "Лилав."],
+      "Виолетов."),
+    M("Кои фактори предизвикват денатурация? Избери всички.", ["нагряване", "соли на тежки метали", "концентрирани киселини", "студена вода"], [0, 1, 2],
+      ["Студената вода не разрушава белтъка.", "Три фактора."],
+      "Нагряване, соли на тежки метали и концентрирани киселини."),
+    C("Какво се получава при пълна хидролиза на белтък?", ["глюкоза", "аминокиселини", "глицерол", "етанол"], 1,
+      ["Хидролизата къса пептидните връзки.", "Остават мономерите."],
+      "Аминокиселини."),
+    C("Какъв цвят дава белтъкът с концентрирана HNO<sub>3</sub>?", ["жълт", "син", "зелен", "черен"], 0,
+      ["Реакцията се нарича ксантопротеинова. Помисли какво става с кожата при капка азотна киселина.", "„Ксантос“ на гръцки значи жълт."],
+      "Жълт.")
+  ]
+};
+
+FULL["chemistry.biomolecules.functions"] = {
+  lesson: [
+    { type: "text", html: "<table><tr><th>Вещества</th><th>Основна роля</th><th>Енергия</th></tr><tr><td>Въглехидрати</td><td>бърз източник на енергия; целулозата — опора на растенията</td><td>около 17 kJ/g</td></tr><tr><td>Мазнини</td><td>запас от енергия, топлоизолация, клетъчни мембрани</td><td>около 37 kJ/g</td></tr><tr><td>Белтъци</td><td>градивни, ензими, пренос (хемоглобин), защита (антитела)</td><td>около 17 kJ/g</td></tr></table>" },
+    { type: "text", html: "<p><b>Ензимите</b> са белтъци — биологични катализатори. Ускоряват реакциите в клетката, напр. разграждането на храната.</p>" },
+    { type: "example", html: "<p>Хемоглобинът в кръвта пренася кислород. Нишестето в храната се разгражда до глюкоза, а глюкозата се окислява в клетките и дава енергия.</p>" },
+    { type: "tip", html: "<p>Пълноценното хранене съдържа и трите групи вещества, витамини, минерали и вода.</p>" }
+  ],
+  exercises: [
+    C("Кои вещества дават най-много енергия на 1 грам?", ["въглехидратите", "мазнините", "белтъците", "водата"], 1,
+      ["Около 37 kJ/g.", "Те са енергиен запас."],
+      "Мазнините — около 37 kJ/g."),
+    C("Какви по природа са ензимите?", ["белтъци", "мазнини", "въглехидрати", "соли"], 0,
+      ["Биологични катализатори.", "Изградени са от аминокиселини."],
+      "Белтъци."),
+    C("Кой белтък пренася кислород в кръвта?", ["инсулин", "хемоглобин", "кератин", "колаген"], 1,
+      ["Червените кръвни клетки.", "Съдържа желязо."],
+      "Хемоглобин."),
+    M("Кои са функции на белтъците? Избери всички.", ["градивна", "каталитична (ензими)", "защитна (антитела)", "фотосинтеза"], [0, 1, 2],
+      ["Фотосинтезата е процес, не функция на белтък.", "Три функции."],
+      "Градивна, каталитична и защитна."),
+    N("Колко kJ енергия дават приблизително 10 g мазнина, ако 1 g дава 37 kJ?", 370,
+      ["10 · 37.", "Умножи."],
+      "10 · 37 = 370 kJ.", "kJ"),
+    C("Каква е ролята на целулозата в растенията?", ["опора на клетъчните стени", "пренася кислород", "ензим", "запас от мазнина"], 0,
+      ["Дървесината и памукът са почти чиста целулоза.", "Клетъчна стена."],
+      "Изгражда клетъчните стени и дава опора.")
+  ]
+};
+
+FULL["chemistry.organic-reactions.functional-groups"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Функционалната група</b> е група атоми, която определя свойствата на органичното вещество.</p><table><tr><th>Група</th><th>Клас</th><th>Пример</th></tr><tr><td>–OH</td><td>алкохоли</td><td>C<sub>2</sub>H<sub>5</sub>OH</td></tr><tr><td>–CHO</td><td>алдехиди</td><td>CH<sub>3</sub>CHO</td></tr><tr><td>–CO–</td><td>кетони</td><td>CH<sub>3</sub>COCH<sub>3</sub></td></tr><tr><td>–COOH</td><td>карбоксилни киселини</td><td>CH<sub>3</sub>COOH</td></tr><tr><td>–COO–</td><td>естери</td><td>CH<sub>3</sub>COOC<sub>2</sub>H<sub>5</sub></td></tr><tr><td>–NH<sub>2</sub></td><td>амини</td><td>CH<sub>3</sub>NH<sub>2</sub></td></tr></table>" },
+    { type: "text", html: "<p>Вещества с еднаква група имат сходни свойства. Например всички карбоксилни киселини оцветяват лакмуса в червено и реагират с основи.</p>" },
+    { type: "example", html: "<p>Окисляване по веригата: алкохол → алдехид → карбоксилна киселина. Киселина + алкохол → естер + вода.</p>" },
+    { type: "tip", html: "<p>Търси групата в края на формулата: …OH, …CHO, …COOH. Ако –CO– или –COO– е в средата — кетон или естер.</p>" }
+  ],
+  exercises: [
+    C("Към кой клас е CH<sub>3</sub>–CHO?", ["алкохол", "алдехид", "кетон", "естер"], 1,
+      ["Групата –CHO е в края.", "Етанал."],
+      "Алдехид (етанал)."),
+    C("Към кой клас е CH<sub>3</sub>–COO–C<sub>2</sub>H<sub>5</sub>?", ["киселина", "алдехид", "естер", "алкохол"], 2,
+      ["Групата –COO– е между два остатъка.", "Етилацетат."],
+      "Естер (етилацетат)."),
+    T("Напиши функционалната група на карбоксилните киселини (латиница).", ["COOH", "-COOH", "–COOH", "СООН", "-СООН"],
+      ["Карбонилна + хидроксилна.", "C, O, O, H."],
+      "–COOH."),
+    M("Кои вещества оцветяват лакмуса в червено? Избери всички.", ["CH<sub>3</sub>COOH", "HCOOH", "C<sub>2</sub>H<sub>5</sub>OH", "CH<sub>3</sub>COCH<sub>3</sub>"], [0, 1],
+      ["Киселините имат група –COOH.", "Алкохолите и кетоните са неутрални."],
+      "Оцетната и мравчената киселина."),
+    C("Какво се получава при окисляване на алдехид?", ["алкохол", "карбоксилна киселина", "алкан", "естер"], 1,
+      ["Алкохол → алдехид → ?", "–CHO става –COOH."],
+      "Карбоксилна киселина."),
+    C("Към кой клас е CH<sub>3</sub>–CH<sub>2</sub>–OH?", ["алкохол", "киселина", "алдехид", "кетон"], 0,
+      ["Групата –OH.", "Етанол."],
+      "Алкохол (етанол).")
+  ],
+  generator: "chemFunctionalGroup"
+};
+
+FULL["chemistry.organic-reactions.types"] = {
+  lesson: [
+    { type: "text", html: "<ul><li><b>Заместване</b> — атом се заменя с друг: CH<sub>4</sub> + Cl<sub>2</sub> → CH<sub>3</sub>Cl + HCl (на светлина). Типично за алканите.</li><li><b>Присъединяване</b> — двойната (тройната) връзка се разкъсва: CH<sub>2</sub>=CH<sub>2</sub> + Br<sub>2</sub> → CH<sub>2</sub>Br–CH<sub>2</sub>Br. Типично за алкените и алкините.</li><li><b>Елиминиране (отцепване)</b> — от молекулата се отделя малка молекула: C<sub>2</sub>H<sub>5</sub>OH → CH<sub>2</sub>=CH<sub>2</sub> + H<sub>2</sub>O.</li></ul>" },
+    { type: "text", html: "<ul><li><b>Полимеризация</b> — много малки молекули се свързват в дълга верига.</li><li><b>Хидролиза</b> — разлагане с вода (естери, мазнини, белтъци, нишесте).</li><li><b>Горене (окисляване)</b> — получават се CO<sub>2</sub> и H<sub>2</sub>O.</li></ul>" },
+    { type: "example", html: "<p>Бромната вода се обезцветява от алкени (присъединяване), а от алкани — не. Така ги различаваме.</p>" },
+    { type: "tip", html: "<p>Две вещества → едно: присъединяване. Едно → две: елиминиране или разлагане. Две → две: заместване.</p>" }
+  ],
+  exercises: [
+    C("Какъв тип е реакцията CH<sub>4</sub> + Cl<sub>2</sub> → CH<sub>3</sub>Cl + HCl?", ["присъединяване", "заместване", "полимеризация", "елиминиране"], 1,
+      ["Атом H се заменя с Cl.", "Две вещества → две вещества."],
+      "Заместване."),
+    C("Какъв тип е реакцията CH<sub>2</sub>=CH<sub>2</sub> + H<sub>2</sub>O → C<sub>2</sub>H<sub>5</sub>OH?", ["заместване", "хидролиза", "присъединяване", "горене"], 2,
+      ["Двойната връзка се разкъсва.", "Две вещества → едно."],
+      "Присъединяване (хидратация)."),
+    C("Какъв тип е реакцията C<sub>2</sub>H<sub>5</sub>OH → CH<sub>2</sub>=CH<sub>2</sub> + H<sub>2</sub>O?", ["елиминиране", "присъединяване", "заместване", "естерификация"], 0,
+      ["Отделя се малка молекула вода.", "Едно вещество → две."],
+      "Елиминиране (дехидратация)."),
+    M("С кои вещества бромната вода се обезцветява? Избери всички.", ["етен", "етин", "етан", "метан"], [0, 1],
+      ["Обезцветява се при присъединяване.", "Трябва двойна или тройна връзка."],
+      "С етен и етин — те имат кратни връзки."),
+    T("Как се нарича реакцията, при която много малки молекули образуват дълга верига? (1 дума)", ["полимеризация"],
+      ["„поли-“ много.", "Така се прави полиетилен."],
+      "Полимеризация."),
+    C("Какво е общото за хидролизата на естери, мазнини и белтъци?", ["разлагане с вода", "горене", "присъединяване на водород", "полимеризация"], 0,
+      ["„Хидро-“ вода.", "Обратното на естерификация."],
+      "Разлагане с участие на вода.")
+  ]
+};
+
+FULL["chemistry.organic-reactions.polymers"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Полимерите</b> са вещества с много големи молекули (макромолекули). Те са изградени от повтарящи се звена. Малките молекули, от които се правят, са <b>мономери</b>.</p><p>При <b>полимеризация</b> двойната връзка на мономера се разкъсва: nCH<sub>2</sub>=CH<sub>2</sub> → (–CH<sub>2</sub>–CH<sub>2</sub>–)<sub>n</sub>.</p>" },
+    { type: "text", html: "<table><tr><th>Мономер</th><th>Полимер</th><th>Употреба</th></tr><tr><td>етен</td><td>полиетилен</td><td>торби, фолио</td></tr><tr><td>пропен</td><td>полипропилен</td><td>кутии, въжета</td></tr><tr><td>винилхлорид</td><td>PVC</td><td>тръби, дограма</td></tr><tr><td>стирен</td><td>полистирен</td><td>опаковки, стиропор</td></tr><tr><td>CF<sub>2</sub>=CF<sub>2</sub></td><td>тефлон</td><td>незалепващи съдове</td></tr></table>" },
+    { type: "example", html: "<p>Природни полимери: нишесте, целулоза, белтъци, естествен каучук. PET бутилките са от полиестер — той се получава при <b>поликондензация</b>, при която се отделя вода.</p>" },
+    { type: "tip", html: "<p>Пластмасите се разграждат в природата стотици години. Събирай ги разделно — по номера в триъгълника се разбира видът им за рециклиране.</p>" }
+  ],
+  exercises: [
+    C("Как се наричат малките молекули, от които се получава полимер?", ["изомери", "мономери", "йони", "атоми"], 1,
+      ["„моно-“ един.", "Повтарящото се звено идва от тях."],
+      "Мономери."),
+    C("От кой мономер се получава полиетиленът?", ["етан", "етен", "етанол", "метан"], 1,
+      ["Мономерът има двойна връзка.", "CH<sub>2</sub>=CH<sub>2</sub>."],
+      "От етен."),
+    M("Кои са природни полимери? Избери всички.", ["нишесте", "целулоза", "белтъци", "полиетилен"], [0, 1, 2],
+      ["Полиетиленът се прави в завод.", "Три от тях са в живите организми."],
+      "Нишесте, целулоза и белтъци."),
+    C("Защо пластмасовите отпадъци са проблем?", ["те са радиоактивни", "разтварят се във вода", "разграждат се много бавно", "не горят"], 2,
+      ["Остават в природата стотици години.", "Натрупват се в моретата."],
+      "Разграждат се много бавно."),
+    C("От кой полимер са незалепващите тигани?", ["полиетилен", "PVC", "тефлон", "нишесте"], 2,
+      ["Мономерът е CF<sub>2</sub>=CF<sub>2</sub>.", "Издържа на висока температура."],
+      "Тефлон."),
+    T("Как се нарича получаването на полимер, при което се отделя и вода (напр. PET)? (1 дума)", ["поликондензация"],
+      ["Не е полимеризация.", "„поли-кон-…“"],
+      "Поликондензация.")
+  ],
+  generator: "chemPolymer"
+};
+
+FULL["chemistry.society.applications"] = {
+  lesson: [
+    { type: "text", html: "<p>Употребата на веществото зависи от свойствата му.</p><ul><li><b>Алуминий</b> — лек, не ръждясва: фолио, самолети, кутийки.</li><li><b>Желязо</b> (стомана) — здраво: конструкции, машини.</li><li><b>Мед</b> — провежда ток: кабели.</li><li><b>Силиций</b> — полупроводник: чипове, слънчеви панели.</li></ul>" },
+    { type: "text", html: "<ul><li><b>NaCl</b> — храна, консервиране, суровина за хлор и NaOH.</li><li><b>CaCO<sub>3</sub></b> (варовик) — строителство, вар, цимент.</li><li><b>Хлор</b> — обеззаразяване на вода.</li><li><b>Азотни и фосфорни соли</b> — торове.</li><li><b>Етанол</b> — разтворител, дезинфектант.</li></ul>" },
+    { type: "example", html: "<p>Медта не се използва за кабели, защото е красива, а защото добре провежда ток и е пластична — може да се изтегли на тънка жица.</p>" },
+    { type: "tip", html: "<p>Свойство → употреба. Питай се: каква особеност на веществото му позволява тази работа?</p>" }
+  ],
+  exercises: [
+    C("Защо медта се използва за електрически кабели?", ["добре провежда ток", "лека е", "има червен цвят", "реагира с вода"], 0,
+      ["Кабелът трябва да провежда ток.", "Свойство → употреба."],
+      "Медта добре провежда електричен ток."),
+    C("Кое вещество се използва за обеззаразяване на питейната вода?", ["хлор", "азот", "хелий", "въглероден диоксид"], 0,
+      ["Жълто-зелен газ.", "Убива микробите."],
+      "Хлор."),
+    C("Кой елемент е в основата на компютърните чипове?", ["желязо", "силиций", "сяра", "натрий"], 1,
+      ["Полупроводник.", "„Силициева долина“."],
+      "Силиций."),
+    M("Кои вещества се използват като торове? Избери всички.", ["амониев нитрат", "калциев фосфат", "натриев хлорид", "калиев нитрат"], [0, 1, 3],
+      ["Растенията се нуждаят от N, P, K.", "Готварската сол вреди на почвата."],
+      "Амониевият нитрат, калциевият фосфат и калиевият нитрат."),
+    C("Защо алуминият се използва в самолетите?", ["лек е и не ръждясва", "тежък е", "провежда ток", "лесно се топи"], 0,
+      ["Самолетът трябва да е лек.", "Покрит е със защитен оксиден слой."],
+      "Лек е и е устойчив на корозия."),
+    C("За какво се използва варовикът CaCO<sub>3</sub>?", ["в строителството (вар, цимент)", "за торове с азот", "за чипове", "като гориво"], 0,
+      ["При нагряване дава негасена вар CaO.", "Строителен материал."],
+      "В строителството — за вар и цимент.")
+  ]
+};
+
+FULL["chemistry.society.health"] = {
+  lesson: [
+    { type: "text", html: "<ul><li><b>Въглероден оксид CO</b> — без цвят и мирис; свързва се с хемоглобина и пречи на преноса на кислород. Опасен при печки и камини без добра тяга.</li><li><b>Тежки метали</b> (олово, живак, кадмий) — натрупват се в организма и денатурират белтъците.</li><li><b>Битова химия</b> — не смесвай белина с киселинни препарати: отделя се отровен хлор.</li></ul>" },
+    { type: "text", html: "<ul><li><b>SO<sub>2</sub> и азотни оксиди</b> → киселинни дъждове.</li><li><b>CO<sub>2</sub> и CH<sub>4</sub></b> → засилен парников ефект.</li><li><b>Фреони</b> → разрушават озоновия слой.</li></ul>" },
+    { type: "example", html: "<p>Старите живачни термометри са опасни, ако се счупят: парите на живака са отровни. Затова днес се използват електронни.</p>" },
+    { type: "tip", html: "<p>Чети етикетите и знаците за опасност. Пази препаратите в оригиналните им опаковки, далеч от деца.</p>" }
+  ],
+  exercises: [
+    C("Защо въглеродният оксид CO е опасен?", ["пречи на кръвта да пренася кислород", "има силен мирис", "е киселина", "е радиоактивен"], 0,
+      ["Свързва се с хемоглобина.", "Няма цвят и мирис — затова е коварен."],
+      "Свързва се с хемоглобина и пречи на преноса на кислород."),
+    C("Какво се отделя, ако смесиш белина с киселинен препарат?", ["кислород", "отровен хлор", "водна пара", "азот"], 1,
+      ["Белината съдържа хипохлорит.", "Жълто-зелен отровен газ."],
+      "Отделя се отровен хлор."),
+    M("Кои метали са тежки и отровни? Избери всички.", ["олово", "живак", "кадмий", "натрий"], [0, 1, 2],
+      ["Натрият е лек и е в готварската сол.", "Три метала."],
+      "Олово, живак и кадмий."),
+    C("Кои газове причиняват киселинни дъждове?", ["SO<sub>2</sub> и азотни оксиди", "O<sub>2</sub> и N<sub>2</sub>", "He и Ne", "H<sub>2</sub>"], 0,
+      ["Киселинни оксиди.", "Сяра и азот."],
+      "SO<sub>2</sub> и азотните оксиди."),
+    C("Кои вещества разрушават озоновия слой?", ["фреони", "кислород", "вода", "азот"], 0,
+      ["Използвали са се в хладилниците и спрейовете.", "Съдържат хлор и флуор."],
+      "Фреоните."),
+    C("Кой газ има най-голям принос за засиления парников ефект от изгарянето на горива?", ["CO<sub>2</sub>", "O<sub>2</sub>", "N<sub>2</sub>", "Ar"], 0,
+      ["Получава се при горене на въглища, нефт и газ.", "Въглероден диоксид."],
+      "CO<sub>2</sub>.")
+  ]
+};
+
+FULL["chemistry.society.drugs"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Вещества с наркотично действие</b> са вещества, които променят работата на нервната система — настроението, възприятията и поведението. Към тях спадат никотинът в цигарите, етанолът в алкохолните напитки и наркотиците.</p>" },
+    { type: "text", html: "<ul><li>Предизвикват <b>зависимост</b> — човек трудно спира да ги употребява.</li><li>Увреждат мозъка, сърцето, черния дроб и белите дробове.</li><li>Количеството и съставът на незаконните вещества са непредвидими — дори една употреба може да е смъртоносна.</li><li>Притежаването и разпространението на наркотици е престъпление.</li></ul>" },
+    { type: "example", html: "<p>Тютюневият дим съдържа никотин, въглероден оксид и катран с вещества, които причиняват рак.</p>" },
+    { type: "tip", html: "<p>Можеш да кажеш „не“. Ако ти или приятел имате проблем, говорете с родител, учител, училищен психолог или лекар.</p>" }
+  ],
+  exercises: [
+    C("Какво е общото за веществата с наркотично действие?", ["действат на нервната система и водят до зависимост", "са витамини", "са безвредни в малко количество", "са само лекарства"], 0,
+      ["Променят настроението и поведението.", "Трудно се спира употребата им."],
+      "Действат на нервната система и водят до зависимост."),
+    C("Кое вещество в цигарите предизвиква зависимост?", ["кислород", "никотин", "азот", "вода"], 1,
+      ["Носи името на растението тютюн (Nicotiana).", "Започва с „н“."],
+      "Никотин."),
+    M("Кои вещества от тютюневия дим са вредни? Избери всички.", ["никотин", "въглероден оксид", "катран", "кислород"], [0, 1, 2],
+      ["Кислородът не е от дима.", "Три вещества."],
+      "Никотин, въглероден оксид и катран."),
+    C("Кой орган се уврежда най-силно от редовна употреба на алкохол?", ["косата", "ноктите", "черният дроб", "зъбите"], 2,
+      ["Той разгражда етанола.", "Цироза."],
+      "Черният дроб."),
+    C("Защо незаконните наркотици са особено опасни?", ["съставът и количеството им са непредвидими", "са скъпи", "имат лош вкус", "се продават в аптеки"], 0,
+      ["Никой не знае какво точно има в тях.", "Дори една доза може да е смъртоносна."],
+      "Съставът и концентрацията им са непредвидими."),
+    C("Към кого да се обърнеш, ако приятел има проблем с такива вещества?", ["към никого", "към непознат в интернет", "да го пазиш в тайна", "към родител, учител, психолог или лекар"], 3,
+      ["Помощта е от възрастни, на които имаш доверие.", "Специалисти."],
+      "Към родител, учител, училищен психолог или лекар.")
+  ]
+};
+
+FULL["chemistry.society.resources"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Природни ресурси</b> за химичната промишленост: нефт, природен газ, въглища, руди, сол, варовик, въздух и вода.</p><ul><li><b>Невъзобновяеми</b> — изкопаемите горива и рудите. Запасите им се изчерпват.</li><li><b>Възобновяеми</b> — слънце, вятър, вода, биомаса.</li></ul>" },
+    { type: "text", html: "<p>Екологични проблеми от добива и употребата им: замърсяване на въздуха (CO<sub>2</sub>, SO<sub>2</sub>, прах), разливи на нефт, сметища, замърсяване на водите с торове.</p>" },
+    { type: "example", html: "<p>Рециклирането пести ресурси и енергия. Алуминиева кутийка от рециклиран метал изисква много по-малко енергия, отколкото от руда (боксит).</p>" },
+    { type: "tip", html: "<p>Намали, използвай повторно, рециклирай — в този ред.</p>" }
+  ],
+  exercises: [
+    M("Кои ресурси са невъзобновяеми? Избери всички.", ["нефт", "въглища", "природен газ", "слънчева енергия"], [0, 1, 2],
+      ["Изкопаемите горива се образуват милиони години.", "Слънцето свети постоянно."],
+      "Нефтът, въглищата и природният газ."),
+    C("Кой е възобновяем източник на енергия?", ["въглища", "нефт", "вятър", "уран"], 2,
+      ["Не се изчерпва.", "Вятърни турбини."],
+      "Вятърът."),
+    C("Каква е ползата от рециклирането на алуминий?", ["прави метала по-тежък", "пести енергия и руда", "увеличава отпадъците", "няма полза"], 1,
+      ["Рудата е боксит.", "Претопяването изисква по-малко енергия."],
+      "Пести енергия и природни ресурси."),
+    C("Какво замърсяване причиняват прекомерните торове?", ["замърсяване на водите", "шум", "радиация", "светлинно замърсяване"], 0,
+      ["Отмиват се с дъжда.", "Водораслите в езерата се размножават прекомерно."],
+      "Замърсяват водите."),
+    T("Какъв е правилният ред: намали, използвай повторно, … ? (1 дума)", ["рециклирай"],
+      ["Последна стъпка.", "Започва с „рец…“."],
+      "Рециклирай."),
+    C("От коя руда се получава алуминият?", ["хематит", "боксит", "пирит", "варовик"], 1,
+      ["Хематитът е желязна руда.", "Започва с „б“."],
+      "От боксит.")
+  ]
+};
+
+FULL["chemistry.society.experiment"] = {
+  lesson: [
+    { type: "text", html: "<p>Стъпки на химичния експеримент:</p><ol><li>Въпрос и <b>хипотеза</b> (предположение).</li><li>План: какво променяме, какво измерваме, какво пазим еднакво.</li><li>Мерки за безопасност.</li><li>Опит и записване на данните.</li><li>Обработка на данните и <b>извод</b>.</li></ol>" },
+    { type: "text", html: "<ul><li><b>Независима променлива</b> — тази, която променяме нарочно.</li><li><b>Зависима променлива</b> — тази, която измерваме.</li><li><b>Контролирани условия</b> — всичко останало, което пазим еднакво.</li><li><b>Контролна проба</b> — за сравнение, без промяната.</li></ul>" },
+    { type: "example", html: "<p>Въпрос: ускорява ли температурата разтварянето на захар? Променяме температурата на водата, измерваме времето за разтваряне, пазим еднакви количеството вода и захар и разбъркването. Повтаряме опита 3 пъти.</p>" },
+    { type: "tip", html: "<p>Променяй само едно нещо наведнъж. Иначе няма да знаеш кое е предизвикало резултата.</p>" }
+  ],
+  exercises: [
+    C("Изследваш как температурата влияе на скоростта на реакцията. Коя е независимата променлива?", ["температурата", "скоростта", "масата на съда", "цветът"], 0,
+      ["Тази, която променяш нарочно.", "Скоростта измерваш."],
+      "Температурата."),
+    C("В същия опит коя е зависимата променлива?", ["температурата", "скоростта на реакцията", "видът на епруветката", "времето на деня"], 1,
+      ["Тази, която измерваш.", "Тя зависи от температурата."],
+      "Скоростта на реакцията."),
+    C("Защо опитът се повтаря няколко пъти?", ["за по-надеждни резултати", "за да се похаби реактив", "за да е по-дълго", "не е нужно"], 0,
+      ["Едно измерване може да е грешно.", "Средна стойност."],
+      "За да са резултатите надеждни."),
+    T("Как се нарича предположението, което проверяваме с опита? (1 дума)", ["хипотеза"],
+      ["Прави се преди опита.", "Започва с „хип…“."],
+      "Хипотеза."),
+    M("Кое трябва да е еднакво, ако изследваш как размерът на частиците влияе на скоростта на реакцията на мрамор с киселина? Избери всички.", ["концентрацията на киселината", "температурата", "масата на мрамора", "размерът на частиците"], [0, 1, 2],
+      ["Размерът на частиците е това, което променяш.", "Всичко останало е еднакво."],
+      "Концентрацията, температурата и масата трябва да са еднакви."),
+    C("Защо се прави контролна проба?", ["за сравнение без промяната", "за да се изхвърли", "за украса", "за да се загрее"], 0,
+      ["Сравняваме с нея.", "В нея няма изследваното въздействие."],
+      "За да сравним резултата с проба без изследваната промяна.")
+  ]
+};
+
+FULL["chemistry.society.data"] = {
+  lesson: [
+    { type: "text", html: "<p>Данните от опитите се записват в <b>таблица</b> и се представят с <b>графика</b>. По хоризонталната ос е независимата променлива, по вертикалната — зависимата.</p>" },
+    { type: "text", html: "<table><tr><th>t (°C)</th><th>0</th><th>20</th><th>40</th><th>60</th><th>80</th></tr><tr><td>Разтворимост на KNO<sub>3</sub> (g в 100 g вода)</td><td>13</td><td>32</td><td>64</td><td>110</td><td>169</td></tr></table><p>Разтворимостта на KNO<sub>3</sub> расте силно с температурата. Стойностите са закръглени.</p>" },
+    { type: "example", html: "<p>При 40 °C в 100 g вода се разтварят 64 g KNO<sub>3</sub>. Ако охладим наситения разтвор до 20 °C, ще се утаят 64 − 32 = 32 g.</p>" },
+    { type: "tip", html: "<p>Чети внимателно единиците и мащаба на осите. Търси тенденция: расте ли, намалява ли.</p>" }
+  ],
+  exercises: [
+    N("По таблицата: колко g KNO<sub>3</sub> се разтварят в 100 g вода при 60 °C? (0 °C — 13; 20 °C — 32; 40 °C — 64; 60 °C — 110; 80 °C — 169)", 110,
+      ["Намери колоната 60 °C.", "Прочети стойността под нея."],
+      "110 g.", "g"),
+    N("Наситен разтвор на KNO<sub>3</sub> в 100 g вода се охлажда от 60 °C до 20 °C. Колко g се утаяват? (60 °C — 110 g; 20 °C — 32 g)", 78,
+      ["Разликата между двете разтворимости.", "110 − 32."],
+      "110 − 32 = 78 g.", "g"),
+    C("Как се променя разтворимостта на KNO<sub>3</sub> при нагряване?", ["расте", "намалява", "не се променя", "става нула"], 0,
+      ["13 → 32 → 64 → 110 → 169.", "Числата растат."],
+      "Расте."),
+    C("Коя величина се нанася по хоризонталната ос?", ["независимата променлива", "зависимата променлива", "датата", "името на ученика"], 0,
+      ["Тази, която променяш.", "Например температурата."],
+      "Независимата променлива."),
+    N("Колко g KNO<sub>3</sub> се разтварят в 200 g вода при 40 °C, ако в 100 g вода се разтварят 64 g?", 128,
+      ["Двойно повече вода.", "2 · 64."],
+      "2 · 64 = 128 g.", "g"),
+    C("Разтворимостта на газовете във вода при нагряване…", ["намалява", "расте", "не се променя", "става безкрайна"], 0,
+      ["Затова газираната вода губи газа си на топло.", "Обратно на повечето твърди вещества."],
+      "Намалява.")
+  ],
+  generator: "chemDataTable"
+};
+
+  /* ===== full-g7a.js ===== */
+/* ---------- 7. клас: безопасност, Периодична таблица, прости вещества, имена ---------- */
+
+/* латински букви → кирилски двойници (за text отговори с формули) */
+function cyr(s) {
+  var m = { A: "А", B: "В", C: "С", E: "Е", H: "Н", K: "К", M: "М", O: "О", P: "Р", T: "Т", X: "Х", a: "а", c: "с", e: "е", o: "о", p: "р", x: "х", y: "у" };
+  return s.replace(/[ABCEHKMOPTXacepoxy]/g, function (ch) { return m[ch]; });
+}
+function fAns(f) { var v = [f]; if (cyr(f) !== f) v.push(cyr(f)); return v; }
+
+FULL["chemistry.lab.safety"] = {
+  lesson: [
+    { type: "text", html: "<p>В химичния кабинет работим само с <b>предпазни очила</b>, а с киселини и основи — и с <b>ръкавици</b>. Работим само по указание на учителя.</p><ul><li>Никога не опитвай вещество на вкус.</li><li>Мирише се внимателно: с махане на ръката към носа, а не направо над съда.</li><li>Не яж и не пий в кабинета.</li><li>Разлято вещество кажи веднага на учителя.</li></ul>" },
+    { type: "text", html: "<p><b>Киселини и основи</b> разяждат кожата и очите.</p><ul><li>При разреждане <b>киселината се налива във водата</b>, тънка струя и с разбъркване. Никога обратното!</li><li>Епруветката се загрява с отвора встрани от хората.</li></ul>" },
+    { type: "example", html: "<p><b>Първа помощ:</b> ако киселина или основа попадне на кожата, мястото се мие <b>обилно с течаща вода</b> няколко минути. При попадане в окото — промиване с много вода и веднага при лекар. Винаги се казва на учителя.</p>" },
+    { type: "tip", html: "<p>Запомни: „Първо вода, после киселина“ — тоест във водата наливаме киселината.</p>" }
+  ],
+  exercises: [
+    C("Как се разрежда концентрирана киселина?", ["водата се налива в киселината", "киселината се налива във водата на тънка струя", "двете се изсипват едновременно", "киселината се загрява и после се добавя вода"], 1,
+      ["При смесването се отделя много топлина.", "Ако водата е отгоре, тя може да кипне и да изпръска киселина."],
+      "Киселината се налива във водата на тънка струя и с разбъркване. Така топлината се разпределя и не пръска."),
+    C("Киселина попадна на ръката ти. Какво правиш първо?", ["избърсвам с кърпа и продължавам", "мия обилно с течаща вода", "мажа с крем", "чакам да изсъхне"], 1,
+      ["Трябва бързо да махнеш и да разредиш киселината.", "Най-достъпното и сигурно средство е водата."],
+      "Мястото се мие обилно с течаща вода няколко минути. После се казва на учителя."),
+    M("Кои правила са верни в химичния кабинет? Избери всички.", ["Нося предпазни очила.", "Опитвам веществата на вкус.", "Мириша с махане на ръката към носа.", "Ям сандвича си до опитите.", "Казвам на учителя за разлято вещество."], [0, 2, 4],
+      ["Две от правилата са опасни — кои?", "Никога не се яде и не се опитва нищо на вкус в кабинета."],
+      "Верни са: очила, миришене с махане на ръката и казване на учителя. Вкусът и храната в кабинета са забранени."),
+    C("Как се мирише вещество в епруветка?", ["навеждам се ниско над отвора", "с махане на ръката от отвора към носа", "вдишвам дълбоко отдалеч", "веществата не се миришат никога"], 1,
+      ["Някои пари дразнят или са отровни.", "Трябва да усетиш само малко от миризмата."],
+      "С ръка махаме парите към носа. Така вдишваме съвсем малко от тях."),
+    C("Накъде се насочва отворът на епруветка, която загряваш?", ["към мен", "към съученика", "встрани, където няма хора", "нагоре към лицето"], 2,
+      ["При загряване течността може да изпръска.", "Пръските не трябва да попаднат върху човек."],
+      "Отворът се насочва встрани от себе си и от другите."),
+    T("Какво се слага на очите при работа с киселини и основи? (1–2 думи)", ["очила", "предпазни очила", "защитни очила"],
+      ["Пази очите от пръски.", "Носят се като обикновени очила."],
+      "Предпазни очила."),
+    C("Основа попадна в окото на съученик. Какво е вярно?", ["търка се с ръка", "промива се с много вода и се търси лекар", "капва се киселина, за да се неутрализира", "нищо, минава само"], 1,
+      ["Окото е много чувствително.", "Не слагаме други химикали в окото — само вода."],
+      "Окото се промива дълго с много вода и пострадалият отива веднага при лекар.")
+  ]
+};
+
+FULL["chemistry.lab.hazard-signs"] = {
+  lesson: [
+    { type: "text", html: "<p>По целия свят опасните вещества се означават с еднакви знаци. Всеки знак е <b>червен ромб с черна картинка на бял фон</b>. Търси го на етикета.</p>" },
+    { type: "text", html: "<table><tr><th>Картинка</th><th>Значение</th></tr><tr><td>пламък</td><td>запалимо</td></tr><tr><td>пламък над кръг</td><td>оксидиращо (поддържа горенето)</td></tr><tr><td>експлодираща бомба</td><td>експлозивно</td></tr><tr><td>череп с кости</td><td>силно отровно</td></tr><tr><td>капки, които разяждат ръка и плоча</td><td>корозивно (разяждащо)</td></tr><tr><td>удивителен знак</td><td>дразнещо, вредно</td></tr><tr><td>силует на човек със „звезда“</td><td>сериозна опасност за здравето</td></tr><tr><td>газова бутилка</td><td>газ под налягане</td></tr><tr><td>мъртво дърво и риба</td><td>опасно за околната среда</td></tr></table>" },
+    { type: "example", html: "<p>На шишето с белина има знак „корозивно“ и „опасно за околната среда“. Значи: ръкавици и не се изхвърля в природата.</p>" },
+    { type: "tip", html: "<p>Знаците има и на препаратите вкъщи. Прочети етикета, преди да ги ползваш.</p>" }
+  ],
+  exercises: [
+    C("Какво значи знакът с череп и кости?", ["запалимо", "силно отровно", "газ под налягане", "опасно за околната среда"], 1,
+      ["Черепът е знак за смърт.", "Веществото може да отрови човека дори в малко количество."],
+      "Черепът с кости значи „силно отровно“."),
+    C("Знак с капки, които разяждат ръка и плоча, означава:", ["корозивно", "експлозивно", "запалимо", "дразнещо"], 0,
+      ["Капките „ядат“ повърхността.", "Така действат силните киселини и основи."],
+      "Това е знакът „корозивно“ (разяждащо). Има го на киселините и основите."),
+    C("На кутия има знак с пламък. Как ще работиш с веществото?", ["далеч от огън и искри", "ще го загрея на котлон", "ще го пазя на слънце", "няма нужда от мерки"], 0,
+      ["Пламъкът значи, че веществото лесно се запалва.", "Кое трябва да е далеч от него?"],
+      "Запалимото вещество се пази далеч от огън, искри и топлина."),
+    M("Кои знаци ще има на шише със силна киселина? Избери всички вероятни.", ["корозивно", "газ под налягане", "дразнещо, вредно (удивителен знак)", "експлозивно"], [0, 2],
+      ["Киселината разяжда кожата и дразни.", "Тя не е газ в бутилка и не експлодира."],
+      "Силната киселина е корозивна. Често има и знак за дразнене."),
+    C("Каква е формата и рамката на тези знаци?", ["син кръг", "червен ромб", "жълт триъгълник", "зелен квадрат"], 1,
+      ["Това е ъгъл, поставен на върха си.", "Цветът на рамката е като на знак „Стоп“."],
+      "Знаците за опасни вещества са червени ромбове с черна картинка на бял фон."),
+    T("Знак с мъртво дърво и риба значи „опасно за …“ (2 думи).", ["околната среда", "природата", "околна среда"],
+      ["Мъртвото дърво и рибата показват вреда за растенията и животните. Къде живеят те?", "Става дума за средата, в която живеем."],
+      "Знакът значи „опасно за околната среда“."),
+    C("Знак с газова бутилка показва, че:", ["газът е под налягане", "веществото е отровно", "веществото е корозивно", "веществото е безопасно"], 0,
+      ["Бутилката е здрав съд за газ.", "При удар или нагряване тя може да се пръсне."],
+      "Газова бутилка — „газ под налягане“.")
+  ]
+};
+
+/* --- Структура на Периодичната таблица: Z ↔ период и A група (Z = 1–20) --- */
+var PT_SYM = ["", "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca"];
+function ptPos(z) {
+  if (z === 1) return [1, 1];
+  if (z === 2) return [1, 8];
+  if (z <= 10) return [2, z - 2];
+  if (z <= 18) return [3, z - 10];
+  return [4, z - 18];
+}
+function ptZ(p, g) {
+  for (var z = 1; z <= 20; z++) { var q = ptPos(z); if (q[0] === p && q[1] === g) return z; }
+  return 0;
+}
+G("chemPtStructure", function (rng) {
+  var z = ri(rng, 1, 20), s = PT_SYM[z], pos = ptPos(z), k = ri(rng, 0, 2);
+  var hint1 = "Периодите са редовете: в 1. период има 2 елемента, във 2. и 3. — по 8. Броим по атомния номер Z.";
+  if (k === 0) {
+    return num("Елементът " + elName(s) + " (" + s + ") има атомен номер Z = " + z + ". В кой период е? Напиши номера с цифра.", pos[0],
+      [hint1, "1. период: Z = 1–2; 2. период: Z = 3–10; 3. период: Z = 11–18; 4. период започва от Z = 19."],
+      elName(s) + " (Z = " + z + ") е в " + pos[0] + ". период.");
+  }
+  if (k === 1) {
+    return num("Елементът " + elName(s) + " (" + s + ") има Z = " + z + ". В коя A група е? Напиши номера на групата с цифра (I = 1, II = 2…).", pos[1],
+      [hint1 + " Във всеки период броим от първата група.",
+        "Първият елемент на периода е в I A група. " + (pos[0] === 1 ? "В 1. период H е в I A, а He — в VIII A." : "Периодът започва от Z = " + ptZ(pos[0], 1) + ". Колко места напред е Z = " + z + "?")],
+      elName(s) + " (Z = " + z + ") е в " + ROMAN[pos[1]] + " A група.");
+  }
+  var wrong = [];
+  [[pos[0], pos[1] + 1], [pos[0], pos[1] - 1], [pos[0] + 1, pos[1]], [pos[0] - 1, pos[1]], [pos[0] + 1, pos[1] - 1]].forEach(function (q) {
+    var w = ptZ(q[0], q[1]); if (w && w !== z) wrong.push(PT_SYM[w]);
+  });
+  for (var d = 1; wrong.length < 3 && d < 20; d++) { if (z + d <= 20 && wrong.indexOf(PT_SYM[z + d]) < 0) wrong.push(PT_SYM[z + d]); }
+  return choiceEx(rng, "Кой елемент е в " + pos[0] + ". период и " + ROMAN[pos[1]] + " A група?", s, wrong,
+    [hint1, "Елементът е на " + pos[1] + ". място в " + pos[0] + ". период (VIII A е последното). Намери Z и после символа."],
+    "Това е " + elName(s) + " (" + s + "), Z = " + z + ".");
+});
+
+FULL["chemistry.atoms.pt-structure"] = {
+  lesson: [
+    { type: "text", html: "<p>В <b>Периодичната таблица</b> елементите са подредени по нарастващ <b>атомен номер Z</b>.</p><ul><li><b>Периодите</b> са хоризонталните редове. Те са 7. Първият има 2 елемента, вторият и третият — по 8.</li><li><b>Групите</b> са вертикалните колони. Те са <b>главни (A)</b> и <b>вторични (B)</b>. Главните групи са 8 и се бележат с римски цифри: I A … VIII A.</li></ul>" },
+    { type: "example", html: "<p>Магнезий: Z = 12. Третият период започва с натрий (Z = 11). Mg е второто място → <b>3. период, II A група</b>.</p>" },
+    { type: "text", html: "<p>В клетката на всеки елемент пише символът, името, атомният номер и относителната атомна маса. Металите са вляво и долу, неметалите — вдясно и горе. Благородните газове са в <b>VIII A</b> група.</p>" },
+    { type: "tip", html: "<p>Групите в таблицата имат и имена: I A — алкални метали, VII A — халогени, VIII A — благородни газове.</p>" }
+  ],
+  exercises: [
+    C("Как се наричат хоризонталните редове в Периодичната таблица?", ["групи", "периоди", "семейства", "колони"], 1,
+      ["Колоните са групите.", "Думата идва от „повтаряне“ през определено време."],
+      "Хоризонталните редове са периоди."),
+    N("Колко елемента има в първия период?", 2,
+      ["Първият период е най-краткият.", "В него са водородът и хелият."],
+      "В 1. период има 2 елемента: H и He."),
+    N("Колко главни (A) групи има в Периодичната таблица?", 8,
+      ["Номерират се с римски цифри от I до …", "Последната е групата на благородните газове."],
+      "Главните групи са 8: от I A до VIII A."),
+    C("Алуминият е с Z = 13. В кой период и група е?", ["2. период, III A група", "3. период, III A група", "3. период, I A група", "4. период, III A група"], 1,
+      ["Третият период започва с натрия (Z = 11).", "Z = 11 → I A, 12 → II A, 13 → ?"],
+      "Al е в 3. период, III A група."),
+    T("Как се казва групата на хелия, неона и аргона? (2 думи)", ["благородни газове", "инертни газове"],
+      ["Тези газове почти не реагират.", "Наричат ги „благородни“ …"],
+      "Това са благородните газове (VIII A група)."),
+    M("Какво пише в клетката на елемент в Периодичната таблица? Избери всички.", ["химичен знак", "име", "атомен номер", "цена", "относителна атомна маса"], [0, 1, 2, 4],
+      ["Таблицата дава химични данни.", "Цената не е химично свойство."],
+      "В клетката има знак, име, атомен номер и относителна атомна маса."),
+    C("Къде в таблицата са повечето неметали?", ["вляво и долу", "вдясно и горе", "само в средата", "само в първия период"], 1,
+      ["Металите са повече и са вляво.", "Неметалите са в дясната горна част."],
+      "Неметалите са вдясно и горе в таблицата.")
+  ],
+  generator: "chemPtStructure"
+};
+
+FULL["chemistry.atoms.periodic-law"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Периодичен закон</b> (Д. И. Менделеев, 1869): свойствата на елементите и на техните вещества се повтарят периодично, когато елементите са подредени по нарастващ атомен номер.</p>" },
+    { type: "text", html: "<p>Затова мястото в таблицата казва много за елемента:</p><ul><li>В <b>една група</b> елементите имат сходни свойства и еднаква най-висока валентност спрямо кислорода (обикновено равна на номера на A групата).</li><li>В <b>периода</b> от ляво надясно металните свойства отслабват, а неметалните се засилват.</li><li>В <b>групата</b> отгоре надолу металните свойства се засилват.</li></ul>" },
+    { type: "example", html: "<p>Натрий и калий са в I A група: и двата са меки метали и бурно реагират с вода. Във 3. период натрият е активен метал, а хлорът вдясно е активен неметал.</p>" },
+    { type: "tip", html: "<p>Менделеев оставил празни места в таблицата и предсказал свойствата на още неоткрити елементи. По-късно ги открили — например галий и германий.</p>" }
+  ],
+  exercises: [
+    C("По какво са подредени елементите в съвременната Периодична таблица?", ["по азбучен ред", "по нарастващ атомен номер", "по цвят", "по годината на откриване"], 1,
+      ["Всеки елемент има номер в таблицата.", "Този номер е броят на протоните."],
+      "Подредени са по нарастващ атомен номер Z."),
+    C("Кой елемент има свойства, най-сходни с тези на натрия?", ["магнезий", "калий", "хлор", "аргон"], 1,
+      ["Сходни свойства имат елементите в една група.", "Натрият е в I A група."],
+      "Калият е в I A група като натрия, затова свойствата им са сходни."),
+    C("Как се менят металните свойства в 3. период от натрий към хлор?", ["отслабват", "засилват се", "не се менят", "първо отслабват, после се засилват"], 0,
+      ["Натрият е активен метал, хлорът — неметал.", "От ляво надясно металните свойства …"],
+      "В периода от ляво надясно металните свойства отслабват, а неметалните се засилват."),
+    T("Кой учен открива Периодичния закон? (фамилия)", ["Менделеев", "Д. И. Менделеев", "Дмитрий Менделеев"],
+      ["Руски химик, 1869 г.", "Фамилията започва с „Менд…“."],
+      "Дмитрий Иванович Менделеев."),
+    N("Сярата е в VI A група. Каква е най-високата ѝ валентност спрямо кислорода? Напиши я с цифра.", 6,
+      ["Най-високата валентност обикновено е равна на номера на A групата.", "Групата е VI A."],
+      "Най-високата валентност на сярата е VI, както в SO<sub>3</sub>."),
+    M("Кои твърдения за една и съща A група са верни?", ["Елементите имат сходни свойства.", "Отгоре надолу металните свойства се засилват.", "Всички елементи в групата са метали.", "Елементите са подредени по нарастващ Z."], [0, 1, 3],
+      ["Помисли за IV A група: въглерод (неметал) и олово (метал).", "Само едно твърдение е грешно."],
+      "В групата свойствата са сходни, Z расте надолу и металните свойства се засилват. Но в една група може да има и неметали, и метали."),
+    C("Елементът X е в 2. период, вдясно от въглерода. Какво можеш да предположиш?", ["X е по-активен метал от въглерода", "X е неметал", "X е благороден метал", "X е алкален метал"], 1,
+      ["Въглеродът е неметал.", "Вдясно в периода неметалните свойства се засилват."],
+      "Вдясно от въглерода във 2. период са N, O, F, Ne — неметали.")
+  ]
+};
+
+/* --- Прости вещества и химични съединения --- */
+var SIMPLE = ["H2", "O2", "N2", "Cl2", "O3", "Fe", "Cu", "S", "Na", "He", "Br2", "I2", "C", "Al", "Mg", "P", "Zn", "Ag"];
+var COMPOUND = ["H2O", "CO2", "NaCl", "CH4", "NH3", "HCl", "CaCO3", "Fe2O3", "CuO", "SO2", "H2SO4", "NaOH", "C6H12O6", "H2O2", "MgO", "KCl", "CuSO4", "Al2O3"];
+G("chemSimpleCompound", function (rng) {
+  var k = ri(rng, 0, 2);
+  if (k === 0) {
+    var isS = rng() < 0.5, f = pick(rng, isS ? SIMPLE : COMPOUND), n = Object.keys(comp(f)).length;
+    return { type: "choice", prompt: "Веществото " + sp(f) + " е:", choices: ["просто вещество", "химично съединение"], answer: isS ? 0 : 1,
+      hints: ["Простото вещество е от атоми на един елемент. Съединението — от атоми на два или повече елемента.", "Преброй различните химични знаци в " + sp(f) + "."],
+      explanation: sp(f) + " е от " + pl(n, "елемент", "елемента") + " — " + (isS ? "просто вещество." : "химично съединение.") };
+  }
+  if (k === 1) {
+    var list = shuffle(rng, shuffle(rng, SIMPLE).slice(0, ri(rng, 2, 3)).concat(shuffle(rng, COMPOUND).slice(0, 3)));
+    var ans = []; list.forEach(function (f, i) { if (SIMPLE.indexOf(f) >= 0) ans.push(i); });
+    return { type: "multi", prompt: "Кои от веществата са прости? Избери всички.", choices: list.map(sp), answer: ans,
+      hints: ["Простото вещество съдържа само един химичен знак (с индекс или без).", "Пример: O<sub>2</sub> и Fe са прости, а H<sub>2</sub>O — не."],
+      explanation: "Прости вещества са: " + ans.map(function (i) { return sp(list[i]); }).join(", ") + ". Останалите са съединения." };
+  }
+  var g = pick(rng, COMPOUND), m = Object.keys(comp(g)).length;
+  return num("От атомите на колко химични елемента е образувано веществото " + sp(g) + "?", m,
+    ["Преброй различните химични знаци. Индексите не се броят.", "Химичният знак започва с главна буква: " + Object.keys(comp(g)).join(", ") + "."],
+    sp(g) + " е от " + pl(m, "елемент", "елемента") + ": " + Object.keys(comp(g)).join(", ") + ".");
+});
+
+FULL["chemistry.formulas.simple-compound"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Просто вещество</b> — образувано от атоми на <b>един</b> химичен елемент: O<sub>2</sub>, H<sub>2</sub>, Fe, S.</p><p><b>Химично съединение</b> — образувано от атоми на <b>два или повече</b> елемента: H<sub>2</sub>O, CO<sub>2</sub>, NaCl.</p>" },
+    { type: "example", html: "<p>Модел: две свързани червени топчета (O<sub>2</sub>) е просто вещество. Едно червено и две бели топчета (H<sub>2</sub>O) — съединение, защото топчетата са от два вида.</p>" },
+    { type: "tip", html: "<p>Внимавай: <b>елементът</b> е вид атоми, а <b>простото вещество</b> е веществото от тях. Кислородът в състава на водата е елемент. Кислородът, който дишаме (O<sub>2</sub>), е просто вещество. Един елемент може да образува няколко прости вещества: O<sub>2</sub> и O<sub>3</sub> (озон).</p>" }
+  ],
+  exercises: [
+    C("Кое от тези е химично съединение?", ["O<sub>2</sub>", "Fe", "CO<sub>2</sub>", "N<sub>2</sub>"], 2,
+      ["Съединението има поне два различни химични знака.", "Кое вещество има C и O?"],
+      "CO<sub>2</sub> е от въглерод и кислород — съединение."),
+    M("Кои са прости вещества? Избери всички.", ["H<sub>2</sub>", "H<sub>2</sub>O", "Cu", "NaCl", "O<sub>3</sub>"], [0, 2, 4],
+      ["Търси формули само с един химичен знак.", "O<sub>3</sub> е от един елемент, макар и с индекс 3."],
+      "Прости са H<sub>2</sub>, Cu и O<sub>3</sub>."),
+    N("От колко химични елемента е образувана захарозата C<sub>12</sub>H<sub>22</sub>O<sub>11</sub>?", 3,
+      ["Броим различните знаци, не атомите.", "Знаците са C, H и O."],
+      "Елементите са 3: въглерод, водород и кислород."),
+    C("Модел: две еднакви жълти топчета, свързани едно с друго. Какво е изобразено?", ["молекула на просто вещество", "молекула на съединение", "смес", "два различни елемента"], 0,
+      ["Топчетата са еднакви — значи атомите са от един елемент.", "Такава е молекулата на Cl<sub>2</sub>."],
+      "Еднакви атоми → просто вещество."),
+    T("Как се казва простото вещество O<sub>3</sub>? (1 дума)", ["озон"],
+      ["То пази Земята от ултравиолетовите лъчи.", "Започва с „оз…“."],
+      "O<sub>3</sub> е озон — просто вещество от кислород."),
+    C("В кое изречение „кислород“ е <b>просто вещество</b>?", ["Водата съдържа кислород.", "Рибите дишат разтворения във водата кислород.", "Кислородът е елемент от 2. период.", "Ръждата съдържа кислород."], 1,
+      ["Простото вещество е нещо, което съществува самостоятелно като газ, течност или твърдо тяло.", "Кой кислород може да се вдиша?"],
+      "Разтвореният кислород, който рибите дишат, е простото вещество O<sub>2</sub>. В другите изречения става дума за елемента."),
+    C("Колко различни прости вещества има сред: H<sub>2</sub>, Fe, H<sub>2</sub>O, O<sub>2</sub>, NaCl?", ["1", "2", "3", "5"], 2,
+      ["Прости са само тези с един химичен знак.", "H<sub>2</sub>, Fe и O<sub>2</sub> …"],
+      "Простите вещества са 3: H<sub>2</sub>, Fe и O<sub>2</sub>.")
+  ],
+  generator: "chemSimpleCompound"
+};
+
+/* --- Наименования на бинарни съединения (метал + O, S, Cl, Br) --- */
+var BIN_AN = ANIONS.filter(function (a) { return !a[3]; });
+function binName(m, a) { return m[2] + " " + a[2]; }
+function binFormula(m, a) { var L = lcm(m[1], a[1]); return mkFormula(m[0], L / m[1], a[0], L / a[1], false); }
+G("chemNamingBinary", function (rng) {
+  var m, a;
+  do { m = pick(rng, METALS); a = pick(rng, BIN_AN); } while (BAD[m[0] + m[1] + a[0]]);
+  var f = binFormula(m, a), name = binName(m, a);
+  var wrong = [];
+  BIN_AN.forEach(function (b) { if (b !== a) wrong.push(binName(m, b)); });
+  METALS.forEach(function (n) { if (n[0] === m[0] && n[1] !== m[1]) wrong.unshift(binName(n, a)); });
+  wrong = shuffle(rng, wrong.slice(0, 2)).concat(shuffle(rng, wrong.slice(2)));
+  var hasVar = METALS.some(function (n) { return n[0] === m[0] && n[1] !== m[1]; });
+  if (rng() < 0.5) {
+    return choiceEx(rng, "Как се нарича съединението " + sp(f) + "?", name, wrong,
+      ["Името е от две думи: прилагателно от метала + неметала с наставка „-ид“ (оксид, сулфид, хлорид, бромид).",
+        hasVar ? "Желязото и медта имат различни валентности — тя се пише с римска цифра в скоби. Намери я по формулата." : "Металът е " + elName(m[0]) + ", неметалът е " + elName(a[0]) + "."],
+      sp(f) + " е " + name + ".");
+  }
+  var wf = [];
+  [[1, 1], [2, 1], [1, 2], [2, 3], [3, 2], [1, 3]].forEach(function (p) {
+    var w = sp(mkFormula(m[0], p[0], a[0], p[1], false));
+    if (w !== sp(f) && p[0] * m[1] !== p[1] * a[1] && wf.indexOf(w) < 0) wf.push(w);
+  });
+  return choiceEx(rng, "Коя е формулата на " + name + "? Валентността на " + a[0] + " е " + ROMAN[a[1]] + (hasVar ? "." : ", а на " + m[0] + " — " + ROMAN[m[1]] + "."), sp(f), shuffle(rng, wf),
+    ["Първо знакът на метала, после на неметала. Индексите намираш по валентностите (чрез НОК).",
+      "Валентност на " + m[0] + ": " + ROMAN[m[1]] + ", на " + a[0] + ": " + ROMAN[a[1]] + ". НОК(" + m[1] + ", " + a[1] + ") = " + lcm(m[1], a[1]) + "."],
+    name + " е " + sp(f) + ".");
+});
+
+FULL["chemistry.formulas.naming-binary"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Бинарно</b> съединение е от два елемента. Името му има две части:</p><ol><li><b>прилагателно от първия елемент</b>: натриев, калциев, алуминиев, въглероден, серен;</li><li><b>втория елемент с наставка „-ид“</b>: O → оксид, S → сулфид, Cl → хлорид, Br → бромид, I → йодид.</li></ol>" },
+    { type: "example", html: "<p>NaCl — натриев хлорид; CaO — калциев оксид; Al<sub>2</sub>S<sub>3</sub> — алуминиев сулфид.</p>" },
+    { type: "text", html: "<p>Ако елементът има <b>различни валентности</b>, тя се пише с римска цифра в скоби: FeCl<sub>2</sub> — железен(II) хлорид, FeCl<sub>3</sub> — железен(III) хлорид; SO<sub>2</sub> — серен(IV) оксид, SO<sub>3</sub> — серен(VI) оксид.</p>" },
+    { type: "tip", html: "<p>Може да се посочи и броят на атомите с представки: моно- (1), ди- (2), три- (3), пента- (5). CO — въглероден оксид, CO<sub>2</sub> — въглероден диоксид.</p>" }
+  ],
+  exercises: [
+    C("Как се нарича NaCl?", ["натриев хлорид", "хлорен натрид", "натриев хлорат", "натриев оксид"], 0,
+      ["Първо прилагателно от метала, после неметалът с „-ид“.", "Na → натриев, Cl → хлорид."],
+      "NaCl е натриев хлорид — готварската сол."),
+    T("Напиши името на CaO (2 думи).", ["калциев оксид"],
+      ["Името е от две думи: прилагателно от метала и име на неметала с наставка „-ид“.", "Ca → калциев, O → оксид."],
+      "CaO е калциев оксид (негасена вар)."),
+    C("Как се нарича Fe<sub>2</sub>O<sub>3</sub>?", ["железен(II) оксид", "железен(III) оксид", "железен диоксид", "железен оксидит"], 1,
+      ["Желязото има валентност II или III. Намери я по формулата.", "3 · II = 6 = 2 · x → x = III."],
+      "В Fe<sub>2</sub>O<sub>3</sub> желязото е тривалентно: железен(III) оксид."),
+    C("Кое е името на SO<sub>3</sub>?", ["серен(IV) оксид", "серен(VI) оксид", "сулфатен оксид", "серен сулфид"], 1,
+      ["Кислородът е двувалентен. 3 атома O дават 3 · 2 = 6.", "Валентността на сярата е 6 → VI."],
+      "SO<sub>3</sub> е серен(VI) оксид (серен триоксид)."),
+    T("Напиши формулата на магнезиев хлорид. Mg е II-валентен, Cl е I-валентен.", fAns("MgCl2"),
+      ["НОК(2, 1) = 2. Индекс на Mg: 2 : 2 = 1, на Cl: 2 : 1 = 2.", "Mg и два атома Cl."],
+      "MgCl<sub>2</sub>. Пиши индексите като обикновени цифри: MgCl2."),
+    C("Как се нарича Al<sub>2</sub>S<sub>3</sub>?", ["алуминиев сулфат", "алуминиев сулфид", "алуминиев оксид", "серен алуминид"], 1,
+      ["Съединението е само от Al и S — няма кислород.", "S → сулфид."],
+      "Al<sub>2</sub>S<sub>3</sub> е алуминиев сулфид. „Сулфат“ е друго — там има и кислород."),
+    C("Въглероден диоксид е:", ["CO", "CO<sub>2</sub>", "C<sub>2</sub>O", "CO<sub>3</sub>"], 1,
+      ["„Ди-“ значи две.", "Два атома кислород."],
+      "Въглероден диоксид е CO<sub>2</sub>.")
+  ],
+  generator: "chemNamingBinary"
+};
+
+  /* ===== full-g7b.js ===== */
+/* ---------- 7. клас: метали и неметали, класове, индикатори, неутрализация ---------- */
+
+var MET_S = ["Na", "K", "Li", "Mg", "Ca", "Al", "Fe", "Cu", "Zn", "Ag", "Au", "Hg", "Pb", "Ba"];
+var NON_S = ["H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "I", "He", "Ne", "Ar"];
+G("chemMetalNonmetal", function (rng) {
+  if (rng() < 0.6) {
+    var isM = rng() < 0.5, s = pick(rng, isM ? MET_S : NON_S);
+    return { type: "choice", prompt: "Простото вещество на елемента " + elName(s) + " (" + s + ") е:", choices: ["метал", "неметал"], answer: isM ? 0 : 1,
+      hints: ["Металите са вляво и долу в Периодичната таблица, неметалите — вдясно и горе. Благородните газове също са неметали.",
+        "Помисли: блести ли веществото, провежда ли ток? " + (s === "Hg" ? "Живакът е течен, но блести и провежда ток." : "")],
+      explanation: elName(s).charAt(0).toUpperCase() + elName(s).slice(1) + " е " + (isM ? "метал." : "неметал.") };
+  }
+  var list = shuffle(rng, shuffle(rng, MET_S).slice(0, ri(rng, 2, 3)).concat(shuffle(rng, NON_S).slice(0, 3)));
+  var ans = []; list.forEach(function (s, i) { if (MET_S.indexOf(s) >= 0) ans.push(i); });
+  return { type: "multi", prompt: "Кои от тези елементи образуват метали? Избери всички.", choices: list.map(function (s) { return elName(s) + " (" + s + ")"; }), answer: ans,
+    hints: ["Металите провеждат ток и топлина и имат метален блясък.", "Неметали са H, C, N, O, P, S, халогените и благородните газове."],
+    explanation: "Метали са: " + ans.map(function (i) { return elName(list[i]); }).join(", ") + "." };
+});
+
+FULL["chemistry.compounds.metals-nonmetals"] = {
+  lesson: [
+    { type: "text", html: "<p>Простите вещества са <b>метали</b> и <b>неметали</b>.</p><table><tr><th>Метали</th><th>Неметали</th></tr><tr><td>метален блясък</td><td>обикновено без блясък</td></tr><tr><td>провеждат ток и топлина</td><td>обикновено не провеждат</td></tr><tr><td>ковки, пластични</td><td>твърдите са крехки</td></tr><tr><td>твърди при стайна температура (без живака)</td><td>газове, течност (бром) или твърди</td></tr></table>" },
+    { type: "text", html: "<p>В Периодичната таблица металите са <b>вляво и долу</b>, неметалите — <b>вдясно и горе</b>. Металите са много повече.</p>" },
+    { type: "example", html: "<p>Медта (Cu) блести, огъва се и провежда ток — метал. Сярата (S) е жълта, чуплива и не провежда ток — неметал.</p>" },
+    { type: "tip", html: "<p>Изключения: живакът е метал, но е течен; графитът (въглерод) е неметал, но провежда ток.</p>" }
+  ],
+  exercises: [
+    C("Кое вещество е метал?", ["алуминий", "сяра", "кислород", "йод"], 0,
+      ["Металите блестят и провеждат ток.", "От кой метал се прави фолиото?"],
+      "Алуминият е метал."),
+    M("Кои свойства са типични за металите? Избери всички.", ["метален блясък", "провеждат електричен ток", "крехки са", "ковки са"], [0, 1, 3],
+      ["Помисли за медна жица и за железен пирон.", "Крехкостта е типична за твърдите неметали."],
+      "Металите блестят, провеждат ток и са ковки."),
+    C("Кой метал е течен при стайна температура?", ["желязо", "живак", "мед", "натрий"], 1,
+      ["Използвал се е в старите термометри.", "Химичният му знак е Hg."],
+      "Живакът (Hg) е единственият течен метал при стайна температура."),
+    C("Къде са неметалите в Периодичната таблица?", ["вляво и долу", "вдясно и горе", "в средата", "само в последния ред"], 1,
+      ["Металите са вляво.", "Халогените и благородните газове са вдясно."],
+      "Неметалите са вдясно и горе."),
+    T("Неметалът, който е течен при стайна температура, е … (1 дума)", ["бром", "Br", "Br2"],
+      ["Той е червенокафява течност.", "Халоген, знак Br."],
+      "Бромът е единственият течен неметал при стайна температура."),
+    C("Елемент образува жълто чупливо вещество, което не провежда ток. То е:", ["метал", "неметал"], 1,
+      ["Чупливо и без ток — типично за …", "Това е описание на сярата."],
+      "Това е неметал (сяра).")
+  ],
+  generator: "chemMetalNonmetal"
+};
+
+/* --- Оксиди, киселини, основи, соли --- */
+var CLS = {
+  "оксид": ["CaO", "Na2O", "CuO", "Fe2O3", "MgO", "CO2", "SO2", "SO3", "P2O5", "ZnO", "K2O"],
+  "киселина": ["HCl", "H2SO4", "HNO3", "H3PO4", "H2CO3", "H2S", "HBr"],
+  "основа": ["NaOH", "KOH", "Ca(OH)2", "Mg(OH)2", "Cu(OH)2", "Fe(OH)3", "Ba(OH)2"],
+  "сол": ["NaCl", "CaCO3", "CuSO4", "KNO3", "Na2SO4", "AgNO3", "BaCl2", "K3PO4", "MgCl2", "FeCl3", "Na2CO3", "ZnSO4"]
+};
+var CLS_N = ["оксид", "киселина", "основа", "сол"];
+var CLS_WHY = {
+  "оксид": "два елемента, единият е кислород",
+  "киселина": "започва с водород (H), след който е киселинен остатък",
+  "основа": "метал и хидроксидни групи OH",
+  "сол": "метал и киселинен остатък"
+};
+G("chemClassify", function (rng) {
+  if (rng() < 0.65) {
+    var c = pick(rng, CLS_N), f = pick(rng, CLS[c]);
+    return { type: "choice", prompt: "Към кой клас е веществото " + sp(f) + "?", choices: CLS_N.slice(), answer: CLS_N.indexOf(c),
+      hints: ["Оксид: E + O. Киселина: H + остатък. Основа: метал + OH. Сол: метал + остатък.", "Започва ли формулата с H? Има ли група OH? Колко елемента има?"],
+      explanation: sp(f) + " е " + c + ": " + CLS_WHY[c] + "." };
+  }
+  var t = pick(rng, CLS_N), list = shuffle(rng, CLS[t]).slice(0, ri(rng, 2, 3));
+  CLS_N.forEach(function (o) { if (o !== t) list.push(pick(rng, CLS[o])); });
+  list = shuffle(rng, list);
+  var ans = []; list.forEach(function (f, i) { if (CLS[t].indexOf(f) >= 0) ans.push(i); });
+  var plural = { "оксид": "оксиди", "киселина": "киселини", "основа": "основи", "сол": "соли" }[t];
+  return { type: "multi", prompt: "Кои от веществата са " + plural + "? Избери всички.", choices: list.map(sp), answer: ans,
+    hints: ["Признак: " + CLS_WHY[t] + ".", "Провери всяка формула поотделно."],
+    explanation: plural.charAt(0).toUpperCase() + plural.slice(1) + " са: " + ans.map(function (i) { return sp(list[i]); }).join(", ") + "." };
+});
+
+FULL["chemistry.compounds.classes"] = {
+  lesson: [
+    { type: "text", html: "<p>Повечето неорганични съединения са от четири класа:</p><ul><li><b>Оксиди</b> — от два елемента, единият е кислород: CaO, CO<sub>2</sub>, Fe<sub>2</sub>O<sub>3</sub>.</li><li><b>Киселини</b> — водород + киселинен остатък: HCl, H<sub>2</sub>SO<sub>4</sub>, HNO<sub>3</sub>.</li><li><b>Основи</b> (хидроксиди) — метал + хидроксидни групи OH: NaOH, Ca(OH)<sub>2</sub>.</li><li><b>Соли</b> — метал + киселинен остатък: NaCl, CaCO<sub>3</sub>, CuSO<sub>4</sub>.</li></ul>" },
+    { type: "example", html: "<p>H<sub>2</sub>SO<sub>4</sub> започва с H → киселина. Na<sub>2</sub>SO<sub>4</sub> има същия остатък SO<sub>4</sub>, но с метал вместо водород → сол.</p>" },
+    { type: "tip", html: "<p>Солта е като киселина, в която водородът е заменен с метал. Затова солите и киселините имат общи остатъци: Cl, SO<sub>4</sub>, NO<sub>3</sub>, CO<sub>3</sub>, PO<sub>4</sub>.</p>" }
+  ],
+  exercises: [
+    C("Към кой клас е H<sub>2</sub>SO<sub>4</sub>?", ["оксид", "киселина", "основа", "сол"], 1,
+      ["С кой елемент започва формулата?", "Водород + киселинен остатък SO<sub>4</sub>."],
+      "H<sub>2</sub>SO<sub>4</sub> (сярна киселина) е киселина."),
+    C("Към кой клас е Ca(OH)<sub>2</sub>?", ["оксид", "киселина", "основа", "сол"], 2,
+      ["Има ли група OH?", "Метал + хидроксидни групи."],
+      "Ca(OH)<sub>2</sub> (калциева основа, гасена вар) е основа."),
+    M("Кои са оксиди? Избери всички.", ["CO<sub>2</sub>", "NaCl", "CuO", "KOH", "P<sub>2</sub>O<sub>5</sub>"], [0, 2, 4],
+      ["Оксидът е от точно два елемента, единият е O.", "KOH има три елемента."],
+      "Оксиди са CO<sub>2</sub>, CuO и P<sub>2</sub>O<sub>5</sub>."),
+    C("Кое вещество е сол?", ["HNO<sub>3</sub>", "KNO<sub>3</sub>", "NaOH", "SO<sub>2</sub>"], 1,
+      ["Солта е метал + киселинен остатък.", "Остатъкът NO<sub>3</sub> с метала калий."],
+      "KNO<sub>3</sub> (калиев нитрат) е сол."),
+    T("Как се казва групата OH в основите? (1–2 думи)", ["хидроксидна", "хидроксидна група", "хидроксид", "хидроксилна група"],
+      ["Спомни си другото име на основите.", "Основите са хидроксиди: „хидро-“ (водород) + „оксид“ (кислород)."],
+      "OH е хидроксидната група."),
+    C("Какво общо имат HCl и NaCl?", ["и двете са киселини", "имат еднакъв остатък Cl", "и двете са основи", "и двете са оксиди"], 1,
+      ["Едната е киселина, другата е сол.", "Виж какво стои след H и след Na."],
+      "И в двете има остатъка Cl: HCl е киселина, NaCl е сол.")
+  ],
+  generator: "chemClassify"
+};
+
+FULL["chemistry.compounds.indicators"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Индикаторите</b> са вещества, които менят цвета си в киселина и в основа. Така разпознаваме разтвора, без да го опитваме.</p><table><tr><th>Индикатор</th><th>кисел</th><th>неутрален</th><th>основен</th></tr><tr><td>лакмус</td><td>червен</td><td>виолетов</td><td>син</td></tr><tr><td>фенолфталеин</td><td>безцветен</td><td>безцветен</td><td>малинов</td></tr></table>" },
+    { type: "example", html: "<p><b>Опит.</b> В три епруветки има солна киселина, вода и разтвор на натриева основа. Капваме лакмус: червено → киселината, виолетово → водата, синьо → основата.</p>" },
+    { type: "text", html: "<p><b>Протокол</b> на опита: цел, нужни вещества и прибори, ход на работата, наблюдения (какво видях), извод (какво доказах). Наблюдението и изводът са различни неща: „разтворът стана син“ е наблюдение, „разтворът е основа“ е извод.</p>" },
+    { type: "tip", html: "<p>Фенолфталеинът не различава кисел от неутрален разтвор — и в двата е безцветен. Затова за киселина ползваме лакмус.</p>" }
+  ],
+  exercises: [
+    C("Какъв цвят има лакмусът в солна киселина?", ["син", "червен", "виолетов", "безцветен"], 1,
+      ["Солната киселина е кисел разтвор.", "„Червено — кисело“."],
+      "В кисела среда лакмусът е червен."),
+    C("Капваш фенолфталеин в разтвор и той става малинов. Разтворът е:", ["кисел", "неутрален", "основен"], 2,
+      ["Фенолфталеинът се оцветява само в един вид разтвор.", "В киселина и вода остава безцветен."],
+      "Малиновият цвят на фенолфталеина показва основен разтвор."),
+    C("Фенолфталеинът остава безцветен. Какво можеш да кажеш?", ["разтворът е киселина", "разтворът не е основен — кисел или неутрален", "разтворът е основа", "разтворът е вода"], 1,
+      ["Фенолфталеинът е безцветен в два вида разтвори.", "Кои са те?"],
+      "Безцветен фенолфталеин значи, че разтворът не е основен. Може да е кисел или неутрален."),
+    T("Какъв цвят има лакмусът в разтвор на натриева основа?", ["син", "синя", "синьо"],
+      ["Натриевата основа е основен разтвор.", "Обратното на червено при киселините."],
+      "В основна среда лакмусът е син."),
+    M("Кое от изброеното е <b>наблюдение</b>, а не извод?", ["Лакмусът стана червен.", "Разтворът е киселина.", "Отделиха се мехурчета.", "В епруветката има основа."], [0, 2],
+      ["Наблюдение е това, което виждаш с очите си.", "Изводът е какво заключаваш от видяното."],
+      "Наблюдения са промяната на цвета и мехурчетата. „Киселина“ и „основа“ са изводи."),
+    C("Защо в лабораторията не опитваме разтворите на вкус, а ползваме индикатор?", ["защото индикаторът е по-евтин", "защото киселините и основите разяждат и могат да са отровни", "защото вкусът е еднакъв", "няма причина"], 1,
+      ["Спомни си правилата за безопасност.", "Киселините и основите са корозивни."],
+      "Веществата могат да разяждат и да отравят. Индикаторът е безопасен начин да ги разпознаем.")
+  ]
+};
+
+/* --- Неутрализация: основа + киселина → сол + вода --- */
+var BASES = [["Na", 1, "натриев", "натриева основа"], ["K", 1, "калиев", "калиева основа"], ["Ca", 2, "калциев", "калциева основа"], ["Ba", 2, "бариев", "бариева основа"], ["Mg", 2, "магнезиев", "магнезиева основа"]];
+var ACIDS = [["Cl", 1, "хлорид", "солна киселина", false], ["NO3", 1, "нитрат", "азотна киселина", true], ["SO4", 2, "сулфат", "сярна киселина", true], ["PO4", 3, "фосфат", "фосфорна киселина", true]];
+function baseF(b) { return b[1] > 1 ? b[0] + "(OH)" + b[1] : b[0] + "OH"; }
+function acidF(a) { return "H" + (a[1] > 1 ? a[1] : "") + a[0]; }
+G("chemNeutralization", function (rng) {
+  var b = pick(rng, BASES), a = pick(rng, ACIDS), L = lcm(b[1], a[1]), nb = L / b[1], na = L / a[1];
+  var salt = mkFormula(b[0], nb, a[0], na, a[4]);
+  var eq = term(nb, baseF(b)) + " + " + term(na, acidF(a)) + " → " + sp(salt) + " + " + term(L, "H2O");
+  var k = rng() < 0.5 ? 0 : 1;
+  if (k === 0) {
+    var wrong = [];
+    [[1, 1], [nb, na + 1], [na, nb], [nb + 1, na], [b[1], a[1]]].forEach(function (p) {
+      if (p[0] * b[1] === p[1] * a[1]) return;
+      var w = sp(mkFormula(b[0], p[0], a[0], p[1], a[4])); if (wrong.indexOf(w) < 0) wrong.push(w);
+    });
+    if (a[4] && na > 1) wrong.unshift(sp(mkFormula(b[0], nb, a[0], na, a[4], true)));
+    return choiceEx(rng, "Неутрализация: " + b[3] + " + " + a[3] + " → сол + вода. Коя е формулата на солта? Валентности: " + b[0] + " – " + ROMAN[b[1]] + ", " + a[0] + " – " + ROMAN[a[1]] + ".", sp(salt), wrong,
+      ["Солта е от метала на основата и остатъка на киселината (" + a[0] + ").", "НОК(" + b[1] + ", " + a[1] + ") = " + L + ". Индекс на " + b[0] + ": " + nb + ", на " + a[0] + ": " + na + "."],
+      "Солта е " + sp(salt) + " (" + b[2] + " " + a[2] + "). Уравнение: " + eq + ".");
+  }
+  return num("Изравни: " + sp(baseF(b)) + " + " + sp(acidF(a)) + " → " + sp(salt) + " + H<sub>2</sub>O. Какъв е коефициентът пред H<sub>2</sub>O?", L,
+    ["Всяка група OH от основата и всеки H от киселината дават една молекула вода.", "Преброй групите OH: " + nb + " · " + b[1] + " = " + L + "."],
+    "Изравнено: " + eq + ". Коефициентът пред водата е " + L + ".");
+});
+
+FULL["chemistry.compounds.neutralization"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Неутрализация</b> е реакцията между киселина и основа. Получават се <b>сол и вода</b>:</p><p>киселина + основа → сол + вода</p><p>NaOH + HCl → NaCl + H<sub>2</sub>O</p>" },
+    { type: "text", html: "<p>При неутрализацията се отделя топлина. Ако основата и киселината са в точното отношение, разтворът става неутрален. Това се вижда с индикатор: малиновият фенолфталеин в основата се обезцветява, когато добавим достатъчно киселина.</p>" },
+    { type: "example", html: "<p>Ca(OH)<sub>2</sub> + 2HCl → CaCl<sub>2</sub> + 2H<sub>2</sub>O. Двете групи OH се съединяват с двата H от 2HCl в две молекули вода.</p>" },
+    { type: "tip", html: "<p>В живота: лекарства срещу киселини в стомаха съдържат слаба основа (например Mg(OH)<sub>2</sub>). Киселите почви се третират с вар.</p>" }
+  ],
+  exercises: [
+    C("Какво се получава при неутрализация?", ["оксид и водород", "сол и вода", "киселина и метал", "основа и кислород"], 1,
+      ["Реагират киселина и основа.", "Металът от основата и остатъкът от киселината образуват …"],
+      "Киселина + основа → сол + вода."),
+    C("NaOH + HCl → ? + H<sub>2</sub>O", ["NaCl", "NaH", "Na<sub>2</sub>O", "ClOH"], 0,
+      ["Солта е от натрия и остатъка Cl.", "Натрият и хлорът са едновалентни."],
+      "NaOH + HCl → NaCl + H<sub>2</sub>O."),
+    N("Изравни: Ca(OH)<sub>2</sub> + HCl → CaCl<sub>2</sub> + H<sub>2</sub>O. Какъв е коефициентът пред HCl?", 2,
+      ["В CaCl<sub>2</sub> има 2 атома Cl.", "Значи трябват 2 молекули HCl."],
+      "Ca(OH)<sub>2</sub> + 2HCl → CaCl<sub>2</sub> + 2H<sub>2</sub>O."),
+    C("В основа с фенолфталеин (малинов цвят) капваш киселина. Цветът изчезва. Какво стана?", ["основата се неутрализира", "отдели се газ", "киселината стана основа", "индикаторът изгоря"], 0,
+      ["Фенолфталеинът е малинов само в основна среда.", "Основата е изразходвана от киселината."],
+      "Киселината неутрализира основата и разтворът вече не е основен."),
+    M("Кои твърдения за неутрализацията са верни?", ["Отделя се топлина.", "Получава се сол.", "Получава се водород.", "Получава се вода."], [0, 1, 3],
+      ["Водород се получава при метал + киселина, не тук.", "Продуктите са два."],
+      "При неутрализацията се получават сол и вода и се отделя топлина."),
+    T("Как се нарича реакцията между киселина и основа? (1 дума)", ["неутрализация", "неутрализиране"],
+      ["Получава се неутрален разтвор.", "Започва с „неутр…“."],
+      "Неутрализация.")
+  ],
+  generator: "chemNeutralization"
+};
+
+  /* ===== full-g7c.js ===== */
+/* ---------- 7. клас: алкални метали, халогени, околна среда ---------- */
+
+FULL["chemistry.groups.alkali-metals"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Алкалните метали</b> са в <b>I A група</b>: литий (Li), натрий (Na), калий (K), рубидий (Rb), цезий (Cs), франций (Fr). Името идва от „алкали“ — основи: с вода те дават основи.</p>" },
+    { type: "text", html: "<ul><li>Меки са — режат се с нож. Прясно отрязани блестят, но бързо потъмняват на въздуха.</li><li>Леки са: литият, натрият и калият плуват по водата.</li><li>Много активни са — пазят се под слой петрол (газ), за да не реагират с въздуха и влагата.</li><li>Във всичките си съединения са едновалентни (I).</li></ul>" },
+    { type: "example", html: "<p>2K + 2H<sub>2</sub>O → 2KOH + H<sub>2</sub>↑. Калият реагира с водата още по-бурно от натрия — отделеният водород се запалва.</p>" },
+    { type: "tip", html: "<p>В групата отгоре надолу активността <b>расте</b>: Li &lt; Na &lt; K.</p>" }
+  ],
+  exercises: [
+    C("В коя група са алкалните метали?", ["I A", "II A", "VII A", "VIII A"], 0,
+      ["Те са в първата колона на таблицата.", "Литий, натрий, калий…"],
+      "Алкалните метали са в I A група."),
+    C("Защо натрият се пази под слой петрол?", ["за да не изсъхне", "за да не реагира с кислорода и влагата от въздуха", "за да не се стопи", "за да свети"], 1,
+      ["Натрият е много активен.", "Той реагира с вещества от въздуха."],
+      "Петролът го отделя от въздуха — там има кислород и водни пари."),
+    M("Кои свойства са общи за алкалните метали? Избери всички.", ["меки са и се режат с нож", "реагират с вода", "тежки са и потъват", "едновалентни са"], [0, 1, 3],
+      ["Литият, натрият и калият плуват по водата.", "Само едно твърдение е грешно."],
+      "Алкалните метали са меки, реагират с вода и са едновалентни. Първите три са по-леки от водата."),
+    C("Кой метал реагира най-бурно с вода?", ["литий", "натрий", "калий"], 2,
+      ["В групата отгоре надолу активността расте.", "Кой е най-долу от трите?"],
+      "Калият е най-долу от трите — най-активен."),
+    T("Какъв газ се отделя, когато алкален метал реагира с вода? (1 дума)", ["водород", "H2", "Н2"],
+      ["Газът е най-лекият.", "Знакът му е H."],
+      "Отделя се водород: 2Na + 2H<sub>2</sub>O → 2NaOH + H<sub>2</sub>."),
+    N("Каква е валентността на калия в KOH? Напиши я с цифра.", 1,
+      ["Групата OH е едновалентна.", "Алкалните метали са в I A група."],
+      "Калият е едновалентен (I).")
+  ]
+};
+
+FULL["chemistry.groups.sodium"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Натрий (Na)</b> — сребристобял, мек и лек метал. Топи се при 98 °C. Много активен е, затова в природата се среща само в съединения (например NaCl).</p><ul><li>С кислород: 4Na + O<sub>2</sub> → 2Na<sub>2</sub>O</li><li>С хлор: 2Na + Cl<sub>2</sub> → 2NaCl</li><li>С вода: 2Na + 2H<sub>2</sub>O → 2NaOH + H<sub>2</sub>↑</li></ul>" },
+    { type: "example", html: "<p>Парче натрий във вода с фенолфталеин: топи се на топче, тича по повърхността, съска. Водата става малинова — получила се е основа.</p>" },
+    { type: "text", html: "<p><b>Натриева основа (NaOH)</b> — бяло твърдо вещество, разтваря се във вода с отделяне на топлина. Поема влага от въздуха. <b>Разяжда</b> кожата и тъканите (наричат я сода каустик). Реагира с киселини: NaOH + HCl → NaCl + H<sub>2</sub>O. Използва се за сапуни, хартия, почистване на канали.</p>" },
+    { type: "tip", html: "<p>Разтворът на NaOH е хлъзгав на допир — но не го пипай! Хлъзгавостта е от разяждането на кожата.</p>" }
+  ],
+  exercises: [
+    N("Изравни: Na + H<sub>2</sub>O → NaOH + H<sub>2</sub>. Какъв е коефициентът пред Na?", 2,
+      ["Водородът вдясно е 1 + 2 = 3 — нечетно число. Сложи 2 пред H<sub>2</sub>O.", "Тогава вдясно трябват 2NaOH, значи и 2Na."],
+      "2Na + 2H<sub>2</sub>O → 2NaOH + H<sub>2</sub>."),
+    C("Какво показва малиновият цвят на фенолфталеина след реакцията на натрий с вода?", ["получила се е киселина", "получила се е основа", "отделил се е кислород", "натрият е изгорял"], 1,
+      ["Фенолфталеинът е малинов само в един вид разтвор.", "Продуктът е NaOH."],
+      "Получила се е натриева основа NaOH."),
+    C("Каква е формулата на натриевата основа?", ["NaOH", "NaO", "Na(OH)<sub>2</sub>", "NaH"], 0,
+      ["Натрият е едновалентен.", "Една хидроксидна група OH."],
+      "Натриевата основа е NaOH."),
+    M("Кои са свойства на натриевата основа? Избери всички.", ["бяло твърдо вещество", "разяжда кожата", "оцветява лакмуса в червено", "разтваря се с отделяне на топлина"], [0, 1, 3],
+      ["Тя е основа. Какъв е лакмусът в основа?", "Лакмусът в основа е син."],
+      "NaOH е бяло, разяждащо, разтваря се с отделяне на топлина. Лакмусът в нея е син, не червен."),
+    T("Какво се получава при реакцията 2Na + Cl<sub>2</sub>? Напиши формулата.", fAns("NaCl"),
+      ["Натрият и хлорът са едновалентни.", "Това е готварската сол."],
+      "2Na + Cl<sub>2</sub> → 2NaCl (натриев хлорид)."),
+    C("Защо натрият не се среща свободен в природата?", ["защото е рядък", "защото е много активен и веднага образува съединения", "защото е газ", "защото се разпада"], 1,
+      ["Спомни си как реагира с вода и въздух.", "Активните метали са само в съединения."],
+      "Натрият е много активен и в природата е само в съединения, например в NaCl."),
+    C("За какво се използва натриевата основа?", ["за подправка на храна", "за производство на сапун", "за пълнене на балони", "за дишане при гмуркане"], 1,
+      ["Тя разгражда мазнините.", "Сапунът се прави от мазнина и основа."],
+      "NaOH се използва за сапуни, хартия и почистващи препарати.")
+  ]
+};
+
+FULL["chemistry.groups.halogens"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Халогените</b> са в <b>VII A група</b>: флуор (F), хлор (Cl), бром (Br), йод (I). „Халоген“ значи „солеобразуващ“ — с металите те дават соли (NaCl, KBr).</p>" },
+    { type: "text", html: "<table><tr><th>Вещество</th><th>При стайна температура</th></tr><tr><td>F<sub>2</sub></td><td>бледожълт газ</td></tr><tr><td>Cl<sub>2</sub></td><td>жълтозелен газ</td></tr><tr><td>Br<sub>2</sub></td><td>червенокафява течност</td></tr><tr><td>I<sub>2</sub></td><td>тъмновиолетови кристали</td></tr></table><p>Молекулите им са от два атома. Всички са отровни и имат остра миризма. С водорода са едновалентни: HF, HCl, HBr, HI.</p>" },
+    { type: "example", html: "<p>Йодната тинктура от аптеката е разтвор на йод в спирт. Морските водорасли съдържат йод.</p>" },
+    { type: "tip", html: "<p>В групата отгоре надолу активността на халогените <b>намалява</b>: F &gt; Cl &gt; Br &gt; I. При алкалните метали е обратно.</p>" }
+  ],
+  exercises: [
+    C("В коя група са халогените?", ["I A", "VI A", "VII A", "VIII A"], 2,
+      ["Те са вдясно, точно преди благородните газове.", "Флуор, хлор, бром, йод."],
+      "Халогените са във VII A група."),
+    C("Кой халоген е течност при стайна температура?", ["флуор", "хлор", "бром", "йод"], 2,
+      ["Тя е червенокафява.", "Знакът ѝ е Br."],
+      "Бромът е течен."),
+    T("Какво значи думата „халоген“? (1 дума)", ["солеобразуващ", "солетворящ", "солеобразувател"],
+      ["С металите халогените дават соли.", "„Хало-“ е сол на гръцки."],
+      "„Халоген“ значи солеобразуващ."),
+    C("Кой е най-активният халоген?", ["флуор", "хлор", "бром", "йод"], 0,
+      ["При халогените активността намалява отгоре надолу.", "Кой е най-горе?"],
+      "Флуорът е най-горе в групата — най-активен."),
+    M("Кои са верни за халогените? Избери всички.", ["молекулите им са от два атома", "с водорода са едновалентни", "всички са газове", "отровни са"], [0, 1, 3],
+      ["Бромът е течност, йодът — твърд.", "Само едно е грешно."],
+      "Молекулите им са двуатомни (Cl<sub>2</sub>), с водорода са едновалентни и са отровни. Не всички са газове."),
+    C("Какъв цвят има хлорът?", ["жълтозелен", "безцветен", "червенокафяв", "тъмновиолетов"], 0,
+      ["Името „хлор“ идва от гръцката дума за зелено-жълто.", "Газ с цвят на млади листа."],
+      "Хлорът е жълтозелен газ.")
+  ]
+};
+
+FULL["chemistry.groups.chlorine"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Хлор (Cl<sub>2</sub>)</b> — жълтозелен газ с остра задушлива миризма, по-тежък от въздуха, <b>отровен</b>. Реагира с почти всички метали и с водород:</p><ul><li>2Na + Cl<sub>2</sub> → 2NaCl</li><li>Cu + Cl<sub>2</sub> → CuCl<sub>2</sub></li><li>H<sub>2</sub> + Cl<sub>2</sub> → 2HCl</li></ul><p>Използва се за обеззаразяване на водата за пиене и в басейните.</p>" },
+    { type: "text", html: "<p><b>Хлороводород (HCl)</b> — безцветен газ с остра миризма. Разтваря се много добре във вода. Разтворът му е <b>солна киселина</b>.</p><p><b>Солна киселина</b>: лакмусът в нея е червен; реагира с активни метали (отделя водород) и с основи:</p><ul><li>Zn + 2HCl → ZnCl<sub>2</sub> + H<sub>2</sub>↑</li><li>NaOH + HCl → NaCl + H<sub>2</sub>O</li></ul>" },
+    { type: "example", html: "<p>В стомаха има слаб разтвор на солна киселина — тя помага за смилането на храната и убива микроби.</p>" },
+    { type: "tip", html: "<p>Не бъркай: <b>хлор</b> е простото вещество Cl<sub>2</sub> (газ), <b>хлороводород</b> е HCl (газ), <b>солна киселина</b> е разтворът на HCl във вода.</p>" }
+  ],
+  exercises: [
+    C("Как се нарича разтворът на хлороводород във вода?", ["белина", "солна киселина", "сярна киселина", "солен разтвор"], 1,
+      ["HCl е киселина.", "Солите ѝ се наричат хлориди, а една от тях е готварската сол."],
+      "Разтворът на HCl във вода е солна киселина."),
+    N("Изравни: H<sub>2</sub> + Cl<sub>2</sub> → HCl. Какъв е коефициентът пред HCl?", 2,
+      ["Вляво има по 2 атома H и Cl.", "Вдясно във всяка молекула HCl има по 1."],
+      "H<sub>2</sub> + Cl<sub>2</sub> → 2HCl."),
+    C("Какъв газ се отделя при реакцията на цинк със солна киселина?", ["кислород", "хлор", "водород", "въглероден диоксид"], 2,
+      ["Zn + 2HCl → ZnCl<sub>2</sub> + ?", "Металът замества водорода в киселината."],
+      "Отделя се водород: Zn + 2HCl → ZnCl<sub>2</sub> + H<sub>2</sub>."),
+    M("Кои са свойства на хлора? Избери всички.", ["жълтозелен газ", "отровен", "без миризма", "по-тежък от въздуха"], [0, 1, 3],
+      ["Хлорът има остра задушлива миризма.", "Само едно е грешно."],
+      "Хлорът е жълтозелен, отровен и по-тежък от въздуха. Има остра миризма."),
+    T("За какво се използва хлорът във водопровода? (1–2 думи)", ["обеззаразяване", "дезинфекция", "за обеззаразяване", "обеззаразяване на водата"],
+      ["Той убива микробите.", "Думата започва с „обез…“ или „дез…“."],
+      "Хлорът обеззаразява водата (дезинфекция)."),
+    C("Какъв ще е лакмусът в солна киселина?", ["син", "червен", "виолетов", "безцветен"], 1,
+      ["Солната киселина е кисел разтвор.", "„Червено — кисело“."],
+      "Лакмусът в солна киселина е червен."),
+    N("Изравни: Fe + Cl<sub>2</sub> → FeCl<sub>3</sub>. Какъв е коефициентът пред Cl<sub>2</sub>?", 3,
+      ["Хлорът: 2 атома вляво, 3 вдясно. НОК(2, 3) = 6.", "6 атома Cl = 3Cl<sub>2</sub> = 2FeCl<sub>3</sub>."],
+      "2Fe + 3Cl<sub>2</sub> → 2FeCl<sub>3</sub>.")
+  ]
+};
+
+/* --- Предвиждане на свойства в I A и VII A група --- */
+var ALK = ["Li", "Na", "K"], HAL = ["F", "Cl", "Br", "I"];
+G("chemGroupTrend", function (rng) {
+  var alk = rng() < 0.5, g = alk ? ALK : HAL, i = ri(rng, 0, g.length - 1), j;
+  do { j = ri(rng, 0, g.length - 1); } while (j === i);
+  var a = g[i], b = g[j], ans = alk ? (i > j ? a : b) : (i < j ? a : b);
+  var ch = rng() < 0.5 ? [a, b] : [b, a];
+  if (alk) {
+    return { type: "choice", prompt: "Кой метал реагира по-бурно с вода: " + elName(ch[0]) + " (" + ch[0] + ") или " + elName(ch[1]) + " (" + ch[1] + ")?",
+      choices: [elName(ch[0]), elName(ch[1])], answer: ch.indexOf(ans),
+      hints: ["И двата са алкални метали (I A група). Редът в групата е Li, Na, K.", "При металите в групата активността расте отгоре надолу."],
+      explanation: elName(ans).charAt(0).toUpperCase() + elName(ans).slice(1) + " е по-долу в групата, затова е по-активен." };
+  }
+  return { type: "choice", prompt: "Кой халоген е по-активен неметал: " + elName(ch[0]) + " (" + ch[0] + ") или " + elName(ch[1]) + " (" + ch[1] + ")?",
+    choices: [elName(ch[0]), elName(ch[1])], answer: ch.indexOf(ans),
+    hints: ["И двата са във VII A група. Редът е F, Cl, Br, I.", "При халогените активността намалява отгоре надолу."],
+    explanation: elName(ans).charAt(0).toUpperCase() + elName(ans).slice(1) + " е по-горе в групата, затова е по-активен." };
+});
+
+FULL["chemistry.groups.predict"] = {
+  lesson: [
+    { type: "text", html: "<p>Елементите в една група имат <b>сходни свойства</b>. Ако знаеш свойствата на един, можеш да предвидиш свойствата на съседа му.</p><ul><li><b>I A</b>: металните свойства се засилват надолу (Li &lt; Na &lt; K).</li><li><b>VII A</b>: неметалните свойства отслабват надолу (F &gt; Cl &gt; Br &gt; I).</li></ul>" },
+    { type: "example", html: "<p>Натрият дава NaOH и NaCl. Тогава калият ще даде KOH и KCl и ще реагира с вода още по-бурно. Хлорът дава HCl, значи бромът ще даде HBr.</p>" },
+    { type: "text", html: "<p>По-активният халоген измества по-слабия от солта му: Cl<sub>2</sub> + 2KBr → 2KCl + Br<sub>2</sub>. Обратното не става.</p>" },
+    { type: "tip", html: "<p>Внимавай: при металите „по-надолу“ = „по-активен“, а при халогените „по-нагоре“ = „по-активен“.</p>" }
+  ],
+  exercises: [
+    C("Натрият дава с хлора NaCl. Каква ще е формулата на съединението на калия с брома?", ["KBr", "K<sub>2</sub>Br", "KBr<sub>2</sub>", "K<sub>2</sub>Br<sub>3</sub>"], 0,
+      ["Калият е като натрия (I A), бромът — като хлора (VII A).", "И двата са едновалентни."],
+      "KBr — по същия начин като NaCl."),
+    C("Каква формула ще има основата на лития?", ["LiOH", "Li(OH)<sub>2</sub>", "Li<sub>2</sub>OH", "LiO"], 0,
+      ["Литият е в I A група като натрия.", "Натриевата основа е NaOH."],
+      "LiOH — като NaOH."),
+    T("Хлорът с водорода дава HCl. Напиши формулата на съединението на йода с водорода.", fAns("HI"),
+      ["Йодът е във VII A група като хлора.", "Водородът и йодът са едновалентни."],
+      "HI (йодоводород)."),
+    C("Ще измести ли бромът хлора от NaCl?", ["да, защото бромът е по-активен", "не, защото бромът е по-слабо активен от хлора", "да, винаги", "само при нагряване"], 1,
+      ["Измества само по-активният халоген.", "Бромът е под хлора в групата."],
+      "Не — бромът е по-слабо активен от хлора и не го измества."),
+    M("Кои предвиждания за калия са верни? Избери всички.", ["Мек метал е.", "Реагира с вода по-бурно от натрия.", "С хлора дава KCl.", "Не реагира с вода."], [0, 1, 2],
+      ["Калият е под натрия в I A група.", "Само едно твърдение е грешно."],
+      "Калият е мек, по-активен от натрия и дава KCl. Той реагира бурно с вода."),
+    N("Изравни: Cl<sub>2</sub> + KBr → KCl + Br<sub>2</sub>. Какъв е коефициентът пред KBr?", 2,
+      ["Вдясно Br<sub>2</sub> има 2 атома бром.", "Вляво те идват от KBr."],
+      "Cl<sub>2</sub> + 2KBr → 2KCl + Br<sub>2</sub>.")
+  ],
+  generator: "chemGroupTrend"
+};
+
+/* ---------- 7. клас: вещества, човек и околна среда ---------- */
+
+FULL["chemistry.env.uses"] = {
+  lesson: [
+    { type: "text", html: "<p>Използваме веществата заради <b>свойствата</b> им. Ако знаеш свойствата, можеш да предвидиш употребата.</p><table><tr><th>Вещество</th><th>Свойство</th><th>Употреба</th></tr><tr><td>мед</td><td>провежда ток</td><td>кабели</td></tr><tr><td>алуминий</td><td>лек, не ръждясва</td><td>самолети, фолио</td></tr><tr><td>хелий</td><td>по-лек от въздуха, не гори</td><td>балони</td></tr><tr><td>азот</td><td>почти не реагира</td><td>опаковки на храни</td></tr><tr><td>въглероден диоксид</td><td>не поддържа горенето</td><td>пожарогасители</td></tr><tr><td>хлор</td><td>убива микроби</td><td>обеззаразяване на вода</td></tr></table>" },
+    { type: "example", html: "<p>Графитът и диамантът са от въглерод. Графитът е мек и оставя следа — от него са моливите. Диамантът е най-твърдото природно вещество — с него се реже стъкло.</p>" },
+    { type: "tip", html: "<p>Питай се: „Какво трябва да може веществото тук?“ За кабел — да провежда ток. За балон — да е лек. За храна — да е безвредно.</p>" }
+  ],
+  exercises: [
+    C("Защо електрическите кабели са от мед?", ["медта е евтина", "медта провежда добре ток", "медта е лека", "медта е цветна"], 1,
+      ["Какво трябва да може един кабел?", "Металите провеждат ток, а медта — много добре."],
+      "Медта провежда много добре електричен ток."),
+    C("С какъв газ се пълнят летящите балони?", ["кислород", "хелий", "хлор", "въглероден диоксид"], 1,
+      ["Газът трябва да е по-лек от въздуха и да не гори.", "Благороден газ от 1. период."],
+      "С хелий — лек е и не гори."),
+    C("Защо пожарогасителите съдържат въглероден диоксид?", ["защото гори", "защото не поддържа горенето и е по-тежък от въздуха", "защото е отровен", "защото е лек"], 1,
+      ["Огънят има нужда от кислород.", "CO<sub>2</sub> покрива пламъка като одеяло."],
+      "CO<sub>2</sub> не поддържа горенето и покрива огъня, като го отделя от въздуха."),
+    M("Кои свойства правят алуминия подходящ за самолети? Избери всички.", ["лек е", "не ръждясва", "течен е", "здрав е в сплави"], [0, 1, 3],
+      ["Самолетът трябва да е лек и издръжлив.", "Алуминият не е течен."],
+      "Алуминият е лек, не ръждясва и сплавите му са здрави."),
+    T("От коя форма на въглерода са моливите? (1 дума)", ["графит"],
+      ["Тя е мека и оставя сива следа.", "Започва с „гр…“."],
+      "Моливите са от графит."),
+    C("Защо чипсът се пакетира в азот, а не във въздух?", ["азотът почти не реагира и храната не се разваля", "азотът е сладък", "азотът е отровен за хората", "азотът свети"], 0,
+      ["Кислородът от въздуха разваля мазнините.", "Азотът е инертен — почти не реагира."],
+      "Азотът почти не реагира, затова храната остава свежа.")
+  ]
+};
+
+FULL["chemistry.env.pollution"] = {
+  lesson: [
+    { type: "text", html: "<p>Някои вещества замърсяват въздуха, водата и почвата:</p><ul><li><b>Серен диоксид SO<sub>2</sub></b> (от горене на въглища) и <b>азотни оксиди</b> (от двигателите) с водата дават киселини → <b>киселинни дъждове</b>. Те вредят на горите, езерата и сградите.</li><li><b>Въглероден диоксид CO<sub>2</sub></b> и метан задържат топлината → <b>парников ефект</b> и затопляне на климата.</li><li><b>Въглероден оксид CO</b> (угарен газ) — без цвят и миризма, <b>много отровен</b>. Образува се при непълно горене.</li></ul>" },
+    { type: "text", html: "<ul><li><b>Тежки метали</b> (олово, живак, кадмий) се натрупват в организма. Има ги в старите батерии и живачните термометри.</li><li><b>Торове</b> (нитрати и фосфати), отмити в реките, водят до бурен растеж на водорасли и „задушаване“ на водоемите.</li><li><b>Фреони</b> разрушават озоновия слой, който ни пази от ултравиолетовите лъчи.</li></ul>" },
+    { type: "tip", html: "<p>Угарен газ се образува при печки и камини с лоша тяга и при работещ двигател в затворен гараж. Затова помещенията се проветряват.</p>" }
+  ],
+  exercises: [
+    C("Кой газ е главната причина за киселинните дъждове?", ["кислород", "серен диоксид", "азот", "хелий"], 1,
+      ["С водата той дава киселина.", "Отделя се при горене на въглища, които съдържат сяра."],
+      "Серният диоксид SO<sub>2</sub> (и азотните оксиди) причиняват киселинни дъждове."),
+    C("Кой газ засилва парниковия ефект?", ["въглероден диоксид", "кислород", "аргон", "водород"], 0,
+      ["Той се отделя при горенето на гориво.", "Формулата му е CO<sub>2</sub>."],
+      "CO<sub>2</sub> задържа топлината на Земята — засилва парниковия ефект."),
+    M("Кое е вярно за въглеродния оксид CO? Избери всички.", ["няма цвят и миризма", "много е отровен", "получава се при непълно горене", "полезен е за дишане"], [0, 1, 2],
+      ["Нарича се още угарен газ.", "Опасен е, защото не се усеща."],
+      "CO е без цвят и миризма, отровен и се получава при непълно горене."),
+    T("Как се нарича слоят в атмосферата, който ни пази от ултравиолетовите лъчи? (1–2 думи)", ["озонов слой", "озоновият слой", "озонов", "озон"],
+      ["Той е от O<sub>3</sub>.", "Разрушават го фреоните."],
+      "Озоновият слой."),
+    C("Къде НЕ трябва да изхвърляш стара батерия?", ["в специален контейнер за батерии", "в магазина, който ги събира", "в кофата за смет", "в пункт за опасни отпадъци"], 2,
+      ["Батериите съдържат тежки метали.", "Те не бива да попадат в сметищата и почвата."],
+      "Батериите не се хвърлят в кофата за смет — събират се отделно."),
+    C("Какво се случва с езеро, в което се отмиват много торове?", ["водата става по-чиста", "водораслите растат буйно и рибите нямат кислород", "водата замръзва", "нищо"], 1,
+      ["Торовете хранят растенията — и водораслите.", "Когато водораслите измрат и гният, изразходват кислорода."],
+      "Водораслите растат буйно, после гният и водата остава без кислород.")
+  ]
+};
+
+FULL["chemistry.env.protection"] = {
+  lesson: [
+    { type: "text", html: "<p>Можем да намалим замърсяването:</p><ul><li><b>Филтри</b> на комините на заводите и <b>катализатори</b> в автомобилите задържат и превръщат вредните газове.</li><li><b>Пречиствателни станции</b> чистят отпадните води, преди да стигнат реката.</li><li><b>Разделно събиране и рециклиране</b> на хартия, стъкло, пластмаса и метал пести суровини и енергия.</li><li><b>Възобновяеми източници</b> на енергия (слънце, вятър, вода) не отделят CO<sub>2</sub> при работа.</li></ul>" },
+    { type: "example", html: "<p>Една алуминиева кутийка се рециклира много пъти. За нова кутийка от рециклиран алуминий е нужна много по-малко енергия, отколкото от руда.</p>" },
+    { type: "tip", html: "<p>Всеки може да помогне: пести ток и вода, ходи пеша или с колело, изхвърля батериите и лекарствата на специалните места, не гори отпадъци.</p>" }
+  ],
+  exercises: [
+    C("Коя дейност пази околната среда?", ["изгаряне на гуми", "разделно събиране на отпадъци", "изхвърляне на масло в канала", "пътуване с кола на 300 m"], 1,
+      ["Помисли кое намалява отпадъците.", "Рециклирането пести суровини."],
+      "Разделното събиране позволява рециклиране."),
+    M("Кои мерки намаляват замърсяването на въздуха? Избери всички.", ["филтри на комините", "катализатори в колите", "горене на пластмаса на двора", "енергия от слънце и вятър"], [0, 1, 3],
+      ["Горенето на пластмаса отделя отровни газове.", "Само едно е вредно."],
+      "Филтри, катализатори и възобновяема енергия намаляват замърсяването."),
+    C("Какво прави пречиствателната станция?", ["чисти отпадните води, преди да стигнат реката", "произвежда ток", "събира батерии", "пречиства въздуха в града"], 0,
+      ["Името подсказва — тя „пречиства“.", "Става дума за водата от канализацията."],
+      "Тя пречиства отпадните води."),
+    T("Как се нарича повторната преработка на отпадъци в нови продукти? (1 дума)", ["рециклиране", "рециклация"],
+      ["Хартия става отново хартия.", "Започва с „рец…“."],
+      "Рециклиране."),
+    C("Къде се изхвърлят лекарства с изтекъл срок?", ["в тоалетната", "в аптека или пункт, който ги събира", "в контейнера за хартия", "в реката"], 1,
+      ["Лекарствата не бива да попадат във водата.", "Има места, където ги приемат."],
+      "Изтеклите лекарства се връщат в аптека или пункт за събиране."),
+    C("Защо рециклирането на алуминий е полезно?", ["защото пести енергия и руда", "защото алуминият е отровен", "защото алуминият гори", "не е полезно"], 0,
+      ["За нов алуминий от руда е нужно много ток.", "Рециклираният метал се преработва по-лесно."],
+      "Рециклирането пести руда и много енергия.")
+  ]
+};
+
+/* --- Агрегатно състояние по таблица с температури на топене и кипене --- */
+/* [име, t топене, t кипене] в °C (закръглени) */
+var TBL = [["вода", 0, 100], ["етанол (спирт)", -114, 78], ["натриев хлорид", 801, 1465], ["желязо", 1538, 2862], ["живак", -39, 357],
+  ["кислород", -218, -183], ["азот", -210, -196], ["сяра", 115, 445], ["бром", -7, 59], ["йод", 114, 184], ["хлор", -101, -34],
+  ["мед", 1085, 2562], ["алуминий", 660, 2470], ["оцетна киселина", 17, 118]];
+var STATES = ["твърдо", "течно", "газообразно"];
+function stateAt(r, t) { return t < r[1] ? 0 : (t < r[2] ? 1 : 2); }
+function tTxt(t) { return (t < 0 ? "−" + (-t) : String(t)) + " °C"; }
+G("chemDataTable", function (rng) {
+  var temps = [-150, -50, -20, 25, 50, 80, 150, 300, 1000, 2000];
+  if (rng() < 0.6) {
+    var r, t, tries = 0;
+    do { r = pick(rng, TBL); t = pick(rng, temps); tries++; } while ((Math.abs(t - r[1]) < 5 || Math.abs(t - r[2]) < 5) && tries < 50);
+    var s = stateAt(r, t);
+    return { type: "choice", prompt: "Таблица: " + r[0] + " — t<sub>топене</sub> = " + tTxt(r[1]) + ", t<sub>кипене</sub> = " + tTxt(r[2]) + ". Какво е агрегатното състояние на веществото при " + tTxt(t) + "?",
+      choices: STATES.slice(), answer: s,
+      hints: ["Под температурата на топене веществото е твърдо, между топене и кипене — течно, над кипене — газ.",
+        "Сравни " + tTxt(t) + " с " + tTxt(r[1]) + " и " + tTxt(r[2]) + "."],
+      explanation: tTxt(t) + (s === 0 ? " е под t на топене" : s === 1 ? " е между t на топене и t на кипене" : " е над t на кипене") + " → " + STATES[s] + "." };
+  }
+  var t2 = 25, liquids = TBL.filter(function (x) { return stateAt(x, t2) === 1 && Math.abs(t2 - x[1]) >= 5; });
+  var others = TBL.filter(function (x) { return stateAt(x, t2) !== 1; });
+  var good = pick(rng, liquids), list = shuffle(rng, [good].concat(shuffle(rng, others).slice(0, 3)));
+  return { type: "choice", prompt: "Кое вещество е течно при 25 °C? " + list.map(function (x) { return x[0] + " (t<sub>топене</sub> " + tTxt(x[1]) + ", t<sub>кипене</sub> " + tTxt(x[2]) + ")"; }).join("; ") + ".",
+    choices: list.map(function (x) { return x[0]; }), answer: list.indexOf(good),
+    hints: ["Течно е, ако 25 °C е между температурата на топене и температурата на кипене.", "Търси t<sub>топене</sub> под 25 °C и t<sub>кипене</sub> над 25 °C."],
+    explanation: good[0].charAt(0).toUpperCase() + good[0].slice(1) + ": " + tTxt(good[1]) + " < 25 °C < " + tTxt(good[2]) + " → течно." };
+});
+
+FULL["chemistry.env.data-tables"] = {
+  lesson: [
+    { type: "text", html: "<p>Данните за веществата често са в <b>таблици</b>. Чети внимателно заглавията на колоните и мерните единици.</p><table><tr><th>Вещество</th><th>t<sub>топене</sub>, °C</th><th>t<sub>кипене</sub>, °C</th></tr><tr><td>вода</td><td>0</td><td>100</td></tr><tr><td>етанол</td><td>−114</td><td>78</td></tr><tr><td>сяра</td><td>115</td><td>445</td></tr></table>" },
+    { type: "text", html: "<p>Агрегатното състояние при дадена температура t:</p><ul><li>t под t<sub>топене</sub> → <b>твърдо</b>;</li><li>t между t<sub>топене</sub> и t<sub>кипене</sub> → <b>течно</b>;</li><li>t над t<sub>кипене</sub> → <b>газообразно</b>.</li></ul>" },
+    { type: "example", html: "<p>При 25 °C: водата е течна (0 &lt; 25 &lt; 100), етанолът — течен (−114 &lt; 25 &lt; 78), сярата — твърда (25 &lt; 115).</p>" },
+    { type: "tip", html: "<p>Отрицателните температури са под нулата: −114 °C е по-ниско от −7 °C.</p>" }
+  ],
+  exercises: [
+    C("Желязото се топи при 1538 °C. Какво е то при стайна температура?", ["твърдо", "течно", "газообразно"], 0,
+      ["Стайната температура е около 20–25 °C.", "Сравни 25 с 1538."],
+      "25 °C е много под 1538 °C — желязото е твърдо."),
+    C("Кислородът кипи при −183 °C. Какво е той при 20 °C?", ["твърд", "течен", "газ"], 2,
+      ["20 °C е над −183 °C.", "Над температурата на кипене веществото е газ."],
+      "20 °C е над t на кипене — кислородът е газ."),
+    N("Бромът се топи при −7 °C и кипи при 59 °C. Колко градуса е разликата между тези две температури?", 66,
+      ["Разликата е t<sub>кипене</sub> − t<sub>топене</sub>.", "59 − (−7) = 59 + 7."],
+      "59 − (−7) = 66 °C.", "°C"),
+    C("Коя температура е най-ниска?", ["−7 °C", "−114 °C", "0 °C", "−39 °C"], 1,
+      ["При отрицателните числа по-голямото число след минуса значи по-студено.", "Сравни 7, 114, 39."],
+      "−114 °C е най-ниската."),
+    M("По таблицата: вода (0; 100), етанол (−114; 78), сяра (115; 445). Кои са течни при 90 °C?", ["вода", "етанол", "сяра"], [0],
+      ["Течно е, ако 90 е между t<sub>топене</sub> и t<sub>кипене</sub>.", "Етанолът кипи при 78 °C — над тази температура е газ."],
+      "Само водата е течна при 90 °C. Етанолът вече е газ, а сярата още е твърда."),
+    T("Каква е температурата на кипене на водата при нормално налягане? Напиши числото.", ["100", "100 °C", "100°C"],
+      ["Виж таблицата в урока.", "Три цифри, започва с 1."],
+      "Водата кипи при 100 °C.")
+  ],
+  generator: "chemDataTable"
+};
+
+  /* ===== full-g8a.js ===== */
+/* ---------- 8. клас: електронна обвивка, свойства в ПС, химична връзка ---------- */
+
+/* електронна конфигурация по реда 1s 2s 2p 3s 3p 4s (Z ≤ 20) */
+var ORB = [["1s", 2], ["2s", 2], ["2p", 6], ["3s", 2], ["3p", 6], ["4s", 2]];
+function config(z) {
+  var out = [], left = z;
+  for (var i = 0; i < ORB.length && left > 0; i++) { var k = Math.min(left, ORB[i][1]); out.push([ORB[i][0], k]); left -= k; }
+  return out;
+}
+function configHtml(z) { return config(z).map(function (o) { return o[0] + "<sup>" + o[1] + "</sup>"; }).join(" "); }
+function valenceE(z) { var c = config(z), n = c[c.length - 1][0].charAt(0), s = 0; c.forEach(function (o) { if (o[0].charAt(0) === n) s += o[1]; }); return s; }
+function unpaired(z) { var c = config(z), last = c[c.length - 1]; var cap = last[0].charAt(1) === "s" ? 1 : 3; var e = last[1]; return e <= cap ? e : 2 * cap - e; }
+G("chemShells", function (rng) {
+  var z = ri(rng, 1, 18), s = PT_SYM[z], k = ri(rng, 0, 2), cfg = configHtml(z);
+  var h1 = "Електроните запълват подслоевете по реда 1s → 2s → 2p → 3s → 3p. В s се побират 2, в p — 6 електрона.";
+  if (k === 0) {
+    var wrong = [];
+    [z - 1, z + 1, z + 2, z - 2].forEach(function (w) { if (w >= 1 && w <= 19 && wrong.length < 3) wrong.push(configHtml(w)); });
+    return choiceEx(rng, "Коя е електронната конфигурация на " + elDef(s) + " (" + s + ", Z = " + z + ")?", cfg, wrong,
+      [h1, "Сборът от горните индекси трябва да е равен на Z = " + z + "."],
+      s + ": " + cfg + " (общо " + z + " електрона).");
+  }
+  if (k === 1) {
+    var v = valenceE(z);
+    return num("Колко електрона има във външния електронен слой на атома на " + elDef(s) + " (" + s + ", Z = " + z + ")?", v,
+      [h1, "Конфигурацията е " + cfg + ". Събери електроните с най-голямото число отпред (" + config(z)[config(z).length - 1][0].charAt(0) + ")."],
+      s + ": " + cfg + ". Във външния слой има " + pl(v, "електрон", "електрона") + ".");
+  }
+  var u = unpaired(z);
+  return num("Колко несдвоени електрона има атомът на " + elDef(s) + " (" + s + ", Z = " + z + ") в основно състояние?", u,
+    [h1 + " В p подслоя има 3 клетки (орбитали): електроните първо влизат по един във всяка клетка, после се сдвояват.",
+      "Конфигурацията е " + cfg + ". Нарисувай клетките на последния подслой."],
+    s + ": " + cfg + ". Несдвоените електрони са " + u + ".");
+});
+
+FULL["chemistry.atoms.shells"] = {
+  lesson: [
+    { type: "text", html: "<p>Електроните в атома са на <b>слоеве</b> (енергийни нива) n = 1, 2, 3… Всеки слой има <b>подслоеве</b>: s (до 2 електрона) и p (до 6 електрона). В n-тия слой се побират най-много 2n<sup>2</sup> електрона.</p>" },
+    { type: "text", html: "<p>При първите 18 елемента подслоевете се запълват по реда: <b>1s → 2s → 2p → 3s → 3p</b>. Записът се нарича <b>електронна конфигурация</b>; горният индекс е броят на електроните.</p>" },
+    { type: "example", html: "<p>Азот, Z = 7: 1s<sup>2</sup> 2s<sup>2</sup> 2p<sup>3</sup>. Във външния (втория) слой има 2 + 3 = 5 електрона — колкото е номерът на групата (V A). Слоевете са 2 — колкото е номерът на периода.</p>" },
+    { type: "tip", html: "<p>В p подслоя има 3 орбитали („клетки“). Електроните първо заемат празните клетки по един и чак после се сдвояват. Затова азотът има 3 несдвоени електрона, а кислородът (2p<sup>4</sup>) — 2.</p>" }
+  ],
+  exercises: [
+    C("Коя е електронната конфигурация на натрия (Z = 11)?", ["1s<sup>2</sup> 2s<sup>2</sup> 2p<sup>6</sup> 3s<sup>1</sup>", "1s<sup>2</sup> 2s<sup>2</sup> 2p<sup>7</sup>", "1s<sup>2</sup> 2s<sup>2</sup> 2p<sup>6</sup> 3p<sup>1</sup>", "1s<sup>2</sup> 2s<sup>8</sup> 3s<sup>1</sup>"], 0,
+      ["В p се побират най-много 6, в s — 2 електрона.", "След 2p<sup>6</sup> идва 3s."],
+      "Na: 1s<sup>2</sup> 2s<sup>2</sup> 2p<sup>6</sup> 3s<sup>1</sup>."),
+    N("Колко електрона най-много се побират в p подслой?", 6,
+      ["p подслоят има 3 орбитали.", "Във всяка орбитала има най-много 2 електрона."],
+      "3 · 2 = 6 електрона."),
+    N("Колко електрона най-много се побират във втория слой (n = 2)?", 8,
+      ["Формулата е 2n<sup>2</sup>.", "2 · 2<sup>2</sup> = ?"],
+      "2 · 4 = 8 електрона (2s<sup>2</sup> 2p<sup>6</sup>)."),
+    C("Атом има конфигурация 1s<sup>2</sup> 2s<sup>2</sup> 2p<sup>6</sup> 3s<sup>2</sup> 3p<sup>5</sup>. Кой е елементът?", ["сяра", "хлор", "аргон", "фосфор"], 1,
+      ["Събери всички електрони — това е Z.", "2 + 2 + 6 + 2 + 5 = 17."],
+      "Z = 17 — хлор."),
+    M("Кое е вярно за кислорода (Z = 8, 1s<sup>2</sup> 2s<sup>2</sup> 2p<sup>4</sup>)? Избери всички.", ["има 2 електронни слоя", "има 6 външни електрона", "има 2 несдвоени електрона", "е в 3. период"], [0, 1, 2],
+      ["Броят на слоевете е номерът на периода.", "2p<sup>4</sup>: в три клетки 4 електрона — две клетки с по един."],
+      "Кислородът е във 2. период (2 слоя), има 6 външни и 2 несдвоени електрона."),
+    T("Как се казва записът 1s<sup>2</sup> 2s<sup>1</sup>? (2 думи)", ["електронна конфигурация", "електронна формула"],
+      ["Показва как са подредени електроните.", "„електронна …“"],
+      "Това е електронна конфигурация (на лития).")
+  ],
+  generator: "chemShells"
+};
+
+/* --- изменение на свойствата: радиус, метални свойства, електроотрицателност --- */
+var TR_PER = [["Li", "Be", "B", "C", "N", "O", "F"], ["Na", "Mg", "Al", "Si", "P", "S", "Cl"]];
+var TR_GRP = [["Li", "Na", "K"], ["Be", "Mg", "Ca"], ["O", "S"], ["F", "Cl", "Br", "I"], ["N", "P"], ["C", "Si"]];
+var TR_Q = [["има по-голям атомен радиус", 1], ["има по-изразени метални свойства", 1], ["има по-голяма електроотрицателност", -1]];
+G("chemTrend", function (rng) {
+  var inPer = rng() < 0.5, row = pick(rng, inPer ? TR_PER : TR_GRP), i = ri(rng, 0, row.length - 1), j;
+  do { j = ri(rng, 0, row.length - 1); } while (j === i);
+  var q = pick(rng, TR_Q), a = row[i], b = row[j];
+  /* в периода: по-ляво = по-голям радиус, по-метален; в групата: по-долу = същото */
+  var bigger = inPer ? (i < j ? a : b) : (i > j ? a : b);
+  var ans = q[1] > 0 ? bigger : (bigger === a ? b : a);
+  var ch = rng() < 0.5 ? [a, b] : [b, a];
+  var where = inPer ? "в един период" : "в една група";
+  var rule = inPer ? "В периода от ляво надясно радиусът и металните свойства намаляват, а електроотрицателността расте."
+    : "В групата отгоре надолу радиусът и металните свойства растат, а електроотрицателността намалява.";
+  return { type: "choice", prompt: elName(ch[0]).charAt(0).toUpperCase() + elName(ch[0]).slice(1) + " (" + ch[0] + ") и " + elName(ch[1]) + " (" + ch[1] + ") са " + where + ". Кой от тях " + q[0] + "?",
+    choices: [ch[0], ch[1]], answer: ch.indexOf(ans),
+    hints: [rule, inPer ? "Кой е по-вляво в периода?" : "Кой е по-долу в групата?"],
+    explanation: elName(ans).charAt(0).toUpperCase() + elName(ans).slice(1) + " (" + ans + "). " + rule };
+});
+
+FULL["chemistry.atoms.trends"] = {
+  lesson: [
+    { type: "text", html: "<p><b>В периода</b> (от ляво надясно) зарядът на ядрото расте, а слоевете са същите. Ядрото привлича по-силно електроните, затова:</p><ul><li>атомният радиус <b>намалява</b>;</li><li>металните свойства <b>отслабват</b>, неметалните се засилват;</li><li>електроотрицателността (силата да привлича електрони във връзка) <b>расте</b>.</li></ul>" },
+    { type: "text", html: "<p><b>В групата</b> (отгоре надолу) се добавя по един слой. Външните електрони са по-далеч от ядрото, затова:</p><ul><li>атомният радиус <b>расте</b>;</li><li>металните свойства <b>се засилват</b>;</li><li>електроотрицателността <b>намалява</b>.</li></ul>" },
+    { type: "example", html: "<p>Най-голяма електроотрицателност има флуорът (горе вдясно). Най-изразени метални свойства от първите 20 елемента има калият (долу вляво).</p>" },
+    { type: "tip", html: "<p>Помни посоката към ъглите: „горе вдясно“ — неметали и висока електроотрицателност; „долу вляво“ — активни метали и голям радиус.</p>" }
+  ],
+  exercises: [
+    C("Кой атом има по-голям радиус: Na или Cl?", ["Na", "Cl"], 0,
+      ["И двата са в 3. период.", "В периода радиусът намалява от ляво надясно."],
+      "Натрият е вляво — радиусът му е по-голям."),
+    C("Кой елемент има най-голяма електроотрицателност?", ["кислород", "флуор", "хлор", "азот"], 1,
+      ["Електроотрицателността расте надясно и нагоре.", "Кой е най-горе вдясно (без благородните газове)?"],
+      "Флуорът има най-голяма електроотрицателност."),
+    C("Как се променят металните свойства в II A група от Be към Ca?", ["отслабват", "засилват се", "не се менят"], 1,
+      ["В групата отгоре надолу радиусът расте.", "Външните електрони се отдават по-лесно."],
+      "Металните свойства се засилват отгоре надолу."),
+    M("Кои твърдения за 2. период (от Li към F) са верни? Избери всички.", ["радиусът намалява", "металните свойства се засилват", "електроотрицателността расте", "зарядът на ядрото расте"], [0, 2, 3],
+      ["Литият е метал, флуорът — най-активният неметал.", "Само едно твърдение е грешно."],
+      "Радиусът намалява, електроотрицателността и зарядът на ядрото растат. Металните свойства отслабват."),
+    T("Как се нарича способността на атома да привлича електрони в химичната връзка? (1 дума)", ["електроотрицателност"],
+      ["Дума от „електрон“ и „отрицателен“.", "Започва с „електро…“."],
+      "Електроотрицателност."),
+    C("Защо в групата радиусът расте отгоре надолу?", ["защото зарядът на ядрото намалява", "защото се добавя нов електронен слой", "защото електроните изчезват", "защото атомите са по-студени"], 1,
+      ["Номерът на периода е броят на слоевете.", "Всеки следващ период има един слой повече."],
+      "При всеки следващ период се добавя нов електронен слой.")
+  ],
+  generator: "chemTrend"
+};
+
+/* --- вид на химичната връзка --- */
+var BOND_T = ["ковалентна неполярна", "ковалентна полярна", "йонна", "метална"];
+var BONDS = {
+  "ковалентна неполярна": ["H2", "O2", "N2", "Cl2", "F2", "Br2", "I2"],
+  "ковалентна полярна": ["HCl", "H2O", "NH3", "HF", "HBr", "CO2", "SO2", "H2S", "CCl4"],
+  "йонна": ["NaCl", "KCl", "CaO", "MgO", "NaF", "KBr", "CaCl2", "MgCl2", "Na2O", "K2S", "LiF", "BaO"],
+  "метална": ["Na", "Fe", "Cu", "Al", "Mg", "Zn", "Ag"]
+};
+G("chemBondType", function (rng) {
+  var t = pick(rng, BOND_T), f = pick(rng, BONDS[t]);
+  return { type: "choice", prompt: "Какъв вид е химичната връзка във веществото " + sp(f) + "?", choices: BOND_T.slice(), answer: BOND_T.indexOf(t),
+    hints: ["Метал + неметал → йонна. Само метал → метална. Еднакви атоми на неметал → ковалентна неполярна. Различни неметали → ковалентна полярна.",
+      "От какви атоми е " + sp(f) + "? " + Object.keys(comp(f)).map(function (e) { return e + " — " + (MET_S.indexOf(e) >= 0 ? "метал" : "неметал"); }).join(", ") + "."],
+    explanation: "В " + sp(f) + " връзката е " + t + "." };
+});
+
+FULL["chemistry.bonds.covalent"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Ковалентната връзка</b> се образува от <b>общи електронни двойки</b> между атоми на неметали. Всеки атом дава по един несдвоен електрон за двойката. Така атомите достигат устойчив външен слой (обикновено 8 електрона, а водородът — 2).</p>" },
+    { type: "text", html: "<ul><li><b>Неполярна</b> — между еднакви атоми: H<sub>2</sub>, Cl<sub>2</sub>, O<sub>2</sub>, N<sub>2</sub>. Двойката е точно по средата.</li><li><b>Полярна</b> — между различни неметали: HCl, H<sub>2</sub>O, NH<sub>3</sub>. Двойката е изместена към по-електроотрицателния атом.</li></ul>" },
+    { type: "example", html: "<p>В H–Cl общата двойка е по-близо до хлора, защото той е по-електроотрицателен. Хлорът носи частичен отрицателен заряд (δ−), водородът — частичен положителен (δ+).</p><p>Броят на общите двойки: H–H една (единична връзка), O=O две (двойна), N≡N три (тройна).</p>" },
+    { type: "tip", html: "<p>Броят на ковалентните връзки на атома често е равен на броя на несдвоените му електрони: H — 1, O — 2, N — 3, C — 4.</p>" }
+  ],
+  exercises: [
+    C("Каква е връзката в молекулата Cl<sub>2</sub>?", ["ковалентна неполярна", "ковалентна полярна", "йонна", "метална"], 0,
+      ["Двата атома са еднакви.", "Общата двойка е точно по средата."],
+      "Между еднакви атоми на неметал връзката е ковалентна неполярна."),
+    C("Каква е връзката в HCl?", ["ковалентна неполярна", "йонна", "ковалентна полярна", "метална"], 2,
+      ["H и Cl са различни неметали.", "Двойката е изместена към хлора."],
+      "HCl: ковалентна полярна връзка."),
+    N("Колко общи електронни двойки има в молекулата N<sub>2</sub>?", 3,
+      ["Колко несдвоени електрона има азотът? Погледни групата му.", "Всеки атом дава по 3 електрона за общите двойки."],
+      "N≡N — тройна връзка, 3 общи двойки."),
+    C("Към кой атом е изместена общата двойка в молекулата на водата?", ["към водорода", "към кислорода", "не е изместена"], 1,
+      ["Изместена е към по-електроотрицателния атом.", "Кислородът е много по-електроотрицателен от водорода."],
+      "Към кислорода — той е по-електроотрицателен."),
+    M("В кои вещества връзката е ковалентна полярна? Избери всички.", ["H<sub>2</sub>O", "O<sub>2</sub>", "NH<sub>3</sub>", "NaCl", "HF"], [0, 2, 4],
+      ["Полярна е между различни неметали.", "O<sub>2</sub> е от еднакви атоми, NaCl е от метал и неметал."],
+      "H<sub>2</sub>O, NH<sub>3</sub> и HF имат ковалентни полярни връзки."),
+    T("Как се казва връзката с две общи електронни двойки? (1 дума)", ["двойна", "двойна връзка"],
+      ["Една двойка — единична, три — тройна.", "Такава е в O<sub>2</sub>."],
+      "Двойна връзка (O=O).")
+  ],
+  generator: "chemBondType"
+};
+
+/* --- йони: заряд и брой електрони --- */
+var IONS = [["Li", 1], ["Na", 1], ["K", 1], ["Mg", 2], ["Ca", 2], ["Al", 3], ["F", -1], ["Cl", -1], ["O", -2], ["S", -2], ["N", -3]];
+function chg(q) { return (Math.abs(q) > 1 ? Math.abs(q) : "") + (q > 0 ? "+" : "−"); }
+function ionHtml(s, q) { return s + "<sup>" + chg(q) + "</sup>"; }
+G("chemIonCharge", function (rng) {
+  var io = pick(rng, IONS), s = io[0], q = io[1], z = EL[s][0];
+  if (rng() < 0.5) {
+    var opts = ["+1", "+2", "+3", "−1", "−2", "−3"], c = (q > 0 ? "+" : "−") + Math.abs(q);
+    return { type: "choice", prompt: "Какъв заряд има йонът, който образува " + elName(s) + " (" + s + ", Z = " + z + ")?", choices: opts, answer: opts.indexOf(c),
+      hints: ["Металите отдават външните си електрони (зарядът е +, колкото е номерът на групата). Неметалите приемат електрони до 8 (зарядът е −, 8 минус номера на групата).",
+        s + " е " + (q > 0 ? "метал" : "неметал") + " от " + ROMAN[ptPos(z)[1]] + " A група."],
+      explanation: elName(s).charAt(0).toUpperCase() + elName(s).slice(1) + " образува йона " + ionHtml(s, q) + "." };
+  }
+  return num("Колко електрона има йонът " + ionHtml(s, q) + "? (Z = " + z + ")", z - q,
+    ["Неутралният атом има Z електрона. Положителен йон е отдал електрони, отрицателен — приел.", q > 0 ? "Йонът е отдал " + q + " → " + z + " − " + q + "." : "Йонът е приел " + (-q) + " → " + z + " + " + (-q) + "."],
+    ionHtml(s, q) + ": " + z + (q > 0 ? " − " + q : " + " + (-q)) + " = " + (z - q) + " електрона.");
+});
+
+FULL["chemistry.bonds.ionic"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Йоните</b> са заредени частици. Атомите на <b>металите</b> отдават външните си електрони и стават <b>положителни йони</b> (катиони): Na → Na<sup>+</sup> + e<sup>−</sup>. Атомите на <b>неметалите</b> приемат електрони и стават <b>отрицателни йони</b> (аниони): Cl + e<sup>−</sup> → Cl<sup>−</sup>.</p>" },
+    { type: "text", html: "<p><b>Йонната връзка</b> е привличането между положителни и отрицателни йони. Образува се между активен метал и активен неметал: NaCl, CaO, MgCl<sub>2</sub>.</p><p>Зарядът: метал от I A → +1, II A → +2, Al → +3; неметал от VII A → −1, VI A → −2, V A → −3.</p>" },
+    { type: "example", html: "<p>Mg (2, 8, 2) отдава 2 електрона → Mg<sup>2+</sup> (2, 8). O (2, 6) приема 2 електрона → O<sup>2−</sup> (2, 8). Получава се MgO. И двата йона имат обвивката на неона.</p>" },
+    { type: "tip", html: "<p>Йоните имат устойчива обвивка като на най-близкия благороден газ. Затова Na<sup>+</sup> е много по-спокоен от атома Na.</p>" }
+  ],
+  exercises: [
+    C("Какъв йон образува калцият (II A група)?", ["Ca<sup>+</sup>", "Ca<sup>2+</sup>", "Ca<sup>2−</sup>", "Ca<sup>−</sup>"], 1,
+      ["Металите отдават електрони — йонът е положителен.", "Колко външни електрона има атом от II A група?"],
+      "Калцият отдава 2 електрона → Ca<sup>2+</sup>."),
+    N("Колко електрона има йонът Cl<sup>−</sup>? (Z = 17)", 18,
+      ["Отрицателният йон е приел електрон.", "17 + 1 = ?"],
+      "Cl<sup>−</sup> има 18 електрона — като аргона."),
+    C("В кое вещество връзката е йонна?", ["HCl", "KBr", "Br<sub>2</sub>", "H<sub>2</sub>O"], 1,
+      ["Йонна връзка — метал + неметал.", "Кое вещество съдържа метал?"],
+      "KBr: калият е метал, бромът — неметал."),
+    M("Кои са верни за йонната връзка? Избери всички.", ["Образува се между метал и неметал.", "Металът приема електрони.", "Държи се от привличане между разноименни заряди.", "Има я в NaCl."], [0, 2, 3],
+      ["Металът отдава, неметалът приема.", "Само едно твърдение е грешно."],
+      "Металът отдава електрони, а не приема. Останалите твърдения са верни."),
+    T("Как се наричат положителните йони? (1 дума)", ["катиони", "катион"],
+      ["Отрицателните са аниони.", "Започва с „кат…“."],
+      "Положителните йони са катиони."),
+    C("Mg<sup>2+</sup> и O<sup>2−</sup> образуват съединение. Каква е формулата му?", ["MgO", "Mg<sub>2</sub>O", "MgO<sub>2</sub>", "Mg<sub>2</sub>O<sub>2</sub>"], 0,
+      ["Сборът на зарядите трябва да е 0.", "+2 и −2 се уравновесяват по един йон."],
+      "MgO: (+2) + (−2) = 0.")
+  ],
+  generator: "chemIonCharge"
+};
+
+FULL["chemistry.bonds.metallic"] = {
+  lesson: [
+    { type: "text", html: "<p>В металите атомите лесно отдават външните си електрони. В кристала има <b>положителни йони</b> на метала, а между тях свободно се движат <b>общи електрони</b> („електронен газ“). Привличането между тях е <b>металната връзка</b>.</p>" },
+    { type: "text", html: "<p>Металната връзка обяснява свойствата на металите:</p><ul><li><b>провеждат ток</b> — свободните електрони се движат;</li><li><b>провеждат топлина</b>;</li><li><b>метален блясък</b> — електроните отразяват светлината;</li><li><b>ковкост</b> — слоевете йони се плъзгат, без да се къса връзката.</li></ul>" },
+    { type: "example", html: "<p>Медта се изтегля на тънка жица — слоевете се плъзгат, а електронният газ ги държи заедно. Сол (йонна) при удар се троши.</p>" },
+    { type: "tip", html: "<p>Сравни: в ковалентната връзка общата двойка е между два атома; в металната електроните са общи за целия кристал.</p>" }
+  ],
+  exercises: [
+    C("Защо металите провеждат електричен ток?", ["имат свободни електрони", "имат много протони", "имат неутрони", "имат молекули"], 0,
+      ["Токът е насочено движение на заредени частици.", "Кои частици се движат свободно в метала?"],
+      "Свободните електрони („електронен газ“) пренасят тока."),
+    C("Какви частици има в кристала на метал?", ["само неутрални атоми", "положителни йони и свободни електрони", "отрицателни йони", "молекули"], 1,
+      ["Металът отдава външните си електрони.", "Те остават общи за целия кристал."],
+      "Положителни йони и свободни електрони."),
+    M("Кои свойства на металите се обясняват с металната връзка? Избери всички.", ["електропроводимост", "метален блясък", "ковкост", "лошо разтваряне в бензин"], [0, 1, 2],
+      ["Три от свойствата са типични за металите.", "Разтварянето в бензин няма общо с металната връзка."],
+      "Проводимостта, блясъкът и ковкостта се дължат на металната връзка."),
+    T("Как се нарича облакът от свободни електрони в метала? (2 думи)", ["електронен газ"],
+      ["Електроните се движат като частиците на газ.", "„електронен …“"],
+      "Електронен газ."),
+    C("Защо медна жица се огъва, а парче сол се троши?", ["медта е по-мека, защото е топла", "в медта слоевете йони се плъзгат и електронният газ ги държи", "солта е метал", "няма разлика"], 1,
+      ["Помисли какво държи частиците заедно в метала.", "В йонния кристал при плъзгане се срещат еднакви заряди и се отблъскват."],
+      "В метала слоевете се плъзгат, без да се къса връзката. В солта еднаквите заряди се отблъскват и кристалът се троши."),
+    C("В кое вещество има метална връзка?", ["NaCl", "Cl<sub>2</sub>", "Fe", "H<sub>2</sub>O"], 2,
+      ["Метална връзка има само в металите и сплавите.", "Кое е просто вещество метал?"],
+      "Желязото (Fe) е метал — метална връзка.")
+  ]
+};
+
+FULL["chemistry.bonds.lattices"] = {
+  lesson: [
+    { type: "text", html: "<p>Твърдите вещества често образуват <b>кристални решетки</b>. Видът на решетката зависи от частиците и връзките между тях.</p><table><tr><th>Решетка</th><th>Частици</th><th>Свойства</th><th>Пример</th></tr><tr><td>йонна</td><td>йони</td><td>високо t<sub>топене</sub>, крехки; разтворът и стопилката провеждат ток</td><td>NaCl</td></tr><tr><td>атомна</td><td>атоми (ковалентни връзки)</td><td>много твърди, много високо t<sub>топене</sub></td><td>диамант, SiO<sub>2</sub></td></tr><tr><td>молекулна</td><td>молекули</td><td>ниско t<sub>топене</sub>, меки, летливи</td><td>лед, йод, захар</td></tr><tr><td>метална</td><td>йони и електронен газ</td><td>провеждат ток, ковки, блестят</td><td>Cu, Fe</td></tr></table>" },
+    { type: "example", html: "<p>Йодът се топи при 114 °C и лесно се изпарява — решетката е молекулна. Диамантът е най-твърдото природно вещество — атомна решетка.</p>" },
+    { type: "tip", html: "<p>В молекулната решетка вътре в молекулата връзките са здрави, но между молекулите силите са слаби. Затова такива вещества се топят лесно.</p>" }
+  ],
+  exercises: [
+    C("Каква е кристалната решетка на готварската сол NaCl?", ["молекулна", "йонна", "атомна", "метална"], 1,
+      ["NaCl е от метал и неметал.", "Частиците са Na<sup>+</sup> и Cl<sup>−</sup>."],
+      "NaCl има йонна решетка."),
+    C("Вещество се топи при 3500 °C и е много твърдо. Решетката му вероятно е:", ["атомна", "молекулна", "йонна с ниско t на топене", "метална и мека"], 0,
+      ["Много силни ковалентни връзки в целия кристал.", "Такъв е диамантът."],
+      "Атомна решетка — много твърдо вещество с много висока температура на топене."),
+    M("Кои вещества имат молекулна решетка? Избери всички.", ["лед", "йод", "диамант", "захар", "мед"], [0, 1, 3],
+      ["Молекулните вещества се топят лесно.", "Диамантът е атомен, медта — метал."],
+      "Ледът, йодът и захарта имат молекулни решетки."),
+    C("Защо разтворът на NaCl провежда ток, а захарният разтвор — не?", ["в разтвора на NaCl има свободни йони", "захарта е метал", "NaCl е газ", "захарта има свободни електрони"], 0,
+      ["Токът се пренася от заредени частици.", "Захарта е от неутрални молекули."],
+      "NaCl се разпада на йони, които пренасят тока. Захарта остава молекули."),
+    T("Какъв вид е решетката на медта? (1 дума)", ["метална"],
+      ["Помисли какви частици има в кристала на медта и какъв вид е връзката между тях.", "Има положителни йони и електронен газ, както при всички метали."],
+      "Метална решетка."),
+    C("Защо ледът се топи при 0 °C, а солта — при 801 °C?", ["между молекулите на водата силите са слаби, а йоните в солта се привличат силно", "ледът е метал", "солта е по-лека", "водата е газ"], 0,
+      ["Ледът има молекулна решетка, солта — йонна.", "Сравни силата на привличане между частиците."],
+      "В леда молекулите се държат слабо, а в солта йоните се привличат силно.")
+  ]
+};
+
+  /* ===== full-g8b.js ===== */
+/* ---------- 8. клас: класове неорганични вещества, наименования, свойства, моларен обем ---------- */
+
+var OX_T = ["основен", "киселинен", "амфотерен", "неутрален (несолеобразуващ)"];
+var OXIDES = {
+  "основен": ["Na2O", "K2O", "CaO", "MgO", "CuO", "FeO", "BaO", "Li2O"],
+  "киселинен": ["CO2", "SO2", "SO3", "P2O5", "N2O5", "SiO2"],
+  "амфотерен": ["Al2O3", "ZnO"],
+  "неутрален (несолеобразуващ)": ["CO", "NO", "N2O"]
+};
+G("chemOxideType", function (rng) {
+  var t = rng() < 0.35 ? pick(rng, ["амфотерен", "неутрален (несолеобразуващ)"]) : pick(rng, ["основен", "киселинен"]), f = pick(rng, OXIDES[t]);
+  var e = Object.keys(comp(f)).filter(function (x) { return x !== "O"; })[0];
+  return { type: "choice", prompt: "Какъв е оксидът " + sp(f) + "?", choices: OX_T.slice(), answer: OX_T.indexOf(t),
+    hints: ["Оксидите на металите обикновено са основни, а на неметалите — киселинни. Изключения: Al<sub>2</sub>O<sub>3</sub> и ZnO са амфотерни; CO, NO и N<sub>2</sub>O не образуват соли.",
+      e + " е " + (MET_S.indexOf(e) >= 0 ? "метал." : "неметал.")],
+    explanation: sp(f) + " е " + t + " оксид." };
+});
+
+FULL["chemistry.inorganic.classify"] = {
+  lesson: [
+    { type: "text", html: "<p>Веществата са <b>чисти вещества</b> и <b>смеси</b>. Чистите са <b>прости</b> (метали и неметали) и <b>сложни</b> (химични съединения). Главните класове неорганични съединения са оксиди, основи, киселини и соли.</p>" },
+    { type: "text", html: "<ul><li><b>Оксиди</b>: <b>основни</b> (на метали: Na<sub>2</sub>O, CaO, CuO) — с киселини дават сол и вода; <b>киселинни</b> (на неметали: CO<sub>2</sub>, SO<sub>3</sub>, P<sub>2</sub>O<sub>5</sub>) — с основи дават сол и вода; <b>амфотерни</b> (Al<sub>2</sub>O<sub>3</sub>, ZnO) — реагират и с двете; <b>неутрални</b> (CO, NO) — не дават соли.</li><li><b>Киселини</b>: безкислородни (HCl, H<sub>2</sub>S) и кислородсъдържащи (H<sub>2</sub>SO<sub>4</sub>, HNO<sub>3</sub>); едноосновни (HCl), двуосновни (H<sub>2</sub>SO<sub>4</sub>), триосновни (H<sub>3</sub>PO<sub>4</sub>).</li><li><b>Основи</b>: разтворими във вода — <b>основи (алкални)</b>: NaOH, KOH; неразтворими: Cu(OH)<sub>2</sub>, Fe(OH)<sub>3</sub>.</li><li><b>Соли</b>: метал + киселинен остатък.</li></ul>" },
+    { type: "example", html: "<p>H<sub>3</sub>PO<sub>4</sub>: кислородсъдържаща, триосновна киселина (има 3 атома H, които може да замести метал).</p>" },
+    { type: "tip", html: "<p>Основност на киселината = броят на водородните атоми, които могат да се заместят с метал.</p>" }
+  ],
+  exercises: [
+    C("Какъв оксид е SO<sub>3</sub>?", ["основен", "киселинен", "амфотерен", "неутрален"], 1,
+      ["Сярата е неметал.", "SO<sub>3</sub> с вода дава сярна киселина."],
+      "SO<sub>3</sub> е киселинен оксид."),
+    C("Каква е киселината H<sub>2</sub>SO<sub>4</sub>?", ["безкислородна, едноосновна", "кислородсъдържаща, двуосновна", "кислородсъдържаща, триосновна", "безкислородна, двуосновна"], 1,
+      ["Има ли кислород във формулата?", "Броят на водородните атоми е основността."],
+      "H<sub>2</sub>SO<sub>4</sub> е кислородсъдържаща двуосновна киселина."),
+    M("Кои са амфотерни оксиди? Избери всички.", ["Al<sub>2</sub>O<sub>3</sub>", "Na<sub>2</sub>O", "ZnO", "CO<sub>2</sub>"], [0, 2],
+      ["Амфотерните реагират и с киселини, и с основи.", "Това са оксидите на алуминия и цинка."],
+      "Al<sub>2</sub>O<sub>3</sub> и ZnO са амфотерни."),
+    N("Колко е основността на фосфорната киселина H<sub>3</sub>PO<sub>4</sub>?", 3,
+      ["Основността е броят на водородните атоми, които се заместват с метал.", "Колко H има във формулата?"],
+      "H<sub>3</sub>PO<sub>4</sub> е триосновна."),
+    C("Коя основа е разтворима във вода (алкална)?", ["Cu(OH)<sub>2</sub>", "Fe(OH)<sub>3</sub>", "KOH", "Mg(OH)<sub>2</sub>"], 2,
+      ["Разтворимите основи са на алкалните метали.", "Калият е алкален метал."],
+      "KOH е разтворима основа."),
+    T("Как се наричат оксидите, които реагират и с киселини, и с основи? (1 дума)", ["амфотерни", "амфотерен"],
+      ["Думата значи „и двете“ на гръцки.", "Започва с „амфо…“."],
+      "Амфотерни оксиди.")
+  ],
+  generator: "chemOxideType"
+};
+
+/* --- наименования на основи и соли с многоатомни остатъци --- */
+var POLY = ANIONS.filter(function (a) { return a[3]; });
+G("chemSaltName", function (rng) {
+  var m, a;
+  do { m = pick(rng, METALS); a = pick(rng, POLY); } while (BAD[m[0] + m[1] + a[0]]);
+  var L = lcm(m[1], a[1]), f = mkFormula(m[0], L / m[1], a[0], L / a[1], true), name = m[2] + " " + a[2];
+  if (rng() < 0.5) {
+    var wrong = [];
+    POLY.forEach(function (b) { if (b !== a) wrong.push(m[2] + " " + b[2]); });
+    METALS.forEach(function (n) { if (n[0] === m[0] && n[1] !== m[1]) wrong.unshift(n[2] + " " + a[2]); });
+    wrong = wrong.slice(0, 1).concat(shuffle(rng, wrong.slice(1)));
+    return choiceEx(rng, "Как се нарича " + sp(f) + "?", name, wrong,
+      ["Име = прилагателно от метала + име на остатъка: OH — хидроксид, NO<sub>3</sub> — нитрат, SO<sub>4</sub> — сулфат, CO<sub>3</sub> — карбонат, PO<sub>4</sub> — фосфат.",
+        "Остатъкът тук е " + sp(a[0]) + "."],
+      sp(f) + " е " + name + ".");
+  }
+  var wf = [];
+  [[1, 1], [L / a[1], L / m[1]], [1, 2], [2, 1], [3, 2], [2, 3]].forEach(function (p) {
+    if (p[0] * m[1] === p[1] * a[1]) return;
+    var w = sp(mkFormula(m[0], p[0], a[0], p[1], true)); if (wf.indexOf(w) < 0) wf.push(w);
+  });
+  if (L / a[1] > 1) wf.unshift(sp(mkFormula(m[0], L / m[1], a[0], L / a[1], true, true)));
+  return choiceEx(rng, "Коя е формулата на " + name + "? Валентности: " + m[0] + " – " + ROMAN[m[1]] + ", " + sp(a[0]) + " – " + ROMAN[a[1]] + ".", sp(f), wf,
+    ["Индексите намираш с НОК на валентностите. Групата от няколко атома се слага в скоби, ако индексът ѝ е над 1.",
+      "НОК(" + m[1] + ", " + a[1] + ") = " + L + ". Индекс на " + m[0] + ": " + (L / m[1]) + ", на " + sp(a[0]) + ": " + (L / a[1]) + "."],
+    name + " е " + sp(f) + ".");
+});
+
+FULL["chemistry.inorganic.naming"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Киселини</b> (имената се помнят):</p><table><tr><th>Формула</th><th>Име</th><th>Остатък и соли</th></tr><tr><td>HCl</td><td>солна (хлороводородна)</td><td>Cl — хлориди</td></tr><tr><td>H<sub>2</sub>S</td><td>сероводородна</td><td>S — сулфиди</td></tr><tr><td>H<sub>2</sub>SO<sub>4</sub></td><td>сярна</td><td>SO<sub>4</sub> — сулфати</td></tr><tr><td>H<sub>2</sub>SO<sub>3</sub></td><td>сериста</td><td>SO<sub>3</sub> — сулфити</td></tr><tr><td>HNO<sub>3</sub></td><td>азотна</td><td>NO<sub>3</sub> — нитрати</td></tr><tr><td>H<sub>2</sub>CO<sub>3</sub></td><td>въглена</td><td>CO<sub>3</sub> — карбонати</td></tr><tr><td>H<sub>3</sub>PO<sub>4</sub></td><td>фосфорна</td><td>PO<sub>4</sub> — фосфати</td></tr></table>" },
+    { type: "text", html: "<p><b>Основи</b>: прилагателно от метала + „хидроксид“ (или „основа“): NaOH — натриев хидроксид; Fe(OH)<sub>3</sub> — железен(III) хидроксид.</p><p><b>Соли</b>: прилагателно от метала + име на остатъка: K<sub>2</sub>SO<sub>4</sub> — калиев сулфат; Ca(NO<sub>3</sub>)<sub>2</sub> — калциев нитрат.</p>" },
+    { type: "example", html: "<p>Формула на алуминиев сулфат: Al (III), SO<sub>4</sub> (II). НОК = 6 → Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub>.</p>" },
+    { type: "tip", html: "<p>Наставки: „-ид“ — остатък без кислород (хлорид, сулфид); „-ат“ — с повече кислород (сулфат); „-ит“ — с по-малко кислород (сулфит).</p>" }
+  ],
+  exercises: [
+    C("Как се нарича HNO<sub>3</sub>?", ["азотиста киселина", "азотна киселина", "амоняк", "натриев нитрат"], 1,
+      ["Солите ѝ са нитрати.", "„Азот-на“."],
+      "HNO<sub>3</sub> е азотна киселина."),
+    C("Как се нарича CaCO<sub>3</sub>?", ["калциев карбид", "калциев карбонат", "калциев оксид", "въглероден калций"], 1,
+      ["Остатъкът CO<sub>3</sub> е от въглената киселина.", "Солите на H<sub>2</sub>CO<sub>3</sub> са карбонати."],
+      "CaCO<sub>3</sub> е калциев карбонат (варовик, мрамор, тебешир)."),
+    T("Напиши формулата на сярната киселина.", fAns("H2SO4"),
+      ["Двуосновна киселина с остатък SO<sub>4</sub>.", "H<sub>2</sub> + SO<sub>4</sub>."],
+      "H<sub>2</sub>SO<sub>4</sub>. Пиши H2SO4."),
+    C("Каква е формулата на алуминиев сулфат?", ["AlSO<sub>4</sub>", "Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub>", "Al<sub>3</sub>(SO<sub>4</sub>)<sub>2</sub>", "Al<sub>2</sub>SO<sub>43</sub>"], 1,
+      ["Al е тривалентен, SO<sub>4</sub> е двувалентен.", "НОК(3, 2) = 6."],
+      "Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub>."),
+    C("Как се наричат солите на сериста киселина H<sub>2</sub>SO<sub>3</sub>?", ["сулфати", "сулфиди", "сулфити", "сулфони"], 2,
+      ["В остатъка има по-малко кислород, отколкото в сулфата.", "Наставката е „-ит“."],
+      "Солите на H<sub>2</sub>SO<sub>3</sub> са сулфити."),
+    T("Как се нарича Fe(OH)<sub>3</sub>? (2 думи)", ["железен(III) хидроксид", "железен (III) хидроксид", "железен(iii) хидроксид"],
+      ["Желязото тук е тривалентно (3 групи OH).", "Прилагателно с римска цифра + „хидроксид“."],
+      "Fe(OH)<sub>3</sub> е железен(III) хидроксид.")
+  ],
+  generator: "chemSaltName"
+};
+
+FULL["chemistry.inorganic.properties"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Оксиди</b></p><ul><li>основен оксид + вода → основа (само на активните метали): CaO + H<sub>2</sub>O → Ca(OH)<sub>2</sub></li><li>киселинен оксид + вода → киселина: SO<sub>3</sub> + H<sub>2</sub>O → H<sub>2</sub>SO<sub>4</sub></li><li>основен оксид + киселина → сол + вода: CuO + 2HCl → CuCl<sub>2</sub> + H<sub>2</sub>O</li><li>киселинен оксид + основа → сол + вода: CO<sub>2</sub> + Ca(OH)<sub>2</sub> → CaCO<sub>3</sub>↓ + H<sub>2</sub>O</li></ul>" },
+    { type: "text", html: "<p><b>Киселини</b>: оцветяват лакмуса в червено; с метали (по-активни от водорода) → сол + H<sub>2</sub>; с основи → сол + вода; със соли → нова сол + нова киселина, ако се получава утайка или газ: CaCO<sub>3</sub> + 2HCl → CaCl<sub>2</sub> + H<sub>2</sub>O + CO<sub>2</sub>↑</p><p><b>Основи</b>: оцветяват фенолфталеина в малиново; с киселини → сол + вода; с киселинни оксиди → сол + вода; неразтворимите се разлагат при загряване: Cu(OH)<sub>2</sub> → CuO + H<sub>2</sub>O.</p>" },
+    { type: "example", html: "<p>Варовата вода (разтвор на Ca(OH)<sub>2</sub>) помътнява, когато през нея се пусне CO<sub>2</sub> — образува се неразтворимият CaCO<sub>3</sub>. Така се доказва въглеродният диоксид.</p>" },
+    { type: "tip", html: "<p>Правило: <b>основно</b> реагира с <b>киселинно</b>. Основен оксид или основа реагира с киселинен оксид или киселина.</p>" }
+  ],
+  exercises: [
+    C("Какво се получава при SO<sub>3</sub> + H<sub>2</sub>O?", ["H<sub>2</sub>SO<sub>3</sub>", "H<sub>2</sub>SO<sub>4</sub>", "H<sub>2</sub>S", "SO<sub>2</sub> + H<sub>2</sub>O<sub>2</sub>"], 1,
+      ["Киселинен оксид + вода → киселина.", "Събери атомите: H<sub>2</sub> + S + O<sub>3+1</sub>."],
+      "SO<sub>3</sub> + H<sub>2</sub>O → H<sub>2</sub>SO<sub>4</sub>."),
+    M("С кои вещества реагира солната киселина? Избери всички.", ["Zn", "NaOH", "CaCO<sub>3</sub>", "CO<sub>2</sub>", "Cu"], [0, 1, 2],
+      ["Киселината не реагира с киселинен оксид.", "Медта е по-малко активна от водорода."],
+      "HCl реагира с цинка, с основата и с карбоната. Не реагира с CO<sub>2</sub> и с медта."),
+    C("Пускаш газ през варова вода и тя помътнява. Газът е:", ["кислород", "водород", "въглероден диоксид", "азот"], 2,
+      ["CO<sub>2</sub> + Ca(OH)<sub>2</sub> → CaCO<sub>3</sub>↓ + H<sub>2</sub>O.", "Утайката е калциев карбонат."],
+      "Въглеродният диоксид помътнява варовата вода."),
+    N("Изравни: CuO + HCl → CuCl<sub>2</sub> + H<sub>2</sub>O. Какъв е коефициентът пред HCl?", 2,
+      ["Вдясно има 2 атома Cl.", "Всяка молекула HCl дава по 1 атом Cl."],
+      "CuO + 2HCl → CuCl<sub>2</sub> + H<sub>2</sub>O."),
+    C("Какво става с Cu(OH)<sub>2</sub> при загряване?", ["разлага се на CuO и H<sub>2</sub>O", "топи се без промяна", "дава мед и кислород", "не се променя"], 0,
+      ["Неразтворимите основи се разлагат при загряване.", "Получават се оксид и вода."],
+      "Cu(OH)<sub>2</sub> → CuO + H<sub>2</sub>O."),
+    T("Как се казва реакцията основа + киселина → сол + вода? (1 дума)", ["неутрализация"],
+      ["Получава се неутрален разтвор.", "Започва с „неутр…“."],
+      "Неутрализация."),
+    C("Кой оксид дава основа с вода?", ["CO<sub>2</sub>", "CaO", "SO<sub>2</sub>", "CuO"], 1,
+      ["С вода основа дават само оксидите на активните метали.", "Медта не е активен метал."],
+      "CaO + H<sub>2</sub>O → Ca(OH)<sub>2</sub>.")
+  ]
+};
+
+/* --- моларен обем на газовете (нормални условия: 22,4 l/mol) --- */
+var GASES = ["H2", "O2", "N2", "CO2", "Cl2", "NH3", "CH4", "SO2"];
+G("chemMolarVolume", function (rng) {
+  var f = pick(rng, GASES), M = mr(f), k = ri(rng, 0, 3), nn = pick(rng, [0.1, 0.2, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5]);
+  var V = round(nn * 22.4, 3), m = round(nn * M, 3), nu = " (при нормални условия)";
+  var vh = "При нормални условия 1 mol от всеки газ заема 22,4 l: V = n · 22,4.";
+  if (k === 0) return num("Какъв обем заемат " + fmt(nn) + " mol " + sp(f) + nu + "?", V,
+    [vh, "V = " + fmt(nn) + " · 22,4."], "V = " + fmt(nn) + " · 22,4 = " + fmt(V) + " l.", "l", 0.05);
+  if (k === 1) return num("Колко мола са " + fmt(V) + " l " + sp(f) + nu + "?", nn,
+    [vh + " Значи n = V : 22,4.", "n = " + fmt(V) + " : 22,4."], "n = " + fmt(V) + " : 22,4 = " + fmt(nn) + " mol.", "mol", 0.01);
+  var mh = "M(" + sp(f) + ") = " + mrSum(f) + " = " + fmt(M) + " g/mol.";
+  if (k === 2) return num("Какъв обем заемат " + fmt(m) + " g " + sp(f) + nu + "? " + arList([f]) + ".", V,
+    ["Първо намери n = m : M, после V = n · 22,4.", mh + " n = " + fmt(m) + " : " + fmt(M) + " = " + fmt(nn) + " mol."],
+    mh + " n = " + fmt(nn) + " mol; V = " + fmt(nn) + " · 22,4 = " + fmt(V) + " l.", "l", 0.05);
+  return num("Каква е масата на " + fmt(V) + " l " + sp(f) + nu + "? " + arList([f]) + ".", m,
+    ["Първо намери n = V : 22,4, после m = n · M.", "n = " + fmt(V) + " : 22,4 = " + fmt(nn) + " mol. " + mh],
+    "n = " + fmt(nn) + " mol; m = " + fmt(nn) + " · " + fmt(M) + " = " + fmt(m) + " g.", "g", 0.05);
+});
+
+FULL["chemistry.quantities.molar-volume"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Закон на Авогадро</b>: равни обеми от различни газове при еднакви условия съдържат равен брой молекули.</p><p>Затова 1 mol от <b>всеки</b> газ при нормални условия (0 °C и 101,3 kPa) заема един и същ обем — <b>моларен обем V<sub>m</sub> = 22,4 l/mol</b>.</p>" },
+    { type: "text", html: "<p><b>V = n · V<sub>m</sub></b> и <b>n = V : V<sub>m</sub></b></p><p>Ако е дадена масата: n = m : M, после V = n · 22,4.</p>" },
+    { type: "example", html: "<p>Какъв обем заемат 8 g O<sub>2</sub> при нормални условия?<br>M(O<sub>2</sub>) = 32 g/mol → n = 8 : 32 = 0,25 mol<br>V = 0,25 · 22,4 = 5,6 l</p>" },
+    { type: "tip", html: "<p>22,4 l важи само за <b>газове</b> и само при нормални условия. 1 mol вода (течност) е само 18 ml!</p>" }
+  ],
+  exercises: [
+    N("Какъв обем заемат 2 mol CO<sub>2</sub> при нормални условия?", 44.8,
+      ["V = n · 22,4.", "2 · 22,4 = ?"],
+      "V = 2 · 22,4 = 44,8 l.", "l", 0.05),
+    N("Колко мола са 11,2 l H<sub>2</sub> при нормални условия?", 0.5,
+      ["n = V : 22,4.", "11,2 : 22,4 = ?"],
+      "n = 11,2 : 22,4 = 0,5 mol.", "mol", 0.01),
+    N("Какъв обем заемат 64 g O<sub>2</sub> при нормални условия? A<sub>r</sub>(O) = 16.", 44.8,
+      ["M(O<sub>2</sub>) = 32 g/mol. n = 64 : 32.", "n = 2 mol; V = 2 · 22,4."],
+      "n = 2 mol; V = 44,8 l.", "l", 0.05),
+    C("1 mol H<sub>2</sub> и 1 mol CO<sub>2</sub> при нормални условия заемат:", ["еднакъв обем — 22,4 l", "H<sub>2</sub> по-малък обем", "CO<sub>2</sub> по-малък обем", "зависи от цвета"], 0,
+      ["Законът на Авогадро важи за всички газове.", "Моларният обем е един и същ."],
+      "И двата заемат 22,4 l — моларният обем не зависи от вида на газа."),
+    C("Какво означава „нормални условия“ за газовете?", ["20 °C и 1 kPa", "0 °C и 101,3 kPa", "100 °C и 101,3 kPa", "25 °C и 10 kPa"], 1,
+      ["Температурата е на топене на леда.", "Налягането е нормалното атмосферно."],
+      "Нормални условия: 0 °C и 101,3 kPa."),
+    N("Каква е масата на 5,6 l NH<sub>3</sub> при нормални условия? A<sub>r</sub>: N = 14, H = 1.", 4.25,
+      ["n = 5,6 : 22,4 = 0,25 mol.", "M(NH<sub>3</sub>) = 17 g/mol; m = 0,25 · 17."],
+      "n = 0,25 mol; m = 0,25 · 17 = 4,25 g.", "g", 0.05)
+  ],
+  generator: "chemMolarVolume"
+};
+
+  /* ===== full-g8c.js ===== */
+/* ---------- 8. клас: неметали и техни съединения ---------- */
+
+FULL["chemistry.nonmetals.hydrogen"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Водородът (H<sub>2</sub>)</b> е най-лекият газ — без цвят, вкус и миризма, почти не се разтваря във вода. Във Вселената е най-разпространеният елемент.</p><ul><li>Гори с бледен пламък: 2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O.</li><li>Смес от водород и кислород („гърмящ газ“) избухва при запалване.</li><li>Отнема кислорода от оксидите на някои метали: CuO + H<sub>2</sub> → Cu + H<sub>2</sub>O.</li></ul>" },
+    { type: "example", html: "<p><b>Получаване в лабораторията:</b> Zn + 2HCl → ZnCl<sub>2</sub> + H<sub>2</sub>↑. Газът се събира в обърната с дъното нагоре епруветка, защото е по-лек от въздуха. <b>Доказване:</b> поднесен към пламък, водородът с въздух гори с характерен пукот.</p>" },
+    { type: "text", html: "<p><b>Употреба:</b> производство на амоняк, втвърдяване на растителни масла (маргарин), гориво за ракети и горивни клетки — при горенето му се получава само вода.</p>" },
+    { type: "tip", html: "<p>Преди да запалиш водород, трябва да провериш чистотата му. Смесен с въздух, той избухва.</p>" }
+  ],
+  exercises: [
+    C("Как се събира водород в епруветка?", ["в епруветка с отвора нагоре", "в епруветка с отвора надолу", "в отворена чаша", "водородът не може да се събере"], 1,
+      ["Водородът е по-лек от въздуха.", "Лекият газ се качва нагоре и остава в обърнатия съд."],
+      "В обърната епруветка (отворът надолу), защото е по-лек от въздуха."),
+    C("Какво се получава, когато водородът гори?", ["въглероден диоксид", "вода", "водороден пероксид", "нищо"], 1,
+      ["Водородът се съединява с кислорода.", "2H<sub>2</sub> + O<sub>2</sub> → ?"],
+      "При горенето на водорода се получава вода."),
+    T("Напиши формулата на метала, който се получава при CuO + H<sub>2</sub> → ? + H<sub>2</sub>O.", fAns("Cu"),
+      ["Водородът отнема кислорода от оксида.", "Остава чистият метал мед."],
+      "CuO + H<sub>2</sub> → Cu + H<sub>2</sub>O."),
+    M("Кои са свойства на водорода? Избери всички.", ["най-лекият газ", "без цвят и миризма", "поддържа горенето", "гори"], [0, 1, 3],
+      ["Горенето се поддържа от кислорода, не от водорода.", "Водородът сам гори."],
+      "Водородът е най-лекият газ, без цвят и миризма, и гори. Той не поддържа горенето."),
+    C("Как се нарича смес от водород и кислород, която избухва?", ["гърмящ газ", "угарен газ", "природен газ", "озон"], 0,
+      ["При запалване се чува силен гръм.", "„гърмящ …“"],
+      "Гърмящ газ."),
+    N("Изравни: Al + HCl → AlCl<sub>3</sub> + H<sub>2</sub>. Какъв е коефициентът пред H<sub>2</sub>?", 3,
+      ["Хлорът иска 3HCl, но тогава водородът е 3 — нечетен. Удвои: 6HCl.", "6HCl → 2AlCl<sub>3</sub> и 3H<sub>2</sub>."],
+      "2Al + 6HCl → 2AlCl<sub>3</sub> + 3H<sub>2</sub>."),
+    C("Защо водородът се смята за „чисто“ гориво?", ["евтин е", "при горенето му се получава само вода", "няма миризма", "тежък е"], 1,
+      ["Помисли какво излиза от горенето.", "Няма CO<sub>2</sub> и сажди."],
+      "При горенето му се получава само вода — без CO<sub>2</sub>.")
+  ]
+};
+
+FULL["chemistry.nonmetals.oxygen"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Кислородът (O<sub>2</sub>)</b> е 21% от обема на въздуха. Газ без цвят и миризма, малко по-тежък от въздуха, слабо разтворим във вода (рибите дишат разтворения кислород). <b>Поддържа горенето и дишането.</b></p><ul><li>C + O<sub>2</sub> → CO<sub>2</sub></li><li>S + O<sub>2</sub> → SO<sub>2</sub></li><li>2Mg + O<sub>2</sub> → 2MgO</li></ul>" },
+    { type: "example", html: "<p><b>Получаване в лабораторията:</b> 2H<sub>2</sub>O<sub>2</sub> → 2H<sub>2</sub>O + O<sub>2</sub>↑ (с MnO<sub>2</sub> като катализатор) или при загряване на KMnO<sub>4</sub>. <b>Доказване:</b> тлееща треска в кислород се разпалва.</p>" },
+    { type: "text", html: "<p><b>Озон (O<sub>3</sub>)</b> — друго просто вещество от кислород. Синкав газ с остра миризма, образува се при мълнии. Озоновият слой в горната атмосфера поглъща вредните ултравиолетови лъчи. Близо до земята озонът е вреден за дробовете.</p>" },
+    { type: "tip", html: "<p>Когато един елемент образува няколко прости вещества (O<sub>2</sub> и O<sub>3</sub>), това се нарича <b>алотропия</b>.</p>" }
+  ],
+  exercises: [
+    C("Как се доказва кислородът?", ["тлееща треска се разпалва", "варовата вода помътнява", "чува се пукот", "лакмусът почервенява"], 0,
+      ["Кислородът поддържа горенето.", "Почти угаснала треска пламва отново."],
+      "Тлееща треска в кислород се разпалва."),
+    N("Какъв процент от обема на въздуха е кислородът? Напиши числото.", 21,
+      ["Азотът е около 78%.", "Кислородът е около една пета."],
+      "Кислородът е около 21% от въздуха.", "%"),
+    C("Какво е озонът O<sub>3</sub> спрямо кислорода O<sub>2</sub>?", ["друго просто вещество от същия елемент", "съединение на кислорода", "смес", "изотоп"], 0,
+      ["И двете са само от атоми на кислорода.", "Това е алотропия."],
+      "Озонът е алотропна форма на кислорода — друго просто вещество."),
+    T("Какво се получава при S + O<sub>2</sub>? Напиши формулата.", fAns("SO2"),
+      ["Сярата гори в кислород.", "Серен диоксид."],
+      "S + O<sub>2</sub> → SO<sub>2</sub>."),
+    M("Кои твърдения за кислорода са верни? Избери всички.", ["поддържа горенето", "гори сам", "малко се разтваря във вода", "нужен е за дишането"], [0, 2, 3],
+      ["Кислородът не е гориво.", "Само едно твърдение е грешно."],
+      "Кислородът поддържа горенето и дишането и малко се разтваря във вода. Той сам не гори."),
+    C("Защо озоновият слой е важен?", ["дава ни кислород за дишане", "поглъща ултравиолетовите лъчи", "затопля Земята", "прави дъжда"], 1,
+      ["Той е високо в атмосферата.", "Пази кожата и очите ни."],
+      "Озоновият слой поглъща вредните ултравиолетови лъчи.")
+  ]
+};
+
+FULL["chemistry.nonmetals.water"] = {
+  lesson: [
+    { type: "text", html: "<p>Молекулата на водата H<sub>2</sub>O е <b>ъглова и полярна</b>. Между молекулите има <b>водородни връзки</b>. Затова водата има необичайни свойства:</p><ul><li>висока температура на кипене за толкова малка молекула (100 °C);</li><li>най-голяма плътност при 4 °C; ледът е по-лек от водата и плува — водоемите не замръзват до дъното;</li><li>бавно се загрява и бавно изстива — смекчава климата;</li><li>разтваря много вещества.</li></ul>" },
+    { type: "text", html: "<p><b>Химични свойства:</b></p><ul><li>с активни метали: 2Na + 2H<sub>2</sub>O → 2NaOH + H<sub>2</sub>↑</li><li>с основни оксиди: CaO + H<sub>2</sub>O → Ca(OH)<sub>2</sub></li><li>с киселинни оксиди: SO<sub>3</sub> + H<sub>2</sub>O → H<sub>2</sub>SO<sub>4</sub></li><li>разлагане с ток (електролиза): 2H<sub>2</sub>O → 2H<sub>2</sub> + O<sub>2</sub></li></ul>" },
+    { type: "example", html: "<p>При електролизата обемът на водорода е два пъти по-голям от обема на кислорода — точно както показват коефициентите 2 и 1.</p>" },
+    { type: "tip", html: "<p>Чешмяната вода не е чиста вода — тя е разтвор на соли. Дестилираната вода е почти чисто вещество.</p>" }
+  ],
+  exercises: [
+    C("Защо ледът плува във водата?", ["ледът е по-лек (по-малка плътност)", "ледът е по-тежък", "във леда има въздух винаги", "водата бута леда"], 0,
+      ["Водата има най-голяма плътност при 4 °C.", "При замръзване обемът се увеличава."],
+      "Ледът има по-малка плътност от водата и плува."),
+    N("При каква температура водата има най-голяма плътност? (в °C)", 4,
+      ["Не е 0 °C.", "Малко над точката на замръзване."],
+      "При 4 °C.", "°C"),
+    C("Какво се получава при CaO + H<sub>2</sub>O?", ["CaCO<sub>3</sub>", "Ca(OH)<sub>2</sub>", "CaH<sub>2</sub>", "Ca + H<sub>2</sub>O<sub>2</sub>"], 1,
+      ["Основен оксид + вода → основа.", "Калцият е двувалентен."],
+      "CaO + H<sub>2</sub>O → Ca(OH)<sub>2</sub> (гасена вар)."),
+    N("При електролиза на вода се получават 10 ml кислород. Колко ml водород се получават?", 20,
+      ["2H<sub>2</sub>O → 2H<sub>2</sub> + O<sub>2</sub>.", "Водородът е два пъти повече по обем."],
+      "Водородът е 2 · 10 = 20 ml.", "ml"),
+    M("Кои свойства на водата се дължат на водородните връзки? Избери всички.", ["високата температура на кипене", "ледът плува", "водата е безцветна", "водата бавно изстива"], [0, 1, 3],
+      ["Водородните връзки „държат“ молекулите заедно.", "Цветът не зависи от тях."],
+      "Високата t на кипене, плуващият лед и бавното изстиване се дължат на водородните връзки."),
+    T("Как се нарича разлагането на вода с електричен ток? (1 дума)", ["електролиза"],
+      ["„Електро-“ + „лизис“ (разлагане).", "Започва с „електр…“."],
+      "Електролиза.")
+  ]
+};
+
+FULL["chemistry.nonmetals.halogens"] = {
+  lesson: [
+    { type: "text", html: "<p>Атомите на халогените имат <b>7 електрона</b> във външния слой (ns<sup>2</sup> np<sup>5</sup>). Лесно приемат още 1 електрон и стават йони X<sup>−</sup>. Затова са силни неметали. Флуорът е най-електроотрицателният елемент.</p>" },
+    { type: "text", html: "<p>По-активният халоген измества по-слабия от солите му:</p><ul><li>Cl<sub>2</sub> + 2KBr → 2KCl + Br<sub>2</sub></li><li>Cl<sub>2</sub> + 2KI → 2KCl + I<sub>2</sub> (йодът оцветява нишестето в синьо)</li></ul><p>Халогеноводородите HF, HCl, HBr, HI се разтварят във вода и дават киселини.</p>" },
+    { type: "example", html: "<p><b>Доказване на хлориден йон:</b> AgNO<sub>3</sub> + NaCl → AgCl↓ + NaNO<sub>3</sub>. Образува се бяла сиренеста утайка.</p>" },
+    { type: "tip", html: "<p>В живота: флуоридите в пастата за зъби пазят емайла; йодираната сол предпазва щитовидната жлеза; хлорът обеззаразява водата.</p>" }
+  ],
+  exercises: [
+    N("Колко електрона има във външния слой на атома на хлора?", 7,
+      ["Хлорът е във VII A група.", "Номерът на групата = броя на външните електрони."],
+      "Хлорът има 7 външни електрона (3s<sup>2</sup> 3p<sup>5</sup>)."),
+    C("Каква утайка дава AgNO<sub>3</sub> с разтвор на NaCl?", ["бяла AgCl", "синя Cu(OH)<sub>2</sub>", "жълта сяра", "няма утайка"], 0,
+      ["Сребърният хлорид е неразтворим.", "Утайката е бяла и сиренеста."],
+      "Получава се бяла утайка AgCl."),
+    C("Какво ще стане, ако пуснеш хлор в разтвор на KI?", ["нищо", "отделя се йод", "отделя се водород", "получава се KClO<sub>3</sub>"], 1,
+      ["Хлорът е по-активен от йода.", "Cl<sub>2</sub> + 2KI → 2KCl + ?"],
+      "Хлорът измества йода: Cl<sub>2</sub> + 2KI → 2KCl + I<sub>2</sub>."),
+    C("Какъв йон образува бромът?", ["Br<sup>+</sup>", "Br<sup>−</sup>", "Br<sup>2−</sup>", "Br<sup>7+</sup>"], 1,
+      ["Халогенът приема 1 електрон.", "Йонът е отрицателен със заряд 1."],
+      "Бромът образува йона Br<sup>−</sup>."),
+    M("Кои реакции протичат? Избери всички.", ["Cl<sub>2</sub> + 2NaBr → 2NaCl + Br<sub>2</sub>", "Br<sub>2</sub> + 2NaCl → 2NaBr + Cl<sub>2</sub>", "Br<sub>2</sub> + 2KI → 2KBr + I<sub>2</sub>", "I<sub>2</sub> + 2KCl → 2KI + Cl<sub>2</sub>"], [0, 2],
+      ["По-активният халоген измества по-слабия.", "Редът е F > Cl > Br > I."],
+      "Протичат само реакциите, в които по-активният халоген измества по-слабия: Cl измества Br, Br измества I."),
+    T("Какъв цвят дава йодът с нишесте? (1 дума)", ["син", "синьо", "синя", "тъмносин"],
+      ["Така се доказва нишесте в храните.", "Цветът е като на мастило."],
+      "Йодът оцветява нишестето в синьо.")
+  ]
+};
+
+FULL["chemistry.nonmetals.sulfur"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Сярата (S)</b> е жълто твърдо вещество, не се разтваря във вода. Гори със син пламък: S + O<sub>2</sub> → SO<sub>2</sub>. С метали дава сулфиди: Fe + S → FeS.</p><p><b>Серен диоксид SO<sub>2</sub></b> — безцветен, отровен газ с остра миризма. Отделя се при горенето на въглища и причинява киселинни дъждове. В малки количества се ползва като консервант.</p>" },
+    { type: "text", html: "<p><b>Сярна киселина H<sub>2</sub>SO<sub>4</sub></b> се получава: SO<sub>2</sub> → SO<sub>3</sub> → H<sub>2</sub>SO<sub>4</sub> (SO<sub>3</sub> + H<sub>2</sub>O → H<sub>2</sub>SO<sub>4</sub>). Концентрираната е тежка маслена течност, поема вода и овъглява захар, хартия и кожа. Разрежда се, като <b>киселината се налива във водата</b>.</p>" },
+    { type: "example", html: "<p><b>Доказване на сулфатен йон:</b> BaCl<sub>2</sub> + Na<sub>2</sub>SO<sub>4</sub> → BaSO<sub>4</sub>↓ + 2NaCl — бяла утайка, неразтворима в киселини.</p>" },
+    { type: "tip", html: "<p>Сероводородът H<sub>2</sub>S мирише на развалени яйца и е отровен. Синкамъкът CuSO<sub>4</sub> · 5H<sub>2</sub>O пръска лозята, а гипсът CaSO<sub>4</sub> · 2H<sub>2</sub>O е в строителството и медицината.</p>" }
+  ],
+  exercises: [
+    C("С какъв пламък гори сярата?", ["жълт", "син", "зелен", "червен"], 1,
+      ["Сярата е жълта, но пламъкът ѝ не е.", "Бледосин пламък."],
+      "Сярата гори със син пламък."),
+    C("Кой газ от горенето на въглища причинява киселинни дъждове?", ["SO<sub>2</sub>", "O<sub>2</sub>", "N<sub>2</sub>", "H<sub>2</sub>"], 0,
+      ["Въглищата съдържат сяра.", "При горенето сярата дава серен диоксид."],
+      "SO<sub>2</sub> с вода и кислород дава киселини — киселинен дъжд."),
+    T("Напиши формулата на продукта: SO<sub>3</sub> + H<sub>2</sub>O → ?", fAns("H2SO4"),
+      ["Киселинен оксид + вода → киселина.", "Сярната киселина."],
+      "SO<sub>3</sub> + H<sub>2</sub>O → H<sub>2</sub>SO<sub>4</sub>."),
+    C("С кой реактив се доказва сулфатен йон?", ["AgNO<sub>3</sub>", "BaCl<sub>2</sub>", "фенолфталеин", "варова вода"], 1,
+      ["Утайката е BaSO<sub>4</sub>.", "Трябва ни разтворима сол на бария."],
+      "С BaCl<sub>2</sub> — бяла утайка BaSO<sub>4</sub>."),
+    M("Кое е вярно за концентрираната сярна киселина? Избери всички.", ["овъглява захарта", "поема вода", "разрежда се, като се налива вода в нея", "тежка маслена течност"], [0, 1, 3],
+      ["Спомни си правилото за разреждане.", "Водата не се налива в киселината."],
+      "Тя овъглява органичните вещества, поема вода и е тежка маслена течност. Разрежда се, като киселината се налива във водата."),
+    N("Изравни: SO<sub>2</sub> + O<sub>2</sub> → SO<sub>3</sub>. Какъв е коефициентът пред SO<sub>3</sub>?", 2,
+      ["Кислородът: вляво 2 + 2 = 4, вдясно 3.", "Сложи 2 пред SO<sub>2</sub> и пред SO<sub>3</sub>."],
+      "2SO<sub>2</sub> + O<sub>2</sub> → 2SO<sub>3</sub>."),
+    C("Как мирише сероводородът H<sub>2</sub>S?", ["на развалени яйца", "на лимон", "на рози", "няма миризма"], 0,
+      ["Миризмата е много неприятна.", "Усеща се при някои минерални извори."],
+      "H<sub>2</sub>S мирише на развалени яйца и е отровен.")
+  ]
+};
+
+FULL["chemistry.nonmetals.nitrogen"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Азотът (N<sub>2</sub>)</b> е 78% от обема на въздуха. Газ без цвят и миризма. Молекулата има <b>тройна връзка</b> N≡N, затова азотът почти не реагира. Течният азот (−196 °C) се ползва за силно охлаждане.</p>" },
+    { type: "text", html: "<p><b>Амоняк (NH<sub>3</sub>)</b> — безцветен газ с остра миризма, по-лек от въздуха, много добре се разтваря във вода (амонячна вода, основен разтвор). Получава се: N<sub>2</sub> + 3H<sub>2</sub> ⇌ 2NH<sub>3</sub> (катализатор, високо налягане). С киселини дава амониеви соли: NH<sub>3</sub> + HCl → NH<sub>4</sub>Cl.</p><p><b>Азотна киселина (HNO<sub>3</sub>)</b> — силна киселина и силен окислител. Солите ѝ са <b>нитрати</b>.</p>" },
+    { type: "example", html: "<p>Нитратите KNO<sub>3</sub>, NaNO<sub>3</sub>, NH<sub>4</sub>NO<sub>3</sub> се наричат <b>селитри</b> и са азотни торове. Растенията имат нужда от азот, за да правят белтъци.</p>" },
+    { type: "tip", html: "<p>Твърде много торове вредят: нитратите се отмиват в подпочвените води и реките. Торим според нуждите на растенията.</p>" }
+  ],
+  exercises: [
+    C("Защо азотът почти не реагира?", ["молекулата му има тройна връзка", "той е метал", "той е течен", "няма електрони"], 0,
+      ["Връзката между двата атома N е много здрава.", "N≡N."],
+      "Тройната връзка N≡N е много здрава."),
+    N("Изравни: N<sub>2</sub> + H<sub>2</sub> → NH<sub>3</sub>. Какъв е коефициентът пред H<sub>2</sub>?", 3,
+      ["Азотът: 2 атома вляво → 2NH<sub>3</sub>.", "Вдясно водородът е 2 · 3 = 6 → 3H<sub>2</sub>."],
+      "N<sub>2</sub> + 3H<sub>2</sub> ⇌ 2NH<sub>3</sub>."),
+    C("Какъв е разтворът на амоняка във вода?", ["кисел", "неутрален", "основен"], 2,
+      ["Фенолфталеинът в амонячна вода става малинов.", "Амонякът е основа."],
+      "Амонячната вода е основен разтвор."),
+    T("Как се наричат солите на азотната киселина? (1 дума)", ["нитрати", "нитрат"],
+      ["Остатъкът е NO<sub>3</sub>.", "Наставката е „-ат“."],
+      "Нитрати."),
+    M("Кои вещества са азотни торове? Избери всички.", ["KNO<sub>3</sub>", "NH<sub>4</sub>NO<sub>3</sub>", "NaCl", "NaNO<sub>3</sub>"], [0, 1, 3],
+      ["Азотните торове съдържат азот.", "NaCl няма азот."],
+      "KNO<sub>3</sub>, NH<sub>4</sub>NO<sub>3</sub> и NaNO<sub>3</sub> са селитри — азотни торове."),
+    N("Какъв процент от обема на въздуха е азотът? Напиши числото.", 78,
+      ["Той е най-много във въздуха.", "Около четири пети."],
+      "Азотът е около 78% от въздуха.", "%"),
+    C("Какво се получава при NH<sub>3</sub> + HCl?", ["NH<sub>4</sub>Cl", "NCl<sub>3</sub>", "N<sub>2</sub> + HCl", "NH<sub>2</sub>Cl + H<sub>2</sub>"], 0,
+      ["Амонякът се съединява с киселината.", "Получава се амониева сол."],
+      "NH<sub>3</sub> + HCl → NH<sub>4</sub>Cl (амониев хлорид).")
+  ]
+};
+
+FULL["chemistry.nonmetals.phosphorus"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Фосфорът (P)</b> е в V A група. Има две основни алотропни форми:</p><ul><li><b>бял фосфор</b> — много отровен, свети в тъмното, самозапалва се на въздуха, пази се под вода;</li><li><b>червен фосфор</b> — не е отровен, по-устойчив; има го по страничната повърхност на кибритената кутия.</li></ul>" },
+    { type: "text", html: "<p>4P + 5O<sub>2</sub> → 2P<sub>2</sub>O<sub>5</sub><br>P<sub>2</sub>O<sub>5</sub> + 3H<sub>2</sub>O → 2H<sub>3</sub>PO<sub>4</sub> (фосфорна киселина)</p><p>Солите са <b>фосфати</b>. Калциевият фосфат Ca<sub>3</sub>(PO<sub>4</sub>)<sub>2</sub> е в костите и зъбите и в минерала фосфорит.</p>" },
+    { type: "example", html: "<p><b>Минерални торове NPK</b>: азот (N) — за листата, фосфор (P) — за корените и цветовете, калий (K) — за плодовете и издръжливостта. Суперфосфатът е фосфорен тор.</p>" },
+    { type: "tip", html: "<p>Фосфатите от торовете и праховете за пране в реките причиняват бурен растеж на водорасли. Затова има перилни препарати „без фосфати“.</p>" }
+  ],
+  exercises: [
+    C("Коя форма на фосфора се пази под вода?", ["червеният", "белият", "и двете", "нито една"], 1,
+      ["Едната форма се самозапалва на въздуха.", "Тя свети в тъмното и е отровна."],
+      "Белият фосфор — самозапалва се на въздуха."),
+    N("Изравни: P + O<sub>2</sub> → P<sub>2</sub>O<sub>5</sub>. Какъв е коефициентът пред O<sub>2</sub>?", 5,
+      ["Кислородът: 2 вляво, 5 вдясно. НОК(2, 5) = 10.", "10 атома O = 5O<sub>2</sub> = 2P<sub>2</sub>O<sub>5</sub>; тогава P е 4."],
+      "4P + 5O<sub>2</sub> → 2P<sub>2</sub>O<sub>5</sub>."),
+    C("Каква киселина се получава от P<sub>2</sub>O<sub>5</sub> и вода?", ["HPO<sub>3</sub> само", "H<sub>3</sub>PO<sub>4</sub>", "H<sub>2</sub>SO<sub>4</sub>", "HNO<sub>3</sub>"], 1,
+      ["Фосфорна киселина.", "Тя е триосновна."],
+      "P<sub>2</sub>O<sub>5</sub> + 3H<sub>2</sub>O → 2H<sub>3</sub>PO<sub>4</sub>."),
+    M("Кои елементи са главните хранителни елементи в торовете NPK? Избери всички.", ["азот", "фосфор", "калий", "натрий"], [0, 1, 2],
+      ["Буквите N, P, K са химични знаци.", "N — азот, P — фосфор, K — калий."],
+      "NPK = азот, фосфор, калий."),
+    T("Как се наричат солите на фосфорната киселина? (1 дума)", ["фосфати", "фосфат"],
+      ["Остатъкът е PO<sub>4</sub>.", "Наставката е „-ат“."],
+      "Фосфати."),
+    C("Къде в тялото има много калциев фосфат?", ["в кръвта", "в костите и зъбите", "в косата", "в белите дробове"], 1,
+      ["Твърдите части на тялото.", "Те съдържат калций и фосфор."],
+      "Калциевият фосфат е в костите и зъбите.")
+  ]
+};
+
+FULL["chemistry.nonmetals.carbon"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Въглеродът (C)</b> има алотропни форми: <b>диамант</b> (най-твърдото природно вещество, не провежда ток), <b>графит</b> (мек, слоест, провежда ток — моливи, електроди), фулерени и графен. Активният въглен поглъща (адсорбира) газове и багрила — ползва се във филтри и противогази.</p>" },
+    { type: "text", html: "<ul><li><b>Въглероден оксид CO</b> (угарен газ) — без цвят и миризма, <b>много отровен</b>. Гори със син пламък: 2CO + O<sub>2</sub> → 2CO<sub>2</sub>. Отнема кислорода от железните руди: Fe<sub>2</sub>O<sub>3</sub> + 3CO → 2Fe + 3CO<sub>2</sub>.</li><li><b>Въглероден диоксид CO<sub>2</sub></b> — не гори и не поддържа горенето, по-тежък от въздуха. Твърдият CO<sub>2</sub> е „сух лед“. Доказва се с варова вода.</li></ul>" },
+    { type: "example", html: "<p><b>Карбонати:</b> варовик, мрамор и тебешир са CaCO<sub>3</sub>. С киселини „кипят“ и отделят CO<sub>2</sub>: CaCO<sub>3</sub> + 2HCl → CaCl<sub>2</sub> + H<sub>2</sub>O + CO<sub>2</sub>↑. При печене: CaCO<sub>3</sub> → CaO + CO<sub>2</sub>. Содата за хляб е NaHCO<sub>3</sub>.</p>" },
+    { type: "tip", html: "<p>Кръговрат на въглерода: растенията поемат CO<sub>2</sub> при фотосинтезата, а дишането и горенето го връщат във въздуха.</p>" }
+  ],
+  exercises: [
+    C("Коя форма на въглерода провежда електричен ток?", ["диамант", "графит", "и двете", "нито една"], 1,
+      ["Едната е слоеста и мека.", "От нея се правят електроди."],
+      "Графитът провежда ток."),
+    C("Защо въглеродният оксид CO е особено опасен?", ["има силна миризма", "без цвят и миризма е и е много отровен", "избухва при допир", "тежък е"], 1,
+      ["Не можеш да го усетиш.", "Свързва се с хемоглобина в кръвта."],
+      "CO е без цвят и миризма и е много отровен."),
+    T("Как се нарича твърдият въглероден диоксид? (2 думи)", ["сух лед"],
+      ["Прилича на лед, но не се топи на течност.", "„… лед“"],
+      "Сух лед."),
+    C("Какво се отделя, когато капнеш солна киселина върху мрамор?", ["водород", "кислород", "въглероден диоксид", "хлор"], 2,
+      ["Мраморът е CaCO<sub>3</sub>.", "Карбонат + киселина → сол + вода + ?"],
+      "Отделя се CO<sub>2</sub>: CaCO<sub>3</sub> + 2HCl → CaCl<sub>2</sub> + H<sub>2</sub>O + CO<sub>2</sub>."),
+    M("Кои вещества са от калциев карбонат? Избери всички.", ["варовик", "мрамор", "тебешир", "пясък"], [0, 1, 2],
+      ["Пясъкът е главно SiO<sub>2</sub>.", "Три от тях са CaCO<sub>3</sub>."],
+      "Варовикът, мраморът и тебеширът са CaCO<sub>3</sub>."),
+    N("Изравни: Fe<sub>2</sub>O<sub>3</sub> + CO → Fe + CO<sub>2</sub>. Какъв е коефициентът пред CO?", 3,
+      ["Всяка молекула CO взима по един атом O и става CO<sub>2</sub>.", "Fe<sub>2</sub>O<sub>3</sub> има 3 атома кислород."],
+      "Fe<sub>2</sub>O<sub>3</sub> + 3CO → 2Fe + 3CO<sub>2</sub>."),
+    C("За какво се ползва активният въглен?", ["за поглъщане на газове и отрови", "за кабели", "за бижута", "за гориво в ракети"], 0,
+      ["Той има огромна повърхност с пори.", "Има го във филтрите и в аптеката."],
+      "Активният въглен поглъща газове, багрила и отрови.")
+  ]
+};
+
+FULL["chemistry.nonmetals.silicon"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Силицият (Si)</b> е вторият по разпространение елемент в земната кора след кислорода. В природата е само в съединения: <b>силициев диоксид SiO<sub>2</sub></b> (кварц, пясък) и <b>силикати</b> (глина, слюда, фелдшпат).</p>" },
+    { type: "text", html: "<p>SiO<sub>2</sub> има атомна решетка — много е твърд и се топи над 1700 °C. Не се разтваря във вода.</p><p><b>Силикатна промишленост:</b></p><ul><li><b>стъкло</b> — от пясък, сода и варовик, разтопени заедно;</li><li><b>цимент</b> и бетон — от варовик и глина;</li><li><b>керамика</b> и порцелан — от глина.</li></ul>" },
+    { type: "example", html: "<p>Чистият силиций е <b>полупроводник</b>. От него са компютърните чипове и слънчевите панели.</p>" },
+    { type: "tip", html: "<p>Не бъркай <b>силиций</b> (елементът Si) със <b>силикон</b> — силиконът е полимер, който съдържа силиций и кислород.</p>" }
+  ],
+  exercises: [
+    C("Кой е най-разпространеният елемент в земната кора?", ["силиций", "кислород", "желязо", "алуминий"], 1,
+      ["Силицият е втори.", "Той е в почти всички минерали и във водата."],
+      "Кислородът е първи, силицият — втори."),
+    C("От какво е съставен главно пясъкът?", ["CaCO<sub>3</sub>", "SiO<sub>2</sub>", "NaCl", "Al<sub>2</sub>O<sub>3</sub>"], 1,
+      ["Пясъкът е от зърна кварц.", "Силициев диоксид."],
+      "Пясъкът е главно SiO<sub>2</sub>."),
+    M("От кои суровини се прави обикновеното стъкло? Избери всички.", ["пясък", "сода", "варовик", "захар"], [0, 1, 2],
+      ["Суровините се разтопяват заедно.", "Захарта е органично вещество."],
+      "Стъклото е от пясък, сода и варовик."),
+    T("Как се нарича вещество като силиция, което провежда ток по-слабо от металите и се ползва за чипове? (1 дума)", ["полупроводник", "полупроводници"],
+      ["Провежда „наполовина“.", "„полу…“"],
+      "Полупроводник."),
+    C("Защо SiO<sub>2</sub> е много твърд и се топи трудно?", ["има атомна решетка", "има молекулна решетка", "той е метал", "той е течност"], 0,
+      ["Атомите са свързани с ковалентни връзки в целия кристал.", "Като диаманта."],
+      "SiO<sub>2</sub> има атомна решетка."),
+    N("Колко атома кислород има в една формулна единица на силициевия диоксид?", 2,
+      ["„Ди-“ значи две.", "SiO<sub>2</sub>."],
+      "SiO<sub>2</sub> — 2 атома кислород на 1 атом силиций.")
+  ]
+};
+
+  /* ===== full-g9a.js ===== */
+/* ---------- 9. клас: метали ---------- */
+
+/* ред на активност (за разредени киселини и разтвори на соли) */
+var ACT = ["K", "Ca", "Na", "Mg", "Al", "Zn", "Fe", "Ni", "Sn", "Pb", "H", "Cu", "Hg", "Ag", "Au"];
+var ACT_X = ["Mg", "Al", "Zn", "Fe", "Pb", "Cu", "Ag"];
+var SALTS_Y = [["CuSO4", "Cu", "меден(II) сулфат"], ["AgNO3", "Ag", "сребърен нитрат"], ["FeSO4", "Fe", "железен(II) сулфат"], ["ZnSO4", "Zn", "цинков сулфат"],
+  ["Pb(NO3)2", "Pb", "оловен нитрат"], ["MgCl2", "Mg", "магнезиев хлорид"]];
+var ACT_TXT = "K, Ca, Na, Mg, Al, Zn, Fe, Ni, Sn, Pb, (H), Cu, Hg, Ag, Au";
+G("chemActivity", function (rng) {
+  var x = pick(rng, ACT_X), yes;
+  if (rng() < 0.45) {
+    yes = ACT.indexOf(x) < ACT.indexOf("H");
+    return { type: "choice", prompt: "Реагира ли " + elName(x) + " (" + x + ") с разредена солна киселина, като отделя водород?", choices: ["да", "не"], answer: yes ? 0 : 1,
+      hints: ["Ред на активност: " + ACT_TXT + ".", "Водород от киселините изместват само металите преди H в реда."],
+      explanation: elName(x).charAt(0).toUpperCase() + elName(x).slice(1) + " е " + (yes ? "преди" : "след") + " водорода в реда на активност — " + (yes ? "реагира и отделя H<sub>2</sub>." : "не реагира.") };
+  }
+  var s; do { s = pick(rng, SALTS_Y); } while (s[1] === x);
+  yes = ACT.indexOf(x) < ACT.indexOf(s[1]);
+  return { type: "choice", prompt: "Ще протече ли реакция, ако потопиш " + elName(x) + " (" + x + ") в разтвор на " + s[2] + " (" + sp(s[0]) + ")?", choices: ["да", "не"], answer: yes ? 0 : 1,
+    hints: ["Ред на активност: " + ACT_TXT + ".", "По-активният метал (по-вляво) измества по-слабия от разтвора на солта му."],
+    explanation: elName(x).charAt(0).toUpperCase() + elName(x).slice(1) + " е " + (yes ? "по-активен" : "по-слабо активен") + " от " + s[1] + " — реакция " + (yes ? "има." : "няма.") };
+});
+
+FULL["chemistry.metals.general"] = {
+  lesson: [
+    { type: "text", html: "<p>Металите отдават електрони и стават положителни йони — те са <b>редуктори</b>. Колко лесно го правят, показва <b>редът на активност</b>:</p><p><b>K, Ca, Na, Mg, Al, Zn, Fe, Ni, Sn, Pb, (H), Cu, Hg, Ag, Au</b></p>" },
+    { type: "text", html: "<ul><li>Металите <b>преди водорода</b> реагират с разредени киселини и отделят водород: Zn + 2HCl → ZnCl<sub>2</sub> + H<sub>2</sub>↑. Медта и среброто — не.</li><li><b>По-активният метал измества по-слабия</b> от разтвора на солта му: Fe + CuSO<sub>4</sub> → FeSO<sub>4</sub> + Cu.</li><li>Най-активните (K, Ca, Na) реагират с вода при стайна температура.</li></ul>" },
+    { type: "example", html: "<p>Железен пирон в син разтвор на CuSO<sub>4</sub> се покрива с червеникава мед, а разтворът избледнява.</p>" },
+    { type: "tip", html: "<p>Златото и платината са накрая на реда — не ръждясват и не реагират с киселини. Затова от тях се правят бижута.</p>" }
+  ],
+  exercises: [
+    C("Кой метал НЕ отделя водород с разредена солна киселина?", ["цинк", "магнезий", "мед", "желязо"], 2,
+      ["Водород изместват само металите преди H в реда.", "Кой от тях е след водорода?"],
+      "Медта е след водорода — не реагира с разредена HCl."),
+    T("Какъв метал се отделя върху железен пирон в разтвор на CuSO<sub>4</sub>? Напиши символа.", fAns("Cu"),
+      ["Желязото е по-активно и измества другия метал.", "Fe + CuSO<sub>4</sub> → FeSO<sub>4</sub> + ?"],
+      "Отделя се мед (Cu)."),
+    C("Кой е най-активният метал от изброените?", ["желязо", "калий", "мед", "цинк"], 1,
+      ["Виж кой е най-вляво в реда на активност.", "Той реагира бурно дори с вода."],
+      "Калият е най-вляво в реда — най-активен."),
+    M("Кои реакции протичат? Избери всички.", ["Zn + CuSO<sub>4</sub>", "Cu + ZnSO<sub>4</sub>", "Fe + 2HCl", "Ag + HCl"], [0, 2],
+      ["Металът трябва да е по-активен от този в солта или от водорода.", "Медта не измества цинка; среброто е след водорода."],
+      "Протичат Zn + CuSO<sub>4</sub> и Fe + 2HCl."),
+    C("Какви са металите в химичните реакции?", ["окислители — приемат електрони", "редуктори — отдават електрони", "нито едното", "катализатори"], 1,
+      ["Металите образуват положителни йони.", "Който отдава електрони, е редуктор."],
+      "Металите отдават електрони — те са редуктори."),
+    N("Изравни: Al + CuSO<sub>4</sub> → Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub> + Cu. Какъв е коефициентът пред CuSO<sub>4</sub>?", 3,
+      ["Вдясно има 3 групи SO<sub>4</sub>.", "Значи 3CuSO<sub>4</sub>; тогава Al е 2, Cu е 3."],
+      "2Al + 3CuSO<sub>4</sub> → Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub> + 3Cu.")
+  ],
+  generator: "chemActivity"
+};
+
+FULL["chemistry.metals.alkaline-earth"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Магнезий (Mg)</b> и <b>калций (Ca)</b> са в II A група — двувалентни, активни метали. Магнезият гори с ослепително бяла светлина: 2Mg + O<sub>2</sub> → 2MgO. Калцият реагира с вода: Ca + 2H<sub>2</sub>O → Ca(OH)<sub>2</sub> + H<sub>2</sub>↑.</p>" },
+    { type: "text", html: "<p><b>Съединения на калция:</b> CaCO<sub>3</sub> (варовик, мрамор); CaO — негасена вар (от печене на варовик); Ca(OH)<sub>2</sub> — гасена вар (CaO + H<sub>2</sub>O). Гасената вар на въздуха поема CO<sub>2</sub> и пак става CaCO<sub>3</sub> — така се втвърдява мазилката.</p>" },
+    { type: "example", html: "<p><b>Твърдост на водата</b> — от разтворените соли на Ca<sup>2+</sup> и Mg<sup>2+</sup>. <b>Временната</b> твърдост (хидрогенкарбонати) се маха с кипване — отлага се накип CaCO<sub>3</sub>. <b>Постоянната</b> (сулфати, хлориди) се маха със сода Na<sub>2</sub>CO<sub>3</sub>.</p>" },
+    { type: "tip", html: "<p>В твърда вода сапунът пени лошо, а в чайника и пералнята се образува накип. Магнезият е в хлорофила, калцият — в костите и зъбите.</p>" }
+  ],
+  exercises: [
+    C("Как гори магнезият?", ["със син пламък", "с ослепително бяла светлина", "не гори", "със зелен пламък"], 1,
+      ["Използвал се е в старите фотосветкавици.", "Светлината е много ярка."],
+      "Магнезият гори с ослепително бяла светлина."),
+    C("Какво е негасената вар?", ["CaCO<sub>3</sub>", "CaO", "Ca(OH)<sub>2</sub>", "CaSO<sub>4</sub>"], 1,
+      ["Получава се при печене на варовик.", "CaCO<sub>3</sub> → ? + CO<sub>2</sub>"],
+      "Негасената вар е CaO."),
+    T("Каква е формулата на гасената вар?", fAns("Ca(OH)2"),
+      ["CaO + H<sub>2</sub>O → ?", "Калциева основа."],
+      "Гасената вар е Ca(OH)<sub>2</sub>. Пиши Ca(OH)2."),
+    M("От кои йони зависи твърдостта на водата? Избери всички.", ["Ca<sup>2+</sup>", "Na<sup>+</sup>", "Mg<sup>2+</sup>", "Cl<sup>−</sup>"], [0, 2],
+      ["Помисли за метали от II A група.", "Натриевите соли не правят водата твърда."],
+      "Твърдостта се дължи на Ca<sup>2+</sup> и Mg<sup>2+</sup>."),
+    C("Как се отстранява временната твърдост?", ["с кипване", "със замразяване", "с добавяне на захар", "с разбъркване"], 0,
+      ["При нагряване хидрогенкарбонатите се разлагат.", "Затова в чайника има накип."],
+      "Временната твърдост се маха с кипване."),
+    N("Изравни: Ca + H<sub>2</sub>O → Ca(OH)<sub>2</sub> + H<sub>2</sub>. Какъв е коефициентът пред H<sub>2</sub>O?", 2,
+      ["Вдясно има 2 групи OH и още 2 атома H.", "Водородът вдясно е 4 → 2H<sub>2</sub>O."],
+      "Ca + 2H<sub>2</sub>O → Ca(OH)<sub>2</sub> + H<sub>2</sub>.")
+  ]
+};
+
+FULL["chemistry.metals.aluminium"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Алуминият (Al)</b> е най-разпространеният метал в земната кора. Лек е (плътност 2,7 g/cm<sup>3</sup>), сребрист, провежда добре ток и топлина. Тривалентен е.</p><p>На въздуха се покрива с тънък здрав слой Al<sub>2</sub>O<sub>3</sub>, който го пази от по-нататъшно окисляване. Затова на практика не ръждясва.</p>" },
+    { type: "text", html: "<ul><li>4Al + 3O<sub>2</sub> → 2Al<sub>2</sub>O<sub>3</sub></li><li>2Al + 6HCl → 2AlCl<sub>3</sub> + 3H<sub>2</sub>↑</li><li>Оксидът и хидроксидът му са <b>амфотерни</b> — реагират и с киселини, и с основи.</li></ul><p>Получава се чрез електролиза на стопен Al<sub>2</sub>O<sub>3</sub> от рудата боксит — нужен е много ток.</p>" },
+    { type: "example", html: "<p>Рециклирането на алуминий пести около 95% от енергията за нов метал. Затова кенчетата се събират отделно.</p>" },
+    { type: "tip", html: "<p>Алуминият е лек и здрав в сплави (дуралуминий) — за самолети, коли, рамки на прозорци.</p>" }
+  ],
+  exercises: [
+    C("Защо алуминият на практика не ръждясва?", ["защото е благороден метал", "защото се покрива със защитен слой Al<sub>2</sub>O<sub>3</sub>", "защото не реагира с кислород", "защото е лек"], 1,
+      ["Алуминият реагира с кислорода, но само на повърхността.", "Тънкият оксиден слой е здрав и плътен."],
+      "Оксидният слой Al<sub>2</sub>O<sub>3</sub> пази метала."),
+    N("Каква е валентността на алуминия? Напиши я с цифра.", 3,
+      ["Алуминият е в III A група.", "Формулата на оксида е Al<sub>2</sub>O<sub>3</sub>."],
+      "Алуминият е тривалентен (III)."),
+    C("Какъв е алуминиевият оксид?", ["основен", "киселинен", "амфотерен", "неутрален"], 2,
+      ["Реагира и с киселини, и с основи.", "„И двете“ = амфо-."],
+      "Al<sub>2</sub>O<sub>3</sub> е амфотерен оксид."),
+    T("От коя руда се получава алуминий? (1 дума)", ["боксит"],
+      ["Наречена е на село Льо Бо във Франция.", "Започва с „бокс…“."],
+      "Боксит."),
+    M("Кои свойства правят алуминия подходящ за самолети? Избери всички.", ["лек е", "здрав е в сплави", "не ръждясва", "тежък е"], [0, 1, 2],
+      ["Самолетът трябва да е лек и издръжлив.", "Плътността на Al е 2,7 g/cm<sup>3</sup> — малка."],
+      "Алуминият е лек, здрав в сплави и не ръждясва."),
+    N("Колко процента от енергията пести рециклирането на алуминий (приблизително)?", 95,
+      ["Почти цялата енергия.", "Около 95%."],
+      "Около 95%.", "%", 1)
+  ]
+};
+
+FULL["chemistry.metals.iron"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Желязото (Fe)</b> е вторият по разпространение метал. Руди: магнетит Fe<sub>3</sub>O<sub>4</sub>, хематит Fe<sub>2</sub>O<sub>3</sub>. В доменната пещ въглеродният оксид отнема кислорода: Fe<sub>2</sub>O<sub>3</sub> + 3CO → 2Fe + 3CO<sub>2</sub>.</p><ul><li><b>Чугун</b> — над 2% въглерод; твърд, но крехък; за отливки.</li><li><b>Стомана</b> — под 2% въглерод; здрава и ковка. Неръждаемата стомана съдържа хром и никел.</li></ul>" },
+    { type: "text", html: "<p>Желязото има валентност II и III: Fe + 2HCl → FeCl<sub>2</sub> + H<sub>2</sub>; 2Fe + 3Cl<sub>2</sub> → 2FeCl<sub>3</sub>.</p><p><b>Корозия</b> (ръждясване) — желязото се окислява от кислорода и водата едновременно. Ръждата е рохкава и не пази метала.</p>" },
+    { type: "example", html: "<p>Пирон в суха епруветка и пирон във вара, сварена без въздух, не ръждясват. Пирон във влажен въздух ръждясва. Извод: нужни са и вода, и кислород.</p>" },
+    { type: "tip", html: "<p>Защита от корозия: боя, масло, покритие с цинк (поцинковане) или калай, сплави като неръждаемата стомана.</p>" }
+  ],
+  exercises: [
+    C("Какво е нужно, за да ръждясва желязото?", ["само вода", "само кислород", "и вода, и кислород", "само топлина"], 2,
+      ["В сух въздух желязото не ръждясва.", "Във вода без въздух — също."],
+      "Нужни са едновременно вода и кислород."),
+    C("По какво се различава чугунът от стоманата?", ["чугунът има повече въглерод", "чугунът е без желязо", "стоманата е течна", "няма разлика"], 0,
+      ["Границата е 2% въглерод.", "Чугунът е по-крехък."],
+      "Чугунът има над 2% въглерод, стоманата — под 2%."),
+    N("Изравни: Fe<sub>2</sub>O<sub>3</sub> + CO → Fe + CO<sub>2</sub>. Какъв е коефициентът пред Fe?", 2,
+      ["В Fe<sub>2</sub>O<sub>3</sub> има 2 атома желязо.", "Fe<sub>2</sub>O<sub>3</sub> + 3CO → ?Fe + 3CO<sub>2</sub>"],
+      "Fe<sub>2</sub>O<sub>3</sub> + 3CO → 2Fe + 3CO<sub>2</sub>."),
+    M("Кои са начини за защита от корозия? Избери всички.", ["боядисване", "поцинковане", "оставяне на дъжд", "намазване с масло"], [0, 1, 3],
+      ["Трябва да спрем достъпа на вода и кислород.", "Дъждът ускорява ръждясването."],
+      "Боя, цинково покритие и масло пазят желязото."),
+    T("Как се нарича покриването на желязо с цинк? (1 дума)", ["поцинковане", "поцинковаване"],
+      ["„по-цинк-…“", "Така се пазят кофите и оградите."],
+      "Поцинковане."),
+    C("Каква е валентността на желязото в FeCl<sub>3</sub>?", ["I", "II", "III", "IV"], 2,
+      ["Хлорът е едновалентен.", "3 атома Cl · I = 3."],
+      "В FeCl<sub>3</sub> желязото е тривалентно.")
+  ]
+};
+
+/* ---------- 9. клас: химични процеси ---------- */
+
+FULL["chemistry.processes.classify"] = {
+  lesson: [
+    { type: "text", html: "<p>Химичните реакции се класифицират по различни признаци:</p><ul><li><b>брой и вид на веществата</b>: съединяване, разлагане, заместване, обмен;</li><li><b>топлинен ефект</b>: екзотермични (отделят топлина) и ендотермични (поглъщат топлина);</li><li><b>посока</b>: обратими (⇌) и необратими (→);</li><li><b>фаза</b>: хомогенни (в една фаза, напр. между газове) и хетерогенни (на границата между фази);</li><li><b>катализатор</b>: каталитични и некаталитични;</li><li><b>промяна на степента на окисление</b>: окислително-редукционни и без промяна.</li></ul>" },
+    { type: "example", html: "<p>N<sub>2</sub> + 3H<sub>2</sub> ⇌ 2NH<sub>3</sub> е: съединяване, екзотермична, обратима, хомогенна (газове), каталитична и окислително-редукционна.</p>" },
+    { type: "tip", html: "<p>Една реакция има много „етикети“ едновременно — по един за всеки признак.</p>" }
+  ],
+  exercises: [
+    C("Реакция, при която се отделя топлина, е:", ["ендотермична", "екзотермична", "обратима", "хомогенна"], 1,
+      ["„Екзо-“ значи навън.", "Топлината излиза навън."],
+      "Реакция с отделяне на топлина е екзотермична."),
+    C("Каква е реакцията CaCO<sub>3</sub> → CaO + CO<sub>2</sub> по броя на веществата?", ["съединяване", "разлагане", "заместване", "обмен"], 1,
+      ["От едно вещество се получават две.", "AB → A + B."],
+      "Това е разлагане."),
+    M("Как се означава обратима реакция и какво значи? Избери верните твърдения.", ["пише се със знака ⇌", "тече и в двете посоки", "тече само в една посока", "свършва напълно"], [0, 1],
+      ["Обратимата може да върви и наобратно.", "Необратимата се пише с →."],
+      "Обратимата реакция се пише с ⇌ и тече в двете посоки."),
+    C("Реакцията Zn (твърд) + 2HCl (разтвор) е:", ["хомогенна", "хетерогенна"], 1,
+      ["Веществата са в различни фази.", "Цинкът е твърд, киселината е разтвор."],
+      "Хетерогенна — тече на повърхността на цинка."),
+    T("Как се казва вещество, което ускорява реакцията, без да се изразходва? (1 дума)", ["катализатор"],
+      ["Използва се в колите и в производството на амоняк.", "Започва с „кат…“."],
+      "Катализатор."),
+    C("Реакция, при която се поглъща топлина, е:", ["ендотермична", "екзотермична", "необратима", "каталитична"], 0,
+      ["„Ендо-“ значи навътре.", "Топлината влиза в системата."],
+      "Ендотермична.")
+  ]
+};
+
+/* --- топлинен ефект: топлината е пропорционална на количеството --- */
+var THERMO = [
+  { eq: "C + O<sub>2</sub> → CO<sub>2</sub>", f: "C", c: 1, q: 393, ex: true },
+  { eq: "CH<sub>4</sub> + 2O<sub>2</sub> → CO<sub>2</sub> + 2H<sub>2</sub>O", f: "CH4", c: 1, q: 890, ex: true },
+  { eq: "2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O", f: "H2", c: 2, q: 572, ex: true },
+  { eq: "S + O<sub>2</sub> → SO<sub>2</sub>", f: "S", c: 1, q: 297, ex: true },
+  { eq: "CaCO<sub>3</sub> → CaO + CO<sub>2</sub>", f: "CaCO3", c: 1, q: 178, ex: false },
+  { eq: "2Mg + O<sub>2</sub> → 2MgO", f: "Mg", c: 2, q: 1204, ex: true }
+];
+G("chemThermo", function (rng) {
+  var r = pick(rng, THERMO), M = mr(r.f), k = pick(rng, [0.1, 0.2, 0.25, 0.5, 1, 2, 3, 4, 5]), n = round(r.c * k, 4), m = round(n * M, 3), Q = round(r.q * k, 2);
+  var word = r.ex ? "отделя" : "поглъща", dh = "ΔH = " + (r.ex ? "−" : "+") + r.q + " kJ";
+  if (rng() < 0.3) {
+    return { type: "choice", prompt: "Термохимично уравнение: " + r.eq + ", " + dh + ". Каква е реакцията?", choices: ["екзотермична", "ендотермична"], answer: r.ex ? 0 : 1,
+      hints: ["ΔH < 0 значи, че системата губи енергия — отделя топлина.", "ΔH > 0 значи, че поглъща топлина."],
+      explanation: dh + (r.ex ? " < 0 → екзотермична." : " > 0 → ендотермична.") };
+  }
+  return num("По уравнението " + r.eq + ", " + dh + ": колко kJ топлина се " + word + " при реакцията на " + fmt(m) + " g " + sp(r.f) + "? " + arList([r.f]) + ".", Q,
+    ["Топлината е пропорционална на количеството вещество. Числото " + r.q + " kJ се отнася за " + pl(r.c, "мол", "мола") + " " + sp(r.f) + " (коефициента в уравнението).",
+      "n(" + sp(r.f) + ") = " + fmt(m) + " : " + fmt(M) + " = " + fmt(n) + " mol. Q = " + r.q + " · " + fmt(n) + " : " + r.c + "."],
+    "n = " + fmt(n) + " mol; Q = " + r.q + " · " + fmt(n) + " : " + r.c + " = " + fmt(Q) + " kJ.", "kJ", 0.5);
+});
+
+FULL["chemistry.processes.thermal"] = {
+  lesson: [
+    { type: "text", html: "<p>При химичните реакции се късат стари връзки (това иска енергия) и се образуват нови (това отделя енергия). Разликата е <b>топлинният ефект</b>.</p><ul><li><b>Екзотермична</b> реакция — отделя топлина, ΔH &lt; 0. Горене, неутрализация, гасене на вар.</li><li><b>Ендотермична</b> реакция — поглъща топлина, ΔH &gt; 0. Разлагане на варовик, фотосинтеза.</li></ul>" },
+    { type: "example", html: "<p><b>Термохимично уравнение</b>: C + O<sub>2</sub> → CO<sub>2</sub>, ΔH = −393 kJ. При изгаряне на 1 mol (12 g) въглерод се отделят 393 kJ. При 2 mol (24 g) — два пъти повече: 786 kJ.</p>" },
+    { type: "tip", html: "<p>Топлинният ефект е пропорционален на количеството вещество. Внимавай за коефициентите: в 2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O, ΔH = −572 kJ стойността е за 2 mol H<sub>2</sub>.</p>" }
+  ],
+  exercises: [
+    C("Каква е реакцията на горене на метан?", ["екзотермична", "ендотермична"], 0,
+      ["При горене става топло.", "Топлината се отделя."],
+      "Горенето е екзотермична реакция."),
+    C("Реакция с ΔH = +178 kJ е:", ["екзотермична", "ендотермична"], 1,
+      ["Знакът „+“ значи, че системата получава енергия.", "Поглъща топлина."],
+      "ΔH > 0 → ендотермична."),
+    N("C + O<sub>2</sub> → CO<sub>2</sub>, ΔH = −393 kJ. Колко kJ се отделят при изгарянето на 36 g въглерод? A<sub>r</sub>(C) = 12.", 1179,
+      ["n(C) = 36 : 12 = 3 mol.", "3 · 393 = ?"],
+      "Q = 3 · 393 = 1179 kJ.", "kJ", 0.5),
+    M("Кои процеси са ендотермични? Избери всички.", ["фотосинтеза", "горене на дърва", "разлагане на варовик при печене", "неутрализация"], [0, 2],
+      ["Ендотермичните искат постоянно подаване на енергия.", "Фотосинтезата иска светлина, печенето — нагряване."],
+      "Фотосинтезата и разлагането на варовик поглъщат енергия."),
+    T("Как се нарича уравнение, в което е посочен и топлинният ефект? (1–2 думи)", ["термохимично", "термохимично уравнение"],
+      ["„Термо-“ значи топлина.", "„… уравнение“"],
+      "Термохимично уравнение."),
+    N("2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O, ΔH = −572 kJ. Колко kJ се отделят при изгарянето на 1 mol H<sub>2</sub>?", 286,
+      ["572 kJ се отнасят за 2 mol H<sub>2</sub>.", "572 : 2 = ?"],
+      "Q = 572 : 2 = 286 kJ.", "kJ", 0.5)
+  ],
+  generator: "chemThermo"
+};
+
+/* --- скорост: правило на Вант Хоф --- */
+G("chemRate", function (rng) {
+  var g = pick(rng, [2, 3, 4]), d = pick(rng, [10, 20, 30, 40]), t1 = pick(rng, [10, 20, 25, 30, 40]), t2 = t1 + d, f = Math.pow(g, d / 10);
+  if (rng() < 0.5) {
+    return num("Температурният коефициент на реакция е γ = " + g + ". Колко пъти ще нарасне скоростта, ако температурата се повиши от " + t1 + " °C на " + t2 + " °C?", f,
+      ["Правило на Вант Хоф: при повишаване с 10 °C скоростта нараства γ пъти.", "Повишението е " + d + " °C = " + (d / 10) + " пъти по 10 °C. Значи " + g + " на степен " + (d / 10) + "."],
+      "v₂ : v₁ = " + g + "<sup>" + (d / 10) + "</sup> = " + f + " пъти.");
+  }
+  var tt = d / 10;
+  return num("При повишаване на температурата с " + d + " °C скоростта на реакция нараства " + f + " пъти. Колко е температурният коефициент γ?", g,
+    ["Правило на Вант Хоф: на всеки 10 °C скоростта нараства γ пъти.", d + " °C = " + tt + " пъти по 10 °C, значи γ<sup>" + tt + "</sup> = " + f + "."],
+    "γ<sup>" + tt + "</sup> = " + f + " → γ = " + g + ".");
+});
+
+FULL["chemistry.processes.rate"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Скоростта</b> на реакцията е промяната на концентрацията на вещество за единица време. Тя зависи от:</p><ul><li><b>природата на веществата</b> (калият реагира с вода по-бързо от натрия);</li><li><b>концентрацията</b> — повече частици, повече удари;</li><li><b>температурата</b> — частиците се движат по-бързо;</li><li><b>повърхността</b> при твърди вещества — прахът реагира по-бързо от парчето;</li><li><b>катализатора</b> — ускорява реакцията, без да се изразходва (инхибиторът я забавя).</li></ul>" },
+    { type: "example", html: "<p><b>Правило на Вант Хоф:</b> при повишаване на температурата с 10 °C скоростта на много реакции нараства 2–4 пъти. Ако γ = 2 и температурата се вдигне с 30 °C, скоростта нараства 2<sup>3</sup> = 8 пъти.</p>" },
+    { type: "tip", html: "<p>В живота: храната в хладилника се разваля по-бавно (ниска температура); дървата се палят с трески (голяма повърхност); ензимите са природни катализатори.</p>" }
+  ],
+  exercises: [
+    C("Защо храната се пази в хладилник?", ["ниската температура забавя реакциите на разваляне", "студът убива всички микроби", "хладилникът поглъща кислорода", "няма значение"], 0,
+      ["Как температурата влияе на скоростта?", "При по-ниска температура реакциите са по-бавни."],
+      "При ниска температура реакциите на разваляне са по-бавни."),
+    C("Кое ще реагира най-бързо със солна киселина?", ["парче мрамор", "мраморен прах", "мраморна плоча", "еднакво"], 1,
+      ["Помисли за повърхността.", "Прахът има най-голяма повърхност."],
+      "Мраморният прах — най-голяма повърхност на допир."),
+    N("γ = 2. Колко пъти нараства скоростта при повишаване на температурата с 20 °C?", 4,
+      ["20 °C = 2 пъти по 10 °C.", "2<sup>2</sup> = ?"],
+      "2<sup>2</sup> = 4 пъти."),
+    M("Кои фактори увеличават скоростта на реакцията? Избери всички.", ["по-висока температура", "по-голяма концентрация", "катализатор", "инхибитор"], [0, 1, 2],
+      ["Помисли кое от изброените забавя реакцията.", "Само едно е грешно: инхибиторът е обратното на катализатора."],
+      "Температурата, концентрацията и катализаторът ускоряват реакцията."),
+    T("Как се наричат природните катализатори в живите организми? (1 дума)", ["ензими", "ензим", "ферменти"],
+      ["Има ги в слюнката и стомаха.", "Започва с „енз…“."],
+      "Ензими."),
+    C("Какво става с катализатора след реакцията?", ["изразходва се напълно", "остава непроменен", "става продукт", "избухва"], 1,
+      ["Той само ускорява реакцията.", "Може да се ползва отново."],
+      "Катализаторът остава непроменен.")
+  ],
+  generator: "chemRate"
+};
+
+/* --- химично равновесие: принцип на Льо Шателие --- */
+/* gl, gr — молове газове вляво и вдясно; ex — екзотермична в права посока */
+var EQS = [
+  { eq: "N<sub>2</sub> + 3H<sub>2</sub> ⇌ 2NH<sub>3</sub>", gl: 4, gr: 2, ex: true, add: "N<sub>2</sub>", rem: "NH<sub>3</sub>" },
+  { eq: "2SO<sub>2</sub> + O<sub>2</sub> ⇌ 2SO<sub>3</sub>", gl: 3, gr: 2, ex: true, add: "O<sub>2</sub>", rem: "SO<sub>3</sub>" },
+  { eq: "N<sub>2</sub> + O<sub>2</sub> ⇌ 2NO", gl: 2, gr: 2, ex: false, add: "O<sub>2</sub>", rem: "NO" },
+  { eq: "2NO<sub>2</sub> ⇌ N<sub>2</sub>O<sub>4</sub>", gl: 2, gr: 1, ex: true, add: "NO<sub>2</sub>", rem: "N<sub>2</sub>O<sub>4</sub>" },
+  { eq: "CO + H<sub>2</sub>O ⇌ CO<sub>2</sub> + H<sub>2</sub>", gl: 2, gr: 2, ex: true, add: "CO", rem: "H<sub>2</sub>" }
+];
+var SHIFT = ["надясно (към продуктите)", "наляво (към изходните вещества)", "не се измества"];
+G("chemLeChatelier", function (rng) {
+  var r = pick(rng, EQS), k = ri(rng, 0, 6), cond, ans, why;
+  if (k === 0) { cond = "повишаване на температурата"; ans = r.ex ? 1 : 0; why = "Равновесието се измества към ендотермичната посока — " + (r.ex ? "обратната." : "правата."); }
+  else if (k === 1) { cond = "понижаване на температурата"; ans = r.ex ? 0 : 1; why = "Равновесието се измества към екзотермичната посока — " + (r.ex ? "правата." : "обратната."); }
+  else if (k === 2) { cond = "повишаване на налягането"; ans = r.gl === r.gr ? 2 : (r.gl > r.gr ? 0 : 1); why = r.gl === r.gr ? "Моловете газове от двете страни са равни (" + r.gl + " и " + r.gr + ")." : "Равновесието се измества към по-малко молове газове (" + r.gl + " вляво, " + r.gr + " вдясно)."; }
+  else if (k === 3) { cond = "понижаване на налягането"; ans = r.gl === r.gr ? 2 : (r.gl > r.gr ? 1 : 0); why = r.gl === r.gr ? "Моловете газове от двете страни са равни (" + r.gl + " и " + r.gr + ")." : "Равновесието се измества към повече молове газове (" + r.gl + " вляво, " + r.gr + " вдясно)."; }
+  else if (k === 4) { cond = "добавяне на " + r.add; ans = 0; why = "Добавено изходно вещество се изразходва — равновесието отива надясно."; }
+  else if (k === 5) { cond = "отделяне на " + r.rem + " от системата"; ans = 0; why = "Когато продукт се отстранява, се образува още от него — равновесието отива надясно."; }
+  else { cond = "добавяне на катализатор"; ans = 2; why = "Катализаторът ускорява еднакво двете посоки и не измества равновесието."; }
+  return { type: "choice", prompt: "Равновесие: " + r.eq + " (правата реакция е " + (r.ex ? "екзотермична" : "ендотермична") + "). Накъде се измества равновесието при " + cond + "?",
+    choices: SHIFT.slice(), answer: ans,
+    hints: ["Принцип на Льо Шателие: системата „противодейства“ на промяната.", "Топлина → към ендотермичната посока; налягане → към по-малко молове газове; добавено вещество → към изразходването му; катализатор → без промяна."],
+    explanation: SHIFT[ans].charAt(0).toUpperCase() + SHIFT[ans].slice(1) + ". " + why };
+});
+
+FULL["chemistry.processes.equilibrium"] = {
+  lesson: [
+    { type: "text", html: "<p>При <b>обратимите</b> реакции правата и обратната реакция текат едновременно. Когато скоростите им се изравнят, настъпва <b>химично равновесие</b>: количествата на веществата вече не се менят, но реакциите не спират (равновесието е динамично).</p>" },
+    { type: "text", html: "<p><b>Принцип на Льо Шателие:</b> ако променим условията, равновесието се измества така, че да намали промяната.</p><ul><li>↑ концентрация на вещество → към изразходването му;</li><li>↑ температура → към ендотермичната посока;</li><li>↑ налягане → към по-малко молове газове;</li><li>катализаторът <b>не</b> измества равновесието — само го достига по-бързо.</li></ul>" },
+    { type: "example", html: "<p>N<sub>2</sub> + 3H<sub>2</sub> ⇌ 2NH<sub>3</sub>, правата е екзотермична. Вляво има 4 mol газове, вдясно — 2. За повече амоняк: високо налягане, отделяне на NH<sub>3</sub>, не твърде висока температура, катализатор за скорост.</p>" },
+    { type: "tip", html: "<p>Мисли за системата като за упорит човек: каквото ѝ дадеш, тя се опитва да го „изразходва“.</p>" }
+  ],
+  exercises: [
+    C("Какво е вярно в химичното равновесие?", ["реакциите са спрели", "скоростите на правата и обратната реакция са равни", "има само продукти", "има само изходни вещества"], 1,
+      ["Равновесието е динамично.", "Двете реакции текат с еднаква скорост."],
+      "Скоростите на правата и обратната реакция са равни."),
+    C("2SO<sub>2</sub> + O<sub>2</sub> ⇌ 2SO<sub>3</sub>. Накъде се измества равновесието при повишаване на налягането?", ["надясно", "наляво", "не се измества"], 0,
+      ["Вляво има 3 mol газове, вдясно — 2.", "Повишеното налягане „предпочита“ по-малко молове."],
+      "Надясно — към по-малко молове газове."),
+    C("Как катализаторът влияе на равновесието?", ["измества го надясно", "измества го наляво", "не го измества, само ускорява достигането му"], 2,
+      ["Катализаторът ускорява и двете посоки еднакво.", "Състоянието на равновесие не се променя."],
+      "Катализаторът не измества равновесието."),
+    M("N<sub>2</sub> + 3H<sub>2</sub> ⇌ 2NH<sub>3</sub> (екзотермична). Кои промени увеличават добива на амоняк? Избери всички.", ["повишаване на налягането", "отделяне на NH<sub>3</sub>", "добавяне на N<sub>2</sub>", "повишаване на температурата"], [0, 1, 2],
+      ["Високата температура измества екзотермичното равновесие наляво.", "Останалите три го изместват надясно."],
+      "Налягането, отделянето на амоняка и добавянето на азот изместват равновесието надясно."),
+    T("Как се нарича принципът за изместване на равновесието? (име на учения)", ["Льо Шателие", "Льошателие", "Ле Шателие"],
+      ["Френски химик от XIX век.", "„Льо Ш…“"],
+      "Принцип на Льо Шателие."),
+    C("Реакция с равни молове газове от двете страни. Накъде се измества равновесието при повишаване на налягането?", ["надясно", "наляво", "не се измества"], 2,
+      ["Налягането действа, когато моловете газове са различни.", "Тук няма „по-малка“ страна."],
+      "Не се измества.")
+  ],
+  generator: "chemLeChatelier"
+};
+
+/* --- степен на окисление --- */
+/* [формула, елемент, степен на окисление] */
+var OXS = [["H2SO4", "S", 6], ["SO2", "S", 4], ["SO3", "S", 6], ["H2S", "S", -2], ["Na2SO3", "S", 4], ["HNO3", "N", 5], ["NH3", "N", -3], ["NO2", "N", 4],
+  ["NO", "N", 2], ["N2O5", "N", 5], ["NaNO3", "N", 5], ["H3PO4", "P", 5], ["P2O5", "P", 5], ["CO2", "C", 4], ["CO", "C", 2], ["CH4", "C", -4],
+  ["Na2CO3", "C", 4], ["KMnO4", "Mn", 7], ["MnO2", "Mn", 4], ["Fe2O3", "Fe", 3], ["FeO", "Fe", 2], ["CuO", "Cu", 2], ["Cu2O", "Cu", 1],
+  ["KClO3", "Cl", 5], ["HClO", "Cl", 1], ["NaCl", "Cl", -1], ["Al2O3", "Al", 3], ["O2", "O", 0], ["Fe", "Fe", 0], ["N2", "N", 0], ["Cl2", "Cl", 0]];
+var FIXED = { H: 1, O: -2, Na: 1, K: 1, Ca: 2, Mg: 2, Al: 3 };
+function oxState(f, e) {
+  var c = comp(f), ks = Object.keys(c);
+  if (ks.length === 1) return 0;
+  var s = 0; ks.forEach(function (x) { if (x !== e) s += FIXED[x] * c[x]; });
+  return -s / c[e];
+}
+function sgn(v) { return v > 0 ? "+" + v : v < 0 ? "−" + (-v) : "0"; }
+G("chemOxState", function (rng) {
+  var it = pick(rng, OXS), f = it[0], e = it[1], v = oxState(f, e), c = comp(f), others = Object.keys(c).filter(function (x) { return x !== e; });
+  return num("Каква е степента на окисление на " + e + " в " + sp(f) + "? Напиши числото със знак (напр. −2 или 4).", v,
+    [others.length ? "Сборът на степените на окисление в молекулата е 0. Известни: " + others.map(function (x) { return x + " " + sgn(FIXED[x]); }).join(", ") + "." : "В простите вещества степента на окисление е 0.",
+      others.length ? "Сбор на известните: " + others.map(function (x) { return c[x] + " · (" + sgn(FIXED[x]) + ")"; }).join(" + ") + ". Раздели обратното число на " + c[e] + " (броя атоми " + e + ")." : sp(f) + " е просто вещество."],
+    "Степента на окисление на " + e + " в " + sp(f) + " е " + sgn(v) + ".");
+});
+
+FULL["chemistry.processes.redox"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Степен на окисление</b> — условният заряд на атома, ако всички връзки бяха йонни. Правила: в простите вещества е 0; H е +1; O е −2; алкалните метали +1; Mg, Ca +2; Al +3; сборът в молекулата е 0.</p><p>Пример: H<sub>2</sub>SO<sub>4</sub>: 2 · (+1) + x + 4 · (−2) = 0 → x = +6.</p>" },
+    { type: "text", html: "<p><b>Окислително-редукционни</b> са реакциите, при които се менят степените на окисление.</p><ul><li><b>Окисление</b> — отдаване на електрони (степента расте). Веществото е <b>редуктор</b>.</li><li><b>Редукция</b> — приемане на електрони (степента намалява). Веществото е <b>окислител</b>.</li></ul>" },
+    { type: "example", html: "<p>Zn + CuSO<sub>4</sub> → ZnSO<sub>4</sub> + Cu. Zn: 0 → +2 (окислява се, редуктор). Cu: +2 → 0 (редуцира се, окислител).</p>" },
+    { type: "tip", html: "<p>ОРП са навсякъде: горене, ръждясване, дишане, фотосинтеза, батерии, получаване на метали от руди.</p>" }
+  ],
+  exercises: [
+    N("Каква е степента на окисление на сярата в H<sub>2</sub>SO<sub>4</sub>?", 6,
+      ["2 · (+1) + x + 4 · (−2) = 0.", "2 + x − 8 = 0."],
+      "x = +6."),
+    N("Каква е степента на окисление на азота в NH<sub>3</sub>? Напиши я със знак.", -3,
+      ["Водородът е +1, три атома дават +3.", "x + 3 = 0."],
+      "x = −3."),
+    C("Zn + CuSO<sub>4</sub> → ZnSO<sub>4</sub> + Cu. Кой е редукторът?", ["Zn", "Cu<sup>2+</sup>", "SO<sub>4</sub>", "няма"], 0,
+      ["Редукторът отдава електрони.", "Степента на Zn се мени от 0 на +2."],
+      "Цинкът отдава електрони — той е редуктор."),
+    C("Какво е окисление?", ["приемане на електрони", "отдаване на електрони", "приемане на протони", "загряване"], 1,
+      ["При окисление степента на окисление расте.", "Расте, когато атомът губи отрицателни частици."],
+      "Окисление е отдаване на електрони."),
+    M("Кои реакции са окислително-редукционни? Избери всички.", ["2Mg + O<sub>2</sub> → 2MgO", "NaOH + HCl → NaCl + H<sub>2</sub>O", "Fe + CuSO<sub>4</sub> → FeSO<sub>4</sub> + Cu", "CaCO<sub>3</sub> → CaO + CO<sub>2</sub>"], [0, 2],
+      ["Търси промяна на степента на окисление.", "Има ли просто вещество сред реагентите или продуктите?"],
+      "ОРП са горенето на магнезия и заместването на медта с желязо. Неутрализацията и разлагането на CaCO<sub>3</sub> не са."),
+    N("Каква е степента на окисление на манган в KMnO<sub>4</sub>?", 7,
+      ["K е +1, O е −2.", "1 + x − 8 = 0."],
+      "x = +7.")
+  ],
+  generator: "chemOxState"
+};
+
+  /* ===== full-g9b.js ===== */
+/* ---------- 9. клас: разтвори и електролити ---------- */
+
+/* разтворимост в g на 100 g вода (закръглени стойности от учебните таблици) */
+var SOLU = [["KNO3", "калиев нитрат", 20, 32], ["KNO3", "калиев нитрат", 60, 110], ["NaCl", "натриев хлорид", 20, 36], ["KCl", "калиев хлорид", 20, 34],
+  ["CuSO4", "меден(II) сулфат", 20, 20], ["NH4Cl", "амониев хлорид", 20, 37]];
+G("chemSolubility", function (rng) {
+  var s = pick(rng, SOLU), mw = pick(rng, [50, 200, 250, 300, 400, 500]), k = rng() < 0.6 ? 0 : 1;
+  var head = "Разтворимостта на " + s[1] + " (" + sp(s[0]) + ") при " + s[2] + " °C е " + s[3] + " g в 100 g вода.";
+  if (k === 0) {
+    var ans = round(s[3] * mw / 100, 2);
+    return num(head + " Колко грама най-много ще се разтворят в " + mw + " g вода при тази температура?", ans,
+      ["Разтворимостта е за 100 g вода. Използвай пропорция.", "100 g вода — " + s[3] + " g; " + mw + " g вода — x g. x = " + s[3] + " · " + mw + " : 100."],
+      "x = " + s[3] + " · " + mw + " : 100 = " + fmt(ans) + " g. Тогава разтворът е наситен.", "g", 0.05);
+  }
+  var max = s[3] * mw / 100, put = pick(rng, [round(max * 0.5, 1), round(max * 0.8, 1), round(max * 1.2, 1), round(max * 1.5, 1)]);
+  var sat = put > max;
+  return { type: "choice", prompt: head + " В " + mw + " g вода при " + s[2] + " °C слагаш " + fmt(put) + " g от солта и разбъркваш дълго. Какво ще видиш?",
+    choices: ["всичко се разтваря — разтворът е ненаситен", "част от солта остава неразтворена — разтворът е наситен"], answer: sat ? 1 : 0,
+    hints: ["Пресметни колко най-много се разтваря в " + mw + " g вода.", "Максимумът е " + s[3] + " · " + mw + " : 100 = " + fmt(round(max, 2)) + " g. Сравни с " + fmt(put) + " g."],
+    explanation: "Могат да се разтворят най-много " + fmt(round(max, 2)) + " g. " + (sat ? "Сложени са повече — остава утайка, разтворът е наситен." : "Сложени са по-малко — всичко се разтваря.") };
+});
+
+FULL["chemistry.solutions.solubility"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Разтворимост</b> — колко грама вещество най-много се разтварят в 100 g вода при дадена температура. Разтвор, в който повече не се разтваря, е <b>наситен</b>; ако още може — <b>ненаситен</b>.</p>" },
+    { type: "text", html: "<ul><li>Разтворимостта на повечето <b>твърди</b> вещества <b>расте</b> с температурата (KNO<sub>3</sub>: 32 g при 20 °C, 110 g при 60 °C). При NaCl почти не се мени.</li><li>Разтворимостта на <b>газовете намалява</b> при нагряване и <b>расте</b> с налягането. Затова газираната напитка „пуска“ газ, когато я отвориш или стопли.</li><li>„Подобното разтваря подобно“: полярната вода разтваря соли и захар, но не и мазнини.</li></ul>" },
+    { type: "example", html: "<p>Разтворимостта на NaCl при 20 °C е 36 g. В 250 g вода се разтварят най-много 36 · 250 : 100 = 90 g сол.</p>" },
+    { type: "tip", html: "<p>Рибите се задушават в прегрята вода, защото в топла вода има по-малко разтворен кислород.</p>" }
+  ],
+  exercises: [
+    N("Разтворимостта на NaCl при 20 °C е 36 g в 100 g вода. Колко грама най-много се разтварят в 50 g вода?", 18,
+      ["Водата е два пъти по-малко.", "36 : 2 = ?"],
+      "36 · 50 : 100 = 18 g.", "g"),
+    C("Как се мени разтворимостта на газовете при нагряване?", ["расте", "намалява", "не се мени"], 1,
+      ["Помисли какво става, когато стоплиш газирана вода.", "Газът излиза от разтвора."],
+      "Разтворимостта на газовете намалява при нагряване."),
+    C("В разтвор вече не може да се разтвори повече сол. Той е:", ["ненаситен", "наситен", "разреден", "неутрален"], 1,
+      ["Достигнат е максимумът.", "„Наситен“ — като човек след голям обяд."],
+      "Такъв разтвор е наситен."),
+    M("Кои вещества се разтварят добре във вода? Избери всички.", ["готварска сол", "захар", "олио", "бензин"], [0, 1],
+      ["Водата е полярна.", "Мазнините и бензинът са неполярни."],
+      "Солта и захарта се разтварят добре. Олиото и бензинът — не."),
+    T("Как се нарича разтвор, в който още може да се разтвори вещество? (1 дума)", ["ненаситен"],
+      ["Обратното на „наситен“.", "„не…“"],
+      "Ненаситен разтвор."),
+    C("Защо газираната напитка шупва, когато отвориш бутилката?", ["налягането пада и разтвореният CO<sub>2</sub> излиза", "температурата пада", "влиза въздух", "захарта се разлага"], 0,
+      ["Газът е разтворен под налягане.", "При по-ниско налягане разтворимостта на газа намалява."],
+      "Налягането пада и разтвореният CO<sub>2</sub> излиза на мехурчета.")
+  ],
+  generator: "chemSolubility"
+};
+
+/* --- молна концентрация: c = n : V --- */
+var MOLAR_F = ["NaOH", "NaCl", "KOH", "HCl", "H2SO4", "KNO3", "CuSO4", "Na2CO3", "C6H12O6", "KCl"];
+G("chemMolarity", function (rng) {
+  var f = pick(rng, MOLAR_F), M = mr(f), c = pick(rng, [0.1, 0.2, 0.25, 0.5, 1, 2]), Vml = pick(rng, [100, 200, 250, 500, 1000, 2000]);
+  var V = Vml / 1000, nn = round(c * V, 4), m = round(nn * M, 3), k = ri(rng, 0, 2), mh = "M(" + sp(f) + ") = " + mrSum(f) + " = " + fmt(M) + " g/mol.";
+  if (k === 0) return num("В " + Vml + " ml разтвор има " + fmt(nn) + " mol " + sp(f) + ". Каква е молната концентрация в mol/l?", c,
+    ["c = n : V, като V е в литри.", Vml + " ml = " + fmt(V) + " l. c = " + fmt(nn) + " : " + fmt(V) + "."],
+    "c = " + fmt(nn) + " : " + fmt(V) + " = " + fmt(c) + " mol/l.", "mol/l", 0.005);
+  if (k === 1) return num("В " + Vml + " ml разтвор са разтворени " + fmt(m) + " g " + sp(f) + ". Каква е молната концентрация в mol/l? " + arList([f]) + ".", c,
+    ["Първо n = m : M, после c = n : V (V в литри).", mh + " n = " + fmt(nn) + " mol; V = " + fmt(V) + " l."],
+    mh + " n = " + fmt(m) + " : " + fmt(M) + " = " + fmt(nn) + " mol; c = " + fmt(nn) + " : " + fmt(V) + " = " + fmt(c) + " mol/l.", "mol/l", 0.005);
+  return num("Колко грама " + sp(f) + " са нужни за " + Vml + " ml разтвор с концентрация " + fmt(c) + " mol/l? " + arList([f]) + ".", m,
+    ["n = c · V (V в литри), после m = n · M.", "n = " + fmt(c) + " · " + fmt(V) + " = " + fmt(nn) + " mol. " + mh],
+    "n = " + fmt(nn) + " mol; m = " + fmt(nn) + " · " + fmt(M) + " = " + fmt(m) + " g.", "g", 0.05);
+});
+
+FULL["chemistry.solutions.molarity"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Молна концентрация</b> c — колко мола вещество има в 1 литър разтвор:</p><p><b>c = n : V</b>, мерна единица mol/l (пише се и M).</p><p>Обемът V е <b>в литри</b>: 250 ml = 0,25 l.</p>" },
+    { type: "example", html: "<p>4 g NaOH в 500 ml разтвор. M(NaOH) = 40 g/mol → n = 4 : 40 = 0,1 mol. c = 0,1 : 0,5 = 0,2 mol/l.</p>" },
+    { type: "text", html: "<p>Обратно: за 200 ml разтвор с c = 0,5 mol/l трябват n = 0,5 · 0,2 = 0,1 mol вещество.</p>" },
+    { type: "tip", html: "<p>Не бъркай с масовата част w (в %): тя сравнява маси, а молната концентрация — молове с литри разтвор.</p>" }
+  ],
+  exercises: [
+    N("В 2 l разтвор има 1 mol NaCl. Каква е молната концентрация в mol/l?", 0.5,
+      ["c = n : V.", "1 : 2 = ?"],
+      "c = 1 : 2 = 0,5 mol/l.", "mol/l"),
+    N("Колко мола HCl има в 500 ml разтвор с c = 2 mol/l?", 1,
+      ["n = c · V; V = 0,5 l.", "2 · 0,5 = ?"],
+      "n = 2 · 0,5 = 1 mol.", "mol"),
+    N("В 250 ml разтвор има 0,05 mol KOH. Каква е молната концентрация в mol/l?", 0.2,
+      ["Превърни 250 ml в литри.", "c = 0,05 : 0,25."],
+      "c = 0,05 : 0,25 = 0,2 mol/l.", "mol/l"),
+    C("Какво значи „разтвор на NaOH с c = 1 mol/l“?", ["в 1 l вода има 1 g NaOH", "в 1 l разтвор има 1 mol NaOH", "1 mol NaOH в 1 kg вода", "1% NaOH"], 1,
+      ["c = n : V, като V е обемът на разтвора.", "Мерната единица е mol на литър."],
+      "В 1 литър разтвор има 1 mol NaOH (40 g)."),
+    N("Колко грама NaOH трябват за 100 ml разтвор с c = 1 mol/l? A<sub>r</sub>: Na = 23, O = 16, H = 1.", 4,
+      ["n = 1 · 0,1 = 0,1 mol.", "M(NaOH) = 40 g/mol; m = 0,1 · 40."],
+      "m = 0,1 · 40 = 4 g.", "g"),
+    T("В какви единици се изразява обемът във формулата c = n : V? (1 дума)", ["литри", "литър", "l", "л", "dm3"],
+      ["Концентрацията е в mol/l.", "Милилитрите трябва да се превърнат в …"],
+      "В литри.")
+  ],
+  generator: "chemMolarity"
+};
+
+/* --- електролитна дисоциация: брой йони --- */
+var DIS = [["NaCl", "Na", 1, "Cl", 1], ["K2SO4", "K", 2, "SO4", 1], ["CaCl2", "Ca", 1, "Cl", 2], ["Al2(SO4)3", "Al", 2, "SO4", 3], ["Na3PO4", "Na", 3, "PO4", 1],
+  ["MgCl2", "Mg", 1, "Cl", 2], ["Fe(NO3)3", "Fe", 1, "NO3", 3], ["Na2CO3", "Na", 2, "CO3", 1], ["KNO3", "K", 1, "NO3", 1], ["AlCl3", "Al", 1, "Cl", 3],
+  ["Ba(OH)2", "Ba", 1, "OH", 2], ["NaOH", "Na", 1, "OH", 1], ["CuSO4", "Cu", 1, "SO4", 1], ["Fe2(SO4)3", "Fe", 2, "SO4", 3]];
+G("chemDissociation", function (rng) {
+  var d = pick(rng, DIS), tot = d[2] + d[4], k = ri(rng, 0, 1);
+  var eq = sp(d[0]) + " → " + (d[2] > 1 ? d[2] : "") + d[1] + "<sup>+…</sup> + " + (d[4] > 1 ? d[4] : "") + sp(d[3]) + "<sup>−…</sup>";
+  if (k === 0) return num("На колко йона общо се разпада една формулна единица " + sp(d[0]) + " при дисоциация във вода?", tot,
+    ["Солите и основите се разпадат на катиони на метала и аниони (остатък или OH).", "Катиони " + d[1] + ": " + d[2] + "; аниони " + sp(d[3]) + ": " + d[4] + "."],
+    d[2] + " + " + d[4] + " = " + tot + " йона. " + eq.replace(/<sup>\+…<\/sup>|<sup>−…<\/sup>/g, ""));
+  return num("Колко аниона дава една формулна единица " + sp(d[0]) + " при дисоциация във вода?", d[4],
+    ["Анионите са отрицателните йони — киселинният остатък или OH.", "Индексът на групата " + sp(d[3]) + " във формулата е " + d[4] + "."],
+    sp(d[0]) + " дава " + pl(d[4], "анион", "аниона") + " " + sp(d[3]) + ".");
+});
+
+FULL["chemistry.solutions.dissociation"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Електролити</b> — вещества, чиито разтвори или стопилки провеждат ток: киселини, основи, соли. <b>Неелектролити</b> — захар, спирт, кислород. Във вода електролитите се разпадат на йони — <b>електролитна дисоциация</b>.</p>" },
+    { type: "text", html: "<ul><li>Киселина → H<sup>+</sup> + анион на остатъка: HCl → H<sup>+</sup> + Cl<sup>−</sup></li><li>Основа → катион на метала + OH<sup>−</sup>: NaOH → Na<sup>+</sup> + OH<sup>−</sup></li><li>Сол → катиони + аниони: Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub> → 2Al<sup>3+</sup> + 3SO<sub>4</sub><sup>2−</sup></li></ul>" },
+    { type: "example", html: "<p><b>Силни</b> електролити се разпадат почти напълно (HCl, NaOH, повечето соли). <b>Слаби</b> — само отчасти (оцетна киселина, амонячна вода). Затова крушка в разтвор на HCl свети ярко, а в оцет — слабо.</p>" },
+    { type: "tip", html: "<p>Киселините имат общи свойства, защото всички дават H<sup>+</sup>. Основите — защото дават OH<sup>−</sup>.</p>" }
+  ],
+  exercises: [
+    C("Кое вещество е неелектролит?", ["NaCl", "HCl", "захар", "NaOH"], 2,
+      ["Неелектролитите не се разпадат на йони.", "Захарта остава молекули във водата."],
+      "Захарта е неелектролит."),
+    N("На колко йона се разпада CaCl<sub>2</sub>?", 3,
+      ["CaCl<sub>2</sub> → Ca<sup>2+</sup> + 2Cl<sup>−</sup>.", "1 + 2 = ?"],
+      "Ca<sup>2+</sup> и два Cl<sup>−</sup> — общо 3 йона."),
+    C("Кой йон дават всички киселини?", ["OH<sup>−</sup>", "H<sup>+</sup>", "Na<sup>+</sup>", "Cl<sup>−</sup>"], 1,
+      ["Киселините започват с водород.", "Положителният йон на водорода."],
+      "Всички киселини дават H<sup>+</sup>."),
+    M("Кои са силни електролити? Избери всички.", ["HCl", "NaOH", "оцетна киселина", "NaCl"], [0, 1, 3],
+      ["Слабите се разпадат само отчасти.", "Оцетната киселина е слаб електролит."],
+      "HCl, NaOH и NaCl са силни електролити."),
+    T("Как се наричат отрицателните йони? (1 дума)", ["аниони", "анион"],
+      ["Положителните са катиони.", "Отиват към анода."],
+      "Аниони."),
+    C("Защо разтворът на NaCl провежда ток, а захарният — не?", ["в разтвора на NaCl има свободни йони", "захарта е тежка", "солта е метал", "водата провежда сама"], 0,
+      ["Токът се пренася от заредени частици.", "Захарта не дава йони."],
+      "NaCl се разпада на йони Na<sup>+</sup> и Cl<sup>−</sup>, които пренасят тока.")
+  ],
+  generator: "chemDissociation"
+};
+
+/* --- pH --- */
+var PH_EX = [["стомашен сок", 1.5], ["лимонов сок", 2.4], ["оцет", 2.9], ["кока-кола", 2.5], ["кафе", 5], ["дъждовна вода", 5.6], ["мляко", 6.5],
+  ["чиста вода", 7], ["кръв", 7.4], ["морска вода", 8], ["сода за хляб (разтвор)", 8.3], ["сапунена вода", 10], ["амонячна вода", 11.5], ["белина", 12.5]];
+G("chemPh", function (rng) {
+  if (rng() < 0.6) {
+    var e = pick(rng, PH_EX), cat = e[1] < 7 ? 0 : e[1] === 7 ? 1 : 2;
+    return { type: "choice", prompt: "pH на " + e[0] + " е около " + fmt(e[1]) + ". Каква е средата?", choices: ["кисела", "неутрална", "основна"], answer: cat,
+      hints: ["pH под 7 — кисела среда; pH = 7 — неутрална; pH над 7 — основна.", "Сравни " + fmt(e[1]) + " със 7."],
+      explanation: "pH " + fmt(e[1]) + (cat === 0 ? " е под 7 → кисела." : cat === 1 ? " = 7 → неутрална." : " е над 7 → основна.") };
+  }
+  var a = ri(rng, 1, 5), d = ri(rng, 1, 3), b = a + d;
+  return num("Разтвор А има pH = " + a + ", разтвор Б има pH = " + b + ". Колко пъти концентрацията на H<sup>+</sup> в А е по-голяма, отколкото в Б?", Math.pow(10, d),
+    ["При разлика в pH с 1 концентрацията на H<sup>+</sup> се мени 10 пъти.", "Разликата е " + d + ", значи 10 на степен " + d + "."],
+    "10<sup>" + d + "</sup> = " + Math.pow(10, d) + " пъти.");
+});
+
+FULL["chemistry.solutions.ph"] = {
+  lesson: [
+    { type: "text", html: "<p><b>pH</b> показва колко кисел или основен е разтворът. Скалата е обикновено от 0 до 14:</p><ul><li>pH &lt; 7 — <b>кисела</b> среда (повече H<sup>+</sup>);</li><li>pH = 7 — <b>неутрална</b> (чиста вода);</li><li>pH &gt; 7 — <b>основна</b> (повече OH<sup>−</sup>).</li></ul>" },
+    { type: "text", html: "<p>При разлика от 1 единица концентрацията на H<sup>+</sup> се мени <b>10 пъти</b>. Разтвор с pH 3 е 10 пъти по-кисел от разтвор с pH 4 и 100 пъти по-кисел от разтвор с pH 5.</p>" },
+    { type: "example", html: "<p>Стомашен сок ≈ 1,5; лимон ≈ 2,4; кафе ≈ 5; чиста вода 7; кръв ≈ 7,4; сапунена вода ≈ 10; белина ≈ 12,5. pH се мери с универсален индикатор (цветна скала) или с pH-метър.</p>" },
+    { type: "tip", html: "<p>Нормалният дъжд има pH около 5,6 (от разтворения CO<sub>2</sub>). Киселинните дъждове имат pH под 5.</p>" }
+  ],
+  exercises: [
+    C("Разтвор има pH = 9. Средата е:", ["кисела", "неутрална", "основна"], 2,
+      ["Сравни с 7.", "Над 7 е основна."],
+      "pH 9 > 7 → основна среда."),
+    N("Какво е pH на чиста вода при 25 °C?", 7,
+      ["Тя е неутрална.", "Средата на скалата 0–14."],
+      "pH = 7."),
+    N("Колко пъти разтвор с pH 2 е по-кисел от разтвор с pH 4?", 100,
+      ["Всяка единица е 10 пъти.", "Разликата е 2 → 10 · 10."],
+      "10<sup>2</sup> = 100 пъти."),
+    M("Кои течности са кисели? Избери всички.", ["лимонов сок", "сапунена вода", "оцет", "стомашен сок"], [0, 2, 3],
+      ["Киселите имат pH под 7.", "Сапунената вода е основна."],
+      "Лимоновият сок, оцетът и стомашният сок са кисели."),
+    C("Под какво pH дъждът се смята за киселинен?", ["под 9", "под 7", "под 5", "под 1"], 2,
+      ["Нормалният дъжд вече е леко кисел (около 5,6).", "Киселинният е още по-кисел."],
+      "Киселинен дъжд — pH под 5."),
+    T("С какъв индикатор се определя pH по цветна скала? (2 думи)", ["универсален индикатор", "универсален"],
+      ["Той показва различни цветове за всяко pH.", "„универсален …“"],
+      "С универсален индикатор.")
+  ],
+  generator: "chemPh"
+};
+
+FULL["chemistry.solutions.ionic-equations"] = {
+  lesson: [
+    { type: "text", html: "<p>Реакциите между електролити във вода са реакции между <b>йони</b>. Те протичат докрай, ако се образува:</p><ul><li><b>утайка</b> (неразтворимо вещество, ↓);</li><li><b>газ</b> (↑);</li><li><b>слаб електролит</b>, най-често вода.</li></ul>" },
+    { type: "example", html: "<p>AgNO<sub>3</sub> + NaCl → AgCl↓ + NaNO<sub>3</sub><br><b>Пълно йонно:</b> Ag<sup>+</sup> + NO<sub>3</sub><sup>−</sup> + Na<sup>+</sup> + Cl<sup>−</sup> → AgCl↓ + Na<sup>+</sup> + NO<sub>3</sub><sup>−</sup><br><b>Съкратено йонно:</b> Ag<sup>+</sup> + Cl<sup>−</sup> → AgCl↓ (йоните, които не се променят, се махат).</p>" },
+    { type: "text", html: "<p>Важни съкратени уравнения:</p><ul><li>H<sup>+</sup> + OH<sup>−</sup> → H<sub>2</sub>O (неутрализация)</li><li>Ba<sup>2+</sup> + SO<sub>4</sub><sup>2−</sup> → BaSO<sub>4</sub>↓ (бяла утайка)</li><li>Cu<sup>2+</sup> + 2OH<sup>−</sup> → Cu(OH)<sub>2</sub>↓ (синя утайка)</li><li>2H<sup>+</sup> + CO<sub>3</sub><sup>2−</sup> → H<sub>2</sub>O + CO<sub>2</sub>↑</li></ul>" },
+    { type: "tip", html: "<p>Ако смесиш NaCl и KNO<sub>3</sub>, нищо не става: няма утайка, газ или вода — йоните само плуват заедно.</p>" }
+  ],
+  exercises: [
+    C("Кое е съкратеното йонно уравнение на неутрализацията NaOH + HCl?", ["Na<sup>+</sup> + Cl<sup>−</sup> → NaCl", "H<sup>+</sup> + OH<sup>−</sup> → H<sub>2</sub>O", "Na + H → NaH", "OH<sup>−</sup> + Cl<sup>−</sup> → HOCl"], 1,
+      ["Na<sup>+</sup> и Cl<sup>−</sup> остават в разтвора непроменени.", "Какво ново вещество се образува?"],
+      "H<sup>+</sup> + OH<sup>−</sup> → H<sub>2</sub>O."),
+    C("Кога протича йонообменна реакция докрай?", ["когато се образува утайка, газ или вода", "винаги", "никога", "само при нагряване"], 0,
+      ["Трябва йоните да „излязат“ от разтвора.", "Три признака."],
+      "Когато се образува утайка, газ или слаб електролит (вода)."),
+    M("При кои смеси ще има реакция? Избери всички.", ["BaCl<sub>2</sub> + Na<sub>2</sub>SO<sub>4</sub>", "NaCl + KNO<sub>3</sub>", "Na<sub>2</sub>CO<sub>3</sub> + HCl", "CuSO<sub>4</sub> + NaOH"], [0, 2, 3],
+      ["Търси утайка, газ или вода.", "BaSO<sub>4</sub> и Cu(OH)<sub>2</sub> са утайки; при карбоната се отделя CO<sub>2</sub>."],
+      "Реагират BaCl<sub>2</sub> + Na<sub>2</sub>SO<sub>4</sub> (утайка), Na<sub>2</sub>CO<sub>3</sub> + HCl (газ) и CuSO<sub>4</sub> + NaOH (утайка)."),
+    C("Какъв цвят е утайката Cu(OH)<sub>2</sub>?", ["бяла", "синя", "кафява", "жълта"], 1,
+      ["Солите на медта често са сини.", "Утайката е синя и желеобразна."],
+      "Cu(OH)<sub>2</sub> е синя утайка."),
+    T("Напиши формулата на утайката: Ag<sup>+</sup> + Cl<sup>−</sup> → ?", fAns("AgCl"),
+      ["Сребърен хлорид.", "По един йон от всеки."],
+      "AgCl — бяла утайка."),
+    N("Изравни съкратеното уравнение: Cu<sup>2+</sup> + ?OH<sup>−</sup> → Cu(OH)<sub>2</sub>. Колко е коефициентът пред OH<sup>−</sup>?", 2,
+      ["Зарядът на медния йон е 2+.", "В Cu(OH)<sub>2</sub> има 2 групи OH."],
+      "Cu<sup>2+</sup> + 2OH<sup>−</sup> → Cu(OH)<sub>2</sub>↓.")
+  ]
+};
+
+/* ---------- 9. клас: въглеводороди ---------- */
+
+var ALK_N = ["", "метан", "етан", "пропан", "бутан", "пентан", "хексан", "хептан", "октан", "нонан", "декан"];
+var HC_T = ["алкан", "алкен", "алкин"];
+function hcH(t, c) { return t === 0 ? 2 * c + 2 : t === 1 ? 2 * c : 2 * c - 2; }
+function hcF(t, c) { return "C" + (c > 1 ? c : "") + "H" + hcH(t, c); }
+G("chemHydrocarbon", function (rng) {
+  var k = ri(rng, 0, 2), t = ri(rng, 0, 2), c = ri(rng, t === 0 ? 1 : 2, 8);
+  var gen = "Алкани C<sub>n</sub>H<sub>2n+2</sub> (само единични връзки), алкени C<sub>n</sub>H<sub>2n</sub> (една двойна), алкини C<sub>n</sub>H<sub>2n−2</sub> (една тройна).";
+  if (k === 0) {
+    return num("Колко атома водород има " + HC_T[t] + "ът с " + pl(c, "въглероден атом", "въглеродни атома") + "?", hcH(t, c),
+      [gen, "n = " + c + ". " + ["2n + 2", "2n", "2n − 2"][t] + " = ?"],
+      "Формулата е " + sp(hcF(t, c)) + " — " + hcH(t, c) + " атома водород.");
+  }
+  if (k === 1) {
+    return { type: "choice", prompt: "Към кой клас е въглеводородът " + sp(hcF(t, c)) + " (с отворена верига)?", choices: HC_T.slice(), answer: t,
+      hints: [gen, "Тук n = " + c + ". Сравни броя на H с 2n + 2 = " + (2 * c + 2) + "."],
+      explanation: sp(hcF(t, c)) + " отговаря на C<sub>n</sub>H<sub>" + ["2n+2", "2n", "2n−2"][t] + "</sub> → " + HC_T[t] + "." };
+  }
+  var cc_ = ri(rng, 1, 10), wrong = [cc_ - 1, cc_ + 1, cc_ + 2, cc_ - 2].filter(function (x) { return x >= 1 && x <= 10; }).map(function (x) { return ALK_N[x]; });
+  return choiceEx(rng, "Как се казва алканът " + sp(hcF(0, cc_)) + "?", ALK_N[cc_], wrong,
+    ["Първите четири имат собствени имена: метан, етан, пропан, бутан. После — по гръцките числа + „-ан“: пент- (5), хекс- (6), хепт- (7), окт- (8), нон- (9), дек- (10).",
+      "Броят на въглеродните атоми е " + cc_ + "."],
+    sp(hcF(0, cc_)) + " е " + ALK_N[cc_] + ".");
+});
+
+FULL["chemistry.organic.intro"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Органичните съединения</b> са съединения на въглерода (без CO, CO<sub>2</sub>, карбонатите). Те са милиони, защото въглеродните атоми се свързват в <b>вериги и пръстени</b>. В тях въглеродът е <b>четиривалентен</b>.</p>" },
+    { type: "text", html: "<ul><li><b>Структурна формула</b> — показва реда на свързване: CH<sub>3</sub>–CH<sub>2</sub>–CH<sub>3</sub>.</li><li><b>Изомери</b> — еднаква молекулна формула, различен строеж: бутан и изобутан (C<sub>4</sub>H<sub>10</sub>).</li><li><b>Хомоложен ред</b> — съседните членове се различават с група CH<sub>2</sub>.</li></ul>" },
+    { type: "example", html: "<p>През 1828 г. Фридрих Вьолер получава органичното вещество урея от неорганично. Така се доказва, че органичните вещества не се правят само в живите организми.</p>" },
+    { type: "tip", html: "<p>Органичните вещества обикновено горят, топят се лесно и връзките в тях са ковалентни.</p>" }
+  ],
+  exercises: [
+    N("Каква е валентността на въглерода в органичните съединения? Напиши я с цифра.", 4,
+      ["Въглеродът е в IV A група.", "Има 4 несдвоени електрона във възбудено състояние."],
+      "Въглеродът е четиривалентен."),
+    C("Какво са изомерите?", ["вещества с еднаква молекулна формула и различен строеж", "еднакви вещества", "вещества с различна маса", "смеси"], 0,
+      ["„Изо-“ значи еднакъв.", "Формулата е еднаква, строежът — не."],
+      "Изомерите имат еднаква молекулна формула, но различен строеж."),
+    C("С каква група се различават съседните членове на хомоложен ред?", ["CH", "CH<sub>2</sub>", "CH<sub>3</sub>", "OH"], 1,
+      ["Метан CH<sub>4</sub>, етан C<sub>2</sub>H<sub>6</sub> — каква е разликата?", "C<sub>2</sub>H<sub>6</sub> − CH<sub>4</sub>."],
+      "С група CH<sub>2</sub>."),
+    M("Кои вещества са органични? Избери всички.", ["CH<sub>4</sub>", "C<sub>2</sub>H<sub>5</sub>OH", "CO<sub>2</sub>", "C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>", "CaCO<sub>3</sub>"], [0, 1, 3],
+      ["CO<sub>2</sub> и карбонатите се изучават в неорганичната химия.", "Три от тях са органични."],
+      "Метанът, етанолът и глюкозата са органични."),
+    T("Как се нарича формулата, която показва реда на свързване на атомите? (1–2 думи)", ["структурна", "структурна формула"],
+      ["Тя показва как са изградени молекулите, т.е. тяхното устройство.", "„Струк… формула“"],
+      "Структурна формула."),
+    C("Защо органичните съединения са толкова много?", ["въглеродът образува вериги и пръстени", "въглеродът е метал", "те са смеси", "те са йонни"], 0,
+      ["Въглеродните атоми се свързват помежду си.", "Веригите могат да са дълги и разклонени."],
+      "Въглеродните атоми образуват вериги и пръстени с различна дължина и форма.")
+  ],
+  generator: "chemHydrocarbon"
+};
+
+/* --- горене на алкани: изравняване --- */
+G("chemCombustion", function (rng) {
+  var c = ri(rng, 1, 6), h = 2 * c + 2, a = 1, b2 = 2 * c + h / 2;     // b2 = 2 · коеф. на O2 при a = 1
+  if (b2 % 2) a = 2;
+  var A = a, B = a * b2 / 2, Cc = a * c, D = a * h / 2, f = hcF(0, c);
+  var eq = (A > 1 ? A : "") + sp(f) + " + " + (B > 1 ? B : "") + "O<sub>2</sub> → " + (Cc > 1 ? Cc : "") + "CO<sub>2</sub> + " + (D > 1 ? D : "") + "H<sub>2</sub>O";
+  var ask = pick(rng, [["O<sub>2</sub>", B], ["CO<sub>2</sub>", Cc], ["H<sub>2</sub>O", D]]);
+  return num("Изравни с най-малките цели коефициенти горенето на " + ALK_N[c] + ": " + sp(f) + " + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O. Какъв е коефициентът пред " + ask[0] + "?", ask[1],
+    ["Първо въглерода (→ CO<sub>2</sub>), после водорода (→ H<sub>2</sub>O), накрая кислорода. Ако за O<sub>2</sub> излиза половинка, умножи всичко по 2.",
+      "При 1 молекула " + sp(f) + ": " + c + "CO<sub>2</sub> и " + (h / 2) + "H<sub>2</sub>O; атомите O вдясно са " + b2 + "."],
+    eq + ".");
+});
+
+FULL["chemistry.organic.alkanes"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Алканите</b> (наситени въглеводороди) имат само <b>единични</b> връзки. Обща формула <b>C<sub>n</sub>H<sub>2n+2</sub></b>. Първите десет: метан, етан, пропан, бутан, пентан, хексан, хептан, октан, нонан, декан.</p>" },
+    { type: "text", html: "<ul><li><b>Горене</b>: CH<sub>4</sub> + 2O<sub>2</sub> → CO<sub>2</sub> + 2H<sub>2</sub>O (отделя много топлина).</li><li><b>Заместване</b> с халоген на светлина: CH<sub>4</sub> + Cl<sub>2</sub> → CH<sub>3</sub>Cl + HCl.</li><li>Не реагират с бромна вода — тя не се обезцветява.</li></ul>" },
+    { type: "example", html: "<p>Природният газ е главно метан. Газът в бутилките е смес от пропан и бутан. Бензинът съдържа алкани с 5–10 въглеродни атома.</p>" },
+    { type: "tip", html: "<p>Колкото по-дълга е веригата, толкова по-високи са температурите на топене и кипене: метанът е газ, октанът — течност, парафинът — твърд.</p>" }
+  ],
+  exercises: [
+    T("Напиши формулата на пропана.", fAns("C3H8"),
+      ["Пропанът има 3 въглеродни атома.", "C<sub>n</sub>H<sub>2n+2</sub>: 2 · 3 + 2 = 8."],
+      "C<sub>3</sub>H<sub>8</sub>. Пиши C3H8."),
+    N("Изравни: CH<sub>4</sub> + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O. Какъв е коефициентът пред O<sub>2</sub>?", 2,
+      ["CH<sub>4</sub> дава 1CO<sub>2</sub> и 2H<sub>2</sub>O.", "Кислородът вдясно: 2 + 2 = 4 атома → 2O<sub>2</sub>."],
+      "CH<sub>4</sub> + 2O<sub>2</sub> → CO<sub>2</sub> + 2H<sub>2</sub>O."),
+    C("Каква реакция е CH<sub>4</sub> + Cl<sub>2</sub> → CH<sub>3</sub>Cl + HCl?", ["присъединяване", "заместване", "полимеризация", "неутрализация"], 1,
+      ["Атом Cl заема мястото на атом H.", "Нищо не се „добавя“ към двойна връзка."],
+      "Това е заместване."),
+    C("Кой газ е главната част на природния газ?", ["пропан", "метан", "етилен", "водород"], 1,
+      ["Най-простият въглеводород.", "CH<sub>4</sub>."],
+      "Природният газ е главно метан."),
+    M("Кои вещества са алкани? Избери всички.", ["C<sub>2</sub>H<sub>6</sub>", "C<sub>2</sub>H<sub>4</sub>", "C<sub>5</sub>H<sub>12</sub>", "C<sub>8</sub>H<sub>18</sub>"], [0, 2, 3],
+      ["Провери: H = 2n + 2.", "C<sub>2</sub>H<sub>4</sub> има 4, а не 6 водорода."],
+      "C<sub>2</sub>H<sub>6</sub>, C<sub>5</sub>H<sub>12</sub> и C<sub>8</sub>H<sub>18</sub> са алкани."),
+    C("Обезцветява ли метанът бромната вода?", ["да", "не"], 1,
+      ["Бромна вода се обезцветява от вещества с двойна или тройна връзка.", "Алканите имат само единични връзки."],
+      "Не — алканите са наситени.")
+  ],
+  generator: "chemCombustion"
+};
+
+FULL["chemistry.organic.alkenes"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Алкените</b> имат една <b>двойна връзка</b> C=C. Обща формула <b>C<sub>n</sub>H<sub>2n</sub></b>. Най-простият е етен (етилен) CH<sub>2</sub>=CH<sub>2</sub>. Те са <b>ненаситени</b> въглеводороди.</p>" },
+    { type: "text", html: "<p>Характерни са реакциите на <b>присъединяване</b> — двойната връзка се „отваря“:</p><ul><li>CH<sub>2</sub>=CH<sub>2</sub> + H<sub>2</sub> → CH<sub>3</sub>–CH<sub>3</sub></li><li>CH<sub>2</sub>=CH<sub>2</sub> + Br<sub>2</sub> → CH<sub>2</sub>Br–CH<sub>2</sub>Br (бромната вода се обезцветява)</li><li>CH<sub>2</sub>=CH<sub>2</sub> + H<sub>2</sub>O → CH<sub>3</sub>–CH<sub>2</sub>OH (етанол)</li><li><b>Полимеризация</b>: n CH<sub>2</sub>=CH<sub>2</sub> → (–CH<sub>2</sub>–CH<sub>2</sub>–)<sub>n</sub> (полиетилен)</li></ul>" },
+    { type: "example", html: "<p>Етиленът ускорява узряването на плодовете. Банан в торба с зелени домати ги кара да узреят по-бързо.</p>" },
+    { type: "tip", html: "<p>Бромната вода (жълтокафява) различава ненаситени от наситени въглеводороди: с алкен се обезцветява, с алкан — не.</p>" }
+  ],
+  exercises: [
+    C("Каква е общата формула на алкените?", ["C<sub>n</sub>H<sub>2n+2</sub>", "C<sub>n</sub>H<sub>2n</sub>", "C<sub>n</sub>H<sub>2n−2</sub>", "C<sub>n</sub>H<sub>n</sub>"], 1,
+      ["Двойната връзка „отнема“ 2 водорода от алкана.", "Етен: C<sub>2</sub>H<sub>4</sub>."],
+      "Алкени: C<sub>n</sub>H<sub>2n</sub>."),
+    C("Какво става с бромната вода, ако през нея се пусне етен?", ["обезцветява се", "почервенява", "нищо", "помътнява"], 0,
+      ["Бромът се присъединява към двойната връзка.", "Цветът на брома изчезва."],
+      "Бромната вода се обезцветява."),
+    T("Какво вещество се получава при присъединяване на вода към етен? (1 дума)", ["етанол", "етилов алкохол", "C2H5OH", "спирт"],
+      ["Получава се алкохол.", "Има 2 въглеродни атома."],
+      "Етанол C<sub>2</sub>H<sub>5</sub>OH."),
+    C("Какъв полимер се получава от етена?", ["поливинилхлорид", "полиетилен", "полистирен", "найлон"], 1,
+      ["Името е „поли-“ + името на мономера.", "Мономерът е етилен."],
+      "Полиетилен."),
+    M("Кои реакции са характерни за алкените? Избери всички.", ["присъединяване", "полимеризация", "горене", "неутрализация"], [0, 1, 2],
+      ["Неутрализацията е между киселина и основа.", "Алкените горят като всички въглеводороди."],
+      "Алкените се присъединяват, полимеризират и горят."),
+    N("Колко атома водород има бутенът C<sub>4</sub>H<sub>?</sub> (един от алкените)?", 8,
+      ["C<sub>n</sub>H<sub>2n</sub>, n = 4.", "2 · 4 = ?"],
+      "Бутен: C<sub>4</sub>H<sub>8</sub>.")
+  ]
+};
+
+FULL["chemistry.organic.alkynes"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Алкините</b> имат една <b>тройна връзка</b> C≡C. Обща формула <b>C<sub>n</sub>H<sub>2n−2</sub></b>. Най-простият е етин (ацетилен) HC≡CH, C<sub>2</sub>H<sub>2</sub>.</p>" },
+    { type: "text", html: "<ul><li>Получаване: CaC<sub>2</sub> + 2H<sub>2</sub>O → C<sub>2</sub>H<sub>2</sub>↑ + Ca(OH)<sub>2</sub> (калциев карбид и вода).</li><li>Присъединяване (на два етапа): обезцветява бромната вода.</li><li>Горене с много горещ пламък (около 3000 °C): 2C<sub>2</sub>H<sub>2</sub> + 5O<sub>2</sub> → 4CO<sub>2</sub> + 2H<sub>2</sub>O — за заваряване и рязане на метали.</li></ul>" },
+    { type: "example", html: "<p>Към тройната връзка могат да се присъединят две молекули бром: C<sub>2</sub>H<sub>2</sub> + 2Br<sub>2</sub> → C<sub>2</sub>H<sub>2</sub>Br<sub>4</sub>.</p>" },
+    { type: "tip", html: "<p>Сравни: алкан — единична, алкен — двойна, алкин — тройна връзка. С всяка следваща молекулата има 2 водорода по-малко.</p>" }
+  ],
+  exercises: [
+    C("Каква връзка има в молекулата на ацетилена?", ["единична", "двойна", "тройна", "йонна"], 2,
+      ["Ацетиленът е алкин.", "HC≡CH."],
+      "Тройна връзка C≡C."),
+    T("Напиши молекулната формула на етина (ацетилена).", fAns("C2H2"),
+      ["C<sub>n</sub>H<sub>2n−2</sub>, n = 2.", "2 · 2 − 2 = 2."],
+      "C<sub>2</sub>H<sub>2</sub>. Пиши C2H2."),
+    C("За какво се използва горенето на ацетилен?", ["за заваряване на метали", "за охлаждане", "за пълнене на балони", "за дишане"], 0,
+      ["Пламъкът е много горещ.", "Около 3000 °C."],
+      "За заваряване и рязане на метали."),
+    N("Изравни: C<sub>2</sub>H<sub>2</sub> + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O. Какъв е коефициентът пред O<sub>2</sub>?", 5,
+      ["При 1 C<sub>2</sub>H<sub>2</sub> трябват 2,5 O<sub>2</sub> — половинка. Умножи всичко по 2.", "2C<sub>2</sub>H<sub>2</sub> + ?O<sub>2</sub> → 4CO<sub>2</sub> + 2H<sub>2</sub>O; O вдясно = 10."],
+      "2C<sub>2</sub>H<sub>2</sub> + 5O<sub>2</sub> → 4CO<sub>2</sub> + 2H<sub>2</sub>O."),
+    M("Кои вещества обезцветяват бромната вода? Избери всички.", ["етан", "етен", "етин", "метан"], [1, 2],
+      ["Трябва двойна или тройна връзка.", "Етенът и етинът са ненаситени."],
+      "Етенът и етинът — те са ненаситени."),
+    C("От кои вещества се получава ацетилен в лабораторията?", ["калциев карбид и вода", "метан и хлор", "етанол и киселина", "въглища и въздух"], 0,
+      ["CaC<sub>2</sub> + 2H<sub>2</sub>O → ?", "Карбидните лампи на миньорите работят така."],
+      "От калциев карбид и вода.")
+  ]
+};
+
+FULL["chemistry.organic.arenes"] = {
+  lesson: [
+    { type: "text", html: "<p><b>Бензенът C<sub>6</sub>H<sub>6</sub></b> е най-простият арен (ароматен въглеводород). Шестте въглеродни атома образуват <b>пръстен</b>. Електроните от „двойните връзки“ са общи за целия пръстен — затова в схемата се рисува кръг в шестоъгълника.</p>" },
+    { type: "text", html: "<ul><li>Безцветна течност с характерна миризма, не се разтваря във вода. <b>Отровен</b> и предизвиква рак.</li><li>Пръстенът е устойчив: бензенът <b>не обезцветява</b> бромната вода.</li><li>По-лесно влиза в реакции на <b>заместване</b>: C<sub>6</sub>H<sub>6</sub> + Br<sub>2</sub> → C<sub>6</sub>H<sub>5</sub>Br + HBr (с катализатор).</li><li>Гори с опушен пламък.</li></ul>" },
+    { type: "example", html: "<p>От бензен се правят багрила, лекарства, пластмаси (полистирен) и миещи средства.</p>" },
+    { type: "tip", html: "<p>Въпреки формулата C<sub>6</sub>H<sub>6</sub> (много по-малко водород от хексана C<sub>6</sub>H<sub>14</sub>) бензенът се държи повече като наситен, отколкото като алкен.</p>" }
+  ],
+  exercises: [
+    T("Напиши молекулната формула на бензена.", fAns("C6H6"),
+      ["Шест въглеродни атома в пръстен.", "Всеки C има по един H."],
+      "C<sub>6</sub>H<sub>6</sub>. Пиши C6H6."),
+    C("Какви реакции са по-характерни за бензена?", ["присъединяване", "заместване", "неутрализация", "разлагане"], 1,
+      ["Ароматният пръстен е устойчив и не се „отваря“ лесно.", "Един H се заменя с друг атом."],
+      "Бензенът по-лесно влиза в реакции на заместване."),
+    C("Обезцветява ли бензенът бромната вода?", ["да", "не"], 1,
+      ["Пръстенът е много устойчив.", "Той не се държи като алкен."],
+      "Не — ароматният пръстен е устойчив."),
+    M("Кои твърдения за бензена са верни? Избери всички.", ["отровен е", "разтваря се добре във вода", "гори с опушен пламък", "молекулата е пръстен"], [0, 2, 3],
+      ["Бензенът е неполярен.", "Само едно е грешно."],
+      "Бензенът е отровен, гори опушено и е пръстен. Не се разтваря във вода."),
+    N("Колко въглеродни атома има в бензеновия пръстен?", 6,
+      ["Шестоъгълник.", "„C<sub>6</sub>“."],
+      "6."),
+    C("Как се наричат въглеводородите с бензенов пръстен?", ["алкани", "алкени", "арени (ароматни)", "алкини"], 2,
+      ["Наречени са заради миризмата си.", "„Ароматни“."],
+      "Арени (ароматни въглеводороди).")
+  ]
+};
+
+FULL["chemistry.organic.fuels"] = {
+  lesson: [
+    { type: "text", html: "<p>Природните източници на въглеводороди са <b>природен газ</b> (главно метан), <b>нефт</b> (смес от много въглеводороди) и <b>въглища</b>. Те са <b>изкопаеми горива</b> — образували са се за милиони години и запасите им свършват.</p>" },
+    { type: "text", html: "<p>Нефтът се разделя чрез <b>фракционна дестилация</b> — по различни температури на кипене: газове, бензин, керосин (за самолети), дизелово гориво, мазут. При <b>крекинг</b> големите молекули се разкъсват на по-малки — така се получава повече бензин.</p>" },
+    { type: "example", html: "<p>При горенето на изкопаеми горива се отделя CO<sub>2</sub> (парников ефект), а при сяра в горивото — SO<sub>2</sub> (киселинни дъждове). Затова пестим енергия и търсим възобновяеми източници.</p>" },
+    { type: "tip", html: "<p>Нефтът е и суровина за пластмаси, лекарства, торове и багрила — не само гориво.</p>" }
+  ],
+  exercises: [
+    C("Как се разделя нефтът на фракции?", ["с филтриране", "с фракционна дестилация", "с магнит", "с утаяване"], 1,
+      ["Компонентите имат различни температури на кипене.", "Дестилация на части."],
+      "С фракционна дестилация."),
+    M("Кои са изкопаеми горива? Избери всички.", ["въглища", "нефт", "природен газ", "дърва"], [0, 1, 2],
+      ["Изкопаемите горива са се образували за милиони години под земята.", "Дървата растат сега."],
+      "Въглищата, нефтът и природният газ са изкопаеми горива."),
+    T("Как се нарича разкъсването на големите молекули от нефта на по-малки? (1 дума)", ["крекинг"],
+      ["От английското „cracking“ — пукане.", "Започва с „кре…“."],
+      "Крекинг."),
+    C("Кой газ от горенето на горива засилва парниковия ефект?", ["CO<sub>2</sub>", "O<sub>2</sub>", "N<sub>2</sub>", "He"], 0,
+      ["Получава се при горенето на всяко въглеродно гориво.", "Въглероден диоксид."],
+      "CO<sub>2</sub>."),
+    C("Каква фракция от нефта се ползва за самолетите?", ["мазут", "керосин", "асфалт", "природен газ"], 1,
+      ["Течно гориво, по-тежко от бензина.", "Започва с „кер…“."],
+      "Керосин."),
+    C("Защо трябва да пестим изкопаемите горива?", ["защото запасите им са ограничени и горенето им замърсява", "защото са евтини", "защото не горят", "няма нужда"], 0,
+      ["Те се образуват за милиони години.", "Помисли и за CO<sub>2</sub> и SO<sub>2</sub>."],
+      "Запасите са ограничени, а горенето им замърсява въздуха.")
+  ]
+};
+
+  /* ===== apply.js ===== */
+/* Старите умения получават order и source; каталогът става умения (готови или planned). */
+skills.forEach(function (s) {
+  var o = OLD[s.id];
+  if (o) { s.order = o[0]; s.source = src(o[1], o[2]); }
+});
+CAT.forEach(function (c) {
+  var s = { id: c[0], unitId: c[1], grade: c[2], order: c[3], title: c[4], summary: c[5], prereqs: c[6], source: src(c[7], c[8]) };
+  var f = FULL[s.id];
+  if (f) {
+    s.lesson = f.lesson; s.exercises = f.exercises;
+    if (f.generator) s.generator = f.generator;
+  } else s.planned = true;
+  add(s);
+});
+/* Връзки към „Човекът и природата“ (5.–6. клас) */
+var XPRE = {
+  "chemistry.substances.pure-mixtures": ["nature.g5.mixtures"],
+  "chemistry.substances.separation": ["nature.g5.separation"],
+  "chemistry.substances.solutions": ["nature.g5.solutions"],
+  "chemistry.substances.phenomena": ["nature.g6.reactions"],
+  "chemistry.atoms.elements": ["nature.g6.atoms-molecules-ions"],
+  "chemistry.atoms.structure": ["nature.g6.atom"],
+  "chemistry.formulas.simple-compound": ["nature.g6.simple-compound"],
+  "chemistry.reactions.intro": ["nature.g6.reactions"],
+  "chemistry.env.pollution": ["nature.g5.clean-water"]
+};
+skills.forEach(function (s) {
+  (XPRE[s.id] || []).forEach(function (p) { if (s.prereqs.indexOf(p) < 0) s.prereqs.push(p); });
+});
 
   K.registerSkills(skills);
 })(window.KOREN);

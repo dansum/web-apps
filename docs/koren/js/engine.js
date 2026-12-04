@@ -13,6 +13,13 @@ window.KOREN = window.KOREN || {};
 (function (K) {
   "use strict";
 
+  // Учебници (data/textbooks.js): KOREN.registerTextbook({id, subject, grade, title, publisher, year, note, chapters}).
+  // registry.js не се променя, затова функцията е тук (engine.js се зарежда преди data/*.js).
+  K.content = K.content || { subjects: [], units: [], skills: [], generators: {} };
+  if (typeof K.registerTextbook !== "function") {
+    K.registerTextbook = function (tb) { (K.content.textbooks = K.content.textbooks || []).push(tb); };
+  }
+
   var STORAGE_KEY = "koren.v1";
   var DAY = 24 * 60 * 60 * 1000;
 
@@ -23,12 +30,15 @@ window.KOREN = window.KOREN || {};
     { id: 3, name: "Владее", points: 80 },
     { id: 4, name: "Усвоено", points: 100 }
   ];
-  var INTERVALS = [1, 3, 7, 16, 35];          // дни до следващия преговор според поредицата успехи
+  var INTERVALS = [1, 3, 7, 16, 35];          // дни до следващия преговор според поредицата успехи (ниво „Запознат“)
+  var RETEST_INTERVALS = [3, 7, 16, 35, 90];  // дни до следващото препитване на доказано умение (ниво ≥ „Владее“)
+  var DROPS_MAX = 200;                         // пазим последните N загубени нива
+  var PLACEMENT = { perSkill: 2, maxItems: 30 };
   var POINTS_CORRECT = 10;                     // енергийни точки за верен отговор
   var POINTS_LEVELUP = 50;                     // енергийни точки за ново ниво
   var HISTORY_MAX = 50;                        // пазим последните N опита на умение
-  var SUBJECT_ORDER = ["math", "physics", "chemistry", "biology", "history", "bulgarian", "geography"];
-  var MIXED_KINDS = { quiz: 1, challenge: 1, review: 1 };
+  var SUBJECT_ORDER = ["math", "nature", "physics", "chemistry", "biology", "history", "bulgarian", "geography"];
+  var MIXED_KINDS = { quiz: 1, challenge: 1, review: 1, retest: 1 };
   // Засичане на гадаене: толкова поредни грешни отговора, всеки по-бърз от fastMs.
   var GUESS = { fastMs: 4000, streak: 3 };
   // BKT (Bayesian Knowledge Tracing): начална вероятност, учене, грешка по невнимание,
@@ -148,7 +158,20 @@ window.KOREN = window.KOREN || {};
     "мв": ["mv", "миливолт", "миливолта"],
     "кв": ["kv", "киловолт", "киловолта"],
     "ком": ["kω", "kohm", "килоом", "килоома"],
-    "хпа": ["hpa", "хектопаскал", "хектопаскала"]
+    "хпа": ["hpa", "хектопаскал", "хектопаскала"],
+    // Физика 8.–10. клас: светлина, атом и ядро, космос, радиация.
+    // Сравнява се с малки букви: „К“ (келвин) става „к“ — самостоятелно „к“ няма друго значение,
+    // а представката „к-“ (км, кг, кДж…) винаги е с още букви, затова не се бъркат.
+    "нм": ["nm", "нанометър", "нанометра", "нанометри"],
+    "мкм": ["µm", "μm", "um", "микрометър", "микрометра", "микрометри", "микрон", "микрона"],
+    "ев": ["ev", "електронволт", "електронволта"],
+    "мев": ["mev", "мегаелектронволт", "мегаелектронволта"],
+    "км/с": ["km/s"],
+    "к": ["k", "келвин", "келвина"],
+    "мгр": ["mgy", "милигрей", "милигрея"],
+    "мзв": ["msv", "милизиверт", "милизиверта"],
+    "зв": ["sv", "зиверт", "зиверта"]
+    // „Гр“ за грей нарочно липсва: „гр“ е грам. Пишете „mGy“/„мГр“.
   };
   // Множествено число и други форми, които също значат единицата.
   [["н", "нютони"], ["а", "ампери"], ["в", "волтове"], ["ом", "оми"], ["дж", "джаули"], ["кдж", "килоджаули"],
@@ -170,7 +193,12 @@ window.KOREN = window.KOREN || {};
     "па": ["Pr", 1], "хпа": ["Pr", 100], "кпа": ["Pr", 1000],
     "а": ["I", 1], "ма": ["I", 0.001],
     "в": ["U", 1], "мв": ["U", 0.001], "кв": ["U", 1000],
-    "ом": ["R", 1], "ком": ["R", 1000]
+    "ом": ["R", 1], "ком": ["R", 1000],
+    "нм": ["L", 1e-9], "мкм": ["L", 1e-6],
+    "км/с": ["V", 1000],
+    "ев": ["EV", 1], "мев": ["EV", 1e6],          // еВ ↔ МеВ (не ги смесваме с Дж)
+    "мзв": ["Sv", 0.001], "зв": ["Sv", 1]
+    // К (келвин) няма множител: °C ↔ К не е умножение, затова друга единица остава грешна.
   };
   function unitFactor(canon) {
     if (UNIT_FACTORS[canon]) return UNIT_FACTORS[canon];
@@ -254,7 +282,7 @@ window.KOREN = window.KOREN || {};
   var state = null;         // целият напредък
 
   function emptyState() {
-    return { version: 1, created: now(), skills: {}, activity: {}, points: 0, ext: {} };
+    return { version: 1, created: now(), skills: {}, activity: {}, points: 0, ext: {}, drops: [], paths: { custom: {}, active: {}, grade: {} } };
   }
 
   function detectStorage() {
@@ -297,11 +325,64 @@ window.KOREN = window.KOREN || {};
           lastPracticed: typeof s.lastPracticed === "number" ? s.lastPracticed : null,
           nextReview: typeof s.nextReview === "number" ? s.nextReview : null,
           streak: Math.max(0, Math.floor(+s.streak || 0)),
-          history: Array.isArray(s.history) ? s.history.slice(-HISTORY_MAX).map(cleanHistory).filter(Boolean) : []
+          history: Array.isArray(s.history) ? s.history.slice(-HISTORY_MAX).map(cleanHistory).filter(Boolean) : [],
+          nextRetest: typeof s.nextRetest === "number" && isFinite(s.nextRetest) ? s.nextRetest : null,
+          retestStep: Math.max(0, Math.min(RETEST_INTERVALS.length - 1, Math.floor(+s.retestStep || 0))),
+          inferred: s.inferred === true && lv === 2
         };
+        var k = st.skills[id];
+        // Преход от v0.2: доказано умение без срок за препитване получава срока на стария преговор.
+        if (k.level >= 3 && k.nextRetest == null) k.nextRetest = k.nextReview != null ? k.nextReview : dayStart(now() + RETEST_INTERVALS[0] * DAY);
+        if (k.level >= 3) k.nextReview = k.nextRetest;
+        if (k.level < 3) { k.nextRetest = null; k.retestStep = 0; }
+      });
+    }
+    if (Array.isArray(obj.drops)) {
+      st.drops = obj.drops.filter(function (d) {
+        return isObj(d) && typeof d.skillId === "string" && d.skillId.length < 120 && typeof d.t === "number" &&
+          [0, 1, 2, 3, 4].indexOf(d.from) >= 0 && [0, 1, 2, 3, 4].indexOf(d.to) >= 0;
+      }).slice(-DROPS_MAX).map(function (d) { return { skillId: d.skillId, t: d.t, from: d.from, to: d.to, kind: typeof d.kind === "string" ? d.kind.slice(0, 20) : "" }; });
+    }
+    if (isObj(obj.paths)) {
+      var P = obj.paths;
+      if (isObj(P.custom)) Object.keys(P.custom).forEach(function (id) {
+        var cp = cleanPath(P.custom[id]);
+        if (cp && cp.id === id) st.paths.custom[id] = cp;
+      });
+      if (isObj(P.active)) Object.keys(P.active).forEach(function (k) {
+        if (/^[a-z][a-z0-9-]*\|\d{1,2}$/.test(k) && typeof P.active[k] === "string" && P.active[k].length < 200) st.paths.active[k] = P.active[k];
+      });
+      if (isObj(P.grade)) Object.keys(P.grade).forEach(function (k) {
+        var g = +P.grade[k];
+        if (/^[a-z][a-z0-9-]*$/.test(k) && g >= 1 && g <= 12 && g % 1 === 0) st.paths.grade[k] = g;
       });
     }
     return st;
+  }
+
+  // Път (учебник/мой учебник): само познатите полета, с ограничения на размера.
+  var SKILL_ID_RE = /^[a-z]+\.[a-z0-9-]+\.[a-z0-9-]+$/;
+  function cleanStr(x, max) { return typeof x === "string" ? x.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : ""; }
+  function cleanPath(p) {
+    if (!isObj(p)) return null;
+    var id = cleanStr(p.id, 80), subject = cleanStr(p.subject, 30), grade = +p.grade;
+    if (!/^custom:[a-z0-9-]{1,60}$/.test(id) || !/^[a-z][a-z0-9-]*$/.test(subject) || !(grade >= 1 && grade <= 12 && grade % 1 === 0)) return null;
+    var chapters = (Array.isArray(p.chapters) ? p.chapters : []).slice(0, 200).map(function (c) {
+      if (!isObj(c)) return null;
+      var seen = {};
+      var skills = (Array.isArray(c.skills) ? c.skills : []).filter(function (x) {
+        if (typeof x !== "string" || !SKILL_ID_RE.test(x) || seen[x]) return false;
+        seen[x] = 1; return true;
+      }).slice(0, 500);
+      return { title: cleanStr(c.title, 120) || "Глава", skills: skills };
+    }).filter(Boolean);
+    return {
+      id: id, kind: "custom", subject: subject, grade: grade,
+      title: cleanStr(p.title, 120) || "Мой учебник",
+      note: cleanStr(p.note, 500),
+      updated: typeof p.updated === "number" ? p.updated : 0,
+      chapters: chapters
+    };
   }
 
   // Запис от историята на умение: само познатите полета с верни типове.
@@ -340,7 +421,7 @@ window.KOREN = window.KOREN || {};
   function skillState(id, create) {
     var s = st().skills[id];
     if (!s && create) {
-      s = st().skills[id] = { level: 0, points: 0, attempts: 0, correct: 0, lastPracticed: null, nextReview: null, streak: 0, history: [] };
+      s = st().skills[id] = { level: 0, points: 0, attempts: 0, correct: 0, lastPracticed: null, nextReview: null, streak: 0, history: [], nextRetest: null, retestStep: 0, inferred: false };
     }
     return s || null;
   }
@@ -408,9 +489,14 @@ window.KOREN = window.KOREN || {};
     var d = subjRank(sa.subject) - subjRank(sb.subject); if (d) return d;
     if (sa.subject !== sb.subject) return sa.subject < sb.subject ? -1 : 1;
     d = (sa.grade || 0) - (sb.grade || 0); if (d) return d;
-    var ua = I.units[sa.unitId], ub = I.units[sb.unitId];
-    d = ((ua && ua.order) || 0) - ((ub && ub.order) || 0); if (d) return d;
+    d = orderKey(sa, I) - orderKey(sb, I); if (d) return d;
     return I.order[a] - I.order[b];
+  }
+  // Ред в годината: order на умението (по програмата); без order — след тях, по реда на раздела.
+  function orderKey(s, I) {
+    if (typeof s.order === "number" && isFinite(s.order)) return s.order;
+    var u = I.units[s.unitId];
+    return 1e6 + ((u && typeof u.order === "number") ? u.order : 0) * 1000;
   }
 
   var ALLOWED_TAGS = { p: 1, b: 1, i: 1, em: 1, strong: 1, ul: 1, ol: 1, li: 1, br: 1, sub: 1, sup: 1, code: 1, table: 1, tr: 1, td: 1, th: 1, thead: 1, tbody: 1 };
@@ -552,15 +638,34 @@ window.KOREN = window.KOREN || {};
     }).sort(skillCmp).map(function (id) { return I.skills[id]; });
   }
 
+  // grades(subjectId?) → [1, 2, …] — класовете, в които предметът има умения (с planned).
+  function grades(subjectId) {
+    var I = ix(), seen = {};
+    Object.keys(I.skills).forEach(function (id) {
+      var s = I.skills[id];
+      if ((!subjectId || s.subject === subjectId) && typeof s.grade === "number") seen[s.grade] = 1;
+    });
+    return Object.keys(seen).map(Number).sort(function (a, b) { return a - b; });
+  }
+
   function prereqsOf(id) {
     var s = getSkill(id), I = ix();
     return s ? (s.prereqs || []).filter(function (p) { return !!I.skills[p]; }) : [];
   }
   function dependentsOf(id) { return (ix().dependents[id] || []).slice(); }
   function levelOf(id) { var s = skillState(id); return s ? s.level : 0; }
+  // Planned умение (само в каталога): няма урок и задачи, не се упражнява.
+  function isPlanned(id) { var s = getSkill(id); return !!(s && s.planned === true); }
+  // Може ли да се упражнява: съществува, не е planned и има поне една задача или генератор.
+  function isPracticable(id) {
+    var s = getSkill(id);
+    if (!s || s.planned === true) return false;
+    return (Array.isArray(s.exercises) && s.exercises.length > 0) || !!s.generator;
+  }
   // Отключено е, когато всички предпоставки са поне „Запознат“.
+  // Planned предпоставка не пречи: тя още не може да се докаже.
   function isUnlocked(id) {
-    return prereqsOf(id).every(function (p) { return levelOf(p) >= 2; });
+    return prereqsOf(id).every(function (p) { return levelOf(p) >= 2 || !isPracticable(p); });
   }
 
   /* ------------------------------------------------------------------ */
@@ -574,12 +679,18 @@ window.KOREN = window.KOREN || {};
   // Възел: {id, x, y, w, h, cx, cy, layer, subject, title, external}
   //   x, y — горен ляв ъгъл в пиксели; cx, cy — център.
   // Ребро: {from: предпоставка, to: умение, cross: от различни предмети}
-  function layout(subjectId) {
+  // layout(subjectId | null | {subject?, grade?}) — с grade показва само класа (+ външните преки предпоставки).
+  function layout(filter) {
     var I = ix();
-    var ids = Object.keys(I.skills).filter(function (id) { return !subjectId || I.skills[id].subject === subjectId; });
+    var subjectId = filter && typeof filter === "object" ? filter.subject || null : filter;
+    var gradeF = filter && typeof filter === "object" && filter.grade != null && filter.grade !== "" ? +filter.grade : null;
+    var ids = Object.keys(I.skills).filter(function (id) {
+      var s = I.skills[id];
+      return (!subjectId || s.subject === subjectId) && (gradeF == null || s.grade === gradeF);
+    });
     var inSet = {};
     ids.forEach(function (id) { inSet[id] = true; });
-    if (subjectId) {
+    if (subjectId || gradeF != null) {
       ids.slice().forEach(function (id) {
         prereqsOf(id).forEach(function (p) { if (!inSet[p]) { inSet[p] = "ext"; ids.push(p); } });
       });
@@ -640,7 +751,8 @@ window.KOREN = window.KOREN || {};
         nodes.push({
           id: id, x: x, y: y, w: LAYOUT.nodeW, h: LAYOUT.nodeH,
           cx: x + LAYOUT.nodeW / 2, cy: y + LAYOUT.nodeH / 2,
-          layer: ri, subject: s.subject, title: s.title, external: inSet[id] === "ext"
+          layer: ri, subject: s.subject, title: s.title, external: inSet[id] === "ext",
+          grade: s.grade, planned: s.planned === true
         });
       });
     });
@@ -659,8 +771,15 @@ window.KOREN = window.KOREN || {};
   /* ------------------------------------------------------------------ */
 
   function intervalDays(streak) { return INTERVALS[Math.max(0, Math.min(INTERVALS.length - 1, streak - 1))]; }
+  function retestDays(step) { return RETEST_INTERVALS[Math.max(0, Math.min(RETEST_INTERVALS.length - 1, step || 0))]; }
 
-  // Успех (покачване на ниво или успешен преговор): удължава интервала.
+  /* Два вида повторение (обединени):
+   *  • Преговор (ниво „Запознат“): nextReview след [1, 3, 7, 16, 35] дни според поредицата успехи (streak).
+   *  • Препитване (ниво ≥ „Владее“, доказано умение): nextRetest след [3, 7, 16, 35, 90] дни според
+   *    retestStep. За тези умения nextReview === nextRetest, затова dueForReview()/startReview()
+   *    ги показват също. Грешка в смесена сесия сваля едно ниво и почва интервала отначало. */
+
+  // Успех (покачване до „Запознат“ или успешен преговор): удължава интервала.
   function scheduleSuccess(s) {
     s.streak = (s.streak || 0) + 1;
     s.nextReview = dayStart(now() + intervalDays(s.streak) * DAY);
@@ -674,16 +793,35 @@ window.KOREN = window.KOREN || {};
     s.streak = 0;
     if (s.level < 2) s.nextReview = null;
   }
+  // Препитване: стъпка step → срок след RETEST_INTERVALS[step] дни (от 00:00 на деня).
+  function setRetest(s, step) {
+    s.retestStep = Math.max(0, Math.min(RETEST_INTERVALS.length - 1, step));
+    s.nextRetest = dayStart(now() + retestDays(s.retestStep) * DAY);
+    s.nextReview = s.nextRetest;
+  }
+  function clearRetest(s) { s.nextRetest = null; s.retestStep = 0; }
+  function retestDue(s) { return !!(s && s.level >= 3 && s.nextRetest != null && s.nextRetest <= now()); }
+  // Записва загубено ниво (за честния отчет на ментора).
+  function logDrop(id, from, to, kind) {
+    if (to >= from) return;
+    var d = st().drops = st().drops || [];
+    d.push({ skillId: id, t: now(), from: from, to: to, kind: kind || "" });
+    if (d.length > DROPS_MAX) st().drops = d.slice(-DROPS_MAX);
+  }
 
-  // Просрочен преговор с повече от 2 интервала сваля „Усвоено“ → „Владее“.
+  // Просрочено препитване с повече от 2 интервала сваля „Усвоено“ → „Владее“ (и става за препитване).
   function applyDecay() {
     var t = now(), changed = false;
     Object.keys(st().skills).forEach(function (id) {
       var s = st().skills[id];
-      if (s.level === 4 && s.nextReview && t - s.nextReview > 2 * intervalDays(s.streak) * DAY) {
+      var due = s.nextRetest != null ? s.nextRetest : s.nextReview;
+      var days = s.nextRetest != null ? retestDays(s.retestStep) : intervalDays(s.streak);
+      if (s.level === 4 && due && t - due > 2 * days * DAY) {
         s.level = 3;
         s.streak = Math.max(0, s.streak - 1);
-        s.nextReview = t;
+        s.retestStep = Math.max(0, (s.retestStep || 0) - 1);
+        s.nextRetest = t; s.nextReview = t;
+        logDrop(id, 4, 3, "decay");
         changed = true;
       }
     });
@@ -692,19 +830,45 @@ window.KOREN = window.KOREN || {};
 
   function getSkillState(id) {
     var s = skillState(id);
-    if (!s) return { level: 0, points: 0, attempts: 0, correct: 0, lastPracticed: null, nextReview: null, streak: 0, history: [], pKnown: BKT.pInit };
+    if (!s) return { level: 0, points: 0, attempts: 0, correct: 0, lastPracticed: null, nextReview: null, streak: 0, history: [], nextRetest: null, retestStep: 0, inferred: false, pKnown: BKT.pInit };
     var out = clone(s);
     out.pKnown = pKnownFrom(s.history);
     return out;
   }
 
+  // dueForReview() → [skillId] — всичко с дошъл срок (преговор и препитване), най-старите първи.
   function dueForReview() {
     applyDecay();
     var t = now(), I = ix();
     return Object.keys(st().skills).filter(function (id) {
       var s = st().skills[id];
-      return I.skills[id] && s.level >= 2 && s.nextReview != null && s.nextReview <= t;
-    }).sort(function (a, b) { return st().skills[a].nextReview - st().skills[b].nextReview; });
+      return I.skills[id] && isPracticable(id) && s.level >= 2 && s.nextReview != null && s.nextReview <= t;
+    }).sort(function (a, b) { return st().skills[a].nextReview - st().skills[b].nextReview || skillCmp(a, b); });
+  }
+  // dueForRetest() → [skillId] — доказани умения (ниво ≥ 3) с дошъл срок за препитване.
+  function dueForRetest() {
+    applyDecay();
+    var t = now(), I = ix();
+    return Object.keys(st().skills).filter(function (id) {
+      var s = st().skills[id];
+      return I.skills[id] && isPracticable(id) && s.level >= 3 && s.nextRetest != null && s.nextRetest <= t;
+    }).sort(function (a, b) { return st().skills[a].nextRetest - st().skills[b].nextRetest || skillCmp(a, b); });
+  }
+  // upcomingRetests(limit=5) → [{skillId, nextRetest}] — следващите препитвания (и дошлите), по срок.
+  function upcomingRetests(limit) {
+    limit = limit == null ? 5 : limit;
+    var I = ix();
+    return Object.keys(st().skills).filter(function (id) {
+      var s = st().skills[id];
+      return I.skills[id] && isPracticable(id) && s.level >= 3 && s.nextRetest != null;
+    }).sort(function (a, b) { return st().skills[a].nextRetest - st().skills[b].nextRetest || skillCmp(a, b); })
+      .slice(0, limit).map(function (id) { return { skillId: id, nextRetest: st().skills[id].nextRetest }; });
+  }
+  // levelDrops(days=30) → [{skillId, t, from, to, kind}] — загубени нива, най-новите първи.
+  function levelDrops(days) {
+    days = days == null ? 30 : days;
+    var from = now() - days * DAY;
+    return (st().drops || []).filter(function (d) { return d.t >= from; }).slice().reverse().map(clone);
   }
 
   function addActivity(attempts, correct, ms) {
@@ -743,7 +907,7 @@ window.KOREN = window.KOREN || {};
   // задача в една сесия; ако уникалните не стигат, връща по-малко.
   function pickExercises(skillId, n, rng, usedKeys) {
     var s = getSkill(skillId);
-    if (!s || n <= 0) return [];
+    if (!s || n <= 0 || !isPracticable(skillId)) return [];
     usedKeys = usedKeys || {};
     var statics = shuffle((s.exercises || []).filter(function (ex) { return !validateExercise(ex).length; }).map(function (ex) { return { ex: ex, src: "static" }; }), rng);
     var gens = [];
@@ -815,7 +979,7 @@ window.KOREN = window.KOREN || {};
   // При повече от 30 — предимство за започнатите, после случайни.
   function startCourseChallenge(subjectId, opts) {
     var seed = (opts && opts.seed) || freshSeed(), rng = makeRng(seed);
-    var ids = shuffle(getSkills({ subject: subjectId }).map(function (s) { return s.id; }), rng);
+    var ids = shuffle(getSkills({ subject: subjectId }).filter(function (s) { return isPracticable(s.id); }).map(function (s) { return s.id; }), rng);
     ids.sort(function (a, b) { return (levelOf(b) > 0) - (levelOf(a) > 0); });
     return newSession("challenge", { subjectId: subjectId }, mixedItems(ids.slice(0, 30), 1, rng), seed);
   }
@@ -827,11 +991,57 @@ window.KOREN = window.KOREN || {};
     var ids = dueForReview().slice(0, 10), ahead = false;
     if (!ids.length) {
       ahead = true;
-      ids = Object.keys(st().skills).filter(function (id) { return getSkill(id) && st().skills[id].level >= 2; })
+      ids = Object.keys(st().skills).filter(function (id) { return isPracticable(id) && st().skills[id].level >= 2; })
         .sort(function (a, b) { return (st().skills[a].nextReview || 0) - (st().skills[b].nextReview || 0); }).slice(0, 5);
     }
     var per = ids.length && ids.length < 4 ? 2 : 1;
     return newSession("review", { ahead: ahead, skillIds: ids }, mixedItems(ids, per, rng), seed);
+  }
+
+  // Препитване: по 1 задача от до n доказани умения с дошъл срок (най-старите първи).
+  // Няма такива → празна сесия (items: []).
+  function startRetest(n, opts) {
+    n = n == null ? 10 : Math.max(1, Math.floor(n));
+    var seed = (opts && opts.seed) || freshSeed(), rng = makeRng(seed);
+    var ids = dueForRetest().slice(0, n);
+    return newSession("retest", { skillIds: ids }, mixedItems(ids, 1, rng), seed);
+  }
+
+  // Тест за ниво: по 2 задачи от всяко умение с упражнения в обхвата (предмет, клас или раздел),
+  // най-много PLACEMENT.maxItems задачи. При повече умения — равномерно по реда на програмата,
+  // като първо се взимат недоказаните (ниво < 3). Задачите вървят по реда на програмата (от лесно към трудно).
+  function placementScope(o) {
+    var f = {};
+    if (o.unitId) f.unitId = o.unitId;
+    else { f.subject = o.subject; if (o.grade != null && o.grade !== "") f.grade = +o.grade; }
+    if (!f.unitId && !f.subject) return [];
+    return getSkills(f).filter(function (s) { return isPracticable(s.id); }).map(function (s) { return s.id; });
+  }
+  function spread(arr, k) {
+    if (arr.length <= k) return arr.slice();
+    var out = [];
+    for (var i = 0; i < k; i++) out.push(arr[Math.floor((i + 0.5) * arr.length / k)]);
+    return out;
+  }
+  function startPlacement(o, opts) {
+    o = o || {}; opts = opts || {};
+    var seed = opts.seed || freshSeed(), rng = makeRng(seed);
+    var per = PLACEMENT.perSkill;
+    var maxItems = opts.maxItems > 0 ? Math.floor(opts.maxItems) : PLACEMENT.maxItems;
+    var unit = o.unitId ? getUnit(o.unitId) : null;
+    var all = placementScope(o);
+    var cand = all.filter(function (id) { return levelOf(id) < 3; });
+    if (!cand.length) cand = all;
+    var chosen = spread(cand, Math.max(1, Math.floor(maxItems / per)));
+    var used = {}, items = [];
+    chosen.forEach(function (id) { items = items.concat(pickExercises(id, per, rng, used)); });
+    var tested = [];
+    items.forEach(function (it) { if (tested.indexOf(it.skillId) < 0) tested.push(it.skillId); });
+    return newSession("placement", {
+      subjectId: o.subject || (unit && unit.subject) || null,
+      grade: o.grade != null && o.grade !== "" ? +o.grade : null,
+      unitId: o.unitId || null, skillIds: tested
+    }, items, seed);
   }
 
   // Проверка на отговор (без запис). → {correct, expected}
@@ -1031,25 +1241,55 @@ window.KOREN = window.KOREN || {};
   function finishSession(session) {
     if (!session) return null;
     if (session.finished && session.result) return session.result;
-    var mixed = !!MIXED_KINDS[session.kind];
-    var per = {}, order = [];
+    var kind = session.kind;
+    var mixed = !!MIXED_KINDS[kind], placement = kind === "placement";
+    var per = {}, order = [], need = {};
+    (session.items || []).forEach(function (it) { need[it.skillId] = (need[it.skillId] || 0) + 1; });
     session.answers.forEach(function (a) {
       if (!per[a.skillId]) { per[a.skillId] = { total: 0, good: 0, correct: 0 }; order.push(a.skillId); }
       per[a.skillId].total++;
       if (a.correct) per[a.skillId].correct++;
       if (a.correct && !a.usedHint) per[a.skillId].good++;   // с подсказка = грешно за нивото
     });
+    var oldLevels = {};                                       // за result.unlocked
     var changes = [], attempted = [], sessionPoints = 0;
+    var plc = { tested: [], raised: [], inferred: [], failed: [] }, rt = { passed: [], failed: [] };
+    function award(id, s, old, lv, inferred) {
+      var attemptedOnly = old === 0 && lv === 1;            // 0 → „Опитано“ не е награда
+      var delta = 0;
+      if (lv > old && !attemptedOnly && !inferred) { delta = POINTS_LEVELUP; s.points += delta; st().points += delta; }
+      sessionPoints += delta;
+      if (attemptedOnly) attempted.push(id);
+      else if (lv !== old) {
+        var c = { skillId: id, oldLevel: old, newLevel: lv, pointsDelta: delta };
+        if (inferred) c.inferred = true;
+        changes.push(c);
+      }
+    }
     order.forEach(function (id) {
       var p = per[id], s = skillState(id, true), old = s.level, lv = old;
-      var ratio = p.good / p.total;
-      if (!mixed) {
+      if (!(id in oldLevels)) oldLevels[id] = old;
+      var wasDue = retestDue(s);
+      var allGood = p.good === p.total;
+      sessionPoints += p.correct * POINTS_CORRECT;
+      if (placement) {
+        // Тест за ниво: всички задачи на умението верни без подсказка → поне „Владее“. Грешка не сваля.
+        plc.tested.push(id);
+        if (p.good === (need[id] || p.total) && p.good > 0) {
+          lv = Math.max(old, 3);
+          if (lv > old) plc.raised.push({ skillId: id, oldLevel: old, newLevel: lv });
+        } else {
+          lv = Math.max(old, 1);
+          plc.failed.push(id);
+        }
+      } else if (!mixed) {
         // Упражнение: само покачване („поне“).
+        var ratio = p.good / p.total;
         var target = ratio >= 1 ? 3 : ratio >= 0.7 ? 2 : 1;
         lv = Math.max(old, target);
-        if (lv > old && lv >= 2) scheduleSuccess(s);   // „Опитано“ не е успех
-        else if (ratio >= 0.7 && old >= 2 && s.nextReview != null && s.nextReview <= now()) scheduleSuccess(s);
-      } else if (p.good === p.total) {
+        if (lv > old && lv >= 2) scheduleSuccess(s);    // „Опитано“ не е успех; за ниво ≥ 3 срокът е на препитването (по-долу)
+        else if (ratio >= 0.7 && old === 2 && lv === 2 && s.nextReview != null && s.nextReview <= now()) scheduleSuccess(s);
+      } else if (allGood) {
         // Смесен преглед, всичко вярно: Владее → Усвоено; по-ниските се качват с едно (мин. Запознат).
         lv = old >= 3 ? 4 : old === 2 ? 3 : 2;
         scheduleSuccess(s);
@@ -1058,16 +1298,61 @@ window.KOREN = window.KOREN || {};
         lv = Math.max(1, old - 1);
       }
       s.level = lv;
-      if (mixed && p.good !== p.total) scheduleFailure(s);
-      // 0 → „Опитано“ не е награда: без точки за ниво, без събитие levelup
-      // и не влиза в changes — отчита се отделно в result.attempted.
-      var attemptedOnly = old === 0 && lv === 1;
-      var delta = 0;
-      if (lv > old && !attemptedOnly) { delta = POINTS_LEVELUP; s.points += delta; st().points += delta; }
-      sessionPoints += delta + p.correct * POINTS_CORRECT;
-      if (attemptedOnly) attempted.push(id);
-      else if (lv !== old) changes.push({ skillId: id, oldLevel: old, newLevel: lv, pointsDelta: delta });
+      s.inferred = false;                                  // вече има пряко доказателство
+      if (mixed && !allGood) scheduleFailure(s);
+      // Препитване на доказаните умения
+      if (lv >= 3) {
+        if (old < 3 || s.nextRetest == null) setRetest(s, 0);                       // ново доказано
+        else if ((mixed || placement) && allGood && wasDue) setRetest(s, s.retestStep + 1);
+        else if (mixed && !allGood) setRetest(s, 0);                                // Усвоено → Владее: отначало
+        s.nextReview = s.nextRetest;
+      } else if (old >= 3) {
+        clearRetest(s);                                                             // паднало под „Владее“
+        if (lv === 2) { s.streak = 0; s.nextReview = dayStart(now() + INTERVALS[0] * DAY); }
+      }
+      if (kind === "retest" || kind === "review") {
+        if (allGood) rt.passed.push(id);
+        else if (lv < old) rt.failed.push({ skillId: id, oldLevel: old, newLevel: lv });
+      }
+      if (lv < old) logDrop(id, old, lv, kind);
+      award(id, s, old, lv, false);
     });
+
+    // Тест за ниво: предпоставките в същия предмет (по цялата верига) под „Запознат“ → „Запознат“ (inferred).
+    if (placement) {
+      var passed = plc.tested.filter(function (id) { return plc.failed.indexOf(id) < 0; });
+      var seen = {};
+      var queue = [];
+      passed.forEach(function (id) { seen[id] = 1; queue.push(id); });
+      while (queue.length) {
+        var cur = queue.shift(), subj = (getSkill(cur) || {}).subject;
+        prereqsOf(cur).forEach(function (pid) {
+          var ps = getSkill(pid);
+          if (seen[pid] || !ps || ps.subject !== subj) return;
+          seen[pid] = 1; queue.push(pid);
+          if (!isPracticable(pid) || per[pid]) return;    // planned или тествано пряко в тази сесия
+          var k = skillState(pid, true);
+          if (k.level >= 2) return;
+          if (!(pid in oldLevels)) oldLevels[pid] = k.level;
+          var o2 = k.level;
+          k.level = 2; k.inferred = true;
+          plc.inferred.push({ skillId: pid, oldLevel: o2, newLevel: 2 });
+          award(pid, k, o2, 2, true);
+        });
+      }
+    }
+
+    // Отключени умения: заключени преди сесията, отключени сега, още неусвоени (ниво < 2).
+    var unlocked = [], cand = {};
+    Object.keys(oldLevels).forEach(function (id) {
+      if (levelOf(id) !== oldLevels[id]) dependentsOf(id).forEach(function (d) { cand[d] = 1; });
+    });
+    Object.keys(cand).forEach(function (d) {
+      if (!isPracticable(d) || levelOf(d) >= 2 || !isUnlocked(d)) return;
+      var before = prereqsOf(d).every(function (q) { return (q in oldLevels ? oldLevels[q] : levelOf(q)) >= 2 || !isPracticable(q); });
+      if (!before) unlocked.push(d);
+    });
+    unlocked.sort(skillCmp);
 
     // Време: ако UI не е подал timeMs, броим реалното време на сесията (до 30 мин.).
     var reported = session.answers.reduce(function (a, x) { return a + (x.timeMs || 0); }, 0);
@@ -1079,10 +1364,16 @@ window.KOREN = window.KOREN || {};
     session.result = {
       score: total ? Math.round(100 * correct / total) : 0,
       correct: correct, total: total, answered: session.answers.length,
-      points: sessionPoints, changes: changes, attempted: attempted, kind: session.kind
+      points: sessionPoints, changes: changes, attempted: attempted, kind: kind,
+      unlocked: unlocked
     };
+    if (placement) {
+      session.result.placement = plc;
+      session.result.inferred = plc.inferred.map(function (c) { return c.skillId; });
+    }
+    if (kind === "retest" || kind === "review") session.result.retest = rt;
     save();
-    changes.forEach(function (c) { if (c.newLevel > c.oldLevel) emit("levelup", c); });
+    changes.forEach(function (c) { if (c.newLevel > c.oldLevel && !c.inferred) emit("levelup", c); });
     emit("progress", { session: session.id, finished: true });
     return session.result;
   }
@@ -1091,18 +1382,36 @@ window.KOREN = window.KOREN || {};
   /* Препоръки и статистики                                              */
   /* ------------------------------------------------------------------ */
 
-  // nextUp: 1) просрочен преговор; 2) отключени нови умения с най-нисък клас;
-  // 3) продължение на започнатото (ниво 1–3, последно упражнявани първо).
-  // Ако има започнато, последното място е запазено за него.
+  // nextUp(subjectId?, limit=5) → [{skillId, reason, kind, pathId?, chapter?}]
+  // 1) дошло препитване/преговор (kind "retest"/"review"); ако има избран път — едно място е запазено за него;
+  // 2) следващото по активния път (kind "path"): първото недоказано умение по реда на пътя; ако е заключено —
+  //    първата липсваща предпоставка („Нужно за …“);
+  // 3) отключени нови умения с най-нисък клас (kind "new"); 4) продължение на започнатото (kind "continue").
   function nextUp(subjectId, limit) {
     limit = limit == null ? 5 : limit;
     var inSubj = function (id) { var s = getSkill(id); return s && (!subjectId || s.subject === subjectId); };
     var out = [], used = {};
-    function add(id, reason, kind) { if (!used[id] && out.length < limit) { used[id] = 1; out.push({ skillId: id, reason: reason, kind: kind }); } }
+    function add(id, reason, kind, extra) {
+      if (used[id] || out.length >= limit) return;
+      used[id] = 1;
+      var o = { skillId: id, reason: reason, kind: kind };
+      Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
+      out.push(o);
+    }
 
-    dueForReview().filter(inSubj).forEach(function (id) { add(id, "Време е за преговор", "review"); });
+    var pathItems = [];
+    explicitPaths(subjectId).forEach(function (p) { pathItems = pathItems.concat(pathCandidates(p, limit)); });
 
-    var all = getSkills(subjectId ? { subject: subjectId } : {}).map(function (s) { return s.id; });
+    var due = dueForReview().filter(inSubj);
+    var reservePath = pathItems.length && limit >= 2 ? 1 : 0;
+    due.slice(0, Math.max(0, limit - reservePath)).forEach(function (id) {
+      var lv = levelOf(id);
+      if (lv >= 3) add(id, "Време е за препитване", "retest");
+      else add(id, "Време е за преговор", "review");
+    });
+    pathItems.forEach(function (c) { add(c.skillId, c.reason, "path", { pathId: c.pathId, chapter: c.chapter }); });
+
+    var all = getSkills(subjectId ? { subject: subjectId } : {}).map(function (s) { return s.id; }).filter(isPracticable);
     var fresh = all.filter(function (id) { return levelOf(id) === 0 && isUnlocked(id); })
       .sort(function (a, b) { return (getSkill(a).grade || 0) - (getSkill(b).grade || 0) || skillCmp(a, b); });
     var started = all.filter(function (id) { var l = levelOf(id); return l >= 1 && l <= 3 && !used[id]; })
@@ -1119,29 +1428,251 @@ window.KOREN = window.KOREN || {};
     return out;
   }
 
-  // Ниво на курса/раздела като в Кан Академия: точки по нивата 0/0/50/80/100.
-  function masteryOf(skills) {
-    var counts = [0, 0, 0, 0, 0], points = 0;
-    skills.forEach(function (s) { var l = levelOf(s.id); counts[l]++; points += LEVELS[l].points; });
-    var maxPoints = skills.length * LEVELS[LEVELS.length - 1].points;
-    return { percent: maxPoints ? Math.round(100 * points / maxPoints) : 0, counts: counts, points: points, maxPoints: maxPoints };
+  /* ------------------------------------------------------------------ */
+  /* Пътища: Учебна програма на МОН, учебници, „Мой учебник“             */
+  /* ------------------------------------------------------------------ */
+
+  function pathsState() {
+    var P = st().paths = st().paths || {};
+    P.custom = P.custom || {}; P.active = P.active || {}; P.grade = P.grade || {};
+    return P;
   }
+  // Път „Учебна програма на МОН“: уменията на класа по order; глави = разделите (по първото им умение).
+  function monPath(subjectId, grade) {
+    grade = +grade;
+    var chapters = [], byUnit = {};
+    getSkills({ subject: subjectId, grade: grade }).forEach(function (s) {
+      var ch = byUnit[s.unitId];
+      if (!ch) {
+        var u = getUnit(s.unitId);
+        ch = byUnit[s.unitId] = { title: u ? u.title : s.unitId, unitId: s.unitId, skills: [] };
+        chapters.push(ch);
+      }
+      ch.skills.push(s.id);
+    });
+    return { id: "mon:" + subjectId + ":" + grade, kind: "mon", title: "Учебна програма на МОН", subject: subjectId, grade: grade, chapters: chapters };
+  }
+  function textbookPath(tb) {
+    var I = ix();
+    return {
+      id: tb.id, kind: "textbook", title: tb.title, subject: tb.subject, grade: tb.grade,
+      publisher: tb.publisher || "", year: tb.year || null, note: tb.note || "",
+      chapters: (tb.chapters || []).map(function (c) {
+        return { title: c.title, skills: (c.skills || []).filter(function (id) { return !!I.skills[id]; }) };
+      })
+    };
+  }
+  function textbooks() { return (content().textbooks || []).filter(function (t) { return isObj(t) && typeof t.id === "string"; }); }
+
+  // paths(subjectId, grade) → [МОН, учебници…, мои…]
+  function paths(subjectId, grade) {
+    grade = +grade;
+    var out = [monPath(subjectId, grade)];
+    textbooks().forEach(function (tb) { if (tb.subject === subjectId && +tb.grade === grade) out.push(textbookPath(tb)); });
+    var C = pathsState().custom;
+    Object.keys(C).sort(function (a, b) { return (C[a].updated || 0) - (C[b].updated || 0); }).forEach(function (id) {
+      if (C[id].subject === subjectId && C[id].grade === grade) out.push(clone(C[id]));
+    });
+    return out;
+  }
+  function getPath(id) {
+    if (typeof id !== "string") return null;
+    var m = /^mon:([a-z][a-z0-9-]*):(\d{1,2})$/.exec(id);
+    if (m) return getSubject(m[1]) ? monPath(m[1], +m[2]) : null;
+    var C = pathsState().custom;
+    if (Object.prototype.hasOwnProperty.call(C, id)) return clone(C[id]);
+    var tb = textbooks().filter(function (t) { return t.id === id; })[0];
+    return tb ? textbookPath(tb) : null;
+  }
+  // activePath(subjectId, grade?) → път (по подразбиране МОН); explicit: true, ако ученикът го е избрал.
+  function activePath(subjectId, grade) {
+    var P = pathsState();
+    var g = grade != null && grade !== "" ? +grade : (P.grade[subjectId] || grades(subjectId)[0]);
+    if (!g) return null;
+    var id = P.active[subjectId + "|" + g];
+    var p = id ? getPath(id) : null;
+    var out = p || monPath(subjectId, g);
+    out.explicit = !!p;
+    return out;
+  }
+  function setActivePath(subjectId, grade, pathId) {
+    grade = +grade;
+    if (!getSubject(subjectId) || !(grade >= 1 && grade <= 12) || !getPath(pathId)) return false;
+    var P = pathsState();
+    P.active[subjectId + "|" + grade] = pathId;
+    P.grade[subjectId] = grade;
+    save();
+    emit("progress", { path: pathId });
+    return true;
+  }
+  // Пътищата, които ученикът изрично е избрал (за nextUp): за предмета — последно избрания клас.
+  function explicitPaths(subjectId) {
+    var P = pathsState(), out = [];
+    var subs = subjectId ? [subjectId] : Object.keys(P.grade);
+    subs.forEach(function (sid) {
+      var g = P.grade[sid];
+      if (!g || !P.active[sid + "|" + g]) return;
+      var p = activePath(sid, g);
+      if (p && p.explicit) out.push(p);
+    });
+    return out;
+  }
+  // Кандидати по пътя: първите недоказани умения (ниво < 3) по реда; заключено → липсващата предпоставка.
+  function pathCandidates(p, limit) {
+    var out = [], seen = {};
+    function firstMissing(id, depth) {
+      if (depth > 30) return null;
+      var miss = prereqsOf(id).filter(function (q) { return isPracticable(q) && levelOf(q) < 2; }).sort(skillCmp);
+      for (var i = 0; i < miss.length; i++) {
+        if (isUnlocked(miss[i])) return miss[i];
+        var deeper = firstMissing(miss[i], depth + 1);
+        if (deeper) return deeper;
+      }
+      return null;
+    }
+    for (var c = 0; c < p.chapters.length && out.length < limit; c++) {
+      var ch = p.chapters[c];
+      for (var i = 0; i < ch.skills.length && out.length < limit; i++) {
+        var id = ch.skills[i];
+        if (seen[id] || !isPracticable(id) || levelOf(id) >= 3) continue;
+        seen[id] = 1;
+        var lv = levelOf(id), title = (getSkill(id) || {}).title || id;
+        if (lv > 0) out.push({ skillId: id, reason: "Продължи по пътя: " + ch.title, pathId: p.id, chapter: ch.title });
+        else if (isUnlocked(id)) out.push({ skillId: id, reason: "Следва по пътя: " + ch.title, pathId: p.id, chapter: ch.title });
+        else {
+          var m = firstMissing(id, 0);
+          if (m && !seen[m]) { seen[m] = 1; out.push({ skillId: m, reason: "Нужно за „" + title + "“", pathId: p.id, chapter: ch.title }); }
+        }
+      }
+    }
+    return out;
+  }
+  // saveCustomPath({id?, subject, grade, title, note?, chapters:[{title, skills:[id]}]})
+  //   → {ok:true, path, dropped:[непознати id]} | {ok:false, errors:[…]}
+  var CUSTOM_MAX = 50;
+  function saveCustomPath(p) {
+    var errors = [];
+    if (typeof p === "string") { try { p = JSON.parse(p); } catch (e) { return { ok: false, errors: ["Файлът не е валиден JSON."] }; } }
+    if (!isObj(p)) return { ok: false, errors: ["Пътят трябва да е обект."] };
+    var P = pathsState();
+    var id = p.id;
+    if (id != null && !(typeof id === "string" && /^custom:[a-z0-9-]{1,60}$/.test(id))) errors.push("id трябва да започва с „custom:“ (латиница, цифри, тирета).");
+    if (!getSubject(p.subject)) errors.push("Непознат предмет „" + p.subject + "“.");
+    var g = +p.grade;
+    if (!(g >= 1 && g <= 12 && g % 1 === 0)) errors.push("Класът трябва да е от 1 до 12.");
+    if (!Array.isArray(p.chapters)) errors.push("Липсват глави (chapters).");
+    if (id == null && Object.keys(P.custom).length >= CUSTOM_MAX) errors.push("Най-много " + CUSTOM_MAX + " мои учебника.");
+    if (errors.length) return { ok: false, errors: errors };
+    if (id == null || !P.custom[id] && Object.keys(P.custom).length >= CUSTOM_MAX) {
+      if (id != null) return { ok: false, errors: ["Най-много " + CUSTOM_MAX + " мои учебника."] };
+      seedCounter++;
+      id = "custom:" + now().toString(36) + "-" + seedCounter.toString(36);
+    }
+    var dropped = [], I = ix();
+    var raw = { id: id, subject: p.subject, grade: g, title: p.title, note: p.note, updated: now(), chapters: p.chapters.map(function (c) {
+      if (!isObj(c)) return null;
+      return { title: c.title, skills: (Array.isArray(c.skills) ? c.skills : []).filter(function (x) {
+        if (I.skills[x]) return true;
+        dropped.push(String(x)); return false;
+      }) };
+    }) };
+    var clean = cleanPath(raw);
+    if (!clean) return { ok: false, errors: ["Пътят не може да се запише."] };
+    P.custom[id] = clean;
+    save();
+    emit("progress", { path: id, saved: true });
+    return { ok: true, path: clone(clean), dropped: dropped };
+  }
+  function deleteCustomPath(id) {
+    var P = pathsState();
+    if (typeof id !== "string" || !Object.prototype.hasOwnProperty.call(P.custom, id)) return false;
+    delete P.custom[id];
+    Object.keys(P.active).forEach(function (k) { if (P.active[k] === id) delete P.active[k]; });
+    save();
+    emit("progress", { path: id, deleted: true });
+    return true;
+  }
+  // pathMastery(pathId | path) → masteryOf + chapters:[{title, percent, skills, planned}]
+  function pathMastery(p) {
+    if (typeof p === "string") p = getPath(p);
+    if (!p) return null;
+    var I = ix(), all = [], seen = {};
+    var chapters = (p.chapters || []).map(function (c) {
+      var list = (c.skills || []).map(function (id) { return I.skills[id]; }).filter(Boolean);
+      list.forEach(function (s) { if (!seen[s.id]) { seen[s.id] = 1; all.push(s); } });
+      var cm = masteryOf(list);
+      return { title: c.title, percent: cm.percent, skills: cm.skills, planned: cm.planned };
+    });
+    var m = masteryOf(all);
+    m.pathId = p.id; m.chapters = chapters;
+    return m;
+  }
+
+  // Ниво на курса/раздела като в Кан Академия: точки по нивата 0/0/50/80/100.
+  // Броят се само уменията, които могат да се упражняват; planned („скоро“) се броят отделно.
+  function masteryOf(skills) {
+    var counts = [0, 0, 0, 0, 0], points = 0, n = 0, planned = 0;
+    skills.forEach(function (s) {
+      if (!isPracticable(s.id)) { if (s.planned === true) planned++; return; }
+      var l = levelOf(s.id); counts[l]++; points += LEVELS[l].points; n++;
+    });
+    var maxPoints = n * LEVELS[LEVELS.length - 1].points;
+    return {
+      percent: maxPoints ? Math.round(100 * points / maxPoints) : 0, counts: counts, points: points, maxPoints: maxPoints,
+      skills: n, planned: planned, total: skills.length,
+      proven: counts[3] + counts[4]
+    };
+  }
+  function practicableOnly(arr) { return arr.filter(function (s) { return isPracticable(s.id); }); }
   function subjectMastery(subjectId) { return masteryOf(getSkills({ subject: subjectId })); }
-  // courseMastery(subjectId) → {percent, points, maxPoints, counts, skills, units:[{unitId, title, percent}]}
+  // Групира уменията на предмета по раздел и клас с един проход (бързо и при ~1000 умения).
+  function groupSkills(subjectId) {
+    var I = ix(), byUnit = {}, byGrade = {}, all = [];
+    Object.keys(I.skills).forEach(function (id) {
+      var s = I.skills[id];
+      if (subjectId && s.subject !== subjectId) return;
+      all.push(s);
+      (byUnit[s.unitId] = byUnit[s.unitId] || []).push(s);
+      (byGrade[s.grade] = byGrade[s.grade] || []).push(s);
+    });
+    return { all: all, byUnit: byUnit, byGrade: byGrade };
+  }
+  // courseMastery(subjectId) → {percent, points, maxPoints, counts, skills, planned, total, proven,
+  //   units:[{unitId, title, grade, percent, skills, planned}], grades:[{grade, percent, skills, planned}]}
+  // skills = брой умения с упражнения; planned = предстоящи (без урок); total = всички.
   function courseMastery(subjectId) {
-    var skills = getSkills({ subject: subjectId });
-    var m = masteryOf(skills);
-    m.skills = skills.length;
+    var G = groupSkills(subjectId);
+    var m = masteryOf(G.all);
+    m.subjectId = subjectId;
     m.units = getUnits(subjectId).map(function (u) {
-      return { unitId: u.id, title: u.title, percent: masteryOf(getSkills({ unitId: u.id })).percent };
+      var um = masteryOf(G.byUnit[u.id] || []);
+      return { unitId: u.id, title: u.title, grade: u.grade, percent: um.percent, skills: um.skills, planned: um.planned };
+    });
+    m.grades = Object.keys(G.byGrade).map(Number).sort(function (a, b) { return a - b; }).map(function (g) {
+      var gm = masteryOf(G.byGrade[g]);
+      return { grade: g, percent: gm.percent, skills: gm.skills, planned: gm.planned };
     });
     return m;
   }
-  // unitMastery(unitId) → {percent, points, maxPoints, counts, skills, unitId}
+  // gradeMastery(subjectId, grade) → като courseMastery, но само за класа (units — разделите на класа).
+  function gradeMastery(subjectId, grade) {
+    grade = +grade;
+    var G = groupSkills(subjectId);
+    var list = G.byGrade[grade] || [];
+    var m = masteryOf(list);
+    m.subjectId = subjectId; m.grade = grade;
+    var unitsSeen = {};
+    list.forEach(function (s) { unitsSeen[s.unitId] = 1; });
+    m.units = getUnits(subjectId).filter(function (u) { return unitsSeen[u.id]; }).map(function (u) {
+      var um = masteryOf((G.byUnit[u.id] || []).filter(function (s) { return s.grade === grade; }));
+      return { unitId: u.id, title: u.title, grade: u.grade, percent: um.percent, skills: um.skills, planned: um.planned };
+    });
+    return m;
+  }
+  // unitMastery(unitId) → {percent, points, maxPoints, counts, skills, planned, total, proven, unitId}
   function unitMastery(unitId) {
     var skills = unitId ? getSkills({ unitId: unitId }) : [];
     var m = masteryOf(skills);
-    m.skills = skills.length;
     m.unitId = unitId;
     return m;
   }
@@ -1225,9 +1756,11 @@ window.KOREN = window.KOREN || {};
   }
 
   K.engine = {
-    version: "0.2",
+    version: "0.3",
     LEVELS: LEVELS,
     INTERVALS: INTERVALS,
+    RETEST_INTERVALS: RETEST_INTERVALS,
+    PLACEMENT: PLACEMENT,
     GUESS: GUESS,
     BKT: BKT,
     LAYOUT: LAYOUT,
@@ -1235,13 +1768,18 @@ window.KOREN = window.KOREN || {};
     getSubjects: getSubjects, getSubject: getSubject, getUnits: getUnits, getUnit: getUnit,
     getSkill: getSkill, getSkills: getSkills,
     prereqsOf: prereqsOf, dependentsOf: dependentsOf, isUnlocked: isUnlocked,
+    isPracticable: isPracticable, isPlanned: isPlanned, grades: grades,
     layout: layout,
     getSkillState: getSkillState,
     levelName: function (l) { return (LEVELS[l] || LEVELS[0]).name; },
     startPractice: startPractice, startQuiz: startQuiz, startCourseChallenge: startCourseChallenge, startReview: startReview,
+    startPlacement: startPlacement, startRetest: startRetest,
+    dueForRetest: dueForRetest, upcomingRetests: upcomingRetests, levelDrops: levelDrops,
     checkAnswer: checkAnswer, submitAnswer: submitAnswer, finishSession: finishSession,
     nextUp: nextUp, dueForReview: dueForReview,
-    subjectMastery: subjectMastery, courseMastery: courseMastery, unitMastery: unitMastery,
+    paths: paths, getPath: getPath, activePath: activePath, setActivePath: setActivePath,
+    saveCustomPath: saveCustomPath, deleteCustomPath: deleteCustomPath, pathMastery: pathMastery,
+    subjectMastery: subjectMastery, courseMastery: courseMastery, unitMastery: unitMastery, gradeMastery: gradeMastery,
     totals: totals, activity: activity,
     guessingSignal: guessingSignal, calibration: calibration,
     storage: storage,
