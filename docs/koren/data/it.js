@@ -69,6 +69,825 @@
   var skills = [];
   function add(s) { s.subject = S; skills.push(s); }
 
+  /* =================== ГЕНЕРАТОРИ: 3.–6. клас =================== */
+
+  /* --- 3 кл.: робот на решетка. Колони А–Д отляво надясно, редове 1–5 отдолу нагоре. --- */
+  var COLS = ["А", "Б", "В", "Г", "Д"];
+  var ARROW = { "↑": [0, 1], "↓": [0, -1], "→": [1, 0], "←": [-1, 0] };
+  function cellName(c, r) { return COLS[c] + (r + 1); }
+  function inGrid(c, r) { return c >= 0 && c < 5 && r >= 0 && r < 5; }
+  function runMoves(c, r, moves) {
+    for (var i = 0; i < moves.length; i++) { var d = ARROW[moves[i]]; c += d[0]; r += d[1]; }
+    return [c, r];
+  }
+  var GRID_NOTE = " (Колоните са А, Б, В, Г, Д отляво надясно. Редовете са 1–5 отдолу нагоре.)";
+  G("itGridMoves", function (rng) {
+    var k = ri(rng, 0, 1), c0 = ri(rng, 0, 4), r0 = ri(rng, 0, 4), moves = [], c = c0, r = r0, n = ri(rng, 3, 6), keys = Object.keys(ARROW);
+    while (moves.length < n) {
+      var m = pick(rng, keys), d = ARROW[m];
+      if (inGrid(c + d[0], r + d[1])) { moves.push(m); c += d[0]; r += d[1]; }
+    }
+    if (c === c0 && r === r0) { /* да не се връща в началото */
+      for (var t = 0; t < keys.length; t++) { var d2 = ARROW[keys[t]]; if (inGrid(c + d2[0], r + d2[1])) { moves.push(keys[t]); c += d2[0]; r += d2[1]; break; } }
+    }
+    var end = cellName(c, r), start = cellName(c0, r0), seq = moves.join(" ");
+    if (k === 0) {
+      var wrong = [];
+      var flipV = runMoves(c0, r0, moves.map(function (m) { return m === "↑" ? "↓" : m === "↓" ? "↑" : m; }));
+      var flipH = runMoves(c0, r0, moves.map(function (m) { return m === "→" ? "←" : m === "←" ? "→" : m; }));
+      var less = runMoves(c0, r0, moves.slice(0, -1));
+      [flipV, flipH, less].forEach(function (p) { if (inGrid(p[0], p[1])) wrong.push(cellName(p[0], p[1])); });
+      for (var dc = -1; dc <= 1; dc++) for (var dr = -1; dr <= 1; dr++) if (inGrid(c + dc, r + dr)) wrong.push(cellName(c + dc, r + dr));
+      wrong = wrong.filter(function (w) { return w !== end; });
+      return choiceEx(rng, "Роботът е в клетка " + start + ". Изпълнява командите: " + seq + ". В коя клетка спира?" + GRID_NOTE, end, wrong,
+        ["Изпълнявай командите една по една. ↑ е нагоре с един ред, → е надясно с една колона.",
+          "Брой: колко пъти отива надясно и колко наляво, колко нагоре и колко надолу."],
+        "От " + start + " след " + seq + " роботът стига до " + end + ".");
+    }
+    /* кой път води до целта */
+    var good = moves.slice(), bad = [];
+    var v1 = moves.map(function (m) { return m === "↑" ? "↓" : m === "↓" ? "↑" : m; });
+    var v2 = moves.map(function (m) { return m === "→" ? "←" : m === "←" ? "→" : m; });
+    var v3 = moves.slice(0, -1);
+    var v4 = moves.concat([moves[moves.length - 1]]);
+    [v1, v2, v3, v4].forEach(function (v) {
+      var p = runMoves(c0, r0, v);
+      if (v.length && (p[0] !== c || p[1] !== r)) bad.push(v.join(" "));
+    });
+    return choiceEx(rng, "Роботът е в клетка " + start + " и трябва да стигне до " + end + ". Кои команди го водят точно там?" + GRID_NOTE, seq, bad,
+      ["Провери всеки път стъпка по стъпка, като започнеш от " + start + ".",
+        "От " + start + " до " + end + ": сравни колоните (буквите) и редовете (числата)."],
+      "Командите " + seq + " водят от " + start + " до " + end + ".");
+  });
+
+  /* --- 3 кл.: блок „повтори“ --- */
+  var HEROES = ["Котето", "Кучето", "Роботът", "Зайчето", "Пиленцето"];
+  G("itRepeat", function (rng) {
+    var k = ri(rng, 0, 2), h = pick(rng, HEROES);
+    if (k === 0) {
+      var n = ri(rng, 2, 9), s = pick(rng, [2, 3, 5, 10]);
+      return numEx(h + " изпълнява: повтори " + n + " пъти [ премести се с " + s + " стъпки ]. С колко стъпки общо се премества?", n * s,
+        ["Блокът вътре се изпълнява толкова пъти, колкото пише в „повтори“.", "Всеки път по " + s + " стъпки, общо " + n + " пъти: " + n + " · " + s + "."],
+        n + " · " + s + " = " + (n * s) + " стъпки.");
+    }
+    if (k === 1) {
+      var a = ri(rng, 2, 5), b = ri(rng, 2, 5);
+      return numEx(h + " изпълнява: повтори " + a + " пъти [ повтори " + b + " пъти [ скочи ] ]. Колко пъти скача общо?", a * b,
+        ["Вътрешният блок прави " + b + " скока. Външният го повтаря " + a + " пъти.", "Умножи: " + a + " · " + b + "."],
+        a + " · " + b + " = " + (a * b) + " скока.");
+    }
+    var m = ri(rng, 2, 8);
+    return numEx(h + " изпълнява: повтори " + m + " пъти [ нарисувай звезда, нарисувай кръг ]. Колко фигури рисува общо?", 2 * m,
+      ["При всяко повторение се рисуват 2 фигури.", "Повторенията са " + m + ". Умножи по 2."],
+      m + " · 2 = " + (2 * m) + " фигури.");
+  });
+
+  /* --- 4 кл.: големина на файл --- */
+  var UNIT_POW = { "B": 0, "KB": 1, "MB": 2, "GB": 3 };
+  G("itFileSize", function (rng) {
+    var k = ri(rng, 0, 2);
+    if (k === 0) {
+      var names = shuffle(rng, ["снимка.jpg", "песен.mp3", "филм.mp4", "игра.zip", "текст.docx", "рисунка.png"]).slice(0, 4);
+      var units = shuffle(rng, ["B", "KB", "MB", "GB"]);
+      var files = names.map(function (nm, i) { return { n: nm, v: ri(rng, 2, 900), u: units[i] }; });
+      var biggest = rng() < 0.5;
+      var best = files.reduce(function (a, f) { return (biggest ? UNIT_POW[f.u] > UNIT_POW[a.u] : UNIT_POW[f.u] < UNIT_POW[a.u]) ? f : a; });
+      var label = function (f) { return f.n + " – " + f.v + " " + f.u; };
+      return choiceEx(rng, "Кой файл е " + (biggest ? "най-голям" : "най-малък") + "?", label(best), files.filter(function (f) { return f !== best; }).map(label),
+        ["Сравни първо мерните единици: B &lt; KB &lt; MB &lt; GB.", "Всяка следваща единица е около 1000 пъти по-голяма. Числото пред нея е по-малко от 1000."],
+        "Единиците са B (байт), KB, MB и GB. " + best.v + " " + best.u + " е " + (biggest ? "най-голямата" : "най-малката") + " стойност.");
+    }
+    if (k === 1) {
+      var from = pick(rng, ["KB", "MB", "GB"]), to = from === "KB" ? "B" : from === "MB" ? "KB" : "MB", v = ri(rng, 2, 9);
+      return numEx("1 " + from + " = 1000 " + to + ". Колко " + to + " са " + v + " " + from + "?", v * 1000,
+        ["Всеки " + from + " е 1000 " + to + ".", "Умножи " + v + " по 1000."],
+        v + " · 1000 = " + (v * 1000) + " " + to + ".");
+    }
+    var size = pick(rng, [1, 2, 4]), drive = size * pick(rng, [2, 4, 8, 16]);
+    return numEx("Флашката е " + drive + " GB. Един филм е " + size + " GB. Колко такива филма се побират най-много?", drive / size,
+      ["Раздели мястото на флашката на големината на един филм.", drive + " : " + size + " = ?"],
+      drive + " : " + size + " = " + (drive / size) + " филма.");
+  });
+
+  /* --- 4 кл.: „ако … иначе“ --- */
+  G("itIfElse", function (rng) {
+    var k = ri(rng, 0, 2), h = pick(rng, HEROES), lim = ri(rng, 5, 20);
+    if (k === 0) {
+      var x = ri(rng, 1, 30); if (x === lim) x++;
+      var yes = x > lim;
+      return choiceEx(rng, "Ако числото е по-голямо от " + lim + ", " + h.toLowerCase() + " казва „Голямо“, иначе казва „Малко“. Числото е " + x + ". Какво казва?", yes ? "„Голямо“" : "„Малко“", [yes ? "„Малко“" : "„Голямо“", "Казва и двете", "Не казва нищо"],
+        ["Провери условието: " + x + " по-голямо ли е от " + lim + "?", "Ако условието е вярно, се изпълнява първата част. Ако не е – частта след „иначе“."],
+        x + (yes ? " е по-голямо от " : " не е по-голямо от ") + lim + ", затова казва " + (yes ? "„Голямо“" : "„Малко“") + ".");
+    }
+    if (k === 1) {
+      var nums = [], i, cnt = 0;
+      for (i = 0; i < 6; i++) { var v = ri(rng, 1, 30); if (v === lim) v++; nums.push(v); }
+      nums.forEach(function (v) { if (v > lim) cnt++; });
+      return numEx("За всяко от числата " + nums.join(", ") + ": ако числото е по-голямо от " + lim + ", " + h.toLowerCase() + " скача. Колко пъти скача?", cnt,
+        ["Провери числата едно по едно.", "Брой само числата, по-големи от " + lim + "."],
+        "По-големи от " + lim + " са " + cnt + " от числата, затова скача " + cnt + " пъти.");
+    }
+    var even = ri(rng, 0, 1), y = ri(rng, 2, 40);
+    var isEven = y % 2 === 0;
+    return choiceEx(rng, "Ако числото е четно, " + h.toLowerCase() + " отива наляво, иначе отива надясно. Числото е " + y + ". Накъде отива?", isEven ? "наляво" : "надясно", [isEven ? "надясно" : "наляво", "остава на място", "нагоре"],
+      ["Четните числа се делят на 2 без остатък.", "Погледни последната цифра на " + y + ": 0, 2, 4, 6 и 8 показват четно число."],
+      y + (isEven ? " е четно – отива наляво." : " е нечетно – отива надясно."));
+  });
+
+  /* --- 4 кл.: повторение с условие --- */
+  G("itRepeatUntil", function (rng) {
+    var k = ri(rng, 0, 1), a = ri(rng, 0, 10), d = ri(rng, 2, 6), L = a + ri(rng, 6, 30);
+    var x = a, n = 0;
+    while (!(x > L)) { x += d; n++; }
+    var base = "Числото е " + a + ". Повтаряй, докато числото стане по-голямо от " + L + ": добави " + d + ". ";
+    if (k === 0) return numEx(base + "Колко пъти се добавя " + d + "?", n,
+      ["Пиши числата: " + a + ", " + (a + d) + ", " + (a + 2 * d) + ", … Спри, когато минеш " + L + ".", "Брой колко пъти си добавил " + d + " до първото число, по-голямо от " + L + "."],
+      "Числото расте с " + d + ", докато стане " + x + " (по-голямо от " + L + "). Това са " + n + " повторения.");
+    return numEx(base + "Какво е числото накрая?", x,
+      ["Добавяй " + d + " и след всяко добавяне проверявай: по-голямо ли е от " + L + "?", "Спри при първото число, по-голямо от " + L + "."],
+      "Числата са " + a + ", " + (a + d) + ", … Първото по-голямо от " + L + " е " + x + ".");
+  });
+
+  /* --- 5 кл.: разширения на файлове --- */
+  var EXT = { txt: "текст", docx: "текст", odt: "текст", jpg: "изображение", png: "изображение", gif: "изображение", bmp: "изображение",
+    mp3: "звук", wav: "звук", mp4: "видео", avi: "видео", pptx: "презентация", odp: "презентация", xlsx: "електронна таблица", ods: "електронна таблица" };
+  var KINDS = ["текст", "изображение", "звук", "видео", "презентация", "електронна таблица"];
+  var BASENAMES = ["екскурзия", "проект", "домашно", "лято", "клас", "рожден-ден", "урок"];
+  G("itFileExt", function (rng) {
+    var k = ri(rng, 0, 1), exts = Object.keys(EXT);
+    if (k === 0) {
+      var e = pick(rng, exts), kind = EXT[e];
+      return choiceEx(rng, "Файлът се казва „" + pick(rng, BASENAMES) + "." + e + "“. Какво съдържа?", kind, shuffle(rng, KINDS.filter(function (x) { return x !== kind; })),
+        ["Видът на файла се познава по разширението – буквите след последната точка.", "Разширението е ." + e + ". Спомни си: .jpg и .png са картинки, .mp3 – звук, .mp4 – видео."],
+        "Разширението ." + e + " е за файл с вид „" + kind + "“.");
+    }
+    var want = pick(rng, KINDS), okE = pick(rng, exts.filter(function (x) { return EXT[x] === want; }));
+    var others = shuffle(rng, exts.filter(function (x) { return EXT[x] !== want; }));
+    var used = {}; used[want] = 1;
+    var wrong = [];
+    others.forEach(function (x) { if (!used[EXT[x]] && wrong.length < 3) { used[EXT[x]] = 1; wrong.push(x); } });
+    var b = pick(rng, BASENAMES);
+    return choiceEx(rng, "Кой файл е от вида „" + want + "“?", b + "." + okE, wrong.map(function (x) { return b + "." + x; }),
+      ["Гледай разширението след точката.", "Търсиш вид „" + want + "“."],
+      "„" + b + "." + okE + "“ – разширението ." + okE + " е за „" + want + "“.");
+  });
+
+  /* --- 5 кл.: пиксели --- */
+  G("itPixels", function (rng) {
+    var k = ri(rng, 0, 1), w = ri(rng, 4, 40) * 5, h = ri(rng, 4, 30) * 5;
+    if (k === 0) return numEx("Растерно изображение е широко " + w + " пиксела и високо " + h + " пиксела. От колко пиксела се състои?", w * h,
+      ["Пикселите са подредени в редове и колони – като клетки в правоъгълник.", "Умножи ширината по височината: " + w + " · " + h + "."],
+      w + " · " + h + " = " + (w * h) + " пиксела.");
+    var w2 = ri(rng, 5, 30), h2 = ri(rng, 5, 30), f = pick(rng, [2, 3]);
+    return numEx("Изображение е " + w2 + " × " + h2 + " пиксела. Увеличаваш го " + f + " пъти и по ширина, и по височина. Колко пиксела има новото изображение?", w2 * f * h2 * f,
+      ["Новата ширина е " + w2 + " · " + f + ", а новата височина е " + h2 + " · " + f + ".", "Умножи новата ширина по новата височина: " + (w2 * f) + " · " + (h2 * f) + "."],
+      (w2 * f) + " · " + (h2 * f) + " = " + (w2 * f * h2 * f) + " пиксела – " + (f * f) + " пъти повече от преди.");
+  });
+
+  /* --- 5 кл.: мащабиране без изкривяване --- */
+  G("itResize", function (rng) {
+    var base = pick(rng, [[4, 3], [3, 2], [16, 9], [5, 4], [1, 1], [2, 3]]), m = ri(rng, 20, 200), m2 = ri(rng, 10, 200);
+    while (m2 === m) m2 = ri(rng, 10, 200);
+    var W = base[0] * m, H = base[1] * m, W2 = base[0] * m2, H2 = base[1] * m2;
+    var byW = rng() < 0.5;
+    if (byW) return numEx("Снимката е " + W + " × " + H + " пиксела (ширина × височина). Променяш ширината на " + W2 + " пиксела, като пазиш пропорциите. Каква става височината в пиксели?", H2,
+      ["Пропорциите се пазят, когато ширината и височината се променят еднакъв брой пъти.", "Височината се отнася към ширината както " + H + " към " + W + ". Пресметни " + W2 + " · " + H + " : " + W + "."],
+      W2 + " · " + H + " : " + W + " = " + H2 + " пиксела.");
+    return numEx("Снимката е " + W + " × " + H + " пиксела (ширина × височина). Променяш височината на " + H2 + " пиксела, като пазиш пропорциите. Каква става ширината в пиксели?", W2,
+      ["Пропорциите се пазят, когато ширината и височината се променят еднакъв брой пъти.", "Ширината се отнася към височината както " + W + " към " + H + ". Пресметни " + H2 + " · " + W + " : " + H + "."],
+      H2 + " · " + W + " : " + H + " = " + W2 + " пиксела.");
+  });
+
+  /* --- 5 кл.: правилен многоъгълник с повторение --- */
+  var POLY = { 3: "триъгълник", 4: "квадрат", 5: "петоъгълник", 6: "шестоъгълник", 8: "осмоъгълник", 9: "деветоъгълник", 10: "десетоъгълник", 12: "дванадесетоъгълник" };
+  G("itPolygonTurn", function (rng) {
+    var k = ri(rng, 0, 2), n = pick(rng, [3, 4, 5, 6, 8, 9, 10, 12]), a = 360 / n, s = pick(rng, [20, 30, 40, 50, 60, 100]);
+    if (k === 0) return numEx("Героят чертае правилен " + POLY[n] + ": повтори " + n + " пъти [ напред " + s + ", завий надясно на ? градуса ]. Какво число трябва да е на мястото на въпросителния знак?", a,
+      ["За една обиколка героят се завърта общо на 360°.", "Завъртанията са " + n + " и са еднакви: 360 : " + n + "."],
+      "360° : " + n + " = " + a + "°.", "°");
+    if (k === 1) return numEx("Програма: повтори ? пъти [ напред " + s + ", завий надясно на " + a + " градуса ]. Колко пъти трябва да се повтори, за да се затвори правилен многоъгълник?", n,
+      ["Героят трябва да се завърти общо на 360°.", "Колко пъти по " + a + "° правят 360°? Пресметни 360 : " + a + "."],
+      "360 : " + a + " = " + n + ", значи многоъгълникът е " + POLY[n] + ".");
+    return numEx("Програма: повтори " + n + " пъти [ напред " + s + ", завий надясно на " + a + " градуса ]. Колко стъпки е обиколката на начертаната фигура?", n * s,
+      ["Всяка страна е " + s + " стъпки.", "Страните са " + n + ": " + n + " · " + s + "."],
+      n + " · " + s + " = " + (n * s) + " стъпки.");
+  });
+
+  /* --- 5 кл.: размяна, броене, най-голямо --- */
+  G("itTraceSwap", function (rng) {
+    var k = ri(rng, 0, 2);
+    if (k === 0) {
+      var a = ri(rng, 1, 30), b = ri(rng, 1, 30); while (b === a) b = ri(rng, 1, 30);
+      var ask = pick(rng, ["a", "b"]);
+      return numEx("a = " + a + ", b = " + b + ". Изпълняваме по ред: 1) t = a; 2) a = b; 3) b = t. Колко е " + ask + " накрая?", ask === "a" ? b : a,
+        ["t пази старата стойност на a.", "След стъпка 2 a взима стойността на b, а след стъпка 3 b взима старата стойност на a."],
+        "Стойностите се разменят: a = " + b + ", b = " + a + ".");
+    }
+    if (k === 1) {
+      var x = [ri(rng, 1, 50), ri(rng, 1, 50), ri(rng, 1, 50)], mode = pick(rng, ["max", "min"]);
+      var res = mode === "max" ? Math.max.apply(null, x) : Math.min.apply(null, x), sign = mode === "max" ? "по-голямо" : "по-малко";
+      return numEx("a = " + x[0] + ", b = " + x[1] + ", c = " + x[2] + ". Алгоритъм: m = a; ако b е " + sign + " от m, то m = b; ако c е " + sign + " от m, то m = c. Колко е m накрая?", res,
+        ["Започни с m = " + x[0] + ". После сравни m с b, а после – с c.", "Алгоритъмът намира " + (mode === "max" ? "най-голямото" : "най-малкото") + " от трите числа."],
+        "m е " + (mode === "max" ? "най-голямото" : "най-малкото") + " от " + x.join(", ") + ", т.е. " + res + ".");
+    }
+    var list = [], lim = ri(rng, 4, 12), cnt = 0;
+    for (var i = 0; i < 6; i++) list.push(ri(rng, 1, 20));
+    list.forEach(function (v) { if (v > lim) cnt++; });
+    return numEx("брояч = 0. За всяко число от " + list.join(", ") + ": ако числото е по-голямо от " + lim + ", то брояч = брояч + 1. Колко е брояч накрая?", cnt,
+      ["Брояч се увеличава с 1 само за числата, по-големи от " + lim + ".", "Провери шестте числа едно по едно."],
+      "Числата, по-големи от " + lim + ", са " + cnt + ", затова брояч = " + cnt + ".");
+  });
+
+  /* --- 5 кл.: клетка и област в електронна таблица --- */
+  var LET = "ABCDEFGH";
+  G("itCellRange", function (rng) {
+    var k = ri(rng, 0, 1);
+    if (k === 0) {
+      var c1 = ri(rng, 0, 4), c2 = c1 + ri(rng, 0, 3), r1 = ri(rng, 1, 6), r2 = r1 + ri(rng, 1, 6);
+      var rows = r2 - r1 + 1, cols = c2 - c1 + 1;
+      return numEx("Колко клетки има в областта " + LET[c1] + r1 + ":" + LET[c2] + r2 + "?", rows * cols,
+        ["Областта е правоъгълник от горната лява до долната дясна клетка.", "Колоните са от " + LET[c1] + " до " + LET[c2] + ", редовете – от " + r1 + " до " + r2 + ". Умножи броя на колоните по броя на редовете."],
+        "Колони: " + cols + ", редове: " + rows + ". " + cols + " · " + rows + " = " + (rows * cols) + " клетки.");
+    }
+    var c = ri(rng, 1, 6), r = ri(rng, 2, 9), good = LET[c] + r;
+    return choiceEx(rng, "Коя е клетката в колона " + LET[c] + " и ред " + r + "?", good, [LET[c] + (r + 1), LET[c - 1] + r, LET[c + 1] + r, LET[c] + (r - 1)],
+      ["Адресът на клетка е буквата на колоната и после номерът на реда.", "Буквата е " + LET[c] + "."],
+      "Адресът е " + good + ": колона " + LET[c] + ", ред " + r + ".");
+  });
+
+  /* --- 6 кл.: единици за информация --- */
+  var UNITS6 = [
+    ["байта", "бита", 8, "1 байт = 8 бита"], ["килобайта (KB)", "байта", 1000, "1 KB = 1000 байта"], ["кибибайта (KiB)", "байта", 1024, "1 KiB = 1024 байта"],
+    ["мегабайта (MB)", "килобайта (KB)", 1000, "1 MB = 1000 KB"], ["мебибайта (MiB)", "кибибайта (KiB)", 1024, "1 MiB = 1024 KiB"], ["гигабайта (GB)", "мегабайта (MB)", 1000, "1 GB = 1000 MB"]
+  ];
+  G("itUnits", function (rng) {
+    var u = pick(rng, UNITS6), n = ri(rng, 2, 16), down = rng() < 0.6;
+    if (down) return numEx("Колко " + u[1] + " са " + n + " " + u[0] + "? (" + u[3] + ")", n * u[2],
+      ["От по-голяма към по-малка единица се умножава.", "Умножи " + n + " по " + u[2] + "."],
+      n + " · " + u[2] + " = " + (n * u[2]) + " " + u[1] + ".");
+    return numEx("Колко " + u[0] + " са " + (n * u[2]) + " " + u[1] + "? (" + u[3] + ")", n,
+      ["От по-малка към по-голяма единица се дели.", "Раздели " + (n * u[2]) + " на " + u[2] + "."],
+      (n * u[2]) + " : " + u[2] + " = " + n + " " + u[0] + ".");
+  });
+
+  /* --- 6 кл.: колко страници ще се отпечатат --- */
+  G("itPrintPages", function (rng) {
+    var a = ri(rng, 1, 6), b = a + ri(rng, 1, 5), c = b + ri(rng, 2, 6), copies = ri(rng, 1, 5), d = c + ri(rng, 1, 4);
+    var two = rng() < 0.5, spec = two ? a + "-" + b + ", " + c + "-" + d : a + "-" + b + ", " + c;
+    var count = (b - a + 1) + (two ? d - c + 1 : 1);
+    return numEx("В полето „Страници“ пишеш „" + spec + "“ и избираш " + copies + (copies === 1 ? " копие" : " копия") + ". Колко страници ще отпечата принтерът общо?", count * copies,
+      ["„" + a + "-" + b + "“ значи всички страници от " + a + " до " + b + " включително.", "Преброй страниците в едно копие и умножи по броя на копията."],
+      "В едно копие има " + count + " страници. " + count + " · " + copies + " = " + (count * copies) + ".");
+  });
+
+  /* --- 6 кл.: формула в клетка --- */
+  var FORMS = [
+    ["=A1+B1*C1", function (a, b, c) { return a + b * c; }], ["=(A1+B1)*C1", function (a, b, c) { return (a + b) * c; }],
+    ["=A1*B1-C1", function (a, b, c) { return a * b - c; }], ["=A1-B1+C1", function (a, b, c) { return a - b + c; }],
+    ["=A1*2+B1", function (a, b) { return a * 2 + b; }], ["=(A1+B1)/C1", function (a, b, c) { return (a + b) / c; }],
+    ["=A1+B1+C1", function (a, b, c) { return a + b + c; }], ["=A1*(B1-C1)", function (a, b, c) { return a * (b - c); }]
+  ];
+  G("itFormula", function (rng) {
+    var f, a, b, c, v, tries = 0;
+    do {
+      f = pick(rng, FORMS); a = ri(rng, 1, 20); b = ri(rng, 1, 12); c = ri(rng, 1, 9); v = f[1](a, b, c); tries++;
+    } while ((v % 1 !== 0 || v < 0) && tries < 50);
+    if (v % 1 !== 0 || v < 0) { f = FORMS[0]; v = a + b * c; }
+    return numEx("В A1 е " + a + ", в B1 е " + b + ", в C1 е " + c + ". В D1 е формулата " + f[0] + ". Какво число показва D1?", v,
+      ["Замести адресите с числата от клетките.", "Спазвай реда на действията: първо скобите, после * и /, накрая + и −."],
+      "Формулата " + f[0] + " дава " + v + ".");
+  });
+
+  /* --- 6 кл.: SUM, AVERAGE, MIN, MAX --- */
+  G("itFunctions", function (rng) {
+    var vals = [], i, n = 5;
+    for (i = 0; i < n; i++) vals.push(ri(rng, 1, 30));
+    var fn = pick(rng, ["SUM", "AVERAGE", "MIN", "MAX"]), from = ri(rng, 1, 2), to = ri(rng, from + 2, 5);
+    var part = vals.slice(from - 1, to);
+    if (fn === "AVERAGE") { /* средното да е цяло число */
+      var s0 = part.reduce(function (x, y) { return x + y; }, 0), r = s0 % part.length;
+      if (r) vals[to - 1] += part.length - r;
+      part = vals.slice(from - 1, to);
+    }
+    var sum = part.reduce(function (x, y) { return x + y; }, 0);
+    var res = fn === "SUM" ? sum : fn === "AVERAGE" ? sum / part.length : fn === "MIN" ? Math.min.apply(null, part) : Math.max.apply(null, part);
+    var cells = vals.map(function (v, j) { return "A" + (j + 1) + " = " + v; }).join(", ");
+    var what = { SUM: "сумата", AVERAGE: "средното аритметично", MIN: "най-малкото число", MAX: "най-голямото число" }[fn];
+    return numEx("Клетките са: " + cells + ". Какво показва формулата =" + fn + "(A" + from + ":A" + to + ")?", res,
+      [fn + " намира " + what + ".", "Внимание: областта A" + from + ":A" + to + " съдържа само клетките от A" + from + " до A" + to + "."],
+      "В областта са " + part.join(", ") + ". " + fn + " дава " + res + ".");
+  });
+
+  /* --- 6 кл.: мегапиксели и dpi --- */
+  var MP = [[4000, 3000], [3000, 2000], [6000, 4000], [2000, 1500], [4000, 2000], [5000, 4000], [8000, 6000], [2500, 2000]];
+  G("itMegapixels", function (rng) {
+    var k = ri(rng, 0, 2);
+    if (k === 0) {
+      var p = pick(rng, MP), mp = p[0] * p[1] / 1000000;
+      return numEx("Фотоапарат прави снимки " + p[0] + " × " + p[1] + " пиксела. Колко мегапиксела е снимката? (1 мегапиксел = 1 000 000 пиксела)", mp,
+        ["Първо намери броя на всички пиксели: ширина · височина.", p[0] + " · " + p[1] + " = " + (p[0] * p[1]) + ". Раздели на 1 000 000."],
+        p[0] + " · " + p[1] + " = " + (p[0] * p[1]) + " пиксела = " + fmt(mp) + " мегапиксела.");
+    }
+    var inch = ri(rng, 2, 10), dpi = pick(rng, [100, 150, 200, 300, 600]);
+    if (k === 1) return numEx("Сканираш снимка, широка " + inch + " инча, с разделителна способност " + dpi + " dpi (точки на инч). Колко пиксела е широко изображението?", inch * dpi,
+      ["dpi показва колко точки (пиксела) има в един инч.", "Умножи инчовете по dpi: " + inch + " · " + dpi + "."],
+      inch + " · " + dpi + " = " + (inch * dpi) + " пиксела.");
+    return numEx("Изображение, широко " + (inch * dpi) + " пиксела, се отпечатва с " + dpi + " dpi. Колко инча ще е широко?", inch,
+      ["При " + dpi + " dpi всеки инч съдържа " + dpi + " пиксела.", "Раздели " + (inch * dpi) + " на " + dpi + "."],
+      (inch * dpi) + " : " + dpi + " = " + inch + " инча.");
+  });
+
+  /* =================== ГЕНЕРАТОРИ: код на Python (6.–10. клас) =================== */
+  /* Всеки шаблон връща {lines, out: [изведени редове], ask, wrong?}. Отговорът се смята тук, направо;
+     koren/tmp/it/check.js го проверява отделно със собствен малък интерпретатор. */
+  var Q_NUM = "Какво число ще изведе програмата?", Q_LAST = "Кое е последното число, което ще изведе програмата?",
+    Q_COUNT = "Колко реда ще изведе програмата?", Q_WHAT = "Какво ще изведе програмата?";
+  function codeEx(rng, t, hints, explanation) {
+    var prompt = "Програма на Python:<br>" + code(t.lines) + "<br>" + t.ask;
+    if (t.ask === Q_COUNT) return numEx(prompt, t.out.length, hints, explanation);
+    if (t.ask === Q_LAST) return numEx(prompt, Number(t.out[t.out.length - 1]), hints, explanation);
+    if (t.ask === Q_NUM) return numEx(prompt, Number(t.out[0]), hints, explanation);
+    return choiceEx(rng, prompt, t.out[0], t.wrong, hints, explanation);
+  }
+  function tri(n) { return n * (n + 1) / 2; }
+
+  /* --- 6 кл.: променливи и присвояване --- */
+  G("itCodeVars", function (rng) {
+    var k = ri(rng, 0, 4), A = ri(rng, 2, 20), B = ri(rng, 2, 20), t;
+    if (k === 0) {
+      var askA = rng() < 0.5;
+      t = { lines: ["a = " + A, "b = " + B, "a = a + b", "b = a - b", "print(" + (askA ? "a" : "b") + ")"], out: [String(askA ? A + B : A)], ask: Q_NUM };
+      return codeEx(rng, t, ["Следи стойностите ред по ред. След третия ред a = " + (A + B) + ".", "На четвъртия ред b взима стойността a − b с новото a."],
+        "След a = a + b имаме a = " + (A + B) + ". После b = " + (A + B) + " − " + B + " = " + A + ". Програмата извежда " + t.out[0] + ".");
+    }
+    if (k === 1) {
+      var K2 = ri(rng, 2, 5), D = ri(rng, 1, 9);
+      t = { lines: ["x = " + A, "x = x * " + K2, "x = x - " + D, "print(x)"], out: [String(A * K2 - D)], ask: Q_NUM };
+      return codeEx(rng, t, ["Знакът = не е „равно“, а „запиши в променливата“. Вдясно се използва старата стойност.", "x става " + A + " · " + K2 + ", после от това се вади " + D + "."],
+        A + " · " + K2 + " = " + (A * K2) + "; " + (A * K2) + " − " + D + " = " + (A * K2 - D) + ".");
+    }
+    if (k === 2) {
+      while (B === A) B = ri(rng, 2, 20);
+      t = { lines: ["a = " + A, "b = " + B, "t = a", "a = b", "b = t", "print(a, b)"], out: [B + " " + A], ask: Q_WHAT, wrong: [A + " " + B, B + " " + B, A + " " + A] };
+      return codeEx(rng, t, ["t пази старата стойност на a.", "Трите реда с t разменят стойностите на a и b."],
+        "Стойностите се разменят: a = " + B + ", b = " + A + ". print(a, b) извежда „" + B + " " + A + "“.");
+    }
+    if (k === 3) {
+      var x = ri(rng, 1, 9), y = ri(rng, 1, 9);
+      t = { lines: ["a = \"" + x + "\"", "b = \"" + y + "\"", "print(a + b)"], out: ["" + x + y], ask: Q_WHAT, wrong: [String(x + y), x + " + " + y, "ab"] };
+      if (String(x + y) === "" + x + y) t.wrong = [x + " + " + y, "ab", x + " " + y];
+      return codeEx(rng, t, ["Кавичките показват, че стойностите са текст (низ), а не числа.", "При текст знакът + долепя двата текста един до друг."],
+        "\"" + x + "\" + \"" + y + "\" е „" + x + y + "“ – текстовете се долепят.");
+    }
+    t = { lines: ["x = " + A, "y = x", "x = x + " + B, "print(y)"], out: [String(A)], ask: Q_NUM };
+    return codeEx(rng, t, ["y = x записва в y стойността, която x има в този момент.", "После се променя само x, а y не се пипа."],
+      "y получава " + A + ". След това се променя само x, затова y остава " + A + ".");
+  });
+
+  /* --- 6 кл.: условие и цикъл --- */
+  G("itCodeBranch", function (rng) {
+    var k = ri(rng, 0, 3), t;
+    if (k === 0) {
+      var x = ri(rng, 1, 50), y = ri(rng, 1, 50); while (y === x) y = ri(rng, 1, 50);
+      t = { lines: ["x = " + x, "y = " + y, "if x > y:", "    print(x)", "else:", "    print(y)"], out: [String(Math.max(x, y))], ask: Q_NUM };
+      return codeEx(rng, t, ["Провери условието x > y с числата.", "Ако условието е вярно, се изпълнява редът под if, иначе – редът под else."],
+        "Програмата извежда по-голямото от двете числа: " + Math.max(x, y) + ".");
+    }
+    if (k === 1) {
+      var a = ri(rng, 0, 5), b = a + ri(rng, 2, 9), one = a === 0 && rng() < 0.5;
+      var r = one ? "range(" + b + ")" : "range(" + a + ", " + b + ")", n = one ? b : b - a;
+      t = { lines: ["for i in " + r + ":", "    print(\"*\")"], out: [], ask: Q_COUNT };
+      for (var i = 0; i < n; i++) t.out.push("*");
+      return codeEx(rng, t, ["range(a, b) дава числата от a до b, без b. range(b) започва от 0.", one ? "range(" + b + ") е 0, 1, …, " + (b - 1) + "." : "Числата са от " + a + " до " + (b - 1) + ". Преброй ги: " + b + " − " + a + "."],
+        "Цикълът се изпълнява " + n + " пъти, затова се извеждат " + n + " реда.");
+    }
+    if (k === 2) {
+      var N = ri(rng, 3, 10);
+      t = { lines: ["s = 0", "for i in range(1, " + (N + 1) + "):", "    s = s + i", "print(s)"], out: [String(tri(N))], ask: Q_NUM };
+      return codeEx(rng, t, ["i минава през 1, 2, …, " + N + ". Числото " + (N + 1) + " не влиза.", "s събира тези числа: 1 + 2 + … + " + N + "."],
+        "1 + 2 + … + " + N + " = " + tri(N) + ".");
+    }
+    var temp = ri(rng, 10, 35), lim = pick(rng, [20, 25, 30]); if (temp === lim) temp++;
+    var hot = temp >= lim;
+    t = { lines: ["t = " + temp, "if t >= " + lim + ":", "    print(\"плаж\")", "else:", "    print(\"парк\")"], out: [hot ? "плаж" : "парк"], ask: Q_WHAT, wrong: [hot ? "парк" : "плаж", "плаж парк", "нищо"] };
+    return codeEx(rng, t, ["&gt;= значи „по-голямо или равно“.", "Сравни " + temp + " и " + lim + "."],
+      temp + (hot ? " е по-голямо или равно на " : " е по-малко от ") + lim + ", затова програмата извежда „" + t.out[0] + "“.");
+  });
+
+  /* --- 7 кл.: цикли --- */
+  G("itCodeLoops7", function (rng) {
+    var k = ri(rng, 0, 4), t, s, i;
+    if (k === 0) {
+      var a = ri(rng, 1, 6), b = a + ri(rng, 3, 7);
+      for (s = 0, i = a; i < b; i++) s += i;
+      t = { lines: ["s = 0", "for i in range(" + a + ", " + b + "):", "    s = s + i", "print(s)"], out: [String(s)], ask: Q_NUM };
+      return codeEx(rng, t, ["range(" + a + ", " + b + ") дава числата от " + a + " до " + (b - 1) + ".", "Събери тези числа."], "Сумата на числата от " + a + " до " + (b - 1) + " е " + s + ".");
+    }
+    if (k === 1) {
+      var n = ri(rng, 10, 40), d = ri(rng, 2, 7), c = Math.floor(n / d);
+      t = { lines: ["c = 0", "for i in range(1, " + (n + 1) + "):", "    if i % " + d + " == 0:", "        c = c + 1", "print(c)"], out: [String(c)], ask: Q_NUM };
+      return codeEx(rng, t, ["i % " + d + " == 0 е вярно, когато i се дели на " + d + " без остатък.", "Преброй кратните на " + d + " от 1 до " + n + ": " + d + ", " + (2 * d) + ", " + (3 * d) + ", …"],
+        "Кратните на " + d + " до " + n + " са " + c + ".");
+    }
+    if (k === 2) {
+      var x = ri(rng, 1, 5), L = ri(rng, 20, 200), st = 0, v = x;
+      while (v < L) { v *= 2; st++; }
+      t = { lines: ["x = " + x, "steps = 0", "while x < " + L + ":", "    x = x * 2", "    steps = steps + 1", "print(steps)"], out: [String(st)], ask: Q_NUM };
+      return codeEx(rng, t, ["Цикълът удвоява x, докато x стане " + L + " или повече.", "Пиши: " + x + ", " + (2 * x) + ", " + (4 * x) + ", … и брой удвояванията."],
+        "x стига " + v + " след " + st + " удвоявания.");
+    }
+    if (k === 3) {
+      var m = ri(rng, 3, 6), p = 1;
+      for (i = 1; i <= m; i++) p *= i;
+      t = { lines: ["p = 1", "for i in range(1, " + (m + 1) + "):", "    p = p * i", "print(p)"], out: [String(p)], ask: Q_NUM };
+      return codeEx(rng, t, ["p се умножава по 1, 2, …, " + m + ".", "Пресметни 1 · 2 · … · " + m + "."], "1 · 2 · … · " + m + " = " + p + ".");
+    }
+    var a2 = ri(rng, 0, 5), step = ri(rng, 2, 5), b2 = a2 + step * ri(rng, 2, 6) + ri(rng, 0, step - 1), last = a2;
+    t = { lines: ["for i in range(" + a2 + ", " + b2 + ", " + step + "):", "    print(i)"], out: [], ask: Q_LAST };
+    for (i = a2; i < b2; i += step) { t.out.push(String(i)); last = i; }
+    return codeEx(rng, t, ["range(начало, край, стъпка) започва от началото и добавя стъпката. Краят не влиза.", "Пиши: " + a2 + ", " + (a2 + step) + ", " + (a2 + 2 * step) + ", … докато числото е по-малко от " + b2 + "."],
+      "Числата са " + t.out.join(", ") + ". Последното е " + last + ".");
+  });
+
+  /* --- 8 кл.: // и % --- */
+  G("itCodeIntOps", function (rng) {
+    var k = ri(rng, 0, 4), t;
+    if (k <= 1) {
+      var B = ri(rng, 2, 9), A = B * ri(rng, 2, 15) + ri(rng, 1, B - 1), op = k === 0 ? "//" : "%";
+      var r = k === 0 ? Math.floor(A / B) : A % B;
+      t = { lines: ["print(" + A + " " + op + " " + B + ")"], out: [String(r)], ask: Q_NUM };
+      return codeEx(rng, t, ["// дава цялата част от делението, а % – остатъка.", A + " = " + B + " · " + Math.floor(A / B) + " + " + (A % B) + "."],
+        A + " " + op + " " + B + " = " + r + ".");
+    }
+    if (k === 2) {
+      var n = ri(rng, 100, 999), which = ri(rng, 0, 2);
+      var expr = ["n // 100", "n // 10 % 10", "n % 10"][which], res = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10][which];
+      t = { lines: ["n = " + n, "print(" + expr + ")"], out: [String(res)], ask: Q_NUM };
+      return codeEx(rng, t, ["n % 10 дава последната цифра, а n // 10 маха последната цифра.", "Изпълни действията отляво надясно: " + expr + "."],
+        expr + " за n = " + n + " дава " + res + " – " + ["първата", "средната", "последната"][which] + " цифра.");
+    }
+    if (k === 3) {
+      var mins = ri(rng, 61, 600), h = Math.floor(mins / 60), mm = mins % 60;
+      t = { lines: ["t = " + mins, "h = t // 60", "m = t % 60", "print(h, m)"], out: [h + " " + mm], ask: Q_WHAT, wrong: [mm + " " + h, h + " " + (mm + 1), (h + 1) + " " + mm, h + " " + (mins - h * 50)] };
+      return codeEx(rng, t, ["В един час има 60 минути.", mins + " = 60 · " + h + " + " + mm + "."],
+        mins + " минути са " + h + " часа и " + mm + " минути. Програмата извежда „" + h + " " + mm + "“.");
+    }
+    var v = ri(rng, 10, 99), ev = v % 2 === 0;
+    t = { lines: ["n = " + v, "print(n % 2 == 0)"], out: [ev ? "True" : "False"], ask: Q_WHAT, wrong: [ev ? "False" : "True", "0", "1"] };
+    return codeEx(rng, t, ["n % 2 е остатъкът при деление на 2.", "Сравнението == 0 дава True, ако остатъкът е 0."],
+      v + " % 2 = " + (v % 2) + ", затова резултатът е " + t.out[0] + ".");
+  });
+
+  /* --- 8 кл.: изрази с приоритет и вградени функции --- */
+  var EXPRS = [
+    ["a + b * c", function (a, b, c) { return a + b * c; }], ["(a + b) * c", function (a, b, c) { return (a + b) * c; }],
+    ["a - b // c", function (a, b, c) { return a - Math.floor(b / c); }], ["a ** 2 - b", function (a, b) { return a * a - b; }],
+    ["abs(a - b) * c", function (a, b, c) { return Math.abs(a - b) * c; }], ["a * b % c", function (a, b, c) { return (a * b) % c; }],
+    ["a + b * c ** 2", function (a, b, c) { return a + b * c * c; }], ["max(a, b) - min(b, c)", function (a, b, c) { return Math.max(a, b) - Math.min(b, c); }],
+    ["(a + b) // c", function (a, b, c) { return Math.floor((a + b) / c); }], ["round(a / c)", function (a, b, c) { return Math.round(a / c); }]
+  ];
+  G("itCodeExpr", function (rng) {
+    var e, a, b, c, v, tries = 0;
+    do {
+      e = pick(rng, EXPRS); a = ri(rng, 1, 12); b = ri(rng, 1, 12); c = ri(rng, 2, 5); tries++;
+    } while (e[0] === "round(a / c)" && (a % c) * 2 === c && tries < 50);
+    if (e[0] === "round(a / c)" && (a % c) * 2 === c) a++;
+    v = e[1](a, b, c);
+    var t = { lines: ["a = " + a, "b = " + b, "c = " + c, "print(" + e[0] + ")"], out: [String(v)], ask: Q_NUM };
+    return codeEx(rng, t, ["Ред: първо скоби и функции, после ** (степен), после * / // %, накрая + и −.", "Замести: a = " + a + ", b = " + b + ", c = " + c + " и смятай по реда."],
+      e[0] + " при a = " + a + ", b = " + b + ", c = " + c + " е " + v + ".");
+  });
+
+  /* --- 8 кл.: булеви изрази --- */
+  var BOOLS = [
+    ["x > 3 and y < 10", function (x, y) { return x > 3 && y < 10; }], ["x > 3 or y < 10", function (x, y) { return x > 3 || y < 10; }],
+    ["not x > y", function (x, y) { return !(x > y); }], ["x % 2 == 0 and y % 2 == 1", function (x, y) { return x % 2 === 0 && y % 2 === 1; }],
+    ["x != y and x + y > 10", function (x, y) { return x !== y && x + y > 10; }], ["not (x < 5 or y < 5)", function (x, y) { return !(x < 5 || y < 5); }],
+    ["x >= y or x == 0", function (x, y) { return x >= y || x === 0; }]
+  ];
+  G("itCodeBool", function (rng) {
+    var e = pick(rng, BOOLS), x = ri(rng, 0, 12), y = ri(rng, 0, 12), v = e[1](x, y) ? "True" : "False";
+    var t = { lines: ["x = " + x, "y = " + y, "print(" + e[0] + ")"], out: [v], ask: Q_WHAT, wrong: [v === "True" ? "False" : "True", "Грешка"] };
+    return codeEx(rng, t, ["and е вярно само ако и двете части са верни; or – ако поне едната е вярна; not обръща стойността.", "Пресметни поотделно всяко сравнение с x = " + x + " и y = " + y + "."],
+      "При x = " + x + " и y = " + y + " изразът " + e[0] + " е " + v + ".");
+  });
+
+  /* --- 8 кл.: условен оператор --- */
+  G("itCodeIf", function (rng) {
+    var k = ri(rng, 0, 2), t;
+    if (k === 0) {
+      var x = ri(rng, -9, 15), ans = x > 0 ? (x % 2 === 0 ? "положително четно" : "положително нечетно") : x === 0 ? "нула" : "отрицателно";
+      t = { lines: ["x = " + x, "if x > 0:", "    if x % 2 == 0:", "        print(\"положително четно\")", "    else:", "        print(\"положително нечетно\")", "elif x == 0:", "    print(\"нула\")", "else:", "    print(\"отрицателно\")"],
+        out: [ans], ask: Q_WHAT, wrong: ["положително четно", "положително нечетно", "нула", "отрицателно"].filter(function (w) { return w !== ans; }) };
+      return codeEx(rng, t, ["Първо провери външното условие x > 0.", "Само ако x > 0, се проверява вътрешното условие за четност."],
+        "x = " + x + ", затова програмата извежда „" + ans + "“.");
+    }
+    if (k === 1) {
+      var sc = ri(rng, 20, 100), g = sc >= 90 ? "A" : sc >= 75 ? "B" : sc >= 50 ? "C" : "D";
+      t = { lines: ["score = " + sc, "if score >= 90:", "    print(\"A\")", "elif score >= 75:", "    print(\"B\")", "elif score >= 50:", "    print(\"C\")", "else:", "    print(\"D\")"],
+        out: [g], ask: Q_WHAT, wrong: ["A", "B", "C", "D"].filter(function (w) { return w !== g; }) };
+      return codeEx(rng, t, ["Условията се проверяват отгоре надолу. Изпълнява се само първият клон с вярно условие.", "Сравни " + sc + " с 90, после със 75, после с 50."],
+        "За score = " + sc + " първото вярно условие води до „" + g + "“.");
+    }
+    var a = ri(rng, 1, 30), b = ri(rng, 1, 30), c = ri(rng, 1, 30);
+    t = { lines: ["a = " + a, "b = " + b, "c = " + c, "if a > b:", "    if a > c:", "        print(a)", "    else:", "        print(c)", "else:", "    if b > c:", "        print(b)", "    else:", "        print(c)"],
+      out: [String(Math.max(a, b, c))], ask: Q_NUM };
+    return codeEx(rng, t, ["Следи кой клон се изпълнява: първо a > b, после вътрешното условие.", "Програмата намира най-голямото от трите числа."],
+      "Най-голямото от " + a + ", " + b + ", " + c + " е " + Math.max(a, b, c) + ".");
+  });
+
+  /* --- 8 кл.: цикли с брояч и с условие --- */
+  G("itCodeLoops8", function (rng) {
+    var k = ri(rng, 0, 4), t, i;
+    if (k === 0) {
+      var n = ri(rng, 100, 9999), s = 0, m = n;
+      while (m > 0) { s += m % 10; m = Math.floor(m / 10); }
+      t = { lines: ["n = " + n, "s = 0", "while n > 0:", "    s = s + n % 10", "    n = n // 10", "print(s)"], out: [String(s)], ask: Q_NUM };
+      return codeEx(rng, t, ["n % 10 е последната цифра, а n // 10 я маха.", "Цикълът събира цифрите на " + n + "."], "Сборът от цифрите на " + n + " е " + s + ".");
+    }
+    if (k === 1) {
+      var n2 = ri(rng, 5, 999999), c = String(n2).length;
+      t = { lines: ["n = " + n2, "c = 0", "while n > 0:", "    n = n // 10", "    c = c + 1", "print(c)"], out: [String(c)], ask: Q_NUM };
+      return codeEx(rng, t, ["Всяко n // 10 маха една цифра.", "Брой колко пъти можеш да махнеш цифра, докато стигнеш 0."], "Числото " + n2 + " има " + c + " цифри.");
+    }
+    if (k === 2) {
+      var a = ri(rng, 1, 10), st = ri(rng, 2, 6), b = a + st * ri(rng, 2, 8) + ri(rng, 0, st - 1);
+      t = { lines: ["for i in range(" + a + ", " + b + ", " + st + "):", "    print(i)"], out: [], ask: Q_COUNT };
+      for (i = a; i < b; i += st) t.out.push(String(i));
+      return codeEx(rng, t, ["Числата започват от " + a + " и растат с " + st + ". " + b + " не влиза.", "Пиши ги: " + a + ", " + (a + st) + ", " + (a + 2 * st) + ", … и ги преброй."],
+        "Числата са " + t.out.join(", ") + " – общо " + t.out.length + ".");
+    }
+    if (k === 3) {
+      var nums = []; for (i = 0; i < 6; i++) nums.push(ri(rng, 1, 60));
+      var mode = rng() < 0.5 ? "<" : ">", best = nums[0];
+      nums.forEach(function (v) { if (mode === "<" ? v < best : v > best) best = v; });
+      t = { lines: ["nums = [" + nums.join(", ") + "]", "m = nums[0]", "for x in nums:", "    if x " + mode + " m:", "        m = x", "print(m)"], out: [String(best)], ask: Q_NUM };
+      return codeEx(rng, t, ["m започва от първото число в списъка.", "m се сменя, когато срещне по-" + (mode === "<" ? "малко" : "голямо") + " число."],
+        "Програмата намира " + (mode === "<" ? "най-малкото" : "най-голямото") + " число: " + best + ".");
+    }
+    var L = ri(rng, 10, 60), s2 = 0, j = 1;
+    while (s2 < L) { s2 += j; j++; }
+    t = { lines: ["s = 0", "i = 1", "while s < " + L + ":", "    s = s + i", "    i = i + 1", "print(s)"], out: [String(s2)], ask: Q_NUM };
+    return codeEx(rng, t, ["Към s се добавят 1, 2, 3, … докато s стане поне " + L + ".", "Пиши сумите: 1, 3, 6, 10, 15, … и спри при първата, която не е по-малка от " + L + "."],
+      "Първата сума, която не е по-малка от " + L + ", е " + s2 + ".");
+  });
+
+  /* --- 10 кл.: резултат от алгоритъм --- */
+  function gcd(a, b) { while (b) { var t = b; b = a % b; a = t; } return a; }
+  G("itCodePseudo", function (rng) {
+    var k = ri(rng, 0, 5), t, i;
+    if (k === 0) {
+      var g = ri(rng, 2, 12), A = g * ri(rng, 2, 12), B = g * ri(rng, 2, 12); while (B === A) B += g;
+      t = { lines: ["a = " + A, "b = " + B, "while b != 0:", "    t = b", "    b = a % b", "    a = t", "print(a)"], out: [String(gcd(A, B))], ask: Q_NUM };
+      return codeEx(rng, t, ["Това е алгоритъмът на Евклид: двойката (a, b) се сменя с (b, a % b).", "Повтаряй, докато b стане 0. Отговорът е a – най-големият общ делител."],
+        "НОД(" + A + ", " + B + ") = " + gcd(A, B) + ".");
+    }
+    if (k === 1) {
+      var p = ri(rng, 2, 8), q = ri(rng, 2, 8);
+      t = { lines: ["c = 0", "for i in range(" + p + "):", "    for j in range(" + q + "):", "        c = c + 1", "print(c)"], out: [String(p * q)], ask: Q_NUM };
+      return codeEx(rng, t, ["Вътрешният цикъл се изпълнява изцяло при всяко повторение на външния.", "Външният цикъл е " + p + " пъти, вътрешният – " + q + " пъти."], p + " · " + q + " = " + (p * q) + ".");
+    }
+    if (k === 2) {
+      var n = ri(rng, 3, 9);
+      t = { lines: ["c = 0", "for i in range(1, " + (n + 1) + "):", "    for j in range(i):", "        c = c + 1", "print(c)"], out: [String(tri(n))], ask: Q_NUM };
+      return codeEx(rng, t, ["При i = 1 вътрешният цикъл е 1 път, при i = 2 – 2 пъти и т.н.", "Събери 1 + 2 + … + " + n + "."], "1 + 2 + … + " + n + " = " + tri(n) + ".");
+    }
+    if (k === 3) {
+      var m = ri(rng, 3, 12), a = 0, b = 1;
+      for (i = 0; i < m; i++) { var s = a + b; a = b; b = s; }
+      t = { lines: ["a = 0", "b = 1", "for i in range(" + m + "):", "    t = a + b", "    a = b", "    b = t", "print(a)"], out: [String(a)], ask: Q_NUM };
+      return codeEx(rng, t, ["Всяко ново число е сбор от предишните две: 0, 1, 1, 2, 3, 5, 8, …", "След всяко повторение a е следващото число от редицата. Повторенията са " + m + "."],
+        "След " + m + " повторения a = " + a + " (числа на Фибоначи).");
+    }
+    if (k === 4) {
+      var N = ri(rng, 12, 9876); while (N % 10 === 0) N++;
+      var r = Number(String(N).split("").reverse().join(""));
+      t = { lines: ["n = " + N, "r = 0", "while n > 0:", "    r = r * 10 + n % 10", "    n = n // 10", "print(r)"], out: [String(r)], ask: Q_NUM };
+      return codeEx(rng, t, ["n % 10 взима последната цифра на n, а r * 10 + … я долепя отдясно на r.", "Цифрите се прехвърлят една по една от края на n."], "Програмата обръща числото: " + r + ".");
+    }
+    var L = ri(rng, 10, 1000), x = 1, kk = 0;
+    while (x < L) { x *= 2; kk++; }
+    t = { lines: ["x = 1", "k = 0", "while x < " + L + ":", "    x = x * 2", "    k = k + 1", "print(k)"], out: [String(kk)], ask: Q_NUM };
+    return codeEx(rng, t, ["x минава през степените на 2: 1, 2, 4, 8, 16, …", "k брои удвояванията, докато x стане поне " + L + "."], "2 на степен " + kk + " = " + x + " е първата степен, не по-малка от " + L + ".");
+  });
+
+  /* --- 10 кл.: обработка на набор от данни --- */
+  G("itCodeData", function (rng) {
+    var k = ri(rng, 0, 4), data = [], i, n = ri(rng, 5, 8), t;
+    for (i = 0; i < n; i++) data.push(ri(rng, 1, 50));
+    var D = "data = [" + data.join(", ") + "]";
+    if (k === 0) {
+      var T0 = ri(rng, 10, 40), c = data.filter(function (v) { return v > T0; }).length;
+      t = { lines: [D, "c = 0", "for x in data:", "    if x > " + T0 + ":", "        c = c + 1", "print(c)"], out: [String(c)], ask: Q_NUM };
+      return codeEx(rng, t, ["Цикълът минава през всички числа в списъка.", "Брой числата, по-големи от " + T0 + "."], "По-големи от " + T0 + " са " + c + " числа.");
+    }
+    if (k === 1) {
+      var sum = data.reduce(function (a, b) { return a + b; }, 0), r = sum % n;
+      if (r) { data[n - 1] += n - r; sum += n - r; D = "data = [" + data.join(", ") + "]"; }
+      t = { lines: [D, "s = 0", "for x in data:", "    s = s + x", "print(s / len(data))"], out: [String(sum / n) + ".0"], ask: Q_NUM };
+      return codeEx(rng, t, ["len(data) е броят на елементите – тук " + n + ".", "Първо намери сумата, после я раздели на броя."], "Сумата е " + sum + ", а " + sum + " / " + n + " = " + (sum / n) + " – средното аритметично.");
+    }
+    if (k === 2) {
+      var mx = Math.max.apply(null, data);
+      t = { lines: [D, "m = data[0]", "for x in data:", "    if x > m:", "        m = x", "print(m)"], out: [String(mx)], ask: Q_NUM };
+      return codeEx(rng, t, ["data[0] е първият елемент на списъка.", "m се сменя всеки път, когато се намери по-голямо число."], "Програмата намира най-голямото число: " + mx + ".");
+    }
+    if (k === 3) {
+      var se = data.filter(function (v) { return v % 2 === 0; }).reduce(function (a, b) { return a + b; }, 0);
+      t = { lines: [D, "s = 0", "for x in data:", "    if x % 2 == 0:", "        s = s + x", "print(s)"], out: [String(se)], ask: Q_NUM };
+      return codeEx(rng, t, ["x % 2 == 0 е вярно за четните числа.", "Събери само четните числа от списъка."], "Сборът на четните числа е " + se + ".");
+    }
+    var T1 = ri(rng, 5, 45), pos = -1;
+    for (i = 0; i < n; i++) if (data[i] > T1 && pos === -1) pos = i;
+    if (pos === -1) { data[n - 1] = T1 + ri(rng, 1, 5); pos = n - 1; for (i = 0; i < n; i++) if (data[i] > T1) { pos = i; break; } D = "data = [" + data.join(", ") + "]"; }
+    t = { lines: [D, "pos = -1", "for i in range(len(data)):", "    if data[i] > " + T1 + " and pos == -1:", "        pos = i", "print(pos)"], out: [String(pos)], ask: Q_NUM };
+    return codeEx(rng, t, ["Номерата (индексите) в списъка започват от 0.", "Намери първото число, по-голямо от " + T1 + ", и виж на кое място е, като броиш от 0."],
+      "Първото число, по-голямо от " + T1 + ", е " + data[pos] + " с индекс " + pos + ".");
+  });
+
+  /* =================== ГЕНЕРАТОРИ: 7.–9. клас =================== */
+
+  /* --- 7 кл.: относителни и абсолютни адреси при копиране --- */
+  var COLL = "ABCDEFGH";
+  /* ref = {c, r, ac, ar} – колона, ред и дали са с $ */
+  function refStr(f) { return (f.ac ? "$" : "") + COLL[f.c] + (f.ar ? "$" : "") + (f.r + 1); }
+  function shiftRef(f, dc, dr) { return { c: f.ac ? f.c : f.c + dc, r: f.ar ? f.r : f.r + dr, ac: f.ac, ar: f.ar }; }
+  G("itAddressing", function (rng) {
+    var kind = ri(rng, 0, 3); /* 0: двата относителни; 1: вторият абсолютен; 2: смесен $A1; 3: смесен A$1 */
+    var r1 = { c: 0, r: ri(rng, 0, 2), ac: false, ar: false }, r2 = { c: 1, r: r1.r, ac: false, ar: false };
+    if (kind === 1) { r2 = { c: ri(rng, 4, 6), r: 0, ac: true, ar: true }; }
+    if (kind === 2) { r2.ac = true; }
+    if (kind === 3) { r2.ar = true; }
+    var op = pick(rng, ["+", "*", "-"]), src = { c: 2, r: r1.r }, down = rng() < 0.6;
+    var dc = down ? 0 : ri(rng, 1, 2), dr = down ? ri(rng, 1, 5) : 0;
+    var dst = { c: src.c + dc, r: src.r + dr };
+    var F = function (a, b) { return "=" + refStr(a) + op + refStr(b); };
+    var good = F(shiftRef(r1, dc, dr), shiftRef(r2, dc, dr));
+    var plain = function (f) { return { c: f.c, r: f.r, ac: false, ar: false }; };
+    var wrong = [F(r1, r2), F(shiftRef(plain(r1), dc, dr), shiftRef(plain(r2), dc, dr)), F(shiftRef(r1, dr, dc), shiftRef(r2, dr, dc)),
+      F(shiftRef(r1, dc, dr), r2), F(r1, shiftRef(r2, dc, dr))];
+    return choiceEx(rng, "В клетка " + COLL[src.c] + (src.r + 1) + " е формулата " + F(r1, r2) + ". Копираш я в клетка " + COLL[dst.c] + (dst.r + 1) + ". Каква ще е формулата там?", good, wrong,
+      ["При копиране " + (down ? dr + " реда надолу номерата на редовете растат с " + dr : dc + " колони надясно буквите на колоните се местят с " + dc) + ".",
+        "Знакът $ заключва това, което е точно след него: $A – колоната, $1 – реда."],
+      "Относителните части се преместват, а частите с $ остават. Формулата става " + good + ".");
+  });
+
+  /* --- 7 кл.: сортиране --- */
+  var NAMES = ["Ани", "Борис", "Вера", "Галя", "Дари", "Емил", "Жана", "Иво", "Калин", "Лора", "Мира", "Никола"];
+  G("itSort", function (rng) {
+    var names = shuffle(rng, NAMES).slice(0, 5), pts = shuffle(rng, [12, 15, 18, 21, 24, 27, 30, 33, 36, 40, 45, 50]).slice(0, 5);
+    var rows = names.map(function (n, i) { return { n: n, p: pts[i] }; });
+    var desc = rng() < 0.5, place = ri(rng, 1, 5);
+    var sorted = rows.slice().sort(function (a, b) { return desc ? b.p - a.p : a.p - b.p; });
+    var who = sorted[place - 1].n;
+    return choiceEx(rng, "Таблицата има колони „Име“ и „Точки“: " + rows.map(function (r) { return r.n + " – " + r.p; }).join("; ") + ". Сортираш по „Точки“ в " + (desc ? "низходящ" : "възходящ") + " ред. Кой ще е на ред " + place + "?", who,
+      names.filter(function (n) { return n !== who; }),
+      [(desc ? "Низходящ значи от най-голямото към най-малкото." : "Възходящ значи от най-малкото към най-голямото."), "Подреди точките и вземи " + place + "-ото число."],
+      "Подредени: " + sorted.map(function (r) { return r.n + " (" + r.p + ")"; }).join(", ") + ". На ред " + place + " е " + who + ".");
+  });
+
+  /* --- 7 кл.: тип на стойност --- */
+  var TYPES = ["цяло число (int)", "дробно число (float)", "текст (str)", "логическа стойност (bool)"];
+  G("itDataType", function (rng) {
+    var k = ri(rng, 0, 3), v;
+    if (k === 0) v = String(ri(rng, -50, 500));
+    else if (k === 1) v = ri(rng, 0, 99) + "." + ri(rng, 1, 9);
+    else if (k === 2) v = pick(rng, ["\"" + ri(rng, 1, 99) + "\"", "\"здравей\"", "\"3.14\"", "\"True\"", "\"България\"", "\"a\""]);
+    else v = pick(rng, ["True", "False"]);
+    return choiceEx(rng, "От какъв тип е стойността " + v + " в Python?", TYPES[k], TYPES.filter(function (x, i) { return i !== k; }),
+      ["Стойност в кавички винаги е текст, каквото и да пише вътре.", "Число с точка е дробно; True и False без кавички са логически стойности."],
+      v + " е " + TYPES[k] + ".");
+  });
+
+  /* --- 7 кл.: видео --- */
+  G("itVideo", function (rng) {
+    var k = ri(rng, 0, 2), fps = pick(rng, [24, 25, 30, 50, 60]), s = ri(rng, 2, 30);
+    if (k === 0) return numEx("Видео е с " + fps + " кадъра в секунда и трае " + s + " секунди. От колко кадъра се състои?", fps * s,
+      ["Всяка секунда съдържа " + fps + " кадъра.", "Умножи " + fps + " по " + s + "."], fps + " · " + s + " = " + (fps * s) + " кадъра.");
+    if (k === 1) return numEx("Анимация има " + (fps * s) + " кадъра и се показва с " + fps + " кадъра в секунда. Колко секунди трае?", s,
+      ["Всяка секунда показва " + fps + " кадъра.", "Раздели " + (fps * s) + " на " + fps + "."], (fps * s) + " : " + fps + " = " + s + " секунди.");
+    var mb = pick(rng, [2, 3, 4, 5, 8, 10]), min = ri(rng, 2, 15);
+    return numEx("Една минута видео заема " + mb + " MB. Колко MB заема видео от " + min + " минути?", mb * min,
+      ["Всяка минута заема " + mb + " MB.", "Умножи " + mb + " по " + min + "."], mb + " · " + min + " = " + (mb * min) + " MB.");
+  });
+
+  /* --- 8 кл.: двоична система --- */
+  function bin(n) { return n.toString(2); }
+  G("itBinary", function (rng) {
+    var k = ri(rng, 0, 1), n = ri(rng, 3, 255);
+    if (k === 0) return numEx("Запиши числото " + n + " в двоична бройна система (само с цифрите 0 и 1).", Number(bin(n)),
+      ["Дели последователно на 2 и записвай остатъците. Прочети ги отдолу нагоре.", "Или: представи " + n + " като сбор от степени на 2 (128, 64, 32, 16, 8, 4, 2, 1)."],
+      n + " = " + bin(n).split("").map(function (d, i, a) { return d === "1" ? Math.pow(2, a.length - 1 - i) : null; }).filter(function (x) { return x !== null; }).join(" + ") + ", затова в двоична система е " + bin(n) + ".");
+    return numEx("Двоичното число " + bin(n) + " колко е в десетична система?", n,
+      ["Всяка цифра има тегло – степен на 2. Най-дясната цифра е с тегло 1, следващата – 2, после 4, 8, 16, …", "Събери теглата на цифрите, които са 1."],
+      bin(n) + " в двоична система е " + n + " в десетична.");
+  });
+  G("itBinaryOps", function (rng) {
+    var k = ri(rng, 0, 2), a, b, r, sign;
+    if (k === 0) { a = ri(rng, 3, 63); b = ri(rng, 3, 63); r = a + b; sign = "+"; }
+    else if (k === 1) { a = ri(rng, 10, 63); b = ri(rng, 2, a - 1); r = a - b; sign = "−"; }
+    else { a = ri(rng, 3, 15); b = ri(rng, 2, 7); r = a * b; sign = "·"; }
+    return numEx("Пресметни в двоична система: " + bin(a) + " " + sign + " " + bin(b) + ". Запиши отговора в двоична система.", Number(bin(r)),
+      ["В двоична система: 0 + 0 = 0, 0 + 1 = 1, 1 + 1 = 10 (пишеш 0, пренасяш 1).", "Можеш да провериш: " + bin(a) + " е " + a + ", а " + bin(b) + " е " + b + " в десетична система."],
+      a + " " + sign + " " + b + " = " + r + ", а " + r + " в двоична система е " + bin(r) + ".");
+  });
+  G("itHex", function (rng) {
+    var k = ri(rng, 0, 2), n = ri(rng, 16, 255), h = n.toString(16).toUpperCase();
+    if (k === 0) return numEx("Шестнадесетичното число " + h + " колко е в десетична система?", n,
+      ["Цифрите A, B, C, D, E, F означават 10, 11, 12, 13, 14, 15.", "Първата цифра има тегло 16, втората – 1: " + h.charAt(0) + " · 16 + " + h.charAt(1) + "."],
+      h + " = " + parseInt(h.charAt(0), 16) + " · 16 + " + parseInt(h.charAt(1), 16) + " = " + n + ".");
+    if (k === 1) {
+      var w1 = ((n + 16) % 256 || 17).toString(16).toUpperCase(), w2 = h.split("").reverse().join(""), w3 = (n + 1).toString(16).toUpperCase(), w4 = String(n);
+      return choiceEx(rng, "Как се записва числото " + n + " в шестнадесетична система?", h, [w2, w1, w3, w4],
+        ["Раздели " + n + " на 16. Частното е първата цифра, остатъкът – втората.", n + " = 16 · " + Math.floor(n / 16) + " + " + (n % 16) + ". Числата от 10 до 15 се пишат с A–F."],
+        n + " = 16 · " + Math.floor(n / 16) + " + " + (n % 16) + ", затова е " + h + ".");
+    }
+    var d = ri(rng, 1, 15), hd = d.toString(16).toUpperCase(), b4 = ("000" + bin(d)).slice(-4);
+    return numEx("Всяка шестнадесетична цифра е 4 двоични цифри. Запиши шестнадесетичната цифра " + hd + " с 4 двоични цифри.", Number(b4),
+      ["Цифрата " + hd + " е числото " + d + " в десетична система.", "Представи " + d + " като сбор от 8, 4, 2 и 1."],
+      hd + " = " + d + " = " + b4 + " в двоична система.");
+  });
+
+  /* --- 8 кл.: компресия --- */
+  G("itCompress", function (rng) {
+    var k = ri(rng, 0, 1), S0 = pick(rng, [20, 40, 50, 80, 100, 200, 400, 500]), p = pick(rng, [10, 20, 25, 40, 50, 60, 75, 80, 90]), C0 = S0 * (100 - p) / 100;
+    if (k === 0) return numEx("Файл от " + S0 + " MB след архивиране заема " + fmt(C0) + " MB. С колко процента е намалял размерът?", p,
+      ["Намалението е " + S0 + " − " + fmt(C0) + " MB.", "Раздели намалението на първоначалния размер и умножи по 100."],
+      "Намаление " + fmt(S0 - C0) + " MB от " + S0 + " MB е " + p + " %.", "%");
+    return numEx("Архивирането намалява файл от " + S0 + " MB с " + p + " %. Колко MB заема архивът?", C0,
+      ["Остават " + (100 - p) + " % от файла.", "Пресметни " + (100 - p) + " % от " + S0 + "."],
+      (100 - p) + " % от " + S0 + " MB = " + fmt(C0) + " MB.", "MB");
+  });
+
+  /* --- 8 кл.: колко възможни пароли --- */
+  G("itPasswords", function (rng) {
+    var k = ri(rng, 0, 3);
+    if (k === 0) { var n = ri(rng, 3, 6); return numEx("ПИН кодът е от " + n + " цифри (0–9). Колко различни ПИН кода има?", Math.pow(10, n),
+      ["За всяко място има 10 възможности.", "Правило за умножение: 10 · 10 · … (" + n + " пъти)."], "10 на степен " + n + " = " + Math.pow(10, n) + " кода."); }
+    if (k === 1) { var m = ri(rng, 2, 3); return numEx("Парола от " + m + " малки латински букви (26 букви). Колко различни пароли има?", Math.pow(26, m),
+      ["За всяко място има 26 възможности.", "Умножи 26 по себе си " + m + " пъти."], "26 на степен " + m + " = " + Math.pow(26, m) + " пароли."); }
+    if (k === 2) { var q = ri(rng, 2, 3); return numEx("Парола от " + q + " знака; всеки знак е малка латинска буква (26) или цифра (10). Колко различни пароли има?", Math.pow(36, q),
+      ["За всяко място има 26 + 10 = 36 възможности.", "Умножи 36 по себе си " + q + " пъти."], "36 на степен " + q + " = " + Math.pow(36, q) + " пароли."); }
+    var al = pick(rng, [10, 26, 36, 62]);
+    return numEx("Паролата е от знаци, всеки от които има " + al + " възможности. Колко пъти се увеличава броят на възможните пароли, ако добавиш още един знак?", al,
+      ["Новият знак може да е всеки от " + al + " възможни.", "Всяка стара парола дава " + al + " нови."], "Броят се умножава по " + al + " – затова дългите пароли са по-сигурни.");
+  });
+
+  /* --- 9 кл.: време за изтегляне --- */
+  G("itDownload", function (rng) {
+    var k = ri(rng, 0, 1), sp = pick(rng, [8, 10, 16, 20, 40, 50, 80, 100]), t = ri(rng, 2, 60), mb = sp * t / 8;
+    while (mb % 1 !== 0) { t++; mb = sp * t / 8; }
+    if (k === 0) return numEx("Файл от " + mb + " MB (мегабайта) се изтегля със скорост " + sp + " Mbit/s (мегабита в секунда). За колко секунди ще се изтегли? (1 байт = 8 бита)", t,
+      ["Първо превърни мегабайтите в мегабити: умножи по 8.", "Раздели мегабитите на скоростта: " + (mb * 8) + " : " + sp + "."],
+      mb + " MB = " + (mb * 8) + " Mbit; " + (mb * 8) + " : " + sp + " = " + t + " секунди.");
+    return numEx("Връзката е " + sp + " Mbit/s. Колко MB (мегабайта) се изтеглят за " + t + " секунди? (1 байт = 8 бита)", mb,
+      ["За " + t + " секунди се изтеглят " + sp + " · " + t + " мегабита.", "Раздели мегабитите на 8, за да получиш мегабайти."],
+      sp + " · " + t + " = " + (sp * t) + " Mbit = " + mb + " MB.");
+  });
+
+  /* --- 9 кл.: правилен IPv4 адрес --- */
+  G("itIp", function (rng) {
+    var oct = function () { return ri(rng, 0, 255); };
+    var good = [pick(rng, [10, 172, 192, 8, 85, 212]), oct(), oct(), ri(rng, 1, 254)].join(".");
+    var bad = [
+      [ri(rng, 1, 255), ri(rng, 256, 999), oct(), oct()].join("."),
+      [oct(), oct(), oct()].join("."),
+      [oct(), oct(), oct(), oct(), oct()].join("."),
+      [oct(), oct(), oct(), ri(rng, 300, 400)].join("."),
+      [oct(), oct(), "-" + ri(rng, 1, 9), oct()].join(".")
+    ];
+    return choiceEx(rng, "Кой от записите е правилен IPv4 адрес?", good, shuffle(rng, bad),
+      ["IPv4 адресът има точно 4 числа, разделени с точки.", "Всяко от четирите числа е от 0 до 255 (един байт)."],
+      good + " има 4 числа от 0 до 255. Другите имат число извън 0–255 или грешен брой части.");
+  });
+
+  /* --- 9 кл.: COUNTIF, SUMIF, IF --- */
+  G("itCountIf", function (rng) {
+    var k = ri(rng, 0, 2), vals = [], i;
+    for (i = 0; i < 6; i++) vals.push(ri(rng, 2, 6));
+    var cells = vals.map(function (v, j) { return "B" + (j + 2) + " = " + v; }).join(", ");
+    if (k === 0) {
+      var op = pick(rng, [">=", ">", "<", "="]), lim = ri(rng, 3, 5);
+      var test = function (v) { return op === ">=" ? v >= lim : op === ">" ? v > lim : op === "<" ? v < lim : v === lim; };
+      var c = vals.filter(test).length;
+      return numEx("Оценките са: " + cells + ". Какво показва =COUNTIF(B2:B7;\"" + esc(op) + lim + "\")?", c,
+        ["COUNTIF брои клетките в областта, които отговарят на условието.", "Провери шестте оценки за условието " + esc(op) + " " + lim + "."],
+        "Условието " + esc(op) + lim + " изпълняват " + c + " оценки.");
+    }
+    if (k === 1) {
+      var lim2 = ri(rng, 3, 5), s = vals.filter(function (v) { return v > lim2; }).reduce(function (a, b) { return a + b; }, 0);
+      return numEx("Оценките са: " + cells + ". Какво показва =SUMIF(B2:B7;\"&gt;" + lim2 + "\")?", s,
+        ["SUMIF събира само клетките, които отговарят на условието.", "Събери оценките, по-големи от " + lim2 + "."],
+        "Оценките над " + lim2 + " са със сбор " + s + ".");
+    }
+    var p = ri(rng, 20, 100), border = pick(rng, [40, 50, 60]); if (p === border) p++;
+    var pass = p >= border;
+    return choiceEx(rng, "В B2 е " + p + ". В C2 е =IF(B2&gt;=" + border + ";\"издържал\";\"неиздържал\"). Какво показва C2?", pass ? "издържал" : "неиздържал",
+      [pass ? "неиздържал" : "издържал", "TRUE", "B2"],
+      ["IF(условие; ако е вярно; ако не е вярно).", "Провери дали " + p + " е по-голямо или равно на " + border + "."],
+      p + (pass ? " ≥ " : " &lt; ") + border + ", затова C2 показва „" + (pass ? "издържал" : "неиздържал") + "“.");
+  });
+
   /* =================== КАТАЛОГ =================== */
   /* Всички умения по класове. Ако едно id е и готово (add), и planned (P), важи готовото:
      то взима заглавие, summary и предпоставки от каталога. */
