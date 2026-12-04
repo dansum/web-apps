@@ -140,7 +140,8 @@ res = answerAll(E, E.startPractice("math.a.one", 6), "right");
 eq(E.getSkillState("math.a.one").level, 3, "100% → Владее");
 var stOne = E.getSkillState("math.a.one");
 eq(stOne.streak, 2, "поредица успехи = 2");
-eq(stOne.nextReview, clock + 3 * DAY, "следващ преговор след 3 дни");
+function dayStart(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+eq(stOne.nextReview, dayStart(clock + 3 * DAY), "следващ преговор от началото на деня след 3 дни (местно време)");
 ok(E.finishSession(sh) === sh.result, "finishSession е идемпотентна");
 
 // 5. Смесен преглед: Владее → Усвоено; грешка сваля

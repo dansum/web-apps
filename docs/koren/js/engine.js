@@ -142,8 +142,58 @@ window.KOREN = window.KOREN || {};
     "па": ["pa", "паскал", "паскала"],
     "кпа": ["kpa", "килопаскал", "килопаскала"],
     "мол": ["mol", "мола", "молове"],
-    "г/мол": ["g/mol"]
+    "г/мол": ["g/mol"],
+    "мг": ["mg", "милиграм", "милиграма", "милиграми"],
+    "ма": ["милиампер", "милиампера"],
+    "мв": ["mv", "миливолт", "миливолта"],
+    "кв": ["kv", "киловолт", "киловолта"],
+    "ком": ["kω", "kohm", "килоом", "килоома"],
+    "хпа": ["hpa", "хектопаскал", "хектопаскала"]
   };
+  // Множествено число и други форми, които също значат единицата.
+  [["н", "нютони"], ["а", "ампери"], ["в", "волтове"], ["ом", "оми"], ["дж", "джаули"], ["кдж", "килоджаули"],
+   ["вт", "вата", "ватове"], ["квт", "киловати"], ["па", "паскали"], ["кпа", "килопаскали"], ["кн", "килонютони"], ["ма", "ma"]
+  ].forEach(function (r) { r.slice(1).forEach(function (a) { if (UNIT_ALIASES[r[0]].indexOf(a) < 0) UNIT_ALIASES[r[0]].push(a); }); });
+
+  /* Кратни единици: семейство и множител към основната. „0,6 кДж“ е вярно за 600 Дж,
+   * освен ако задачата е за превръщане (виж conversionAsked). Площ и обем се
+   * получават от дължината (см2 = 0,0001 м2); л = дм3, мл = см3. */
+  var UNIT_FACTORS = {
+    "мм": ["L", 0.001], "см": ["L", 0.01], "дм": ["L", 0.1], "м": ["L", 1], "км": ["L", 1000],
+    "мг": ["M", 0.001], "г": ["M", 1], "кг": ["M", 1000], "т": ["M", 1e6],
+    "мл": ["L3", 1e-6], "л": ["L3", 0.001],
+    "с": ["T", 1], "мин": ["T", 60], "ч": ["T", 3600],
+    "м/с": ["V", 1], "км/ч": ["V", 1 / 3.6],
+    "н": ["F", 1], "кн": ["F", 1000],
+    "дж": ["E", 1], "кдж": ["E", 1000],
+    "вт": ["P", 1], "квт": ["P", 1000],
+    "па": ["Pr", 1], "хпа": ["Pr", 100], "кпа": ["Pr", 1000],
+    "а": ["I", 1], "ма": ["I", 0.001],
+    "в": ["U", 1], "мв": ["U", 0.001], "кв": ["U", 1000],
+    "ом": ["R", 1], "ком": ["R", 1000]
+  };
+  function unitFactor(canon) {
+    if (UNIT_FACTORS[canon]) return UNIT_FACTORS[canon];
+    var m = /^(.+)([23])$/.exec(canon || "");
+    if (m && UNIT_FACTORS[m[1]] && UNIT_FACTORS[m[1]][0] === "L") return ["L" + m[2], Math.pow(UNIT_FACTORS[m[1]][1], +m[2])];
+    return null;
+  }
+
+  // Задачата пита за превръщане или за определена единица? Тогава друга единица не се приема.
+  // Признаци: „превърни/изрази“; „колко <единица>“ или „в <единица>“ с единицата на задачата;
+  // числото на ученика е в условието („Колко г са 0,6 кг?“ → „0,6 кг“ не е отговор).
+  function conversionAsked(ex, typedNum) {
+    var p = String(ex.prompt || "").replace(/<[^>]*>/g, " ");
+    if (/превър|преобраз|изрази|изразете/i.test(p)) return true;
+    var want = canonUnit(ex.unit);
+    var words = p.toLowerCase().replace(/[(),.;:!?„“"]/g, " ").split(/\s+/).filter(Boolean);
+    for (var i = 0; i < words.length - 1; i++) {
+      if ((words[i] === "колко" || words[i] === "в" || words[i] === "във") && canonUnit(words[i + 1]) === want) return true;
+    }
+    var num = String(typedNum).trim().replace(/[−–]/g, "-").replace(".", ",");
+    var nums = p.replace(/[−–]/g, "-").match(/-?\d+(?:[.,]\d+)?/g) || [];
+    return nums.some(function (n) { return n.replace(".", ",") === num; });
+  }
   var UNIT_CANON = {};
   Object.keys(UNIT_ALIASES).forEach(function (k) {
     UNIT_CANON[k] = k;
@@ -610,8 +660,10 @@ window.KOREN = window.KOREN || {};
   // Успех (покачване на ниво или успешен преговор): удължава интервала.
   function scheduleSuccess(s) {
     s.streak = (s.streak || 0) + 1;
-    s.nextReview = now() + intervalDays(s.streak) * DAY;
+    s.nextReview = dayStart(now() + intervalDays(s.streak) * DAY);
   }
+  // Начало на календарния ден (местно време): „след 1 ден“ = от утре сутринта.
+  function dayStart(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
   // Неуспех: поредицата се нулира. Не насрочваме нов преговор след провал:
   // старият срок остава (ако вече е дошъл, умението остава за преговор),
   // а под „Запознат“ срок няма.
@@ -780,9 +832,15 @@ window.KOREN = window.KOREN || {};
   }
 
   // Проверка на отговор (без запис). → {correct, expected}
+  function fracOf(s) {
+    var m = /^(-?\d+)\/(-?\d+)$/.exec(String(s).replace(/[−–]/g, "-"));
+    if (!m || +m[2] === 0) return null;
+    return [+m[1], +m[2]];
+  }
+
   function checkAnswer(ex, ua) {
-    if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false };
-    var correct = false, expected = "", wrongUnit = false;
+    if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
+    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false;
     var ch = ex.choices || [];
     switch (ex.type) {
       case "choice": {
@@ -804,8 +862,20 @@ window.KOREN = window.KOREN || {};
         var parts = splitUnit(ua);
         var v = parseNumber(parts.num);
         var tol = typeof ex.tolerance === "number" ? ex.tolerance : 1e-9;
-        var numOk = !isNaN(v) && Math.abs(v - ex.answer) <= tol + 1e-12;
-        if (parts.unit !== null && !unitMatches(parts.unit, ex.unit)) wrongUnit = true;
+        // Непразен текст, който не е число („abc“) → invalid: не е опит, а грешка във формата.
+        if (isNaN(v)) { invalid = !isEmptyAnswer(ua); correct = false; break; }
+        var numOk = Math.abs(v - ex.answer) <= tol + 1e-12;
+        if (parts.unit !== null && !unitMatches(parts.unit, ex.unit)) {
+          // Кратна единица от същото семейство: „0,6 кДж“ = 600 Дж.
+          var fg = unitFactor(canonUnit(parts.unit)), fe = unitFactor(canonUnit(ex.unit));
+          if (fg && fe && fg[0] === fe[0] && !conversionAsked(ex, parts.num)) {
+            var conv = v * fg[1] / fe[1];
+            var ctol = Math.max(tol, Math.abs(ex.answer) * 1e-9) + 1e-12;
+            numOk = Math.abs(conv - ex.answer) <= ctol;
+            converted = numOk;
+            wrongUnit = !numOk;   // „35 м“ при 35 см: числото не отговаря на тази единица
+          } else wrongUnit = true;
+        }
         correct = numOk && !wrongUnit;
         break;
       }
@@ -814,10 +884,17 @@ window.KOREN = window.KOREN || {};
         expected = String(answers[0]);
         var u = normalizeText(ua);
         correct = !!u && answers.some(function (a) { return normalizeText(a) === u; });
+        // Равна дроб („2/12“ = „1/6“), освен ако условието иска съкращаване.
+        if (!correct && !/съкрат|несъкратим/i.test(String(ex.prompt || ""))) {
+          var fu = fracOf(u);
+          if (fu) correct = answers.some(function (a) { var fa = fracOf(normalizeText(a)); return fa && fa[0] * fu[1] === fu[0] * fa[1]; });
+        }
         break;
       }
     }
-    return { correct: correct, expected: expected, wrongUnit: wrongUnit };
+    var out = { correct: correct, expected: expected, wrongUnit: wrongUnit, invalid: invalid };
+    if (converted) out.converted = true;
+    return out;
   }
 
   // Записва ПЪРВИЯ опит за текущата задача и преминава към следващата.
@@ -827,6 +904,11 @@ window.KOREN = window.KOREN || {};
     if (!session || session.finished || session.index >= session.items.length) return null;
     var item = session.items[session.index];
     var res = checkAnswer(item.exercise, ua);
+    // Нечислов текст в числова задача: не е опит. Задачата остава текуща, нищо не се записва,
+    // а верният отговор не се издава.
+    if (res.invalid) {
+      return { correct: false, invalid: true, expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
+    }
     var hinted = !!opts.usedHint;
     var timeMs = typeof opts.timeMs === "number" && isFinite(opts.timeMs) && opts.timeMs > 0 ? opts.timeMs : 0;
     var conf = validConfidence(opts.confidence);
@@ -848,7 +930,7 @@ window.KOREN = window.KOREN || {};
     save();
     emit("progress", { skillId: item.skillId, correct: res.correct, session: session.id });
     return {
-      correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, item: item,
+      correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
       explanation: item.exercise.explanation || "",
       pointsDelta: res.correct ? POINTS_CORRECT : 0,
       done: session.index >= session.items.length,

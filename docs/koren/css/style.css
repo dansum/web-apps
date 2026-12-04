@@ -56,6 +56,15 @@
   --lvl3: #CFEFD3;  --lvl3-line: #3CB44B;  --lvl3-ink: #17461E;
   --lvl4: #267A34;  --lvl4-line: #1C5E27;  --lvl4-ink: #FFFFFF;
   --locked: #FAFAFA; --locked-line: #BDBDBD; --locked-ink: #555555;
+  /* Цветове на предметите (Спецификация, раздел 2). ui.js ги чете оттук: var(--subj-<id>). */
+  --subj-math: #2E7D32;
+  --subj-physics: #1565C0;
+  --subj-chemistry: #6A1B9A;
+  --subj-biology: #00897B;
+  --subj-history: #8D6E63;
+  --subj-bulgarian: #C62828;
+  --subj-geography: #EF6C00;
+
   --cross: #8E44AD;         /* връзка между предмети */
   --edge: #A8A8A8;
 
@@ -91,6 +100,8 @@ body {
   flex-direction: column;
   min-height: 100vh;
   overflow-x: hidden;
+  /* Има само Lato 400 и 700: курсивът се наклонява от браузъра (позволено), удебеляването — не. */
+  font-synthesis: style;
 }
 img, svg { max-width: 100%; }
 a { color: var(--link); }
@@ -427,8 +438,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .subject-tabs a[aria-current="page"], .subject-tabs button[aria-pressed="true"] {
   border-color: var(--navy); background: var(--navy-soft); color: var(--navy);
 }
-.subject-tabs button[aria-pressed="false"] { color: var(--text-2); border-style: dashed; }
-.subject-tabs button[aria-pressed="false"] .sdot { background: var(--line); }
+.subject-tabs button[aria-pressed="true"] { font-weight: 700; }
 
 .unit-list { margin-top: 22px; }
 .unit-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
@@ -438,7 +448,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .unit-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .unit-skills a { text-decoration: none; max-width: 100%; }
 .unit-skills .lvl { white-space: normal; }
-.unit-info { flex: 1; min-width: 0; }
+.unit-info { flex: 1 1 260px; min-width: 0; }
 .unit-info .stacked-bar { margin-top: 8px; }
 
 /* ---------- Урок ---------- */
@@ -474,7 +484,13 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .session-dots span.cur { background: var(--navy); }
 .question-card { padding: 24px 26px; }
 .question-skill { font-size: .85rem; font-weight: 700; color: var(--text-2); margin-bottom: 6px; }
-.prompt { font-size: 1.22rem; font-weight: 700; margin-bottom: 18px; color: var(--text); overflow-wrap: anywhere; }
+.prompt { font-size: 1.22rem; font-weight: 400; margin-bottom: 18px; color: var(--text); overflow-wrap: anywhere; }
+/* Думата, за която се пита (<b>, <strong>, <u>), се вижда ясно: удебелена, подчертана и в тъмносиньо. */
+.prompt b, .prompt strong, .prompt u, .hint u, .explanation u, .choice u, .lesson-block u {
+  font-weight: 700; color: var(--navy);
+  text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+}
 .choices { display: grid; gap: 10px; }
 .choice {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 10px;
@@ -561,6 +577,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 
 @media (max-width: 600px) {
   .subject-tabs.tabs-wide { display: none; }
+  .unit-row > .btn, .course-card .btn { width: 100%; }
   .subject-tabs a, .subject-tabs button { font-size: .85rem; padding: 4px 10px; min-height: 36px; }
   .card-grid { gap: 12px; }
   .subject-card { gap: 8px; }
@@ -600,3 +617,6 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .map-svg.cross-only .node:not(.has-cross) { opacity: .15; }
 .map-svg.cross-only .edge:not(.cross) { opacity: .08; }
 .band-label { paint-order: stroke; stroke: var(--white); stroke-linejoin: round; }
+
+/* Надпис над широка таблица (табло за учители) — извън рамката с плъзгане */
+.table-note { margin: 0 0 6px; }

@@ -47,6 +47,18 @@ window.KOREN = window.KOREN || {};
   // Цвят: приемаме само #RGB/#RRGGBB (цветът на предмета идва от съдържанието), за да е безопасно в style атрибут.
   function cssColor(c) { return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(c || "") ? c : "var(--sky)"; }
 
+  // Цветът на предмета е CSS променлива в style.css (:root, --subj-<id>). Ако я няма (нов предмет) —
+  // ползваме subject.color от съдържанието.
+  function subjColorCss(id, fallback) {
+    if (/^[a-z0-9-]+$/.test(id || "")) {
+      var v = safe(function () { return getComputedStyle(document.documentElement).getPropertyValue("--subj-" + id).trim(); }, "");
+      if (v) return "var(--subj-" + id + ")";
+    }
+    if (!fallback) { var s = safe(function () { return eng().getSubject(id); }); fallback = s && s.color; }
+    return cssColor(fallback);
+  }
+  ui.subjColorCss = subjColorCss;
+
   function safe(fn, fallback) {
     try { var v = fn(); return v === undefined ? fallback : v; }
     catch (err) { console.warn("[Корен/Интерфейс]", err); return fallback; }
@@ -146,8 +158,8 @@ window.KOREN = window.KOREN || {};
   }
 
   /* ---------- Санитайзер за доверено съдържание ---------- */
-  var LESSON_TAGS = { P:1, B:1, I:1, EM:1, STRONG:1, UL:1, OL:1, LI:1, BR:1, SUB:1, SUP:1, CODE:1, TABLE:1, TBODY:1, THEAD:1, TR:1, TD:1, TH:1 };
-  var INLINE_TAGS = { B:1, I:1, EM:1, STRONG:1, BR:1, SUB:1, SUP:1, CODE:1 };
+  var LESSON_TAGS = { P:1, B:1, I:1, U:1, EM:1, STRONG:1, UL:1, OL:1, LI:1, BR:1, SUB:1, SUP:1, CODE:1, TABLE:1, TBODY:1, THEAD:1, TR:1, TD:1, TH:1 };
+  var INLINE_TAGS = { B:1, I:1, U:1, EM:1, STRONG:1, BR:1, SUB:1, SUP:1, CODE:1 };
   var DROP_TAGS = { SCRIPT:1, STYLE:1, IFRAME:1, OBJECT:1, EMBED:1, TEMPLATE:1, NOSCRIPT:1, SVG:1, MATH:1, LINK:1, META:1 };
 
   // Връща DocumentFragment само с разрешени тагове и без атрибути (освен colspan/rowspan с числа).
@@ -285,13 +297,13 @@ window.KOREN = window.KOREN || {};
 
   // Седемте предмета по спецификацията — за карта „Скоро“, ако файлът на предмета още липсва.
   var PLANNED = [
-    { id: "math", name: "Математика", color: "#2E7D32" },
-    { id: "physics", name: "Физика", color: "#1565C0" },
-    { id: "chemistry", name: "Химия", color: "#6A1B9A" },
-    { id: "biology", name: "Биология", color: "#00897B" },
-    { id: "history", name: "История", color: "#8D6E63" },
-    { id: "bulgarian", name: "Български език и литература", color: "#C62828" },
-    { id: "geography", name: "География", color: "#EF6C00" }
+    { id: "math", name: "Математика" },
+    { id: "physics", name: "Физика" },
+    { id: "chemistry", name: "Химия" },
+    { id: "biology", name: "Биология" },
+    { id: "history", name: "История" },
+    { id: "bulgarian", name: "Български език и литература" },
+    { id: "geography", name: "География" }
   ];
 
   function gradeRange(skills) {
@@ -322,7 +334,7 @@ window.KOREN = window.KOREN || {};
       var units = safe(function () { return e.getUnits(s.id); }, []) || [];
       var m = courseMastery(s.id);
       var pct = Math.round(m.percent);
-      var c = cssColor(s.color);
+      var c = subjColorCss(s.id, s.color);
       var linked = opts.links ? linkedSubjects(s.id).map(function (id) {
         var o = safe(function () { return e.getSubject(id); });
         return o ? o.name : null;
@@ -337,7 +349,7 @@ window.KOREN = window.KOREN || {};
     }).join("");
     if (opts.planned) {
       html += PLANNED.filter(function (p) { return !have[p.id]; }).map(function (p) {
-        return '<div class="card subject-card soon" style="--c:' + cssColor(p.color) + '" aria-disabled="true">' +
+        return '<div class="card subject-card soon" style="--c:' + subjColorCss(p.id) + '" aria-disabled="true">' +
           '<div class="subject-head"><span class="subject-icon" aria-hidden="true">📘</span>' +
           "<div><h3>" + esc(p.name) + '</h3><span class="muted small">Скоро</span></div></div></div>';
       }).join("");
@@ -349,7 +361,7 @@ window.KOREN = window.KOREN || {};
     var sk = safe(function () { return eng().getSkill(id); });
     if (!sk) return "";
     var st = skillState(id);
-    return '<a class="next-item" style="--c:' + cssColor(subjectColor(sk.subject)) + '" href="#/skill/' + encodeURIComponent(id) + '">' +
+    return '<a class="next-item" style="--c:' + subjColorCss(sk.subject) + '" href="#/skill/' + encodeURIComponent(id) + '">' +
       '<span class="dot" aria-hidden="true"></span><span class="ni-body"><span class="ni-title">' + esc(sk.title) + "</span>" +
       (reason ? '<br><span class="ni-reason">' + esc(reason) + "</span>" : "") + "</span>" + lvlPill(st.level) + "</a>";
   }
@@ -390,7 +402,7 @@ window.KOREN = window.KOREN || {};
     var cont = "";
     if (last) {
       var lsk = e.getSkill(last), lst = skillState(last);
-      cont = '<section class="card continue-card" style="--c:' + cssColor(subjectColor(lsk.subject)) + '"><h2>Продължи оттук</h2>' +
+      cont = '<section class="card continue-card" style="--c:' + subjColorCss(lsk.subject) + '"><h2>Продължи оттук</h2>' +
         '<p class="continue-title">' + esc(lsk.title) + " " + lvlPill(lst.level) + "</p>" +
         (lsk.summary ? '<p class="muted">' + esc(lsk.summary) + "</p>" : "") +
         '<div class="row"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(last) + '">Упражнявай</a>' +
@@ -426,30 +438,27 @@ window.KOREN = window.KOREN || {};
   /* ================= Карта на знанието ================= */
 
   // Скрити предмети на голямата карта (филтър). Пази се само за този раздел на браузъра.
-  var MAP_FILTER_KEY = "koren.ui.mapHidden";
-  function loadHidden() {
-    try { var v = JSON.parse(sessionStorage.getItem(MAP_FILTER_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
-  }
-  function saveHidden(arr) { try { sessionStorage.setItem(MAP_FILTER_KEY, JSON.stringify(arr)); } catch (e) { /* без запис */ } }
+  var MAP_FILTER_KEY = "koren.ui.mapOnly";
+  function loadSelected() { try { return sessionStorage.getItem(MAP_FILTER_KEY) || null; } catch (e) { return null; } }
+  function saveSelected(id) { try { if (id) sessionStorage.setItem(MAP_FILTER_KEY, id); else sessionStorage.removeItem(MAP_FILTER_KEY); } catch (e) { /* без запис */ } }
 
   function subjectTabs(active) {
     var subs = safe(function () { return eng().getSubjects(); }, []) || [];
     return '<nav class="subject-tabs tabs-wide" aria-label="Дърво на предмет">' +
       '<a href="#/map"' + (active ? "" : ' aria-current="page"') + ' style="--c:var(--navy)">Всички предмети</a>' +
       subs.map(function (s) {
-        return '<a href="#/subject/' + encodeURIComponent(s.id) + '" style="--c:' + cssColor(s.color) + '"' +
+        return '<a href="#/subject/' + encodeURIComponent(s.id) + '" style="--c:' + subjColorCss(s.id, s.color) + '"' +
           (active === s.id ? ' aria-current="page"' : "") + '><span class="sdot" aria-hidden="true"></span>' + esc(s.name) + "</a>";
       }).join("") + "</nav>";
   }
 
-  function filterChips(hidden) {
+  // Филтър: „Всички“ или само един предмет. selected = null | subjectId.
+  function filterChips(selected) {
     var subs = safe(function () { return eng().getSubjects(); }, []) || [];
-    var off = {};
-    hidden.forEach(function (id) { off[id] = 1; });
-    return '<div class="subject-tabs" role="group" aria-label="Покажи предметите">' +
-      '<button type="button" data-show-all style="--c:var(--navy)" aria-pressed="' + (hidden.length ? "false" : "true") + '">Всички</button>' +
+    return '<div class="subject-tabs" role="group" aria-label="Покажи на картата">' +
+      '<button type="button" data-show-all style="--c:var(--navy)" aria-pressed="' + (selected ? "false" : "true") + '">Всички</button>' +
       subs.map(function (s) {
-        return '<button type="button" data-subj="' + esc(s.id) + '" style="--c:' + cssColor(s.color) + '" aria-pressed="' + (off[s.id] ? "false" : "true") + '">' +
+        return '<button type="button" data-subj="' + esc(s.id) + '" style="--c:' + subjColorCss(s.id, s.color) + '" aria-pressed="' + (selected === s.id ? "true" : "false") + '">' +
           '<span class="sdot" aria-hidden="true"></span>' + esc(s.name) + "</button>";
       }).join("") + "</div>";
   }
@@ -483,15 +492,15 @@ window.KOREN = window.KOREN || {};
       return viewSubject(subj);
     }
     setTitle("Карта на знанието");
-    var hidden = loadHidden();
     var subs = safe(function () { return e.getSubjects(); }, []) || [];
-    hidden = hidden.filter(function (id) { return subs.some(function (s) { return s.id === id; }); });
-    if (hidden.length >= subs.length) hidden = [];
+    var selected = loadSelected();
+    if (!subs.some(function (s) { return s.id === selected; })) selected = null;
+    function hiddenList() { return selected ? subs.filter(function (s) { return s.id !== selected; }).map(function (s) { return s.id; }) : []; }
 
     var allSkills = safe(function () { return e.getSkills({}); }, []) || [];
     var html = '<h1 class="page-title">Карта на знанието</h1>' +
       '<p class="lead">Всички умения и връзките между тях. Пунктирът е връзка между два предмета.</p>';
-    html += '<div data-slot-chips>' + filterChips(hidden) + "</div>";
+    html += '<div data-slot-chips>' + filterChips(selected) + "</div>";
     html += '<div class="map-tools"><form class="map-search" role="search" data-map-search>' +
       '<label class="sr-only" for="map-q">Намери умение</label>' +
       '<input id="map-q" type="search" list="map-skills" placeholder="Намери умение…" autocomplete="off">' +
@@ -504,7 +513,7 @@ window.KOREN = window.KOREN || {};
 
     var api = null;
     function draw() {
-      var world = worldAll(hidden);
+      var world = worldAll(hiddenList());
       var old = app.querySelector(".map-svg");
       if (!world.nodes.length) {
         old.outerHTML = '<div class="empty map-svg" style="margin:16px;height:auto;min-height:0">Още няма умения за показване.</div>';
@@ -523,15 +532,11 @@ window.KOREN = window.KOREN || {};
 
     app.querySelector("[data-slot-chips]").addEventListener("click", function (ev) {
       var b = ev.target.closest("button"); if (!b) return;
-      if (b.hasAttribute("data-show-all")) hidden = [];
-      else {
-        var id = b.getAttribute("data-subj");
-        var i = hidden.indexOf(id);
-        if (i >= 0) hidden.splice(i, 1); else hidden.push(id);
-        if (hidden.length >= subs.length) hidden = [];
-      }
-      saveHidden(hidden);
-      app.querySelector("[data-slot-chips]").innerHTML = filterChips(hidden);
+      var id = b.hasAttribute("data-show-all") ? null : b.getAttribute("data-subj");
+      if (id === selected) return;
+      selected = id;
+      saveSelected(selected);
+      app.querySelector("[data-slot-chips]").innerHTML = filterChips(selected);
       var nb = app.querySelector(b.hasAttribute("data-show-all") ? "[data-show-all]" : '[data-subj="' + b.getAttribute("data-subj") + '"]');
       if (nb) nb.focus();
       draw();
@@ -550,14 +555,19 @@ window.KOREN = window.KOREN || {};
       allSkills.forEach(function (sk) { if (!hit && String(sk.title).toLowerCase() === q) hit = sk; });
       allSkills.forEach(function (sk) { if (!hit && String(sk.title).toLowerCase().indexOf(q) >= 0) hit = sk; });
       if (!hit) { msg.textContent = "Няма умение с такова име. Опитай с друга дума."; return; }
-      if (hidden.indexOf(hit.subject) >= 0) {
-        hidden.splice(hidden.indexOf(hit.subject), 1);
-        saveHidden(hidden);
-        app.querySelector("[data-slot-chips]").innerHTML = filterChips(hidden);
+      if (selected && selected !== hit.subject) {
+        selected = null;
+        saveSelected(null);
+        app.querySelector("[data-slot-chips]").innerHTML = filterChips(null);
         draw();
       }
       if (api) api.focusNode(hit.id);
-      msg.textContent = "Намерено: " + hit.title + ". Натисни Enter, за да отвориш урока.";
+      // Връзка към урока — работи и на телефон (там няма Enter).
+      msg.textContent = "Намерено: " + hit.title + " (оградено на картата). ";
+      var go = document.createElement("a");
+      go.href = "#/skill/" + encodeURIComponent(hit.id);
+      go.textContent = "Отвори урока";
+      msg.appendChild(go);
     });
   }
 
@@ -642,7 +652,7 @@ window.KOREN = window.KOREN || {};
     var e = eng();
     setTitle(subj.name);
     var m = courseMastery(subj.id);
-    var c = cssColor(subj.color);
+    var c = subjColorCss(subj.id, subj.color);
     var html = '<div class="breadcrumbs"><a href="#/subjects">Предмети</a> › ' + esc(subj.name) + "</div>";
     html += '<div class="row"><h1 class="page-title" style="margin:0"><span aria-hidden="true">' + esc(subj.icon || "") + "</span> " + esc(subj.name) + "</h1></div>";
     html += '<section class="card course-card" style="--c:' + c + '"><div class="row" style="align-items:flex-start">' +
@@ -779,7 +789,7 @@ window.KOREN = window.KOREN || {};
     (world.bands || []).forEach(function (b) {
       var bx = b.x + offX, by = b.y + offY;
       sv("rect", { x: bx, y: by, width: b.w, height: b.h, rx: 16, ry: 16, "class": "band-bg" }, gBands);
-      sv("rect", { x: bx, y: by + 14, width: 6, height: 30, rx: 3, fill: cssColor(b.subject.color), "class": "band-stripe" }, gBands);
+      sv("rect", { x: bx, y: by + 14, width: 6, height: 30, rx: 3, style: "fill:" + subjColorCss(b.subject.id, b.subject.color), "class": "band-stripe" }, gBands);
       var hit = sv("rect", { x: bx, y: by, width: b.w, height: b.h, "class": "band-hit" }, gLabels);
       hit._band = b;
       var pct = Math.round(courseMastery(b.subject.id).percent);
@@ -819,7 +829,7 @@ window.KOREN = window.KOREN || {};
         "aria-label": sk.title + ", " + (n.external ? subjName + ", " : "") + (locked ? "заключено" : levelName(lvl))
       }, gNodes);
       sv("rect", { width: w, height: h, rx: 11, ry: 11, "class": "node-box" }, g);
-      sv("rect", { width: 6, height: h - 14, x: 4, y: 7, rx: 3, fill: cssColor(subjectColor(sk.subject)), stroke: "none", "class": "subj-stripe" }, g);
+      sv("rect", { width: 6, height: h - 14, x: 4, y: 7, rx: 3, style: "fill:" + subjColorCss(sk.subject) + ";stroke:none", "class": "subj-stripe" }, g);
       var prefix = locked ? "🔒 " : (lvl === 4 ? "★ " : "");
       var maxLines = h >= 56 ? 3 : h >= 40 ? 2 : 1;
       var lines = wrapLabel(prefix + sk.title, maxChars, maxLines);
@@ -876,7 +886,7 @@ window.KOREN = window.KOREN || {};
     });
     gNodes.addEventListener("focusin", function (ev) {
       var g = ev.target.closest(".node"); if (!g) return;
-      if (drag) { highlight(idOf(g), true); return; } // фокус от докосване/мишка — без местене
+      if (drag || searching) { highlight(idOf(g), true); return; } // фокус от докосване, мишка или търсене — без местене и подсказка
       if (isFar()) centerOn(g);
       var r = g.getBoundingClientRect();
       highlight(idOf(g), true); showTip(g, r.right, r.top);
@@ -896,6 +906,7 @@ window.KOREN = window.KOREN || {};
 
     /* ----- Мащаб и местене ----- */
     var view = { k: 1, x: 0, y: 0 };
+    var searching = false;
     function isFar() { return !!opts.overview && view.k < FAR; }
     function apply() {
       worldG.setAttribute("transform", "translate(" + view.x + "," + view.y + ") scale(" + view.k + ")");
@@ -1085,7 +1096,11 @@ window.KOREN = window.KOREN || {};
         g.classList.add("found");
         var n = byId[id];
         centerOnWorld(n.x + offX, n.y + offY, Math.max(1, view.k));
+        searching = true;
         try { g.focus({ preventScroll: true }); } catch (x) { g.focus(); }
+        searching = false;
+        highlight(id, true);
+        hideTooltip(); // подсказката би закрила намереното умение
       }
     };
   }
@@ -1636,7 +1651,32 @@ window.KOREN = window.KOREN || {};
     catch (err) {
       console.error("[Корен/Интерфейс] Грешка в " + v[0], err);
       app.innerHTML = comingSoon(v[1]);
+      return;
     }
+    liftCaptions(el);
+    // Менторът прерисува таблиците (напр. при смяна на предмета) — повтаряме.
+    if (typeof MutationObserver === "function") {
+      var mo = new MutationObserver(function () { liftCaptions(el); });
+      mo.observe(el, { childList: true, subtree: true });
+      var prev = mapCleanup;
+      mapCleanup = function () { mo.disconnect(); if (prev) prev(); };
+    }
+  }
+
+  // Надписът на широка таблица в рамка с плъзгане се отрязва на телефон. Показваме го над рамката;
+  // самият <caption> остава само за екранните четци (името на таблицата).
+  function liftCaptions(root) {
+    root.querySelectorAll(".mn-heat-wrap > table > caption").forEach(function (cap) {
+      if (cap.getAttribute("data-lifted")) return;
+      var wrap = cap.parentNode.parentNode;
+      var p = document.createElement("p");
+      p.className = "table-note small muted";
+      p.setAttribute("aria-hidden", "true");
+      p.textContent = cap.textContent;
+      wrap.parentNode.insertBefore(p, wrap);
+      cap.classList.add("sr-only");
+      cap.setAttribute("data-lifted", "1");
+    });
   }
 
   /* ================= Статистика за посещенията ================= */
