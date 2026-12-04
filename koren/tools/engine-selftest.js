@@ -295,6 +295,22 @@ ok(!E.checkAnswer(T6("Съкрати дробта 6/8.", ["3/4"]), "6/8").correc
 ok(!E.checkAnswer(T6("Запиши вероятността като несъкратима дроб.", ["1/6"]), "2/12").correct, "т.6: при „несъкратима“ 2/12 е грешно");
 ok(!E.checkAnswer(T6("Коя е столицата?", ["София"]), "2/12").correct, "т.6: дроб срещу нечислов отговор");
 
+// v0.2: number с масив от отговори (История: „500 или 499 години“)
+var yrs = { type: "number", prompt: "Колко години от 300 г. пр. Хр. до 200 г. сл. Хр.?", answer: [500, 499], hints: ["a", "b"], explanation: "e" };
+eq(E.validateExercise(yrs), [], "number: масив от числа е валиден");
+ok(E.checkAnswer(yrs, "500").correct && E.checkAnswer(yrs, "499").correct, "number-масив: 500 и 499 се приемат");
+ok(!E.checkAnswer(yrs, "501").correct && !E.checkAnswer(yrs, "498").correct, "number-масив: 501 и 498 не се приемат (без tolerance)");
+eq(E.checkAnswer(yrs, "1").expected, "500", "number-масив: expected е първият отговор");
+var yrsT = { type: "number", prompt: "x", answer: [10, 20], tolerance: 0.5, unit: "м", hints: ["a", "b"], explanation: "e" };
+ok(E.checkAnswer(yrsT, "20,4 м").correct && E.checkAnswer(yrsT, "9,6").correct && !E.checkAnswer(yrsT, "15").correct, "number-масив: tolerance важи за всеки отговор");
+ok(E.checkAnswer(yrsT, "0,02 км").correct && E.checkAnswer(yrsT, "1000 см").correct, "number-масив: и с превръщане на единица");
+eq(E.checkAnswer(yrsT, "1").expected, "10 м", "number-масив: expected с единица");
+ok(E.checkAnswer(yrs, "abc").invalid, "number-масив: „abc“ → invalid");
+eq(E.validateExercise({ type: "number", prompt: "p", answer: [], hints: ["a", "b"], explanation: "e" }).length, 1, "number: празен масив е грешка");
+eq(E.validateExercise({ type: "number", prompt: "p", answer: [5, "6"], hints: ["a", "b"], explanation: "e" }).length, 1, "number: низ в масива е грешка");
+var sY = E.startPractice("math.b.three", 1, { seed: 8 }); sY.items[0].exercise = yrs;
+eq(E.submitAnswer(sY, "499", { timeMs: 3000 }).correct, true, "number-масив през submitAnswer");
+
 // Доклад 4, т. 12: нечислов текст в числова задача не е опит
 var inv = N("2 + 3 = ?", 5);
 ["abc", "пет", "5,5,5", "-", "?"].forEach(function (a) { var r = E.checkAnswer(inv, a); ok(r.invalid && !r.correct, "т.12: „" + a + "“ → invalid"); });

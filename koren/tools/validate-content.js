@@ -212,8 +212,9 @@ C.skills.forEach(function (s) {
       });
     }
     if (Array.isArray(e.hints) && e.hints.length > 4) wrn(w, "задача " + (i + 1) + ": " + e.hints.length + " подсказки (препоръка: 2–3)");
-    if (e && e.type === "number" && e.unit && typeof e.answer === "number" &&
-        !E.checkAnswer(e, String(e.answer).replace(".", ",") + " " + e.unit).correct) {
+    var firstNum = e && e.type === "number" ? [].concat(e.answer)[0] : null;
+    if (e && e.type === "number" && e.unit && typeof firstNum === "number" &&
+        !E.checkAnswer(e, String(firstNum).replace(".", ",") + " " + e.unit).correct) {
       err(w, "задача " + (i + 1) + ": верен отговор с единицата „" + e.unit + "“ не се приема");
     }
     var k = e && e.type + "|" + E.normalizeText(e.prompt) + "|" + (e.choices || []).join("|");
@@ -266,7 +267,7 @@ Object.keys(C.generators).forEach(function (name) {
         seen[ex.prompt] = 1;
         // Самопроверка: верният отговор трябва да минава през checkAnswer.
         var ua = ex.type === "text" ? (Array.isArray(ex.answer) ? ex.answer[0] : ex.answer) : ex.answer;
-        if (ex.type === "number") ua = String(ex.answer).replace(".", ",");
+        if (ex.type === "number") ua = String([].concat(ex.answer)[0]).replace(".", ",");
         if (!E.checkAnswer(ex, ua).correct) { bad++; if (bad <= 2) err(w, "пускане " + (i + 1) + ": верният отговор не минава проверката"); }
         else if (ex.type === "number" && ex.unit && !E.checkAnswer(ex, ua + " " + ex.unit).correct) { bad++; if (bad <= 2) err(w, "пускане " + (i + 1) + ": верен отговор с единицата „" + ex.unit + "“ не се приема"); }
       }
@@ -418,7 +419,11 @@ function badText(ex) {
     var m = /\b(undefined|NaN|null)\b|\[object Object\]|Infinity/.exec(String(t));
     if (m) out.push("текстът съдържа „" + m[0] + "“: " + String(t).slice(0, 60));
   });
-  if (ex.type === "number" && typeof ex.answer === "number" && !isFinite(ex.answer)) out.push("отговорът не е крайно число");
+  if (ex.type === "number" && [].concat(ex.answer).some(function (a) { return typeof a === "number" && !isFinite(a); })) out.push("отговорът не е крайно число");
+  if (ex.type === "number" && Array.isArray(ex.answer) && ex.answer.length > 1) {
+    var tl = typeof ex.tolerance === "number" ? ex.tolerance : 0;
+    ex.answer.forEach(function (a, i) { ex.answer.forEach(function (b, j) { if (i < j && Math.abs(a - b) <= tl) out.push("отговорите " + a + " и " + b + " се припокриват при tolerance " + tl + " — махнете единия"); }); });
+  }
   return out;
 }
 

@@ -451,7 +451,9 @@ window.KOREN = window.KOREN || {};
         else if (ex.answer.length !== Object.keys(ex.answer.reduce(function (o, a) { o[a] = 1; return o; }, {})).length) e.push("multi: повтарящи се индекси в answer");
         break;
       case "number":
-        if (typeof ex.answer !== "number" || !isFinite(ex.answer)) e.push("number: answer трябва да е число");
+        // answer: число или масив от числа (всички се приемат; първото се показва като верен отговор)
+        var nums = Array.isArray(ex.answer) ? ex.answer : [ex.answer];
+        if (!nums.length || nums.some(function (a) { return typeof a !== "number" || !isFinite(a); })) e.push("number: answer трябва да е число или непразен масив от числа");
         if (ex.tolerance != null && (typeof ex.tolerance !== "number" || ex.tolerance < 0)) e.push("number: tolerance трябва да е неотрицателно число");
         break;
       case "text":
@@ -859,20 +861,20 @@ window.KOREN = window.KOREN || {};
         break;
       }
       case "number": {
-        expected = formatNumber(ex.answer) + (ex.unit ? " " + ex.unit : "");
+        var nAns = (Array.isArray(ex.answer) ? ex.answer : [ex.answer]).filter(function (a) { return typeof a === "number" && isFinite(a); });
+        expected = (nAns.length ? formatNumber(nAns[0]) : "") + (ex.unit ? " " + ex.unit : "");
         var parts = splitUnit(ua);
         var v = parseNumber(parts.num);
         var tol = typeof ex.tolerance === "number" ? ex.tolerance : 1e-9;
         // Непразен текст, който не е число („abc“) → invalid: не е опит, а грешка във формата.
         if (isNaN(v)) { invalid = !isEmptyAnswer(ua); correct = false; break; }
-        var numOk = Math.abs(v - ex.answer) <= tol + 1e-12;
+        var near = function (x) { return nAns.some(function (a) { return Math.abs(x - a) <= Math.max(tol, Math.abs(a) * 1e-9) + 1e-12; }); };
+        var numOk = nAns.some(function (a) { return Math.abs(v - a) <= tol + 1e-12; });
         if (parts.unit !== null && !unitMatches(parts.unit, ex.unit)) {
           // Кратна единица от същото семейство: „0,6 кДж“ = 600 Дж.
           var fg = unitFactor(canonUnit(parts.unit)), fe = unitFactor(canonUnit(ex.unit));
           if (fg && fe && fg[0] === fe[0] && !conversionAsked(ex, parts.num)) {
-            var conv = v * fg[1] / fe[1];
-            var ctol = Math.max(tol, Math.abs(ex.answer) * 1e-9) + 1e-12;
-            numOk = Math.abs(conv - ex.answer) <= ctol;
+            numOk = near(v * fg[1] / fe[1]);
             converted = numOk;
             wrongUnit = !numOk;   // „35 м“ при 35 см: числото не отговаря на тази единица
           } else wrongUnit = true;
