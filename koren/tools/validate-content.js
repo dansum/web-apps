@@ -513,6 +513,10 @@ try {
     }); });
     if (bad) err("ядро", "layout(" + sub.id + ") има застъпени възли");
     E.grades(sub.id).forEach(function (g) {
+      var hasReady = E.getSkills({ subject: sub.id, grade: g }).some(function (s) { return E.isPracticable(s.id); });
+      var pl = E.startPlacement({ subject: sub.id, grade: g }, { seed: 4 });
+      if (hasReady && !pl.items.length) err("ядро", "тестът за ниво за " + sub.id + ", " + g + ". клас е празен");
+      if (pl.items.some(function (it) { return !E.isPracticable(it.skillId); })) err("ядро", "тестът за ниво за " + sub.id + ", " + g + ". клас съдържа planned умение");
       var mp = E.paths(sub.id, g)[0];
       var inPath = mp.chapters.reduce(function (n, c) { return n + c.skills.length; }, 0);
       if (inPath !== E.getSkills({ subject: sub.id, grade: g }).length) err("ядро", "пътят МОН за " + sub.id + ", " + g + ". клас не съдържа всички умения");
