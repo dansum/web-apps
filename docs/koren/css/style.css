@@ -61,15 +61,26 @@
   --lvl3: #CFEFD3;  --lvl3-line: #3CB44B;  --lvl3-ink: #17461E;
   --lvl4: #267A34;  --lvl4-line: #1C5E27;  --lvl4-ink: #FFFFFF;
   --locked: #FAFAFA; --locked-line: #BDBDBD; --locked-ink: #555555;
-  /* Цветове на предметите (Спецификация, раздел 2). ui.js ги чете оттук: var(--subj-<id>). */
-  --subj-math: #2E7D32;
-  --subj-physics: #1565C0;
-  --subj-chemistry: #6A1B9A;
-  --subj-biology: #00897B;
-  --subj-history: #8D6E63;
-  --subj-bulgarian: #C62828;
-  --subj-geography: #EF6C00;
-  --subj-nature: #3CB44B;
+  /* Цветове на предметите (v0.4, 17 предмета) — само от палитрата на ОбР. ui.js ги чете оттук: var(--subj-<id>).
+     Ползват се само за ленти, точки и рамки, никога за текст (текстът е --text/--navy, контраст ≥ 4,5:1).
+     Някои цветове се повтарят — иконата на предмета ги различава. */
+  --subj-math: #267A34;        /* ➗ */
+  --subj-bulgarian: #C76A00;   /* 📖 */
+  --subj-world: #3CB44B;       /* 🌳 Околен свят */
+  --subj-homeland: #FA961E;    /* 🏡 Родинознание */
+  --subj-nature: #14BF96;      /* 🌿 */
+  --subj-society: #28AAE1;     /* 🤝 Човекът и обществото */
+  --subj-physics: #0A2A66;     /* ⚡ */
+  --subj-chemistry: #FA961E;   /* ⚗️ */
+  --subj-biology: #3CB44B;     /* 🧬 */
+  --subj-history: #C76A00;     /* 🏛️ */
+  --subj-geography: #0B7A60;   /* 🌍 */
+  --subj-philosophy: #0A2A66;  /* 🦉 */
+  --subj-civics: #28AAE1;      /* ⚖️ */
+  --subj-it: #14BF96;          /* 💻 */
+  --subj-tech: #666666;        /* 🛠️ */
+  --subj-music: #0B7A60;       /* 🎵 */
+  --subj-art: #267A34;         /* 🎨 */
 
   /* Планирани умения („скоро“): бледи, с пунктир */
   --planned-bg: #FBFBFB;

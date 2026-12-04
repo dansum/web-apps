@@ -47,13 +47,38 @@ window.KOREN = window.KOREN || {};
   // Цвят: приемаме само #RGB/#RRGGBB (цветът на предмета идва от съдържанието), за да е безопасно в style атрибут.
   function cssColor(c) { return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(c || "") ? c : "var(--sky)"; }
 
+  // Иконите на предметите (v0.4). Цветовете са в style.css (--subj-<id>). Интерфейсът ползва тези стойности,
+  // дори предметният файл да е записал други в registerSubject (виж applySubjectStyle).
+  var SUBJECT_ICONS = {
+    math: "➗", bulgarian: "📖", world: "🌳", homeland: "🏡", nature: "🌿", society: "🤝",
+    physics: "⚡", chemistry: "⚗️", biology: "🧬", history: "🏛️", geography: "🌍",
+    philosophy: "🦉", civics: "⚖️", it: "💻", tech: "🛠️", music: "🎵", art: "🎨"
+  };
+  var cssVarCache = {};
+  function cssSubjVar(id) {
+    if (!/^[a-z0-9-]+$/.test(id || "")) return "";
+    if (cssVarCache[id] === undefined) {
+      cssVarCache[id] = safe(function () { return getComputedStyle(document.documentElement).getPropertyValue("--subj-" + id).trim(); }, "") || "";
+    }
+    return cssVarCache[id];
+  }
+  // Слага цвета (от CSS) и иконата (от SUBJECT_ICONS) в обектите на предметите, за да са еднакви навсякъде
+  // (и в изгледите на Ментора, които четат subject.icon).
+  function applySubjectStyle() {
+    var subs = (K.content && K.content.subjects) || [];
+    subs.forEach(function (s) {
+      if (!s || !s.id) return;
+      var c = cssSubjVar(s.id);
+      if (/^#[0-9a-fA-F]{6}$/.test(c)) s.color = c.toUpperCase();
+      if (SUBJECT_ICONS[s.id]) s.icon = SUBJECT_ICONS[s.id];
+    });
+  }
+  ui.applySubjectStyle = applySubjectStyle;
+
   // Цветът на предмета е CSS променлива в style.css (:root, --subj-<id>). Ако я няма (нов предмет) —
   // ползваме subject.color от съдържанието.
   function subjColorCss(id, fallback) {
-    if (/^[a-z0-9-]+$/.test(id || "")) {
-      var v = safe(function () { return getComputedStyle(document.documentElement).getPropertyValue("--subj-" + id).trim(); }, "");
-      if (v) return "var(--subj-" + id + ")";
-    }
+    if (cssSubjVar(id)) return "var(--subj-" + id + ")";
     if (!fallback) { var s = safe(function () { return eng().getSubject(id); }); fallback = s && s.color; }
     return cssColor(fallback);
   }
@@ -521,15 +546,25 @@ window.KOREN = window.KOREN || {};
   }
 
   // Седемте предмета по спецификацията — за карта „Скоро“, ако файлът на предмета още липсва.
+  // Всички предмети по спецификацията (13.2). Предмет, чийто файл още липсва, се показва като „Скоро“.
   var PLANNED = [
     { id: "math", name: "Математика" },
+    { id: "bulgarian", name: "Български език и литература" },
+    { id: "world", name: "Околен свят" },
+    { id: "homeland", name: "Родинознание" },
+    { id: "nature", name: "Човекът и природата" },
+    { id: "society", name: "Човекът и обществото" },
     { id: "physics", name: "Физика" },
     { id: "chemistry", name: "Химия" },
     { id: "biology", name: "Биология" },
     { id: "history", name: "История" },
-    { id: "bulgarian", name: "Български език и литература" },
     { id: "geography", name: "География" },
-    { id: "nature", name: "Човекът и природата" }
+    { id: "philosophy", name: "Философия" },
+    { id: "civics", name: "Гражданско образование" },
+    { id: "it", name: "Компютърно моделиране и ИТ" },
+    { id: "tech", name: "Технологии и предприемачество" },
+    { id: "music", name: "Музика" },
+    { id: "art", name: "Изобразително изкуство" }
   ];
 
   function gradeRange(skills) {
@@ -577,7 +612,7 @@ window.KOREN = window.KOREN || {};
     if (opts.planned) {
       html += PLANNED.filter(function (p) { return !have[p.id]; }).map(function (p) {
         return '<div class="card subject-card soon" style="--c:' + subjColorCss(p.id) + '" aria-disabled="true">' +
-          '<div class="subject-head"><span class="subject-icon" aria-hidden="true">📘</span>' +
+          '<div class="subject-head"><span class="subject-icon" aria-hidden="true">' + esc(SUBJECT_ICONS[p.id] || "📘") + '</span>' +
           "<div><h3>" + esc(p.name) + '</h3><span class="muted small">Скоро</span></div></div></div>';
       }).join("");
     }
@@ -2872,6 +2907,7 @@ window.KOREN = window.KOREN || {};
     if (started) return;
     started = true;
     app = document.getElementById("app");
+    safe(applySubjectStyle);
     var e = eng();
     if (e && typeof e.init === "function" && !e._initialized) {
       try { e.init(); } catch (err) { console.error("[Корен/Интерфейс] engine.init() се провали", err); }

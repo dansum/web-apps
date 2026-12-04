@@ -37,7 +37,9 @@ window.KOREN = window.KOREN || {};
   var POINTS_CORRECT = 10;                     // енергийни точки за верен отговор
   var POINTS_LEVELUP = 50;                     // енергийни точки за ново ниво
   var HISTORY_MAX = 50;                        // пазим последните N опита на умение
-  var SUBJECT_ORDER = ["math", "nature", "physics", "chemistry", "biology", "history", "bulgarian", "geography"];
+  // Ред на предметите (v0.4, 16 предмета): основните, после по класа, в който започват, после изкуствата.
+  var SUBJECT_ORDER = ["math", "bulgarian", "world", "homeland", "nature", "society", "physics", "chemistry", "biology",
+    "history", "geography", "philosophy", "civics", "it", "tech", "music", "art"];
   var MIXED_KINDS = { quiz: 1, challenge: 1, review: 1, retest: 1 };
   // Засичане на гадаене: толкова поредни грешни отговора, всеки по-бърз от fastMs.
   var GUESS = { fastMs: 4000, streak: 3 };
