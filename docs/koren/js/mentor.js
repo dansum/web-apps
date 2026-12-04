@@ -696,19 +696,20 @@ window.KOREN = window.KOREN || {};
     return { strong: strong, weak: weak };
   }
 
+  function subjIcon(sk) { var su = sk && subjectById(sk.subject); return su && su.icon ? h("span", { "aria-hidden": "true", title: su.name }, su.icon) : null; }
   function strengthsCard() {
     var ins = skillInsights();
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-str" }, h("h3", { id: "mn-h-str", text: "Силни страни" }));
     var ul = h("ul", { class: "mn-list" });
     ins.strong.slice(0, 5).forEach(function (x) {
-      ul.appendChild(h("li", null, h("span", { class: "mn-tag mn-l" + x.st.level }, levelName(x.st.level)), h("span", null, plain(x.s.title))));
+      ul.appendChild(h("li", null, h("span", { class: "mn-tag mn-l" + x.st.level }, levelName(x.st.level)), subjIcon(x.s), h("span", null, plain(x.s.title))));
     });
     if (!ins.strong.length) ul.appendChild(h("li", { class: "mn-muted" }, "Още няма умения на ниво „Владее“. Едно упражнение без грешка те води дотам."));
     card.appendChild(ul);
     card.appendChild(h("h3", { text: "Нужда от внимание", style: { marginTop: "14px" } }));
     var ul2 = h("ul", { class: "mn-list" });
     ins.weak.slice(0, 6).forEach(function (x) {
-      ul2.appendChild(h("li", null, h("span", null, plain(x.s.title)),
+      ul2.appendChild(h("li", null, subjIcon(x.s), h("span", null, plain(x.s.title)),
         link("#/practice/" + encodeURIComponent(x.s.id), "Упражнявай"),
         h("span", { class: "mn-why" }, x.reasons.join(" · "))));
     });
@@ -1235,7 +1236,7 @@ window.KOREN = window.KOREN || {};
       "Прочети текста отново и потърси точно това, за което пита задачата."]
   };
   /* Истинска мерна единица (см, кг, м/с, °…), а не дума за брой („пъти“, „деца“). */
-  var MEASURE_RE = /^(мм|см|дм|м|км|мг|г|кг|т|мл|л|дка|ха|с|сек|мин|ч|ден|дни|години|год\.|век|°c?|°|%|‰|€|евро|н|n|дж|j|кдж|kj|вт|w|квт|в|v|а|a|ом|па|pa|хц|hz|мол|mol|кал|ккал)$/i;
+  var MEASURE_RE = /^(мм|см|дм|м|км|мг|г|кг|т|мл|л|дка|ха|с|сек|мин|ч|ден|дни|години|год\.|век|°c?|°|%|‰|€|евро|н|n|дж|j|кдж|kj|вт|w|квт|в|v|а|a|ом|па|pa|хц|hz|мол|mol|кал|ккал|кл|ом|ω)$/i;
   function isMeasure(u) {
     var t = plain(u).toLowerCase().replace(/\s+/g, "").replace(/[²³23]$/, "");
     return /\//.test(t) || /^кв\.|^куб\./.test(t) || MEASURE_RE.test(t);

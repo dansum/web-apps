@@ -569,7 +569,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
   .site-main { padding-top: 18px; }
   .card { padding: 16px; }
   .hero { padding: 22px 18px; }
-  .hero::after { width: 120px; height: 120px; right: -40px; top: -40px; border-width: 12px; }
+  .hero::after { width: 90px; height: 90px; right: -45px; top: -45px; border-width: 10px; }
+  .next-item .lvl-0 { display: none; }
   .hero h1, .page-title { font-size: 1.6rem; }
   .question-card { padding: 18px 16px; }
   .prompt { font-size: 1.1rem; }

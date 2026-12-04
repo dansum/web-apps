@@ -321,7 +321,8 @@
         ["Масовото число е общият брой на частиците в ядрото.", "A = p + n = " + Z + " + " + nn + "."],
         "A = " + Z + " + " + nn + " = " + A + ".");
     }
-    var near = ATOMS.filter(function (x) { return x !== s && Math.abs(EL[x][0] - Z) <= 3; });
+    var near = ATOMS.filter(function (x) { return x !== s; })
+      .sort(function (a, b) { return Math.abs(EL[a][0] - Z) - Math.abs(EL[b][0] - Z) || EL[a][0] - EL[b][0]; }).slice(0, 3);
     return choiceEx(rng, "Атом има " + pl(Z, "протон", "протона") + " в ядрото си. Кой е елементът?", elName(s), shuffle(rng, near).map(elName),
       ["Броят на протоните е атомният номер Z. Той определя елемента.", "Търси елемента с Z = " + Z + " в периодичната система."],
       "Z = " + Z + " е " + elName(s) + " (" + s + ").");
@@ -356,7 +357,7 @@
         [h1, "Слоевете са: " + lay + ". Кое е последното число?"],
         "Разпределение: " + lay + ". Във външния слой има " + pl(out, "електрон", "електрона") + ".");
     }
-    var cands = [[2, Z - 2], [8, Z - 8], [Z], [1, Z - 1], [2, 8, Z - 10], [2, 6, Z - 8], [2, 8, 9 - (20 - Z)]];
+    var cands = [[2, Z - 2], [8, Z - 8], [Z], [1, Z - 1], [2, 8, Z - 10], [2, 6, Z - 8]];
     var wrong = [];
     cands.forEach(function (c) {
       if (c.some(function (x) { return x <= 0; })) return;
@@ -377,7 +378,7 @@
     var h0 = "Индексът след символа показва броя на атомите." + (hasPar ? " Индексът след скобата умножава всичко в скобата." : "");
     if (k === 0) {
       var e = pick(rng, els), co = ri(rng, 1, 4), ans = co * c[e];
-      return num("Колко атома на " + elDef(e) + " (" + e + ") показва записът " + term(co, sp(f)).replace(/<sub><sub>/g, "<sub>").replace(/<\/sub><\/sub>/g, "</sub>") + "?", ans,
+      return num("Колко атома на " + elDef(e) + " (" + e + ") показва записът " + term(co, f) + "?", ans,
         [h0 + (co > 1 ? " Коефициентът отпред умножава всичко." : ""), "В една частица " + sp(f) + " има " + pl(c[e], "атом", "атома") + " " + e + "." + (co > 1 ? " Умножи по " + co + "." : "")],
         (co > 1 ? co + " · " + c[e] + " = " : "") + pl(ans, "атом", "атома") + " на " + elDef(e) + ".");
     }
@@ -560,7 +561,7 @@
     var t = pick(rng, [0.1, 0.2, 0.5, 1, 2, 3]), ng = round(cg * t, 4), na = round(ca * t, 4);
     var mg = round(ng * Mg_, 3), ma = round(na * Ma, 3);
     var verb = ai < r.l.length ? "реагират с" : "се получават от";
-    var ratio = "По уравнението " + pl(cg, "mol", "mol") + " " + sp(Fg) + " → " + ca + " mol " + sp(Fa) + ".";
+    var ratio = "По уравнението " + cg + " mol " + sp(Fg) + " → " + ca + " mol " + sp(Fa) + ".";
     if (rng() < 0.3) {
       return num("По уравнението " + eqHtml(r, r.c) + ": колко мола " + sp(Fa) + " " + verb + " " + fmt(ng) + " mol " + sp(Fg) + "?", na,
         ["Коефициентите показват в какво отношение са моловете на веществата.", ratio + " Значи n(" + sp(Fa) + ") = " + fmt(ng) + " · " + ca + " : " + cg + "."],
