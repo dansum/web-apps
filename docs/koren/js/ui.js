@@ -1207,7 +1207,8 @@ window.KOREN = window.KOREN || {};
     html += '<section class="card"><h2 class="h-small">Напредък по клас</h2><div class="grade-progress">' + gs.map(function (x) {
       var sk = getSkillsF({ subject: subj.id }).filter(function (s) { return (s.grade | 0) === x; });
       var ready = sk.filter(function (s) { return canPractice(s.id); });
-      var gm = computeMastery(ready);
+      var gf = api("gradeMastery");
+      var gm = normMastery(gf ? safe(function () { return gf(subj.id, x); }, null) : null, ready);
       return '<a class="gp-item" href="#/subject/' + encodeURIComponent(subj.id) + qs({ g: x }) + '"' + (x === g ? ' aria-current="true"' : "") + ">" +
         '<span class="gp-g">' + x + ' <span class="gp-kl">клас</span></span>' +
         (ready.length ? stackedBar(gm) + '<span class="gp-pct">' + Math.round(gm.percent) + "%</span>" : '<span class="gp-soon">скоро</span>') +

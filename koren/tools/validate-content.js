@@ -31,13 +31,24 @@ var GEN_RUNS = 200;   // пускания на всеки генератор
 // Наредба 5 (ДОС): index.json → [page_from, page_to] на предмета. Учебни програми: math.json и
 // other-subjects.json → 1..pages_total за предмета и класа. Непроверима страница → предупреждение.
 var SRC_DIR = path.join(__dirname, "..", "sources", "mon");
-var SRC = { naredba: [], programs: [] };
+var SRC = { naredba: [], programs: [], topics: {} };   // topics: "предмет|клас" → [мин., макс. страница на темите]
 (function () {
   function readJson(f) { try { return JSON.parse(fs.readFileSync(path.join(SRC_DIR, f), "utf8")); } catch (e) { return null; } }
   var idx = readJson("index.json");
   if (Array.isArray(idx)) idx.forEach(function (e) {
     if (e && typeof e.page_from === "number") SRC.naredba.push({ name: String(e.subject || "").replace(/\s+/g, " ").toUpperCase(), appendix: e.appendix, from: e.page_from, to: e.page_to });
   });
+  // topics.jsonl: страниците на темите във всяка програма. Страница на тема е в [мин − 1, макс + 2].
+  try {
+    fs.readFileSync(path.join(SRC_DIR, "topics.jsonl"), "utf8").split("\n").forEach(function (line) {
+      if (!line.trim()) return;
+      var o; try { o = JSON.parse(line); } catch (e) { return; }
+      if (!o || !Array.isArray(o.pages) || !o.pages.length) return;
+      var k = String(o.subject || "").toLowerCase() + "|" + o.grade, r = SRC.topics[k] || [Infinity, -Infinity];
+      o.pages.forEach(function (pg) { if (typeof pg === "number") { r[0] = Math.min(r[0], pg); r[1] = Math.max(r[1], pg); } });
+      SRC.topics[k] = r;
+    });
+  } catch (e) { /* няма файл — проверката по теми се пропуска */ }
   ["math.json", "other-subjects.json"].forEach(function (f) {
     var arr = readJson(f);
     if (Array.isArray(arr)) arr.forEach(function (e) {
@@ -79,6 +90,9 @@ function checkSourcePage(skill) {
     if (!progs.length) return { level: "aggr", msg: "със source.page, който не може да се провери (няма такава учебна програма в sources/mon — при „клас по памет“ не давайте страница)" };
     var max = Math.max.apply(null, progs.map(function (e) { return e.pages; }));
     if (page > max) return { level: "warn", msg: "source.page " + page + " е извън „" + doc + "“: програмата (" + progs[0].file + ", " + g + ". клас) има " + max + " страници" };
+    var tr = SRC.topics[progs[0].name + "|" + g];
+    if (tr && isFinite(tr[0]) && (page < tr[0] - 1 || page > tr[1] + 2))
+      return { level: "warn", msg: "source.page " + page + " е извън темите на „" + doc + "“: темите са на стр. " + tr[0] + "–" + tr[1] + " (topics.jsonl), позволено " + Math.max(1, tr[0] - 1) + "–" + (tr[1] + 2) };
     return null;
   }
   return { level: "aggr", msg: "със source.page, но source.doc не е нито Наредба 5, нито УП — страницата не се проверява" };
