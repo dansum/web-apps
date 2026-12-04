@@ -10,7 +10,7 @@ var fs = require("fs");
 var path = require("path");
 var vm = require("vm");
 
-var ROOT = path.join(__dirname, "..", "..", "docs", "koren");
+var ROOT = process.env.KOREN_DOCS ? path.resolve(process.env.KOREN_DOCS) : path.join(__dirname, "..", "..", "docs", "koren");   // KOREN_DOCS — само за тестове на валидатора
 var DATA = path.join(ROOT, "data");
 var errors = [], warnings = [];
 var FILTER = (process.argv[2] || "").replace(/\.js$/, "").toLowerCase();
