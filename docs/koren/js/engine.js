@@ -232,11 +232,21 @@ window.KOREN = window.KOREN || {};
           lastPracticed: typeof s.lastPracticed === "number" ? s.lastPracticed : null,
           nextReview: typeof s.nextReview === "number" ? s.nextReview : null,
           streak: Math.max(0, Math.floor(+s.streak || 0)),
-          history: Array.isArray(s.history) ? s.history.slice(-HISTORY_MAX) : []
+          history: Array.isArray(s.history) ? s.history.slice(-HISTORY_MAX).map(cleanHistory).filter(Boolean) : []
         };
       });
     }
     return st;
+  }
+
+  // Запис от историята на умение: само познатите полета с верни типове.
+  function cleanHistory(h) {
+    if (!isObj(h) || typeof h.correct !== "boolean") return null;
+    var o = { t: typeof h.t === "number" ? h.t : 0, kind: typeof h.kind === "string" ? h.kind.slice(0, 20) : "", correct: h.correct, hint: h.hint === true };
+    if (typeof h.g === "number" && h.g >= 0 && h.g < 1) o.g = h.g;
+    if (typeof h.ms === "number" && h.ms > 0 && isFinite(h.ms)) o.ms = Math.round(h.ms);
+    if (h.conf === 1 || h.conf === 2 || h.conf === 3) o.conf = h.conf;
+    return o;
   }
 
   function load() {
@@ -852,7 +862,7 @@ window.KOREN = window.KOREN || {};
     var n = Array.isArray(ex.choices) ? ex.choices.length : 0;
     if (ex.type === "choice" && n >= 2) return Math.round(100 / n) / 100;
     if (ex.type === "multi") return 0.05;
-    return 0.02;   // number, text
+    return 0.05;   // number, text
   }
 
   // guessingSignal(session) → {guessing, fastWrong}
@@ -914,7 +924,8 @@ window.KOREN = window.KOREN || {};
       }
       p = p + (1 - p) * BKT.pLearn;
     });
-    return Math.round(1000 * Math.max(0, Math.min(1, p))) / 1000;
+    // Никога 0 % или 100 %: една грешка или един верен отговор винаги имат значение.
+    return Math.round(1000 * Math.max(0.01, Math.min(0.99, p))) / 1000;
   }
 
   // Приключва сесията: прилага правилата за нивата. Идемпотентна.

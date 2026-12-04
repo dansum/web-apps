@@ -473,6 +473,143 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(deleteCard(el));
   };
 
+  var CONF_NAMES = { 1: "Не съм сигурен", 2: "Донякъде", 3: "Сигурен съм" };
+  var gridRedraw = null;
+
+  function countsLine(c) {
+    var row = h("div", { class: "mn-counts" });
+    [4, 3, 2, 1, 0].forEach(function (i) { row.appendChild(h("span", null, levelName(i) + " ", h("b", null, String(c[i] || 0)))); });
+    return row;
+  }
+  function deltaText(wc) {
+    if (!wc || !wc.list.length) return h("span", { class: "mn-delta mn-same" }, "Без промяна тази седмица");
+    var parts = [];
+    if (wc.ups) parts.push(plural(wc.ups, "умение нагоре", "умения нагоре"));
+    if (wc.downs) parts.push(plural(wc.downs, "умение надолу", "умения надолу"));
+    var sign = wc.delta > 0 ? "+" + wc.delta + "%" : wc.delta < 0 ? "−" + Math.abs(wc.delta) + "%" : "±0%";
+    return h("span", { class: "mn-delta " + (wc.delta > 0 ? "mn-up" : wc.delta < 0 ? "mn-down" : "mn-same") },
+      sign + " тази седмица" + (parts.length ? " (" + parts.join(", ") + ")" : ""));
+  }
+
+  function coursesCard(subs, d) {
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-subj" },
+      h("h3", { id: "mn-h-subj", text: "Ниво на курса" }),
+      h("p", { class: "mn-muted", style: { marginTop: "-.3em" } }, "Всяко умение носи точки: Запознат 50, Владее 80, Усвоено 100. Процентът е колко от всички точки в курса имаш."));
+    var grid = h("div", { class: "mn-grid" });
+    subs.forEach(function (s) {
+      var m = courseM(s.id), n = m.skills != null ? m.skills : m.counts.reduce(function (a, b) { return a + b; }, 0);
+      var wc = weekChange(d, s.id);
+      var btn = h("button", { type: "button", class: "mn-btn mn-ghost mn-small", style: { marginLeft: 0, marginTop: "6px" },
+        "aria-label": "Раздели по " + s.name, onclick: function () {
+          progressSubject = s.id;
+          if (gridRedraw) gridRedraw();
+          var hd = document.getElementById("mn-h-grid");
+          if (hd) { hd.setAttribute("tabindex", "-1"); hd.scrollIntoView({ block: "start" }); hd.focus({ preventScroll: true }); }
+        } }, "Раздели");
+      grid.appendChild(h("div", { class: "mn-course" },
+        h("div", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name)),
+        h("div", { class: "mn-big" }, (m.percent || 0) + "%", h("small", null, plural(n, "умение", "умения"))),
+        levelBar(m.counts),
+        countsLine(m.counts),
+        deltaText(wc),
+        h("div", null, btn)));
+    });
+    if (!subs.length) grid.appendChild(h("p", { class: "mn-muted", text: "Още няма заредени предмети." }));
+    card.appendChild(grid);
+    card.appendChild(legend());
+    return card;
+  }
+
+  function weekCard(subs, d) {
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-week" }, h("h3", { id: "mn-h-week", text: "Какво се промени тази седмица" }));
+    var ws = dateKey(mondayOf(new Date()));
+    var act = safe(function () { return E().activity(7); }, []) || [], tasks = 0, good = 0;
+    act.forEach(function (a) { if (a.date >= ws) { tasks += a.attempts || 0; good += a.correct || 0; } });
+    card.appendChild(h("p", null, "От понеделник: ", h("b", null, plural(tasks, "задача", "задачи")),
+      tasks ? " · " + pct(good, tasks) + "% верни" : ""));
+    var all = [];
+    subs.forEach(function (s) { var wc = weekChange(d, s.id); wc.list.forEach(function (x) { x.subject = s; all.push(x); }); });
+    all.sort(function (a, b) { return (b.to - b.from) - (a.to - a.from) || b.to - a.to; });
+    if (!all.length) {
+      card.appendChild(h("p", { class: "mn-muted", text: tasks ? "Нивата още не са се променили. Едно упражнение без грешка вдига нивото." : "Тази седмица още не си учил(а). Започни с плана в „Ментор“." }));
+      return card;
+    }
+    var ul = h("ul", { class: "mn-list" });
+    all.slice(0, 8).forEach(function (x) {
+      ul.appendChild(h("li", null,
+        h("span", { "aria-hidden": "true" }, x.subject.icon || ""),
+        h("a", { href: "#/skill/" + encodeURIComponent(x.skillId), style: { color: "var(--mn-link)" } }, skillTitle(x.skillId)),
+        h("span", { class: "mn-why" },
+          h("span", { class: "mn-tag mn-l" + x.from }, levelName(x.from)), x.to > x.from ? " → " : " ↓ ",
+          h("span", { class: "mn-tag mn-l" + x.to }, levelName(x.to)))));
+    });
+    card.appendChild(ul);
+    if (all.length > 8) card.appendChild(h("p", { class: "mn-muted" }, "И още " + (all.length - 8) + "."));
+    return card;
+  }
+
+  /* ---------- увереност и калибриране (метапознание) ---------- */
+  function emptyCal() { return { sure: { n: 0, correct: 0, rate: null }, maybe: { n: 0, correct: 0, rate: null }, unsure: { n: 0, correct: 0, rate: null }, total: 0 }; }
+  function calibrationData(skillId) {
+    var e = E(), c = null;
+    if (e && typeof e.calibration === "function") c = safe(function () { return e.calibration(skillId || null); }, null);
+    var out = emptyCal();
+    if (c && typeof c === "object" && c.sure && c.maybe && c.unsure) {
+      ["sure", "maybe", "unsure"].forEach(function (k) {
+        var n = num(c[k].n, 0, 0, 1e7), cr = num(c[k].correct, 0, 0, n);
+        out[k] = { n: n, correct: cr, rate: n ? cr / n : null };
+      });
+    } else {
+      // резервно: четем полето conf в историята на уменията
+      var key = { 1: "unsure", 2: "maybe", 3: "sure" };
+      (skillId ? [{ id: skillId }] : allSkills()).forEach(function (s) {
+        (state(s.id).history || []).slice(-50).forEach(function (x) {
+          var k = x && key[x.conf != null ? x.conf : x.confidence];
+          if (!k) return;
+          out[k].n++; if (x.correct) out[k].correct++;
+        });
+      });
+      ["sure", "maybe", "unsure"].forEach(function (k) { out[k].rate = out[k].n ? out[k].correct / out[k].n : null; });
+    }
+    out.total = out.sure.n + out.maybe.n + out.unsure.n;
+    return out;
+  }
+  /* Кратка оценка: {kind, text}. kind: few | over | under | good | ok */
+  function calibrationVerdict(c) {
+    if (c.total < 5) return { kind: "few", text: "Още са малко отговорите с отбелязана увереност. Отбележи я при поне 5 задачи и тук ще видиш картина." };
+    var S = c.sure, U = c.unsure;
+    if (S.n >= 3 && S.rate < 0.7) return { kind: "over", text: "Понякога си сигурен(на), а грешиш. Когато се чувстваш сигурен(на), провери отговора още веднъж." };
+    if (U.n >= 3 && U.rate >= 0.7) return { kind: "under", text: "Знаеш повече, отколкото мислиш. Довери се малко повече на себе си." };
+    if (S.n >= 3 && S.rate >= 0.85 && (U.n < 3 || U.rate <= S.rate - 0.2)) return { kind: "good", text: "Добре усещаш кога знаеш и кога не. Това помага да учиш точно това, което ти липсва." };
+    return { kind: "ok", text: "Усещането ти още се настройва. Продължавай да отбелязваш колко си сигурен(на)." };
+  }
+  M.calibrationSummary = function (skillId) { var c = calibrationData(skillId); return { data: c, verdict: calibrationVerdict(c) }; };
+
+  function calibrationCard() {
+    var c = calibrationData(null), v = calibrationVerdict(c), d = loadData();
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-cal" },
+      h("h3", { id: "mn-h-cal", text: "Знаеш ли кога знаеш?" }),
+      h("p", { class: "mn-muted" }, "Преди отговор можеш да кажеш колко си сигурен(на). Тук виждаш колко често си прав(а) при всеки избор."));
+    if (!c.total) {
+      card.appendChild(h("p", null, d.prefs.askConfidence
+        ? "Още няма отговори с отбелязана увереност. При следващото упражнение избери колко си сигурен(на), преди да провериш."
+        : "Въпросът „Колко си сигурен?“ е изключен. Можеш да го включиш в „Ментор“."));
+      if (!d.prefs.askConfidence) card.appendChild(link("#/mentor", "Към „Ментор“", "mn-btn mn-ghost"));
+      return card;
+    }
+    [["sure", 3], ["maybe", 2], ["unsure", 1]].forEach(function (k) {
+      var x = c[k[0]], p = x.rate == null ? 0 : Math.round(100 * x.rate);
+      card.appendChild(h("div", { class: "mn-cal-row" },
+        h("span", null, CONF_NAMES[k[1]]),
+        h("div", { class: "mn-bar", role: "img", "aria-label": CONF_NAMES[k[1]] + ": " + (x.n ? p + "% верни от " + x.n : "няма отговори") },
+          h("i", { style: { width: p + "%" } })),
+        h("span", null, x.n ? h("b", null, p + "%") : "—", x.n ? h("small", { class: "mn-muted" }, " от " + x.n) : null)));
+    });
+    card.appendChild(h("p", { class: "mn-verdict", role: "note" }, v.text));
+    card.appendChild(h("p", { class: "mn-muted", style: { fontSize: ".88rem" } }, "Да знаеш какво знаеш се нарича метапознание. То помага да избереш какво да преговориш."));
+    return card;
+  }
+
   /* Изтрива целия напредък и данните на ментора. Потвърждението е в страницата (без confirm()). */
   M.deleteMyData = function () {
     var e = E();
@@ -585,7 +722,7 @@ window.KOREN = window.KOREN || {};
   }
 
   function skillGridCard(subs) {
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-grid" }, h("h3", { id: "mn-h-grid", text: "Умения по раздели" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-grid" }, h("h3", { id: "mn-h-grid", text: "Раздели и умения" }));
     if (!subs.length) { card.appendChild(h("p", { class: "mn-muted", text: "Няма предмети." })); return card; }
     if (!progressSubject || !subjectById(progressSubject)) {
       // по подразбиране: предметът с най-много активност
@@ -614,7 +751,14 @@ window.KOREN = window.KOREN || {};
         });
         var gs = list.map(function (s) { return +s.grade || 0; }).filter(Boolean);
         var g1 = gs.length ? Math.min.apply(null, gs) : (+u.grade || 0), g2 = gs.length ? Math.max.apply(null, gs) : g1;
-        body.appendChild(h("div", { class: "mn-unit" }, h("h4", null, plain(u.title) + (g1 ? " · " + (g1 === g2 ? g1 : g1 + "–" + g2) + " клас" : "")), chips));
+        var um = u.id === "__other" ? masteryOf(list, curLevel) : unitM(u.id, progressSubject);
+        body.appendChild(h("div", { class: "mn-unit" },
+          h("h4", null, h("span", null, plain(u.title)), g1 ? h("small", null, (g1 === g2 ? g1 : g1 + "–" + g2) + " клас") : null,
+            h("span", { class: "mn-pct" }, (um.percent || 0) + "%")),
+          h("div", { class: "mn-bar mn-thin", role: "img", "aria-label": "Раздел „" + plain(u.title) + "“: " + (um.percent || 0) + "%. " +
+            um.counts.map(function (c, i) { return levelName(i) + ": " + c; }).join(", ") },
+            [4, 3, 2, 1].map(function (i) { return um.counts[i] ? h("i", { class: "mn-l" + i, style: { width: (100 * um.counts[i] / Math.max(1, list.length)) + "%" } }) : null; })),
+          chips));
       });
       if (!sk.length) body.appendChild(h("p", { class: "mn-muted", text: "Няма умения в този предмет." }));
     }
@@ -623,6 +767,7 @@ window.KOREN = window.KOREN || {};
         onclick: function () { progressSubject = s.id; draw(); } }, (s.icon ? s.icon + " " : "") + s.name));
     });
     card.appendChild(tabs); card.appendChild(legend()); card.appendChild(body);
+    gridRedraw = draw;
     draw();
     return card;
   }
@@ -761,9 +906,65 @@ window.KOREN = window.KOREN || {};
     grid.appendChild(planCard());
     grid.appendChild(goalsCard(el));
     wrap.appendChild(grid);
+    var grid2 = h("div", { class: "mn-grid" });
+    grid2.appendChild(weekBySubjectCard(d));
+    grid2.appendChild(confidenceSettingCard(el));
+    wrap.appendChild(grid2);
     wrap.appendChild(tipsCard());
     wrap.appendChild(journalCard(el));
   };
+
+  /* Седмичен преглед по предмети: задачи, точност и промяна на нивото на курса. */
+  function weekStats() {
+    var from = mondayOf(new Date()).getTime(), per = {};
+    allSkills().forEach(function (s) {
+      (state(s.id).history || []).forEach(function (x) {
+        var t = toMs(x && x.t); if (t == null || t < from) return;
+        var p = per[s.subject] = per[s.subject] || { n: 0, c: 0 };
+        p.n++; if (x.correct) p.c++;
+      });
+    });
+    return per;
+  }
+  function weekBySubjectCard(d) {
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-wsub" }, h("h3", { id: "mn-h-wsub", text: "Седмицата по предмети" }));
+    var per = weekStats(), ul = h("ul", { class: "mn-list" }), any = false;
+    subjects().forEach(function (s) {
+      var p = per[s.id], wc = weekChange(d, s.id);
+      if (!p && !wc.list.length) return;
+      any = true;
+      ul.appendChild(h("li", null, h("span", { "aria-hidden": "true" }, s.icon || ""), h("b", null, s.name),
+        h("span", { class: "mn-why" }, (p ? plural(p.n, "задача", "задачи") + " · " + pct(p.c, p.n) + "% верни · " : "") + "курс " + courseM(s.id).percent + "% ", deltaText(wc))));
+    });
+    if (!any) {
+      card.appendChild(h("p", { class: "mn-muted", text: "Тази седмица още няма решени задачи. Започни с плана за днес." }));
+      return card;
+    }
+    card.appendChild(ul);
+    var n = Object.keys(per).length;
+    card.appendChild(h("p", { class: "mn-muted" }, n >= 2 ? "Учиш " + n + " предмета — смесването помага да помниш по-дълго."
+      : "Тази седмица учиш един предмет. Опитай и друг — редуването помага да помниш."));
+    return card;
+  }
+
+  /* Настройка: да пита ли упражнението „Колко си сигурен?“ преди отговор. */
+  function confidenceSettingCard(rootEl) {
+    var d = loadData(), c = calibrationData(null), v = calibrationVerdict(c);
+    var box = h("input", { type: "checkbox", id: "mn-conf-on" });
+    box.checked = d.prefs.askConfidence;
+    var msg = h("p", { class: "mn-msg", role: "status", "aria-live": "polite" });
+    box.addEventListener("change", function () {
+      M.setWantsConfidence(box.checked);
+      msg.textContent = box.checked ? "Включено. Ще те питам при следващото упражнение." : "Изключено.";
+    });
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-conf" },
+      h("h3", { id: "mn-h-conf", text: "Колко си сигурен?" }),
+      h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Не съм сигурен“, „Донякъде“ или „Сигурен съм“. Така се учиш да усещаш какво знаеш."),
+      h("label", { class: "mn-switch", for: "mn-conf-on" }, box, "Питай ме преди всеки отговор"),
+      msg);
+    if (c.total) card.appendChild(h("p", { class: "mn-verdict" }, v.text));
+    return card;
+  }
 
   function planCard() {
     var plan = M.todayPlan(5), today = startOfDay(new Date()).getTime();
@@ -879,8 +1080,9 @@ window.KOREN = window.KOREN || {};
     });
     return { t: t, acc: t.attempts ? t.correct / t.attempts : null, activeDays: activeDays, daysSince: daysSince,
       due: dueList().length, subjCount: Object.keys(subjRecent).length, recentSkills: Object.keys(subjRecent).reduce(function (a, k) { return a + subjRecent[k]; }, 0),
-      stuck: stuck, massed: massed };
+      stuck: stuck, massed: massed, guessCount: guessThisWeek(), calKind: calibrationVerdict(calibrationData(null)).kind };
   }
+  function guessThisWeek() { var d = loadData(); return d.guess.week === weekKey() ? d.guess.count : 0; }
 
   var TIPS = [
     { id: "start", when: function (b) { return !b.t.attempts; },
@@ -892,6 +1094,15 @@ window.KOREN = window.KOREN || {};
     { id: "gap", when: function (b) { return b.daysSince != null && b.daysSince >= 3; },
       title: "Върни се постепенно", text: function (b) { return "Последно си учил(а) преди " + b.daysSince + " дни. Започни с преговор — така ще видиш какво е останало."; },
       why: "Опитът да си спомниш (дори неуспешен) засилва паметта повече от препрочитането." },
+    { id: "slow", when: function (b) { return b.guessCount > 0; },
+      title: "Забави малко", text: "Тази седмица някои отговори бяха много бързи и грешни. Прочети условието два пъти, преди да отговориш. Ако не знаеш — натисни „Не знам“ и виж решението.",
+      why: "Когато бързаме, мозъкът гадае, вместо да мисли. Пауза от няколко секунди често стига." },
+    { id: "overconf", when: function (b) { return b.calKind === "over"; },
+      title: "Провери, когато си сигурен(на)", text: "Понякога се чувстваш сигурен(на), а отговорът е грешен. Точно тези задачи си струва да прегледаш отново.",
+      why: "Грешките, в които сме били сигурни, се помнят най-добре, когато ги разберем (ефект на хиперкорекцията)." },
+    { id: "underconf", when: function (b) { return b.calKind === "under"; },
+      title: "Довери се повече", text: "Често казваш „Не съм сигурен“, а отговаряш вярно. Знаеш повече, отколкото мислиш.",
+      why: "Точната представа за собственото знание помага да решиш какво да учиш (метапознание)." },
     { id: "retrieval", when: function (b) { return b.t.attempts > 0; },
       title: "Изпитвай се, не само препрочитай", text: "Преди да отвориш урока, опитай задача. Ако не стане — тогава урока. Тестовете на раздел са тренировка, не наказание.",
       why: "Извличане от паметта (Roediger и Karpicke, 2006): който се изпитва, помни повече след седмица от който само препрочита." },

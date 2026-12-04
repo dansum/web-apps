@@ -52,11 +52,12 @@ function load(rel) {
     return true;
   } catch (e) {
     var line = "";
-    var m = /:(\d+)/.exec(String(e.stack || "").split("\n")[0] || "");
+    var m = new RegExp(rel.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&") + ":(\\d+)").exec(String(e.stack || ""));
     if (m) line = " (ред " + m[1] + ")";
     var hint = "";
     if (/already been declared/.test(e.message)) hint = " — друг data-файл вече обявява същото глобално име. Оградете целия файл в (function () { ... })();";
-    else if (e instanceof SyntaxError) hint = " — синтактична грешка: проверете кавички, запетаи и скоби" + line;
+    else if (e && e.name === "SyntaxError") hint = " — синтактична грешка" + line + ": проверете кавички, запетаи и скоби";
+    else hint = line;
     err(rel, "грешка при зареждане — " + e.message + hint);
     return false;
   }
@@ -369,7 +370,8 @@ function report() {
   console.log("Файлове с данни: " + (dataFiles.length ? dataFiles.join(", ") : "няма"));
   console.log("");
   console.log("Предмет        Умения  Задачи  С генератор");
-  Object.keys(perSubject).sort().forEach(function (k) {
+  var ORDER = ["math", "physics", "chemistry", "biology", "history", "bulgarian", "geography"];
+  Object.keys(perSubject).sort(function (a, b) { var ia = ORDER.indexOf(a), ib = ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : 1); }).forEach(function (k) {
     var p = perSubject[k];
     console.log(pad(names[k] || k, 15) + pad(String(p.skills), 8) + pad(String(p.exercises), 8) + p.generators);
   });

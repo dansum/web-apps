@@ -40,12 +40,12 @@ window.KOREN = window.KOREN || {};
 
   function subjectColor(id) {
     var s = safe(function () { return eng().getSubject(id); });
-    return (s && s.color) || "#27AAE1";
+    return (s && s.color) || "var(--sky)";
   }
   ui.subjectColor = subjectColor;
 
-  // Цвят: приемаме само #RGB/#RRGGBB, за да е безопасно в style атрибут.
-  function cssColor(c) { return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(c || "") ? c : "#27AAE1"; }
+  // Цвят: приемаме само #RGB/#RRGGBB (цветът на предмета идва от съдържанието), за да е безопасно в style атрибут.
+  function cssColor(c) { return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(c || "") ? c : "var(--sky)"; }
 
   function safe(fn, fallback) {
     try { var v = fn(); return v === undefined ? fallback : v; }
@@ -67,6 +67,82 @@ window.KOREN = window.KOREN || {};
     var sk = safe(function () { return eng().getSkill(id); });
     var title = sk ? sk.title : id;
     return '<a class="' + (cls || "") + '" href="#/skill/' + encodeURIComponent(id) + '">' + esc(title) + "</a>";
+  }
+
+  /* ---------- Напредък в курса и в раздела (като в Кан Академия) ---------- */
+  // Ядро дава courseMastery(subjectId) и unitMastery(unitId). Докато ги няма — смятаме сами:
+  // точки по нивата (0/0/50/80/100) ÷ (100 × броя умения).
+  function levelPoints(n) {
+    var L = levels()[n];
+    if (L && typeof L.points === "number") return L.points;
+    return [0, 0, 50, 80, 100][n] || 0;
+  }
+  function computeMastery(skills) {
+    var counts = [0, 0, 0, 0, 0], pts = 0;
+    skills.forEach(function (sk) {
+      var lv = Math.max(0, Math.min(4, skillState(sk.id || sk).level | 0));
+      counts[lv]++; pts += levelPoints(lv);
+    });
+    var max = 100 * skills.length;
+    return { percent: max ? 100 * pts / max : 0, counts: counts, points: pts, maxPoints: max, total: skills.length };
+  }
+  function normMastery(r, skills) {
+    var base = computeMastery(skills);
+    if (typeof r === "number" && isFinite(r)) { base.percent = r; return base; }
+    if (r && typeof r === "object") {
+      if (typeof r.percent === "number" && isFinite(r.percent)) base.percent = r.percent;
+      if (Array.isArray(r.counts) && r.counts.length === 5) base.counts = r.counts.map(function (x) { return x | 0; });
+    }
+    base.percent = Math.max(0, Math.min(100, base.percent));
+    return base;
+  }
+  function courseMastery(subjectId) {
+    var e = eng();
+    var skills = safe(function () { return e.getSkills({ subject: subjectId }); }, []) || [];
+    var r = null;
+    if (typeof e.courseMastery === "function") r = safe(function () { return e.courseMastery(subjectId); }, null);
+    else if (typeof e.subjectMastery === "function") r = safe(function () { return e.subjectMastery(subjectId); }, null);
+    return normMastery(r, skills);
+  }
+  function unitMastery(unitId) {
+    var e = eng();
+    var skills = safe(function () { return e.getSkills({ unitId: unitId }); }, []) || [];
+    var r = typeof e.unitMastery === "function" ? safe(function () { return e.unitMastery(unitId); }, null) : null;
+    return normMastery(r, skills);
+  }
+  ui.courseMastery = courseMastery;
+  ui.unitMastery = unitMastery;
+
+  // Сегментирана лента: Усвоено, Владее, Запознат, Опитано (отляво надясно), останалото е сиво.
+  function stackedBar(m) {
+    var total = m.total || m.counts.reduce(function (a, b) { return a + b; }, 0) || 1;
+    var label = "Усвоено в курса: " + Math.round(m.percent) + " процента. " +
+      [4, 3, 2, 1, 0].map(function (i) { return levelName(i) + ": " + (m.counts[i] | 0); }).join(", ");
+    return '<div class="stacked-bar" role="img" aria-label="' + esc(label) + '">' +
+      [4, 3, 2, 1].map(function (i) {
+        return m.counts[i] ? '<span class="seg-' + i + '" style="width:' + (100 * m.counts[i] / total).toFixed(2) + '%"></span>' : "";
+      }).join("") + "</div>";
+  }
+  function masteryBlock(m, label) {
+    return '<div class="mastery"><div class="mastery-head"><span class="mastery-pct">' + Math.round(m.percent) + '%</span>' +
+      '<span class="mastery-label">' + esc(label) + "</span></div>" + stackedBar(m) +
+      '<div class="mastery-legend" aria-hidden="true">' + [4, 3, 2, 1, 0].map(function (i) {
+        return '<span><span class="dot seg-' + i + '"></span>' + esc(levelName(i)) + ": " + (m.counts[i] | 0) + "</span>";
+      }).join("") + "</div></div>";
+  }
+
+  // Връзки между предметите: {from, to} където from е предпоставка от друг предмет.
+  function crossLinks(subjectId) {
+    var e = eng(), out = [];
+    var all = safe(function () { return e.getSkills({}); }, []) || [];
+    all.forEach(function (sk) {
+      (sk.prereqs || []).forEach(function (pid) {
+        var p = safe(function () { return e.getSkill(pid); });
+        if (!p || p.subject === sk.subject) return;
+        if (!subjectId || p.subject === subjectId || sk.subject === subjectId) out.push({ from: p, to: sk });
+      });
+    });
+    return out;
   }
 
   /* ---------- Санитайзер за доверено съдържание ---------- */
@@ -207,21 +283,67 @@ window.KOREN = window.KOREN || {};
     return "Добър вечер!";
   }
 
-  function subjectCards() {
-    var subs = safe(function () { return eng().getSubjects(); }, []) || [];
-    if (!subs.length) return '<div class="empty">Предметите се подготвят.</div>';
-    return '<div class="card-grid">' + subs.map(function (s) {
-      var m = safe(function () { return eng().subjectMastery(s.id); }, null) || { percent: 0 };
-      var pct = Math.round(m.percent || 0);
-      var nSkills = (safe(function () { return eng().getSkills({ subject: s.id }); }, []) || []).length;
+  // Седемте предмета по спецификацията — за карта „Скоро“, ако файлът на предмета още липсва.
+  var PLANNED = [
+    { id: "math", name: "Математика", color: "#2E7D32" },
+    { id: "physics", name: "Физика", color: "#1565C0" },
+    { id: "chemistry", name: "Химия", color: "#6A1B9A" },
+    { id: "biology", name: "Биология", color: "#00897B" },
+    { id: "history", name: "История", color: "#8D6E63" },
+    { id: "bulgarian", name: "Български език и литература", color: "#C62828" },
+    { id: "geography", name: "География", color: "#EF6C00" }
+  ];
+
+  function gradeRange(skills) {
+    var g = skills.map(function (s) { return s.grade | 0; }).filter(function (x) { return x > 0; });
+    if (!g.length) return "";
+    var lo = Math.min.apply(null, g), hi = Math.max.apply(null, g);
+    return lo === hi ? lo + " клас" : lo + "–" + hi + " клас";
+  }
+
+  function linkedSubjects(subjectId) {
+    var seen = {}, out = [];
+    crossLinks(subjectId).forEach(function (l) {
+      var other = l.from.subject === subjectId ? l.to.subject : l.from.subject;
+      if (!seen[other]) { seen[other] = 1; out.push(other); }
+    });
+    return out;
+  }
+
+  function subjectCards(opts) {
+    opts = opts || {};
+    var e = eng();
+    var subs = safe(function () { return e.getSubjects(); }, []) || [];
+    if (!subs.length && !opts.planned) return '<div class="empty">Предметите се подготвят.</div>';
+    var have = {};
+    subs.forEach(function (s) { have[s.id] = 1; });
+    var html = subs.map(function (s) {
+      var skills = safe(function () { return e.getSkills({ subject: s.id }); }, []) || [];
+      var units = safe(function () { return e.getUnits(s.id); }, []) || [];
+      var m = courseMastery(s.id);
+      var pct = Math.round(m.percent);
       var c = cssColor(s.color);
+      var linked = opts.links ? linkedSubjects(s.id).map(function (id) {
+        var o = safe(function () { return e.getSubject(id); });
+        return o ? o.name : null;
+      }).filter(Boolean) : [];
       return '<a class="card subject-card" style="--c:' + c + '" href="#/subject/' + encodeURIComponent(s.id) + '">' +
         '<div class="subject-head"><span class="subject-icon" aria-hidden="true">' + esc(s.icon || "📘") + '</span>' +
-        '<div><h3>' + esc(s.name) + '</h3><span class="muted small">' + nSkills + ' умения</span></div></div>' +
-        '<div class="bar" style="--c:' + c + '" role="img" aria-label="Усвоено ' + pct + ' процента"><span style="width:' + pct + '%"></span></div>' +
-        '<div class="row small"><span class="percent">' + pct + '%</span><span class="muted">усвоено</span></div>' +
+        '<div><h3>' + esc(s.name) + '</h3><span class="subject-meta muted small"><span>' + units.length + " " + (units.length === 1 ? "раздел" : "раздела") +
+        "</span><span>" + skills.length + " умения</span>" + (gradeRange(skills) ? "<span>" + esc(gradeRange(skills)) + "</span>" : "") + "</span></div></div>" +
+        stackedBar(m) +
+        '<div class="row small"><span class="percent">' + pct + '%</span><span class="muted">от курса</span></div>' +
+        (linked.length ? '<p class="small muted" style="margin:0">Свързан с: ' + esc(linked.join(", ")) + "</p>" : "") +
         "</a>";
-    }).join("") + "</div>";
+    }).join("");
+    if (opts.planned) {
+      html += PLANNED.filter(function (p) { return !have[p.id]; }).map(function (p) {
+        return '<div class="card subject-card soon" style="--c:' + cssColor(p.color) + '" aria-disabled="true">' +
+          '<div class="subject-head"><span class="subject-icon" aria-hidden="true">📘</span>' +
+          "<div><h3>" + esc(p.name) + '</h3><span class="muted small">Скоро</span></div></div></div>';
+      }).join("");
+    }
+    return '<div class="card-grid">' + html + "</div>";
   }
 
   function nextItem(id, reason) {
@@ -295,7 +417,11 @@ window.KOREN = window.KOREN || {};
 
   function viewSubjects() {
     setTitle("Предмети");
-    app.innerHTML = '<h1 class="page-title">Предмети</h1><p class="lead">Избери предмет, за да видиш дървото на уменията му.</p>' + subjectCards();
+    var links = crossLinks(null).length;
+    app.innerHTML = '<h1 class="page-title">Предмети</h1><p class="lead">Избери предмет, за да видиш уменията и напредъка си в него.</p>' +
+      subjectCards({ planned: true, links: true }) +
+      (links ? '<p class="muted small" style="margin-top:16px">Предметите са свързани: ' + links + ' умения ползват знания от друг предмет. ' +
+        '<a href="#/map">Виж връзките на картата</a>.</p>' : "");
   }
 
   /* ================= Карта на знанието ================= */
