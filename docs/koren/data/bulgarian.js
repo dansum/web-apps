@@ -1,7 +1,8 @@
-/* Корен — Български език и литература, 5.–8. клас. Собственик: агент Български език (БЕЛ).
-   Четене с разбиране, граматика, правопис, литература.
-   Текстовете за четене са написани за платформата. Цитатите са кратки откъси
-   от класици, които са обществено достояние (Ботев, Каравелов).
+/* Корен — Български език и литература, 1.–7. клас (и едно умение за 8. клас).
+   Собственик: агент БЕЛ 1–7. Предметът „bulgarian“ се регистрира тук.
+   v0.3: каталог на всички очаквани резултати по ДОС (Наредба № 5, прил. 1) по класове.
+   Умения без урок са planned („скоро“). Текстовете за четене са написани за платформата;
+   цитатите са кратки откъси от класици — обществено достояние.
    Генераторите получават rng() → [0,1) от ядрото и връщат нова задача. */
 (function (K) {
   "use strict";
@@ -43,12 +44,6 @@
 
   K.registerSubject({ id: "bulgarian", name: "Български език и литература", color: "#C62828", icon: "📖" });
 
-  K.registerUnits([
-    { id: "bulgarian.reading", subject: S, title: "Четене с разбиране", grade: 5, order: 1 },
-    { id: "bulgarian.grammar", subject: S, title: "Граматика", grade: 5, order: 2 },
-    { id: "bulgarian.spelling", subject: S, title: "Правопис", grade: 5, order: 3 },
-    { id: "bulgarian.literature", subject: S, title: "Литература", grade: 6, order: 4 }
-  ]);
 
   /* =================== ГЕНЕРАТОРИ =================== */
   var G = K.registerGenerator;
@@ -431,8 +426,9 @@
       explanation: "„" + it[0] + "“ е " + DEVICES[k] + ": " + why[k] };
   });
 
-  /* =================== УМЕНИЯ =================== */
-  K.registerSkills([
+
+  /* =================== СТАРИ УМЕНИЯ (v0.2) =================== */
+  var OLD = [
 
     /* ---------------- ЧЕТЕНЕ С РАЗБИРАНЕ ---------------- */
     {
@@ -1015,5 +1011,249 @@
           "Елин Пелин пише за селата около София — Шопския край, където е роден (село Байлово).")
       ]
     }
-  ]);
+  ];
+
+  /* =================== КАТАЛОГ 1.–7. КЛАС (v0.3) ===================
+     Всички очаквани резултати по ДОС (Наредба № 5, прил. 1: БЕЛ — стр. 11–16 език,
+     стр. 21–24 литература), разпределени по класове по учебните програми, както ги
+     помним. Затова source.note е „клас по памет — за проверка“.
+     Ред: [id, раздел, клас, заглавие, summary, prereqs, страница, област].
+     Ред с пълно id („bulgarian.x.y“) е старо умение от v0.2 — пази урока и задачите си,
+     а от каталога взема раздел, ред в годината и източник. */
+  var AREA = {
+    LA: "Български език, начален етап", LP: "Български език, прогимназиален етап",
+    TA: "Литература, начален етап", TP: "Литература, прогимназиален етап"
+  };
+  var UNITS = [
+    // [id, заглавие, клас]
+    ["bulgarian.g1.sounds", "Звукове, букви, срички", 1],
+    ["bulgarian.g1.sentence", "Дума и изречение", 1],
+    ["bulgarian.g1.literature", "Първи четива", 1],
+    ["bulgarian.g2.phonetics", "Звукове и правопис", 2],
+    ["bulgarian.g2.words", "Думата и значението ѝ", 2],
+    ["bulgarian.g2.sentence", "Изречението", 2],
+    ["bulgarian.g2.literature", "Приказки, басни, песни", 2],
+    ["bulgarian.g3.word-structure", "Състав на думата и правопис", 3],
+    ["bulgarian.g3.morphology", "Части на речта", 3],
+    ["bulgarian.g3.texts", "Изречение и текст", 3],
+    ["bulgarian.g3.literature", "Литература за деца", 3],
+    ["bulgarian.g4.morphology", "Части на речта", 4],
+    ["bulgarian.g4.sentence", "Изречението", 4],
+    ["bulgarian.g4.texts", "Общуване и текст", 4],
+    ["bulgarian.g4.literature", "Литература за деца", 4],
+    ["bulgarian.g5.reading", "Текст и общуване", 5],
+    ["bulgarian.g5.phonetics", "Звукове, думи, правопис", 5],
+    ["bulgarian.g5.morphology", "Части на речта", 5],
+    ["bulgarian.g5.syntax", "Простото изречение", 5],
+    ["bulgarian.g5.literature", "Мит, фолклор, приказка", 5],
+    ["bulgarian.g6.reading", "Текст и общуване", 6],
+    ["bulgarian.g6.language", "Думи и правопис", 6],
+    ["bulgarian.g6.morphology", "Местоимения и глагол", 6],
+    ["bulgarian.g6.syntax", "Сложното изречение", 6],
+    ["bulgarian.g6.literature", "Литература", 6],
+    ["bulgarian.g7.morphology", "Глаголни форми", 7],
+    ["bulgarian.g7.syntax", "Сложно съставно изречение", 7],
+    ["bulgarian.g7.texts", "Текст и аргументи", 7],
+    ["bulgarian.g7.literature", "Литература", 7],
+    ["bulgarian.g8.literature", "Литература и родина", 8]
+  ];
+  var CAT = [
+    /* ---------- 1. клас ---------- */
+    ["g1.sound-letter", "g1.sounds", 1, "Звук и буква", "Ще различаваш звука, който чуваш, от буквата, която пишеш.", [], 11, "LA"],
+    ["g1.vowels-consonants", "g1.sounds", 1, "Гласни и съгласни звукове", "Ще разпознаваш гласните и съгласните звукове в думата.", ["g1.sound-letter"], 11, "LA"],
+    ["g1.syllables", "g1.sounds", 1, "Срички", "Ще делиш думата на срички и ще ги броиш.", ["g1.vowels-consonants"], 11, "LA"],
+    ["g1.stress", "g1.sounds", 1, "Ударена сричка", "Ще откриваш сричката, която се казва по-силно.", ["g1.syllables"], 11, "LA"],
+    ["g1.word-sentence", "g1.sentence", 1, "Дума и изречение", "Ще различаваш дума от изречение и ще броиш думите в изречението.", ["g1.sound-letter"], 12, "LA"],
+    ["g1.capital-letter", "g1.sentence", 1, "Главна буква", "Ще пишеш с главна буква началото на изречението и имената на хора и места.", ["g1.word-sentence"], 13, "LA"],
+    ["g1.end-marks", "g1.sentence", 1, "Точка, въпросителен и удивителен знак", "Ще слагаш правилния знак в края на изречението.", ["g1.word-sentence"], 13, "LA"],
+    ["g1.politeness", "g1.sentence", 1, "Поздрав и учтиви думи", "Ще избираш как да поздравиш, да помолиш и да благодариш.", [], 13, "LA"],
+    ["g1.short-text", "g1.literature", 1, "Чета и разбирам кратък текст", "Ще намираш в кратък текст отговор на въпрос „кой?“, „какво?“, „къде?“.", ["g1.word-sentence"], 13, "LA"],
+    ["g1.fairy-tale", "g1.literature", 1, "Приказка", "Ще разпознаваш приказката и нейните герои.", ["g1.short-text"], 21, "TA"],
+    ["g1.riddles-proverbs", "g1.literature", 1, "Гатанка и пословица", "Ще отгатваш гатанки и ще разбираш какво учи пословицата.", ["g1.short-text"], 21, "TA"],
+    ["g1.poem", "g1.literature", 1, "Стихотворение", "Ще различаваш стихотворение от разказ: стих, рима, ритъм.", ["g1.short-text"], 21, "TA"],
+    ["g1.title-author", "g1.literature", 1, "Заглавие и автор", "Ще откриваш заглавието и автора на творбата.", ["g1.short-text"], 22, "TA"],
+
+    /* ---------- 2. клас ---------- */
+    ["g2.voiced-voiceless", "g2.phonetics", 2, "Звучни и беззвучни съгласни", "Ще различаваш звучните и беззвучните съгласни по двойки.", ["g1.vowels-consonants"], 11, "LA"],
+    ["g2.soft-hard", "g2.phonetics", 2, "Меки съгласни: ьо и йо, я и ю", "Ще пишеш правилно „ьо“ и „йо“ и меките съгласни пред „я“ и „ю“.", ["g1.vowels-consonants"], 12, "LA"],
+    ["g2.hyphenation", "g2.phonetics", 2, "Пренасяне на думи", "Ще пренасяш думите на нов ред по срички.", ["g1.syllables"], 11, "LA"],
+    ["g2.word-meaning", "g2.words", 2, "Значение на думата. Речник", "Ще откриваш значението на дума от текста или от тълковен речник.", ["g1.word-sentence"], 12, "LA"],
+    ["g2.synonyms-antonyms", "g2.words", 2, "Думи с близко и с противоположно значение", "Ще намираш синоними и антоними и ще ги използваш в речта.", ["g2.word-meaning"], 12, "LA"],
+    ["g2.related-words", "g2.words", 2, "Сродни думи", "Ще откриваш думите от едно семейство с общ корен.", ["g2.word-meaning"], 12, "LA"],
+    ["g2.nouns-intro", "g2.words", 2, "Думи за предмети", "Ще намираш думите, които назовават предмети, хора и животни (съществителни имена).", ["g1.word-sentence"], 12, "LA"],
+    ["g2.adjectives-intro", "g2.words", 2, "Думи за признаци", "Ще намираш думите, които описват какъв е предметът (прилагателни имена).", ["g2.nouns-intro"], 12, "LA"],
+    ["g2.verbs-intro", "g2.words", 2, "Думи за действия", "Ще намираш думите, които показват какво прави някой (глаголи).", ["g2.nouns-intro"], 12, "LA"],
+    ["g2.proper-nouns", "g2.words", 2, "Собствени и нарицателни имена", "Ще пишеш с главна буква имената на хора, градове, реки и животни.", ["g2.nouns-intro", "g1.capital-letter"], 12, "LA"],
+    ["g2.phrase-sentence", "g2.sentence", 2, "Словосъчетание и изречение", "Ще различаваш група от думи от завършено изречение.", ["g1.word-sentence"], 12, "LA"],
+    ["g2.sentence-purpose", "g2.sentence", 2, "Изречения по цел", "Ще различаваш съобщителни, въпросителни и възклицателни изречения.", ["g1.end-marks"], 13, "LA"],
+    ["g2.greeting-card", "g2.sentence", 2, "Поздравителна картичка и покана", "Ще пишеш кратка картичка и покана с всички нужни части.", ["g1.politeness"], 14, "LA"],
+    ["g2.fable", "g2.literature", 2, "Басня", "Ще разпознаваш баснята и поуката в нея.", ["g1.fairy-tale"], 21, "TA"],
+    ["g2.folk-song", "g2.literature", 2, "Народна песен", "Ще разпознаваш народната песен и ще разбираш, че няма известен автор.", ["g1.poem"], 21, "TA"],
+    ["g2.dialogue-monologue", "g2.literature", 2, "Диалог и монолог", "Ще различаваш разговор между герои от реч на един герой.", ["g1.short-text"], 21, "TA"],
+    ["g2.hero", "g2.literature", 2, "Какъв е героят", "Ще описваш героя по постъпките му.", ["g1.fairy-tale"], 22, "TA"],
+
+    /* ---------- 3. клас ---------- */
+    ["g3.root-prefix", "g3.word-structure", 3, "Корен и представка", "Ще откриваш корена и представката в думата.", ["g2.related-words"], 12, "LA"],
+    ["g3.compound-words", "g3.word-structure", 3, "Сложни думи", "Ще разпознаваш думите, образувани от две думи.", ["g3.root-prefix"], 12, "LA"],
+    ["g3.vowel-spelling", "g3.word-structure", 3, "Правопис на неударените гласни", "Ще проверяваш неударената гласна, като търсиш ударение в сродна дума.", ["g1.stress", "g2.related-words"], 12, "LA"],
+    ["g3.consonant-spelling", "g3.word-structure", 3, "Правопис на съгласните", "Ще проверяваш съгласната в края на думата с друга форма на думата.", ["g2.voiced-voiceless"], 12, "LA"],
+    ["g3.noun-gender-number", "g3.morphology", 3, "Съществително име: род и число", "Ще определяш рода и числото на съществителното име.", ["g2.nouns-intro"], 12, "LA"],
+    ["g3.adjective-agreement", "g3.morphology", 3, "Прилагателно име: род и число", "Ще съгласуваш прилагателното със съществителното по род и число.", ["g2.adjectives-intro", "g3.noun-gender-number"], 12, "LA"],
+    ["g3.verb-person-tense", "g3.morphology", 3, "Глагол: лице, число, време", "Ще определяш лицето, числото и времето на глагола.", ["g2.verbs-intro"], 12, "LA"],
+    ["g3.personal-pronouns", "g3.morphology", 3, "Лични местоимения", "Ще заместваш имената с аз, ти, той, тя, то, ние, вие, те.", ["g3.noun-gender-number"], 12, "LA"],
+    ["g3.direct-figurative", "g3.texts", 3, "Пряко и преносно значение", "Ще различаваш прякото от преносното значение на думата.", ["g2.word-meaning"], 12, "LA"],
+    ["g3.simple-complex", "g3.texts", 3, "Просто и сложно изречение", "Ще различаваш изречение с едно и с повече сказуеми.", ["g2.sentence-purpose", "g2.verbs-intro"], 12, "LA"],
+    ["g3.retelling", "g3.texts", 3, "Преразказ", "Ще преразказваш подробно и накратко по план.", ["g1.short-text"], 14, "LA"],
+    ["g3.letter", "g3.texts", 3, "Писмо", "Ще пишеш писмо с обръщение, съдържание и сбогуване.", ["g2.greeting-card"], 14, "LA"],
+    ["g3.legend", "g3.literature", 3, "Легенда", "Ще разпознаваш легендата и какво обяснява тя.", ["g2.fable"], 21, "TA"],
+    ["g3.epithet-comparison", "g3.literature", 3, "Епитет и сравнение", "Ще откриваш епитети и сравнения в стихотворение и приказка.", ["g2.adjectives-intro", "g1.poem"], 21, "TA"],
+    ["g3.narration-description", "g3.literature", 3, "Повествование и описание", "Ще различаваш текст, който разказва, от текст, който описва.", ["g1.short-text"], 21, "TA"],
+    ["g3.episodes", "g3.literature", 3, "Епизоди в творбата", "Ще подреждаш епизодите и ще откриваш връзката между тях.", ["g3.retelling"], 21, "TA"],
+
+    /* ---------- 4. клас ---------- */
+    ["g4.numerals", "g4.morphology", 4, "Числителни имена", "Ще различаваш бройни и редни числителни и ще ги пишеш правилно.", ["g3.noun-gender-number"], 12, "LA"],
+    ["g4.article-intro", "g4.morphology", 4, "Членуване на съществителните", "Ще членуваш съществителните имена в единствено и в множествено число.", ["g3.noun-gender-number"], 12, "LA"],
+    ["g4.verb-tenses", "g4.morphology", 4, "Глагол: сегашно, минало и бъдеще време", "Ще образуваш правилно формите на глагола в трите времена.", ["g3.verb-person-tense"], 12, "LA"],
+    ["g4.main-parts", "g4.sentence", 4, "Главни части на изречението", "Ще откриваш кой върши действието и какво прави.", ["g3.simple-complex"], 13, "LA"],
+    ["g4.complex-linking", "g4.sentence", 4, "Как се свързват простите изречения", "Ще свързваш прости изречения в сложно със съюз или със запетая.", ["g3.simple-complex"], 12, "LA"],
+    ["g4.comma-simple", "g4.sentence", 4, "Запетая в простото изречение", "Ще слагаш запетая при изброяване и при обръщение.", ["g2.sentence-purpose"], 13, "LA"],
+    ["g4.speech-situation", "g4.texts", 4, "Кой, на кого и защо говори", "Ще откриваш кой говори, на кого, защо, кога и къде.", ["g1.politeness"], 13, "LA"],
+    ["g4.opinion", "g4.texts", 4, "Мнение и доказателство", "Ще изразяваш мнение и ще го подкрепяш с причина.", ["g4.speech-situation"], 13, "LA"],
+    ["g4.theme-title", "g4.texts", 4, "Тема и заглавие", "Ще откриваш връзката между темата на текста и заглавието му.", ["g1.title-author", "g3.retelling"], 13, "LA"],
+    ["g4.editing", "g4.texts", 4, "Поправям текст", "Ще откриваш и поправяш грешки в свой и в чужд текст.", ["g3.vowel-spelling", "g4.comma-simple"], 14, "LA"],
+    ["g4.online", "g4.texts", 4, "Общуване в интернет", "Ще пишеш учтиво и безопасно в съобщения и чатове.", ["g4.speech-situation"], 14, "LA"],
+    ["g4.personification-repetition", "g4.literature", 4, "Олицетворение и повторение", "Ще откриваш олицетворения и повторения и ще обясняваш защо са там.", ["g3.epithet-comparison"], 21, "TA"],
+    ["g4.compare-works", "g4.literature", 4, "Сравнявам две творби", "Ще откриваш общото и различното между две приказки или песни.", ["g2.fable", "g3.legend"], 22, "TA"],
+    ["g4.homeland-identity", "g4.literature", 4, "Родното в творбите", "Ще откриваш български обичаи, празници и места в творбите.", ["g2.folk-song"], 22, "TA"],
+    ["g4.encyclopedia", "g4.literature", 4, "Чета енциклопедия и списание", "Ще търсиш нужна информация в детска енциклопедия, списание или сайт.", ["g1.short-text"], 22, "TA"],
+
+    /* ---------- 5. клас ---------- */
+    ["bulgarian.reading.main-idea", "g5.reading", 5],
+    ["bulgarian.reading.fact-opinion", "g5.reading", 5],
+    ["bulgarian.reading.text-types", "g5.reading", 5],
+    ["g5.text-plan", "g5.reading", 5, "План на текст", "Ще съставяш план на текст: кратки заглавия на частите му.", ["bulgarian.reading.main-idea"], 16, "LP"],
+    ["g5.retelling", "g5.reading", 5, "Подробен преразказ", "Ще преразказваш текст в трето лице, без да пропускаш важното.", ["g5.text-plan"], 15, "LP"],
+    ["g5.notice-invitation", "g5.reading", 5, "Обява и покана", "Ще пишеш обява и покана с всички нужни сведения.", ["bulgarian.reading.text-types"], 16, "LP"],
+    ["g5.self-presentation", "g5.reading", 5, "Представяне и самопредставяне", "Ще представяш себе си и друг човек уместно според ситуацията.", [], 16, "LP"],
+    ["bulgarian.spelling.vowels", "g5.phonetics", 5],
+    ["bulgarian.spelling.consonants", "g5.phonetics", 5],
+    ["g5.morphemes", "g5.phonetics", 5, "Състав на думата", "Ще откриваш корен, представка, наставка и окончание.", [], 15, "LP"],
+    ["g5.lexis", "g5.phonetics", 5, "Синоними, антоними, омоними", "Ще различаваш синоними, антоними и омоними и ще ги ползваш уместно.", [], 15, "LP"],
+    ["bulgarian.grammar.parts-of-speech", "g5.morphology", 5],
+    ["g5.noun", "g5.morphology", 5, "Съществително име", "Ще определяш род, число и вид на съществителното и ще го членуваш.", ["bulgarian.grammar.parts-of-speech"], 15, "LP"],
+    ["bulgarian.spelling.article", "g5.morphology", 5],
+    ["g5.adjective", "g5.morphology", 5, "Прилагателно име и степени", "Ще степенуваш прилагателните с „по-“ и „най-“.", ["bulgarian.grammar.parts-of-speech"], 15, "LP"],
+    ["g5.numerals", "g5.morphology", 5, "Числително име", "Ще различаваш бройни и редни числителни и ще ги пишеш правилно.", ["bulgarian.grammar.parts-of-speech"], 15, "LP"],
+    ["g5.verb", "g5.morphology", 5, "Глагол: лице, число, време", "Ще определяш лицето, числото и времето на глагола: сегашно, минало и бъдеще.", ["bulgarian.grammar.parts-of-speech"], 15, "LP"],
+    ["bulgarian.grammar.subject-predicate", "g5.syntax", 5],
+    ["g5.secondary-parts", "g5.syntax", 5, "Второстепенни части на изречението", "Ще откриваш допълнение, определение и обстоятелствено пояснение.", ["bulgarian.grammar.subject-predicate"], 15, "LP"],
+    ["g5.vocative-lists", "g5.syntax", 5, "Обръщение и еднородни части", "Ще слагаш запетая при обръщение и при изброяване.", ["bulgarian.grammar.subject-predicate"], 15, "LP"],
+    ["bulgarian.grammar.sentence-types", "g5.syntax", 5],
+    ["g5.myth", "g5.literature", 5, "Мит", "Ще разпознаваш мита и как древните хора обясняват света.", [], 24, "TP"],
+    ["g5.folk-tale", "g5.literature", 5, "Народна приказка", "Ще различаваш вълшебна, битова приказка и приказка за животни.", [], 24, "TP"],
+    ["g5.folk-songs", "g5.literature", 5, "Народна песен и юнак", "Ще откриваш белезите на народната песен и образа на юнака.", [], 24, "TP"],
+    ["g5.proverbs", "g5.literature", 5, "Пословици и поговорки", "Ще тълкуваш пословици и ще ги свързваш с житейски случаи.", [], 23, "TP"],
+    ["g5.literary-tale", "g5.literature", 5, "Литературна приказка", "Ще сравняваш народна и авторска приказка.", ["g5.folk-tale"], 24, "TP"],
+
+    /* ---------- 6. клас ---------- */
+    ["bulgarian.reading.inference", "g6.reading", 6],
+    ["g6.answer-question", "g6.reading", 6, "Отговор на въпрос", "Ще пишеш отговор на научен, житейски и нравствен въпрос: теза и довод.", ["bulgarian.reading.main-idea"], 16, "LP"],
+    ["g6.discussion", "g6.reading", 6, "Диалог и дискусия", "Ще изслушваш, ще сравняваш мнения и ще оспорваш учтиво.", ["bulgarian.reading.fact-opinion"], 16, "LP"],
+    ["g6.yat", "g6.language", 6, "Ятов преглас", "Ще избираш „я“ или „е“ в корена на думата.", ["bulgarian.spelling.vowels"], 15, "LP"],
+    ["bulgarian.spelling.compound-words", "g6.language", 6],
+    ["g6.phraseology", "g6.language", 6, "Фразеологизми", "Ще разбираш и ползваш устойчиви изрази като „бия камбаната“.", ["g5.lexis"], 15, "LP"],
+    ["g6.pronouns", "g6.morphology", 6, "Видове местоимения", "Ще различаваш лични, притежателни, възвратни, показателни и други местоимения.", ["bulgarian.grammar.parts-of-speech"], 15, "LP"],
+    ["g6.verb-tenses", "g6.morphology", 6, "Минало неопределено и минало предварително време", "Ще образуваш и разпознаваш сложните минали времена на глагола.", ["g5.verb"], 15, "LP"],
+    ["g6.verb-aspect", "g6.morphology", 6, "Свършен и несвършен вид", "Ще различаваш глаголите за завършено и за незавършено действие.", ["g5.verb"], 15, "LP"],
+    ["g6.invariable", "g6.morphology", 6, "Наречие, предлог, съюз, частица", "Ще разпознаваш неизменяемите части на речта и ще ги пишеш правилно.", ["bulgarian.grammar.parts-of-speech"], 15, "LP"],
+    ["g6.compound-sentence", "g6.syntax", 6, "Сложно съчинено изречение", "Ще откриваш равноправни прости изречения и съюзите между тях.", ["bulgarian.grammar.sentence-types"], 15, "LP"],
+    ["bulgarian.grammar.complex-comma", "g6.syntax", 6],
+    ["g6.direct-speech", "g6.syntax", 6, "Пряка и непряка реч", "Ще оформяш пряката реч с кавички и тире и ще я превръщаш в непряка.", ["bulgarian.grammar.sentence-types"], 15, "LP"],
+    ["bulgarian.literature.genres", "g6.literature", 6],
+    ["bulgarian.literature.devices", "g6.literature", 6],
+    ["g6.plot", "g6.literature", 6, "Сюжет и композиция", "Ще откриваш експозиция, завръзка, кулминация и развръзка.", ["bulgarian.literature.genres"], 24, "TP"],
+    ["g6.hero-portrait", "g6.literature", 6, "Характеристика на герой", "Ще описваш героя по външност, постъпки, думи и отношение на другите.", ["bulgarian.reading.inference"], 24, "TP"],
+    ["g6.landscape", "g6.literature", 6, "Описание на пейзаж", "Ще откриваш как авторът рисува природата и какво чувство носи тя.", ["bulgarian.literature.devices"], 24, "TP"],
+    ["g6.literary-answer", "g6.literature", 6, "Отговор на литературен въпрос", "Ще отговаряш кратко на въпрос за творба с теза и пример от текста.", ["bulgarian.reading.inference"], 24, "TP"],
+    ["g6.travelogue", "g6.literature", 6, "Пътепис", "Ще разпознаваш пътеписа: истинско пътуване, впечатления, описания.", ["bulgarian.literature.genres"], 24, "TP"],
+
+    /* ---------- 7. клас ---------- */
+    ["g7.participles", "g7.morphology", 7, "Причастия", "Ще разпознаваш причастията и ще ги пишеш правилно.", ["g6.verb-tenses"], 15, "LP"],
+    ["g7.gerund", "g7.morphology", 7, "Деепричастие", "Ще разпознаваш деепричастието („вървейки“) и ще го ползваш уместно.", ["g6.verb-aspect"], 15, "LP"],
+    ["g7.moods", "g7.morphology", 7, "Наклонения: изявително, повелително, условно", "Ще различаваш дали действието е факт, заповед или условие.", ["g6.verb-tenses"], 15, "LP"],
+    ["g7.renarrative", "g7.morphology", 7, "Преизказни форми", "Ще предаваш чужди думи с преизказни форми („бил“, „щял“).", ["g7.moods"], 15, "LP"],
+    ["g7.voice", "g7.morphology", 7, "Деятелен и страдателен залог", "Ще превръщаш изречение от деятелен в страдателен залог.", ["g7.participles"], 15, "LP"],
+    ["g7.subordinate", "g7.syntax", 7, "Сложно съставно изречение", "Ще откриваш главното и подчиненото изречение и вида на подчиненото.", ["g6.compound-sentence"], 15, "LP"],
+    ["g7.subordinate-comma", "g7.syntax", 7, "Запетая в сложно съставно изречение", "Ще слагаш запетая пред и след подчиненото изречение.", ["g7.subordinate", "bulgarian.grammar.complex-comma"], 15, "LP"],
+    ["g7.relative-pronouns", "g7.syntax", 7, "Който, която, които", "Ще пишеш правилно относителните местоимения: „който“ за един, „които“ за много.", ["g6.pronouns"], 15, "LP"],
+    ["g7.errors", "g7.texts", 7, "Откривам и поправям грешки", "Ще откриваш и поправяш правописни, граматични и пунктуационни грешки.", ["g6.yat", "bulgarian.grammar.complex-comma"], 15, "LP"],
+    ["g7.argument", "g7.texts", 7, "Теза и аргумент", "Ще изказваш теза и ще я подкрепяш с аргументи и примери.", ["g6.answer-question"], 15, "LP"],
+    ["g7.retelling-types", "g7.texts", 7, "Сбит и трансформиращ преразказ", "Ще преразказваш накратко или от гледната точка на друг герой.", ["g5.retelling"], 24, "TP"],
+    ["g7.tropes", "g7.literature", 7, "Хипербола, антитеза, риторичен въпрос", "Ще откриваш още художествени средства и ще обясняваш ролята им.", ["bulgarian.literature.devices"], 24, "TP"],
+    ["g7.epic-genres", "g7.literature", 7, "Повест, роман, поема", "Ще различаваш по-големите жанрове на епоса и лиро-епоса.", ["bulgarian.literature.genres"], 24, "TP"],
+    ["g7.world-models", "g7.literature", 7, "Митологичен, фолклорен и литературен свят", "Ще сравняваш как мит, народна песен и литература виждат света.", ["g5.myth", "g5.folk-songs"], 24, "TP"],
+    ["bulgarian.literature.revival-poets", "g7.literature", 7],
+    ["g7.authors-works", "g7.literature", 7, "Автори, творби, герои", "Ще свързваш изучените творби с авторите и героите им.", ["bulgarian.literature.revival-poets"], 24, "TP"],
+    ["g7.problem-position", "g7.literature", 7, "Проблем и позиция", "Ще откриваш проблема в творбата и ще изказваш своя позиция по него.", ["g7.argument"], 23, "TP"],
+
+    /* ---------- 8. клас (старо умение в този файл) ---------- */
+    ["bulgarian.literature.homeland", "g8.literature", 8]
+  ];
+
+  /* =================== СЪДЪРЖАНИЕ НА НОВИТЕ УМЕНИЯ =================== */
+  var CONTENT = {};
+
+  /* =================== СГЛОБЯВАНЕ =================== */
+  var NOTE = "клас по памет — за проверка";
+  var DOC = "Наредба 5, прил. 1";
+  // Източник на старите умения: [страница, област]
+  var OLD_SRC = {
+    "bulgarian.reading.main-idea": [16, "LP"], "bulgarian.reading.fact-opinion": [15, "LP"],
+    "bulgarian.reading.text-types": [15, "LP"], "bulgarian.reading.inference": [16, "LP"],
+    "bulgarian.grammar.parts-of-speech": [15, "LP"], "bulgarian.grammar.subject-predicate": [15, "LP"],
+    "bulgarian.grammar.sentence-types": [15, "LP"], "bulgarian.grammar.complex-comma": [15, "LP"],
+    "bulgarian.spelling.vowels": [15, "LP"], "bulgarian.spelling.consonants": [15, "LP"],
+    "bulgarian.spelling.article": [15, "LP"], "bulgarian.spelling.compound-words": [15, "LP"],
+    "bulgarian.literature.genres": [24, "TP"], "bulgarian.literature.devices": [24, "TP"],
+    "bulgarian.literature.revival-poets": [24, "TP"],
+    "bulgarian.literature.homeland": [26, "Литература, първи гимназиален етап"]
+  };
+  function fullId(p) { return /^g\d+\./.test(p) ? S + "." + p : p; }
+  function src(page, area) { return { doc: DOC, page: page, topic: AREA[area] || area, note: NOTE }; }
+
+  K.registerUnits(UNITS.map(function (u, i) {
+    return { id: u[0], subject: S, title: u[1], grade: u[2], order: i + 1 };
+  }));
+
+  var byOld = {};
+  OLD.forEach(function (s) { byOld[s.id] = s; });
+  var orderIn = {}, SKILLS = [];
+  CAT.forEach(function (r) {
+    var g = r[2];
+    orderIn[g] = (orderIn[g] || 0) + 1;
+    var unitId = S + "." + r[1];
+    if (r.length === 3) {            // старо умение: само раздел, ред и източник
+      var o = byOld[r[0]];
+      if (!o) return;
+      o.unitId = unitId;
+      o.order = orderIn[g];
+      o.source = src(OLD_SRC[o.id][0], OLD_SRC[o.id][1]);
+      SKILLS.push(o);
+      return;
+    }
+    var id = S + "." + r[0];
+    var sk = { id: id, subject: S, unitId: unitId, grade: g, order: orderIn[g], title: r[3], summary: r[4],
+      prereqs: r[5].map(fullId), source: src(r[6], r[7]) };
+    var c = CONTENT[id];
+    if (c) {
+      if (c.prereqs) sk.prereqs = sk.prereqs.concat(c.prereqs);
+      sk.lesson = c.lesson;
+      sk.exercises = c.exercises;
+      if (c.generator) sk.generator = c.generator;
+    } else {
+      sk.planned = true;
+    }
+    SKILLS.push(sk);
+  });
+  K.registerSkills(SKILLS);
 })(window.KOREN);

@@ -1,4 +1,4 @@
-/* Корен — География и икономика, 5.–9. клас. Собственик: агент География.
+/* Корен — География и икономика, 5.–10. клас. Собственик: агент География.
    Раздели, умения, уроци, статични задачи и генератори.
    Генераторите получават rng() → [0,1) от ядрото (seeded) и връщат нова задача.
    Числата за върхове, реки и др. са общоприетите стойности от учебниците. */
@@ -64,12 +64,6 @@
 
   K.registerSubject({ id: "geography", name: "География", color: "#EF6C00", icon: "🌍" });
 
-  K.registerUnits([
-    { id: "geography.maps", subject: S, title: "Карти и ориентиране", grade: 5, order: 1 },
-    { id: "geography.earth", subject: S, title: "Земята: материци, пояси, време", grade: 5, order: 2 },
-    { id: "geography.population", subject: S, title: "Население и стопанство", grade: 7, order: 3 },
-    { id: "geography.bulgaria", subject: S, title: "Природа на България", grade: 8, order: 4 }
-  ]);
 
   /* =================== ГЕНЕРАТОРИ =================== */
   var G = K.registerGenerator;
@@ -701,6 +695,194 @@
       C("Къде годишната амплитуда на температурата е най-голяма?", ["по Черноморието", "в долината на Струма", "на връх Мусала", "в Дунавската равнина"], 3, ["Голяма амплитуда има там, където зимата е много студена, а лятото – горещо.", "Студеният въздух от север идва там без преграда."], "В Дунавската равнина зимите са студени, а летата – горещи. Там амплитудата е най-голяма.")
     ]
   });
+
+
+  /* =================== КАТАЛОГ ПО КЛАСОВЕ (v0.3) ===================
+     Източник: Наредба № 5, прил. 10 (ДОС по география и икономика).
+     Стр. 79–80 – прогимназиален етап (5.–7. клас), стр. 81–82 – първи гимназиален етап (8.–10. клас).
+     Класът е разпределен по действащата учебна програма по памет – за проверка.
+     Planned умение: без урок и задачи; има заглавие, summary и предпоставки.
+     Ако едно id е и готово умение (add), и planned (P), важи готовото. */
+  var planned = {};
+  function P(id, title, summary, prereqs) {
+    planned[id] = { id: id, subject: S, title: title, summary: summary, prereqs: prereqs || [], planned: true };
+  }
+
+  /* ---------- 5. клас ---------- */
+  P("geography.g5.what-is-geography", "Какво изучава географията", "Ще разбереш какво изучава географията и откъде идва географската информация.", []);
+  P("geography.g5.discoveries", "Велики географски открития", "Ще научиш кои пътешественици и открития са променили представата за света.", ["geography.g5.what-is-geography"]);
+  P("geography.g5.solar-system", "Земята в Слънчевата система", "Ще научиш мястото на Земята сред планетите и защо на нея има живот.", ["geography.g5.what-is-geography"]);
+  P("geography.g5.shape-size", "Форма и размери на Земята. Глобус", "Ще научиш каква е формата на Земята, колко е голяма и как я показва глобусът.", ["geography.g5.solar-system"]);
+  P("geography.g5.rotation", "Въртене на Земята около оста ѝ", "Ще обясниш смяната на деня и нощта с въртенето на Земята.", ["geography.g5.shape-size"]);
+  P("geography.g5.revolution", "Обикаляне около Слънцето и сезони", "Ще обясниш защо на Земята има годишни времена.", ["geography.g5.rotation"]);
+  P("geography.g5.plan-and-map", "План, карта и условни знаци", "Ще различаваш план от карта и ще четеш условните знаци.", ["geography.maps.directions"]);
+  P("geography.g5.scale-types", "Видове мащаб", "Ще познаваш числения, именувания и линейния мащаб.", ["geography.g5.plan-and-map"]);
+  P("geography.g5.map-types", "Видове географски карти", "Ще групираш картите по мащаб, по съдържание и по обхват.", ["geography.g5.scale-types"]);
+  P("geography.g5.earth-structure", "Вътрешен строеж на Земята", "Ще опишеш земната кора, мантията и ядрото и литосферните плочи.", ["geography.g5.shape-size"]);
+  P("geography.g5.earthquakes-volcanoes", "Земетресения и вулкани", "Ще обясниш защо стават земетресения и изригват вулкани и как да се пазиш.", ["geography.g5.earth-structure"]);
+  P("geography.g5.landforms", "Форми на релефа", "Ще различаваш планини и равнини според надморската им височина.", ["geography.g5.earth-structure", "geography.maps.elevation"]);
+  P("geography.g5.external-forces", "Вътрешни и външни сили", "Ще обясниш как вода, вятър и лед променят релефа.", ["geography.g5.landforms"]);
+  P("geography.g5.atmosphere-layers", "Строеж на атмосферата", "Ще научиш от какво е съставен въздухът и какви слоеве има атмосферата.", ["geography.g5.solar-system"]);
+  P("geography.g5.pressure-wind", "Атмосферно налягане и вятър", "Ще обясниш как се променя налягането и защо духа вятър.", ["geography.g5.atmosphere-layers"]);
+  P("geography.g5.precipitation", "Влажност, облаци и валежи", "Ще обясниш как се образуват облаците и валежите.", ["geography.g5.atmosphere-layers"]);
+  P("geography.g5.weather-climate", "Време и климат", "Ще различаваш времето от климата и ще четеш прогноза за времето.", ["geography.g5.pressure-wind", "geography.g5.precipitation"]);
+  P("geography.g5.world-ocean", "Световният океан", "Ще познаваш океаните, моретата, заливите и протоците.", ["geography.earth.continents-oceans"]);
+  P("geography.g5.ocean-water", "Свойства и движение на морската вода", "Ще обясниш солеността, вълните, теченията и приливите.", ["geography.g5.world-ocean"]);
+  P("geography.g5.rivers", "Реки", "Ще назоваваш частите на реката и речната система.", ["geography.g5.world-ocean"]);
+  P("geography.g5.lakes-groundwater", "Езера, подземни води и ледници", "Ще различаваш видовете езера и подземни води и ще знаеш къде има ледници.", ["geography.g5.rivers"]);
+  P("geography.g5.soils", "Почви", "Ще обясниш как се образува почвата и защо е ценна.", ["geography.g5.weather-climate"]);
+  P("geography.g5.natural-zones", "Природни зони на Земята", "Ще описваш природните зони от екватора до полюсите.", ["geography.g5.soils", "geography.earth.climate-zones"]);
+  P("geography.g5.nature-protection", "Опазване на природата", "Ще обясниш защо и как опазваме природата.", ["geography.g5.natural-zones"]);
+  P("geography.g5.world-population", "Населението на Земята", "Ще научиш колко са хората на Земята и по какво се различават.", ["geography.earth.continents-oceans"]);
+  P("geography.g5.settlements", "Селища: градове и села", "Ще различаваш градовете от селата и ще обясниш как растат градовете.", ["geography.population.density"]);
+  P("geography.g5.political-map", "Политическа карта на света", "Ще научиш какво е държава, столица и граница и кои са големите международни организации.", ["geography.g5.settlements"]);
+  P("geography.g5.economy-activities", "Стопанство", "Ще групираш стопанските дейности на хората.", ["geography.g5.political-map"]);
+
+  /* ---------- 6. клас ---------- */
+  P("geography.g6.parts-of-world", "Части на света и географско положение", "Ще описваш географското положение на континент по план.", ["geography.earth.continents-oceans", "geography.maps.coordinates"]);
+  P("geography.g6.climate-chart", "Климатограма", "Ще четеш климатограма: температура, валежи и годишна амплитуда.", ["geography.earth.temperature"]);
+  P("geography.g6.africa-position-relief", "Африка: положение и релеф", "Ще опишеш положението, бреговете и релефа на Африка.", ["geography.g6.parts-of-world"]);
+  P("geography.g6.africa-climate-waters", "Африка: климат и води", "Ще обясниш климата на Африка и ще познаваш реките и езерата ѝ.", ["geography.g6.africa-position-relief"]);
+  P("geography.g6.africa-zones", "Африка: природни зони", "Ще опишеш природните зони на Африка от екватора към тропиците.", ["geography.g6.africa-climate-waters"]);
+  P("geography.g6.africa-countries", "Африка: население и държави", "Ще опишеш населението, държавите и стопанството на Африка.", ["geography.g6.africa-zones"]);
+  P("geography.g6.australia-nature", "Австралия: природа", "Ще опишеш положението и природата на най-малкия континент.", ["geography.g6.parts-of-world"]);
+  P("geography.g6.oceania", "Австралийски съюз и Океания", "Ще опишеш населението и стопанството на Австралия и островите на Океания.", ["geography.g6.australia-nature"]);
+  P("geography.g6.antarctica", "Антарктида", "Ще опишеш природата на Антарктида и как я изследват хората, и българите.", ["geography.g6.parts-of-world"]);
+  P("geography.g6.samerica-nature", "Южна Америка: положение, релеф и води", "Ще опишеш Андите, Амазонската низина и река Амазонка.", ["geography.g6.parts-of-world"]);
+  P("geography.g6.samerica-zones", "Южна Америка: климат и природни зони", "Ще обясниш климата и природните зони на Южна Америка.", ["geography.g6.samerica-nature"]);
+  P("geography.g6.samerica-countries", "Южна Америка: население и държави", "Ще опишеш населението и големите държави на Южна Америка.", ["geography.g6.samerica-zones"]);
+  P("geography.g6.namerica-nature", "Северна Америка: положение, релеф и води", "Ще опишеш Кордилерите, Големите езера и река Мисисипи.", ["geography.g6.parts-of-world"]);
+  P("geography.g6.namerica-zones", "Северна Америка: климат и природни зони", "Ще обясниш климата и природните зони от тундрата до тропиците.", ["geography.g6.namerica-nature"]);
+  P("geography.g6.namerica-countries", "Северна Америка: население и държави", "Ще опишеш САЩ, Канада и Мексико.", ["geography.g6.namerica-zones"]);
+  P("geography.g6.asia-nature", "Азия: положение и релеф", "Ще опишеш най-големия континент и най-високите му планини.", ["geography.g6.parts-of-world"]);
+  P("geography.g6.asia-climate-waters", "Азия: климат и води", "Ще обясниш мусоните и ще познаваш големите реки и езера на Азия.", ["geography.g6.asia-nature"]);
+  P("geography.g6.asia-countries", "Азия: население и държави", "Ще опишеш населението и големите държави на Азия.", ["geography.g6.asia-climate-waters"]);
+  P("geography.g6.oceans", "Океаните", "Ще сравняваш четирите океана по големина, дълбочина и значение.", ["geography.g5.world-ocean", "geography.g6.parts-of-world"]);
+  P("geography.g6.where-is", "Къде се намира? Обекти по континенти", "Ще свързваш планини, реки и пустини с континента им.", ["geography.g6.africa-position-relief", "geography.g6.samerica-nature", "geography.g6.namerica-nature", "geography.g6.asia-nature"]);
+
+  /* ---------- 7. клас ---------- */
+  P("geography.g7.europe-position-relief", "Европа: положение и релеф", "Ще опишеш положението, бреговете и релефа на Европа.", ["geography.g6.parts-of-world"]);
+  P("geography.g7.europe-climate-waters", "Европа: климат и води", "Ще обясниш климата на Европа и ще познаваш големите ѝ реки.", ["geography.g7.europe-position-relief"]);
+  P("geography.g7.europe-regions", "Региони на Европа", "Ще разделиш Европа на региони и ще ги описваш.", ["geography.g7.europe-climate-waters"]);
+  P("geography.g7.europe-countries", "Държави и столици в Европа", "Ще познаваш държавите на Европа и столиците им.", ["geography.g7.europe-regions"]);
+  P("geography.g7.europe-union", "Европейски съюз", "Ще научиш какво е Европейският съюз и как работи.", ["geography.g7.europe-countries"]);
+  P("geography.g7.bg-soils-life", "Почви, растения и животни в България", "Ще опишеш почвите, растенията и животните в България.", ["geography.bulgaria.climate"]);
+  P("geography.g7.bg-protected", "Защитени територии в България", "Ще познаваш националните паркове и резерватите в България.", ["geography.g7.bg-soils-life"]);
+  P("geography.g7.bg-natural-regions", "Природни области на България", "Ще разделиш България на природни области и ще ги описваш.", ["geography.g7.bg-protected", "geography.bulgaria.rivers", "geography.bulgaria.black-sea"]);
+  P("geography.g7.bg-population", "Население на България", "Ще опишеш броя, разпределението и състава на населението на България.", ["geography.bulgaria.location", "geography.population.density"]);
+  P("geography.g7.bg-settlements", "Селища в България", "Ще познаваш големите градове на България и видовете селища.", ["geography.g7.bg-population"]);
+  P("geography.g7.bg-state", "Държавно устройство на България", "Ще обясниш формата на управление и административното деление на България.", ["geography.g7.bg-settlements"]);
+  P("geography.g7.bg-economy", "Стопанство на България", "Ще опишеш основните стопански дейности в България.", ["geography.g7.bg-state", "geography.g5.economy-activities"]);
+
+  /* ---------- 8. клас ---------- */
+  P("geography.g8.earth-shape-proofs", "Доказателства за формата на Земята", "Ще доказваш с примери, че Земята е кълбо.", ["geography.g5.shape-size"]);
+  P("geography.g8.earth-motions-effects", "Последици от движенията на Земята", "Ще правиш изводи как въртенето и обикалянето на Земята влияят на природата.", ["geography.g8.earth-shape-proofs", "geography.g5.revolution"]);
+  P("geography.g8.lithosphere-plates", "Литосферни плочи и релеф", "Ще обясниш как движението на плочите създава планини, океани и земетресения.", ["geography.g5.earthquakes-volcanoes"]);
+  P("geography.g8.atmosphere-circulation", "Обща циркулация на атмосферата", "Ще обясниш постоянните ветрове и въздушните маси.", ["geography.g5.weather-climate", "geography.g8.earth-motions-effects"]);
+  P("geography.g8.water-cycle", "Хидросфера и кръговрат на водата", "Ще обясниш кръговрата на водата и запасите от прясна вода.", ["geography.g5.lakes-groundwater"]);
+  P("geography.g8.biosphere-zonality", "Природни комплекси и зоналност", "Ще обясниш географската зоналност и височинната поясност.", ["geography.g5.natural-zones", "geography.g8.atmosphere-circulation"]);
+  P("geography.g8.natural-resources", "Природни ресурси", "Ще различаваш изчерпаеми и неизчерпаеми ресурси и ще оценяваш запасите им.", ["geography.g8.biosphere-zonality", "geography.g8.water-cycle"]);
+  P("geography.g8.sustainable-development", "Устойчиво развитие и глобални проблеми", "Ще обясниш глобалните проблеми и идеята за устойчиво развитие.", ["geography.g8.natural-resources"]);
+  P("geography.g8.demographic-structure", "Структура на населението", "Ще четеш възрастово-полова пирамида и ще обясняваш състава на населението.", ["geography.g5.world-population"]);
+  P("geography.g8.migrations", "Миграции", "Ще обясниш причините и видовете миграции.", ["geography.population.natural-growth"]);
+  P("geography.g8.settlement-types", "Видове селища", "Ще класифицираш селищата по брой жители, функции и външен вид.", ["geography.g5.settlements"]);
+  P("geography.g8.urbanization", "Урбанизация", "Ще обясниш какво е урбанизация, какви форми има и какви са последиците от нея.", ["geography.g8.settlement-types", "geography.g8.migrations"]);
+  P("geography.g8.political-map", "Съвременна политическа карта", "Ще обясниш формите на управление и устройство и промените в политическата карта.", ["geography.g5.political-map"]);
+  P("geography.g8.economy-factors", "Фактори за развитие на икономиката", "Ще обясниш кои фактори определят къде се развива една икономическа дейност.", ["geography.population.economy-sectors"]);
+  P("geography.g8.market-economy", "Пазарна икономика", "Ще обясниш търсене, предлагане и цена.", ["geography.g8.economy-factors"]);
+  P("geography.g8.gdp", "Показатели за икономическо развитие", "Ще пресмяташ и сравняваш БВП на човек от населението.", ["geography.g8.market-economy"]);
+  P("geography.g8.economy-branches", "Отрасли на световната икономика", "Ще опишеш селското стопанство, промишлеността и услугите в света.", ["geography.g8.economy-factors", "geography.g8.natural-resources"]);
+
+  /* ---------- 9. клас ---------- */
+  P("geography.g9.world-regions", "Регионална подялба на света", "Ще разделяш света на региони по различни признаци.", ["geography.g8.political-map"]);
+  P("geography.g9.international-orgs", "Международни организации", "Ще познаваш целите на ООН, ЕС, НАТО и други организации.", ["geography.g9.world-regions"]);
+  P("geography.g9.europe-region", "Европа: региони и страни", "Ще сравняваш страни от различни региони на Европа.", ["geography.g9.world-regions", "geography.g7.europe-regions"]);
+  P("geography.g9.eu", "Европейският съюз днес", "Ще обясниш институциите, общия пазар и еврото.", ["geography.g9.international-orgs", "geography.g7.europe-union"]);
+  P("geography.g9.china", "Китай", "Ще опишеш природата, населението и икономиката на Китай.", ["geography.g9.world-regions", "geography.g6.asia-countries"]);
+  P("geography.g9.india", "Индия", "Ще опишеш природата, населението и икономиката на Индия.", ["geography.g9.world-regions", "geography.g6.asia-countries"]);
+  P("geography.g9.japan", "Япония", "Ще обясниш как Япония става силна икономика с малко природни ресурси.", ["geography.g9.world-regions", "geography.g6.asia-countries"]);
+  P("geography.g9.southwest-asia", "Югозападна Азия", "Ще обясниш значението на нефта и водата за страните от Югозападна Азия.", ["geography.g9.world-regions"]);
+  P("geography.g9.usa", "Съединените американски щати", "Ще опишеш природата, населението и икономиката на САЩ.", ["geography.g9.world-regions", "geography.g6.namerica-countries"]);
+  P("geography.g9.latin-america", "Латинска Америка", "Ще опишеш страните на Латинска Америка, например Бразилия и Мексико.", ["geography.g9.world-regions", "geography.g6.samerica-countries"]);
+  P("geography.g9.africa-region", "Африка: региони и проблеми", "Ще коментираш демографските и стопанските проблеми на Африка.", ["geography.g9.world-regions", "geography.g6.africa-countries"]);
+  P("geography.g9.australia-oceania", "Австралия и Океания днес", "Ще опишеш икономиката на Австралия и Нова Зеландия.", ["geography.g9.world-regions", "geography.g6.oceania"]);
+
+  /* ---------- 10. клас ---------- */
+  P("geography.g10.bg-position", "Оценка на географското положение на България", "Ще оценяваш предимствата на положението и границите на България.", ["geography.bulgaria.location", "geography.g9.eu"]);
+  P("geography.g10.bg-natural-components", "Природни компоненти на България", "Ще характеризираш релефа, климата и водите на България като едно цяло.", ["geography.g10.bg-position", "geography.g7.bg-natural-regions"]);
+  P("geography.g10.bg-resources", "Природни ресурси на България", "Ще оценяваш природните ресурси на България.", ["geography.g10.bg-natural-components", "geography.g8.natural-resources"]);
+  P("geography.g10.bg-demography", "Демографска ситуация в България", "Ще оценяваш демографската ситуация в България по основните показатели.", ["geography.g7.bg-population", "geography.g8.demographic-structure"]);
+  P("geography.g10.bg-settlements", "Селищна мрежа на България", "Ще характеризираш градовете и селата в България и урбанизацията.", ["geography.g10.bg-demography", "geography.g8.urbanization"]);
+  P("geography.g10.bg-state", "Държавно устройство и управление", "Ще коментираш властите и местното управление в България.", ["geography.g7.bg-state"]);
+  P("geography.g10.bg-economy", "Икономика на България", "Ще характеризираш структурата на икономиката на България.", ["geography.g7.bg-economy", "geography.g8.gdp"]);
+  P("geography.g10.bg-economy-branches", "Отрасли на икономиката на България", "Ще описваш промишлеността, земеделието, транспорта и туризма в България.", ["geography.g10.bg-economy", "geography.g10.bg-resources"]);
+  P("geography.g10.bg-regions", "Райони в България", "Ще характеризираш шестте района за планиране в България.", ["geography.g10.bg-economy-branches", "geography.g10.bg-settlements"]);
+  P("geography.g10.geo-info", "Географска и икономическа информация", "Ще четеш и правиш таблици, графики и диаграми с географски данни.", ["geography.g10.bg-demography"]);
+
+  /* Раздели и ред. Всеки ред: [id на раздел, клас, заглавие, страница по подразбиране, [умения ...]].
+     Умение може да е [id, страница], ако е на друга страница. */
+  var CAT = [
+    ["geography.g5.intro", 5, "Какво изучава географията", 79, ["geography.g5.what-is-geography", "geography.g5.discoveries"]],
+    ["geography.g5.planet", 5, "Земята – планета", 79, ["geography.g5.solar-system", "geography.g5.shape-size", ["geography.maps.coordinates", 80], "geography.g5.rotation", "geography.earth.time-zones", "geography.g5.revolution", "geography.earth.climate-zones", "geography.earth.continents-oceans"]],
+    ["geography.g5.map", 5, "Географска карта", 80, ["geography.maps.directions", "geography.g5.plan-and-map", "geography.g5.scale-types", "geography.maps.elevation", "geography.g5.map-types"]],
+    ["geography.g5.lithosphere", 5, "Земната кора и релефът", 79, ["geography.g5.earth-structure", "geography.g5.earthquakes-volcanoes", "geography.g5.landforms", "geography.g5.external-forces"]],
+    ["geography.g5.atmosphere", 5, "Въздушната обвивка", 79, ["geography.g5.atmosphere-layers", "geography.g5.pressure-wind", "geography.g5.precipitation", "geography.g5.weather-climate"]],
+    ["geography.g5.hydrosphere", 5, "Водната обвивка", 79, ["geography.g5.world-ocean", "geography.g5.ocean-water", "geography.g5.rivers", "geography.g5.lakes-groundwater"]],
+    ["geography.g5.biosphere", 5, "Почви, растения, животни", 79, ["geography.g5.soils", "geography.g5.natural-zones", "geography.g5.nature-protection"]],
+    ["geography.g5.society", 5, "Хората на Земята", 79, ["geography.g5.world-population", "geography.population.density", "geography.g5.settlements", "geography.g5.political-map", "geography.g5.economy-activities"]],
+
+    ["geography.g6.intro", 6, "Континентите: карта и климат", 79, ["geography.g6.parts-of-world", ["geography.maps.scale", 80], "geography.earth.temperature", "geography.g6.climate-chart"]],
+    ["geography.g6.africa", 6, "Африка", 79, ["geography.g6.africa-position-relief", "geography.g6.africa-climate-waters", "geography.g6.africa-zones", "geography.g6.africa-countries"]],
+    ["geography.g6.australia", 6, "Австралия и Океания", 79, ["geography.g6.australia-nature", "geography.g6.oceania"]],
+    ["geography.g6.antarctica", 6, "Антарктида", 79, ["geography.g6.antarctica"]],
+    ["geography.g6.south-america", 6, "Южна Америка", 79, ["geography.g6.samerica-nature", "geography.g6.samerica-zones", "geography.g6.samerica-countries"]],
+    ["geography.g6.north-america", 6, "Северна Америка", 79, ["geography.g6.namerica-nature", "geography.g6.namerica-zones", "geography.g6.namerica-countries"]],
+    ["geography.g6.asia", 6, "Азия", 79, ["geography.g6.asia-nature", "geography.g6.asia-climate-waters", "geography.g6.asia-countries"]],
+    ["geography.g6.oceans", 6, "Океаните и преговор", 79, ["geography.g6.oceans", "geography.g6.where-is"]],
+
+    ["geography.g7.europe", 7, "Европа", 79, ["geography.g7.europe-position-relief", "geography.g7.europe-climate-waters", "geography.g7.europe-regions", "geography.g7.europe-countries", "geography.g7.europe-union"]],
+    ["geography.g7.bg-nature", 7, "Природата на България", 79, ["geography.bulgaria.location", "geography.bulgaria.relief", "geography.bulgaria.climate", "geography.bulgaria.rivers", "geography.bulgaria.black-sea", ["geography.g7.bg-soils-life", 80], ["geography.g7.bg-protected", 80], ["geography.g7.bg-natural-regions", 80]]],
+    ["geography.g7.bg-society", 7, "Население и стопанство на България", 80, ["geography.g7.bg-population", "geography.g7.bg-settlements", "geography.g7.bg-state", "geography.g7.bg-economy"]],
+
+    ["geography.g8.planet", 8, "Планетата Земя", 81, ["geography.g8.earth-shape-proofs", "geography.g8.earth-motions-effects"]],
+    ["geography.g8.nature", 8, "Геосфери и природни ресурси", 81, ["geography.g8.lithosphere-plates", "geography.g8.atmosphere-circulation", "geography.g8.water-cycle", "geography.g8.biosphere-zonality", "geography.g8.natural-resources", "geography.g8.sustainable-development"]],
+    ["geography.g8.society", 8, "Население и селища в света", 81, ["geography.g8.demographic-structure", "geography.population.natural-growth", "geography.g8.migrations", "geography.g8.settlement-types", "geography.g8.urbanization"]],
+    ["geography.g8.economy", 8, "Политическа карта и световна икономика", 81, ["geography.g8.political-map", ["geography.population.economy-sectors", 82], "geography.g8.economy-factors", ["geography.g8.market-economy", 82], ["geography.g8.gdp", 82], ["geography.g8.economy-branches", 82]]],
+
+    ["geography.g9.regions", 9, "Регионите на света", 82, ["geography.g9.world-regions", "geography.g9.international-orgs"]],
+    ["geography.g9.europe", 9, "Европа", 82, ["geography.g9.europe-region", "geography.g9.eu"]],
+    ["geography.g9.asia", 9, "Азия", 82, ["geography.g9.china", "geography.g9.india", "geography.g9.japan", "geography.g9.southwest-asia"]],
+    ["geography.g9.americas", 9, "Америка", 82, ["geography.g9.usa", "geography.g9.latin-america"]],
+    ["geography.g9.africa-oceania", 9, "Африка, Австралия и Океания", 82, ["geography.g9.africa-region", "geography.g9.australia-oceania"]],
+
+    ["geography.g10.bg-nature", 10, "България: положение и природа", 82, ["geography.g10.bg-position", "geography.g10.bg-natural-components", "geography.g10.bg-resources"]],
+    ["geography.g10.bg-people", 10, "България: население и селища", 82, ["geography.g10.bg-demography", "geography.g10.bg-settlements"]],
+    ["geography.g10.bg-economy", 10, "България: държава, икономика, райони", 82, ["geography.g10.bg-state", "geography.g10.bg-economy", "geography.g10.bg-economy-branches", "geography.g10.bg-regions"]],
+    ["geography.g10.info", 10, "Географска информация", 82, ["geography.g10.geo-info"]]
+  ];
+
+  (function applyCatalog() {
+    var ready = {}, units = [], out = [], used = {}, nextOrder = {};
+    skills.forEach(function (s) { ready[s.id] = s; });
+    CAT.forEach(function (row, ui) {
+      var unitId = row[0], grade = row[1];
+      units.push({ id: unitId, subject: S, title: row[2], grade: grade, order: ui + 1 });
+      row[4].forEach(function (it) {
+        var id = Array.isArray(it) ? it[0] : it, page = Array.isArray(it) ? it[1] : row[3];
+        var s = ready[id] || planned[id];
+        if (!s || used[id]) { if (window.console) console.warn("География: каталогът сочи липсващо или повторено умение " + id); return; }
+        used[id] = true;
+        nextOrder[grade] = (nextOrder[grade] || 0) + 1;
+        s.unitId = unitId; s.grade = grade; s.order = nextOrder[grade];
+        s.source = { doc: "Наредба 5, прил. 10", page: page, note: "клас по памет — за проверка" };
+        out.push(s);
+      });
+    });
+    /* готови умения, които по грешка не са в каталога – не ги губим */
+    skills.forEach(function (s) { if (!used[s.id]) { if (window.console) console.warn("География: умението " + s.id + " не е в каталога"); } });
+    K.registerUnits(units);
+    skills = out.concat(skills.filter(function (s) { return !used[s.id]; }));
+  })();
 
   K.registerSkills(skills);
 })(window.KOREN);

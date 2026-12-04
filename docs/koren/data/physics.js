@@ -1,5 +1,5 @@
-/* Корен — Физика и астрономия, 7.–8. клас. Собственик: агент Физика.
-   Раздели: движение; сила, маса и налягане; работа и енергия; електричен ток.
+/* Корен — Физика и астрономия, 7.–10. клас. Собственик: агент Физика.
+   v0.3: каталог по учебните програми на МОН (8.–10. клас; 7. клас по памет) в края на файла.
    Генераторите получават rng() → [0,1) от ядрото и връщат нова задача.
    Навсякъде приемаме g = 10 Н/кг и няма триене, освен ако е казано друго. */
 (function (K) {
@@ -65,12 +65,6 @@
 
   K.registerSubject({ id: "physics", name: "Физика", color: "#1565C0", icon: "⚡" });
 
-  K.registerUnits([
-    { id: "physics.motion", subject: S, title: "Механично движение", grade: 7, order: 1 },
-    { id: "physics.forces", subject: S, title: "Сила, маса и налягане", grade: 7, order: 2 },
-    { id: "physics.energy", subject: S, title: "Работа и енергия", grade: 7, order: 3 },
-    { id: "physics.electricity", subject: S, title: "Електричен ток", grade: 8, order: 4 }
-  ]);
 
   /* =================== ГЕНЕРАТОРИ =================== */
   var G = K.registerGenerator;
@@ -916,5 +910,196 @@
     generator: "physCircuits"
   });
 
-  K.registerSkills(skills);
+  /* =================== КАТАЛОГ v0.3: всички умения 7.–10. клас =================== */
+  /* Ред: [id, раздел, title, summary, prereqs, page, topic, note]. order = поредният номер в класа.
+     Каталогът решава раздела, класа, реда, източника, заглавието и предпоставките.
+     Умение с урок идва от add() по-горе; останалите са planned. */
+  var G7 = "УП Физика и астрономия, 7 кл.", G8 = "УП Физика и астрономия, 8 кл.", G9 = "УП Физика и астрономия, 9 кл.", G10 = "УП Физика и астрономия, 10 кл.";
+  var MEM = "клас по памет — за проверка", REV6 = "преговор от „Човекът и природата“, 6 кл.";
+  var UNITS = [
+    // [id, title, grade, doc]
+    ["physics.g7.charges", "Електрични заряди", 7, G7],
+    ["physics.g7.current", "Електричен ток", 7, G7],
+    ["physics.g7.magnetism", "Магнитни явления", 7, G7],
+    ["physics.g7.light", "Светлинни явления", 7, G7],
+    ["physics.g8.motion", "Неравномерно движение", 8, G8],
+    ["physics.g8.dynamics", "Принципи на механиката", 8, G8],
+    ["physics.g8.equilibrium", "Равновесие на телата", 8, G8],
+    ["physics.g8.energy", "Работа, мощност и енергия", 8, G8],
+    ["physics.g8.fluids", "Механика на течности и газове", 8, G8],
+    ["physics.g8.heat", "Топлинно движение и топлообмен", 8, G8],
+    ["physics.g8.gases", "Газове и първи принцип", 8, G8],
+    ["physics.g8.engines", "Топлинни машини", 8, G8],
+    ["physics.g9.circuits", "Електрически вериги", 9, G9],
+    ["physics.g9.electric-energy", "Електрична енергия", 9, G9],
+    ["physics.g9.semiconductors", "Ток в метали и полупроводници", 9, G9],
+    ["physics.g9.oscillations", "Трептения", 9, G9],
+    ["physics.g9.waves", "Механични вълни", 9, G9],
+    ["physics.g9.sound", "Звук", 9, G9],
+    ["physics.g10.efield", "Електрично поле", 10, G10],
+    ["physics.g10.mfield", "Магнитно поле", 10, G10],
+    ["physics.g10.induction", "Електромагнитна индукция и вълни", 10, G10],
+    ["physics.g10.light", "Светлина", 10, G10],
+    ["physics.g10.atom", "Атоми и атомни ядра", 10, G10],
+    ["physics.g10.cosmos", "Частици, звезди и Вселена", 10, G10]
+  ];
+  var CAT = [
+    /* ---------- 7. клас (по памет) ---------- */
+    ["physics.charge.electrization", "physics.g7.charges", "Електризиране. Електричен заряд", "Обясняваш електризирането и как си действат положителните и отрицателните заряди.", [], null, null, MEM],
+    ["physics.charge.conductors", "physics.g7.charges", "Проводници и изолатори", "Различаваш проводници и изолатори и обясняваш как работи електроскопът.", ["physics.charge.electrization"], null, null, MEM],
+    ["physics.charge.field", "physics.g7.charges", "Електрично поле. Мълния", "Описваш електричното поле около заредено тяло и как да се пазиш при гръмотевична буря.", ["physics.charge.electrization"], null, null, MEM],
+    ["physics.electricity.circuit", "physics.g7.current", "Електрична верига и схеми", "Разпознаваш частите на електричната верига и ги чертаеш със символи.", ["physics.charge.conductors"], null, null, MEM],
+    ["physics.electricity.current", "physics.g7.current", "Ток и напрежение", "Разбираш какво е ток и напрежение и пресмяташ I = q / t.", ["math.decimals.intro", "physics.electricity.circuit"], null, null, MEM],
+    ["physics.electricity.ohm", "physics.g7.current", "Закон на Ом", "Свързваш ток, напрежение и съпротивление: I = U / R.", ["physics.electricity.current", "math.equations.linear-one-step"], null, null, MEM],
+    ["physics.electricity.resistance", "physics.g7.current", "Съпротивление на проводник", "Обясняваш как съпротивлението зависи от дължината, дебелината и веществото на проводника.", ["physics.electricity.ohm"], null, null, MEM],
+    ["physics.electricity.circuits", "physics.g7.current", "Последователно и успоредно свързване", "Намираш общо съпротивление, ток и напрежение в прости вериги.", ["physics.electricity.ohm", "math.fractions.add-sub"], null, null, MEM],
+    ["physics.electricity.power", "physics.g7.current", "Работа и мощност на тока", "Пресмяташ P = U · I и енергията, която уредите харчат, в киловатчасове.", ["physics.electricity.ohm", "math.decimals.multiply-divide"], null, null, MEM],
+    ["physics.electricity.effects", "physics.g7.current", "Действия на тока. Безопасност", "Описваш топлинното, химичното и магнитното действие на тока и правилата за безопасност.", ["physics.electricity.current"], null, null, MEM],
+    ["physics.magnetism.magnets", "physics.g7.magnetism", "Магнити и магнитно поле", "Описваш полюсите на магнита, магнитното поле и Земята като магнит.", [], null, null, MEM],
+    ["physics.magnetism.current-field", "physics.g7.magnetism", "Магнитно поле на тока. Електромагнит", "Обясняваш, че токът създава магнитно поле, и как работи електромагнитът.", ["physics.magnetism.magnets", "physics.electricity.current"], null, null, MEM],
+    ["physics.magnetism.motor", "physics.g7.magnetism", "Електродвигател", "Обясняваш как магнитното поле върти проводник с ток в електродвигателя.", ["physics.magnetism.current-field"], null, null, MEM],
+    ["physics.magnetism.induction", "physics.g7.magnetism", "Електромагнитна индукция. Генератор", "Описваш как движещ се магнит създава ток и как работи генераторът.", ["physics.magnetism.motor"], null, null, MEM],
+    ["physics.light.propagation", "physics.g7.light", "Разпространение на светлината. Сянка", "Обясняваш сянката с праволинейното разпространение на светлината и пресмяташ време по скоростта ѝ.", [], null, null, MEM],
+    ["physics.light.reflection", "physics.g7.light", "Отражение. Плоско огледало", "Прилагаш закона за отражението и описваш образа в плоско огледало.", ["physics.light.propagation", "math.geometry.angles"], null, null, MEM],
+    ["physics.light.refraction", "physics.g7.light", "Пречупване на светлината", "Описваш как светлината се пречупва на границата между две среди.", ["physics.light.reflection"], null, null, MEM],
+    ["physics.light.lenses", "physics.g7.light", "Лещи и образи", "Различаваш събирателни и разсейвателни лещи и пресмяташ оптичната сила.", ["physics.light.refraction"], null, null, MEM],
+    ["physics.light.eye", "physics.g7.light", "Окото. Оптични уреди", "Обясняваш как окото вижда, какво са късогледство и далекогледство и как помагат очилата.", ["physics.light.lenses"], null, null, MEM],
+    ["physics.light.colors", "physics.g7.light", "Разлагане на светлината. Цветове", "Обясняваш как призмата разлага бялата светлина и защо телата имат цвят.", ["physics.light.refraction"], null, null, MEM],
+
+    /* ---------- 8. клас ---------- */
+    ["physics.motion.intro", "physics.g8.motion", "Механично движение", "Разбираш какво е движение, траектория и път и превръщаш мерни единици.", [], 3, "1.1", ""],
+    ["physics.motion.speed", "physics.g8.motion", "Скорост", "Намираш скорост, път и време при равномерно движение.", ["math.arith.division", "physics.motion.intro"], 3, "1.1", REV6],
+    ["physics.motion.speed-units", "physics.g8.motion", "Км/ч и м/с", "Превръщаш скорост от км/ч в м/с и обратно.", ["physics.motion.speed", "math.decimals.multiply-divide"], 3, "1.1", REV6],
+    ["physics.motion.average-speed", "physics.g8.motion", "Средна скорост", "Намираш средната скорост, когато скоростта се мени.", ["physics.motion.speed"], 3, "1.1", ""],
+    ["physics.motion.graphs", "physics.g8.motion", "Графика път–време", "Четеш графика път–време и намираш скорост от нея.", ["physics.motion.speed", "math.graphs.coordinate-plane"], 3, "1.1", ""],
+    ["physics.kinematics.acceleration", "physics.g8.motion", "Ускорение", "Пресмяташ ускорението като промяна на скоростта за единица време.", ["physics.motion.average-speed"], 3, "1.1", ""],
+    ["physics.kinematics.accelerated", "physics.g8.motion", "Равноускорително движение", "Прилагаш законите за скоростта и пътя: v = v₀ + a · t и s = v₀ · t + a · t² / 2.", ["physics.kinematics.acceleration", "math.powers.squares-cubes"], 3, "1.1", ""],
+    ["physics.kinematics.braking", "physics.g8.motion", "Равнозакъснително движение. Спирачен път", "Пресмяташ времето и пътя до спиране на превозно средство.", ["physics.kinematics.accelerated"], 3, "1.1", ""],
+    ["physics.kinematics.free-fall", "physics.g8.motion", "Свободно падане", "Прилагаш законите за равноускорително движение при свободно падане с g = 10 м/с².", ["physics.kinematics.accelerated"], 3, "1.1", ""],
+    ["physics.kinematics.velocity-graph", "physics.g8.motion", "Графика на скоростта", "Четеш графика скорост–време и намираш от нея ускорение и път.", ["physics.kinematics.accelerated", "physics.motion.graphs"], 3, "1.1", ""],
+    ["physics.forces.force", "physics.g8.dynamics", "Сила", "Разбираш какво е сила и събираш сили по една права.", ["physics.motion.intro"], 3, "1.2", ""],
+    ["physics.dynamics.inertia", "physics.g8.dynamics", "Инерция. Първи принцип", "Обясняваш защо телата запазват скоростта си, когато силите се уравновесяват.", ["physics.forces.force"], 3, "1.2", ""],
+    ["physics.forces.mass-weight", "physics.g8.dynamics", "Маса и тегло", "Различаваш маса и тегло и пресмяташ G = m · g.", ["physics.forces.force"], 3, "1.2", ""],
+    ["physics.dynamics.newton2", "physics.g8.dynamics", "Втори принцип на механиката", "Прилагаш F = m · a за праволинейно движение.", ["physics.forces.mass-weight", "physics.kinematics.acceleration"], 3, "1.2", ""],
+    ["physics.dynamics.newton3", "physics.g8.dynamics", "Трети принцип. Реактивно движение", "Посочваш двойки сили на действие и противодействие и обясняваш реактивното движение.", ["physics.forces.force"], 3, "1.2", ""],
+    ["physics.dynamics.friction", "physics.g8.dynamics", "Сила на триене", "Пресмяташ силата на триене F = k · N и реакцията на опората.", ["physics.forces.mass-weight"], 3, "1.2", ""],
+    ["physics.dynamics.newton2-friction", "physics.g8.dynamics", "Движение при триене", "Прилагаш втория принцип, когато върху тялото действа и сила на триене.", ["physics.dynamics.newton2", "physics.dynamics.friction"], 3, "1.2", ""],
+    ["physics.statics.center-of-gravity", "physics.g8.equilibrium", "Център на тежестта. Видове равновесие", "Различаваш устойчиво и неустойчиво равновесие според центъра на тежестта.", ["physics.forces.mass-weight"], 4, "1.3", ""],
+    ["physics.statics.support", "physics.g8.equilibrium", "Равновесие на тяло върху опора", "Обясняваш кога тяло върху опора се преобръща и как се подреждат товари безопасно.", ["physics.statics.center-of-gravity"], 4, "1.3", ""],
+    ["physics.energy.work", "physics.g8.energy", "Механична работа", "Пресмяташ работа A = F · s и разбираш кога работата е нула.", ["physics.forces.force"], 4, "1.4", ""],
+    ["physics.energy.power", "physics.g8.energy", "Мощност", "Пресмяташ мощност P = A / t и превръщаш кВт във Вт.", ["physics.energy.work"], 4, "1.4", ""],
+    ["physics.energy.kinetic-potential", "physics.g8.energy", "Кинетична и потенциална енергия", "Пресмяташ кинетична и потенциална енергия.", ["physics.energy.work", "physics.forces.mass-weight", "math.powers.squares-cubes"], 4, "1.4", ""],
+    ["physics.energy.conservation", "physics.g8.energy", "Запазване на механичната енергия", "Прилагаш закона за запазване на енергията при падане и хвърляне.", ["physics.energy.kinetic-potential"], 4, "1.4", ""],
+    ["physics.energy.law", "physics.g8.energy", "Запазване на енергията в природата", "Проследяваш как енергията се превръща от един вид в друг, без да изчезва.", ["physics.energy.conservation"], 4, "1.4", ""],
+    ["physics.forces.density", "physics.g8.fluids", "Плътност", "Пресмяташ плътност, маса и обем и познаваш веществото.", ["physics.forces.mass-weight", "math.geometry.volume"], 4, "1.5", REV6],
+    ["physics.forces.pressure", "physics.g8.fluids", "Налягане", "Пресмяташ налягане p = F / S и обясняваш защо ножът реже.", ["physics.forces.mass-weight", "math.geometry.area-rectangle"], 4, "1.5", REV6],
+    ["physics.fluids.pascal", "physics.g8.fluids", "Закон на Паскал. Хидравлична преса", "Прилагаш закона на Паскал и пресмяташ силата на хидравлична преса.", ["physics.forces.pressure"], 4, "1.5", ""],
+    ["physics.fluids.hydrostatic", "physics.g8.fluids", "Хидростатично налягане", "Пресмяташ налягането в течност: p = ρ · g · h.", ["physics.forces.pressure", "physics.forces.density"], 4, "1.5", ""],
+    ["physics.fluids.vessels", "physics.g8.fluids", "Скачени съдове. Манометър и барометър", "Обясняваш скачените съдове, манометъра и барометъра.", ["physics.fluids.hydrostatic"], 4, "1.5", ""],
+    ["physics.fluids.archimedes", "physics.g8.fluids", "Закон на Архимед", "Пресмяташ изтласкващата сила: F = ρ · V · g.", ["physics.fluids.hydrostatic"], 4, "1.5", ""],
+    ["physics.fluids.floating", "physics.g8.fluids", "Плаване на телата", "Определяш дали тяло потъва, плава или изплува.", ["physics.fluids.archimedes"], 4, "1.5", ""],
+    ["physics.heat.thermal-motion", "physics.g8.heat", "Топлинно движение. Вътрешна енергия", "Свързваш температурата и вътрешната енергия с движението на частиците.", ["physics.energy.kinetic-potential"], 5, "2.1", ""],
+    ["physics.heat.temperature", "physics.g8.heat", "Скали на Целзий и Келвин", "Превръщаш температура от градуси Целзий в келвини и обратно.", ["physics.heat.thermal-motion", "math.integers.add-sub"], 5, "2.1", ""],
+    ["physics.heat.quantity", "physics.g8.heat", "Количество топлина", "Пресмяташ количеството топлина: Q = c · m · Δt.", ["physics.heat.temperature"], 5, "2.2", ""],
+    ["physics.heat.balance", "physics.g8.heat", "Топлообмен при смесване", "Намираш крайната температура, когато смесваш топла и студена вода.", ["physics.heat.quantity"], 5, "2.2", ""],
+    ["physics.heat.phase", "physics.g8.heat", "Преходи между състоянията", "Описваш топене, втвърдяване, изпарение, кипене и кондензация.", ["physics.heat.thermal-motion"], 5, "2.2", ""],
+    ["physics.heat.latent", "physics.g8.heat", "Топлина на топене и изпарение", "Пресмяташ топлината при топене и изпарение: Q = λ · m и Q = r · m.", ["physics.heat.phase", "physics.heat.quantity"], 5, "2.2", ""],
+    ["physics.thermo.gas-work", "physics.g8.gases", "Работа на газ", "Пресмяташ работата на газ при разширение: A = p · ΔV.", ["physics.forces.pressure", "physics.energy.work"], 5, "2.3", ""],
+    ["physics.thermo.first-law", "physics.g8.gases", "Първи принцип на термодинамиката", "Прилагаш ΔU = Q + A и обясняваш защо няма вечен двигател.", ["physics.thermo.gas-work", "physics.heat.quantity"], 5, "2.3", ""],
+    ["physics.gas.ideal", "physics.g8.gases", "Идеален газ", "Описваш модела идеален газ и величините, които описват газа.", ["physics.heat.temperature", "physics.forces.pressure"], 5, "2.4", ""],
+    ["physics.gas.isothermal", "physics.g8.gases", "Изотермен процес", "Прилагаш закона p₁ · V₁ = p₂ · V₂ при постоянна температура.", ["physics.gas.ideal"], 5, "2.4", ""],
+    ["physics.gas.isochoric", "physics.g8.gases", "Изохорен процес", "Прилагаш закона p₁ / T₁ = p₂ / T₂ при постоянен обем.", ["physics.gas.ideal"], 5, "2.4", ""],
+    ["physics.gas.isobaric", "physics.g8.gases", "Изобарен процес", "Прилагаш закона V₁ / T₁ = V₂ / T₂ при постоянно налягане.", ["physics.gas.ideal"], 5, "2.4", ""],
+    ["physics.gas.adiabatic", "physics.g8.gases", "Адиабатен процес", "Обясняваш с първия принцип защо газът се затопля при бързо свиване.", ["physics.thermo.first-law", "physics.gas.ideal"], 5, "2.4", ""],
+    ["physics.engines.efficiency", "physics.g8.engines", "Топлинна машина и КПД", "Описваш как работи топлинната машина и пресмяташ КПД.", ["physics.thermo.first-law"], 6, "2.5", ""],
+    ["physics.engines.otto", "physics.g8.engines", "Четиритактов двигател", "Проследяваш четирите такта на двигателя с вътрешно горене.", ["physics.engines.efficiency"], 6, "2.5", ""],
+    ["physics.engines.ecology", "physics.g8.engines", "Двигателите и околната среда", "Обсъждаш замърсяването от отработените газове и топлинното замърсяване.", ["physics.engines.otto"], 6, "2.5", ""],
+
+    /* ---------- 9. клас ---------- */
+    ["physics.circuits.ohm-graph", "physics.g9.circuits", "Графика ток–напрежение", "Четеш графиката на тока спрямо напрежението и намираш съпротивлението.", ["physics.electricity.ohm", "math.graphs.coordinate-plane"], 3, "1.1", ""],
+    ["physics.circuits.resistivity", "physics.g9.circuits", "Специфично съпротивление", "Пресмяташ съпротивление на проводник: R = ρ · l / S.", ["physics.electricity.resistance", "physics.electricity.ohm"], 3, "1.1", ""],
+    ["physics.circuits.distribution", "physics.g9.circuits", "Токове и напрежения при свързване", "Разпознаваш свързването по схема и намираш токовете и напреженията.", ["physics.electricity.circuits"], 3, "1.1", ""],
+    ["physics.circuits.mixed", "physics.g9.circuits", "Смесено свързване", "Пресмяташ еквивалентно съпротивление при смесено свързване.", ["physics.circuits.distribution"], 3, "1.1", ""],
+    ["physics.circuits.work-power", "physics.g9.electric-energy", "Работа и мощност на тока във верига", "Пресмяташ A = U · I · t и мощността на два консуматора.", ["physics.electricity.power", "physics.circuits.distribution"], 3, "1.2", ""],
+    ["physics.circuits.emf", "physics.g9.electric-energy", "Източници на ток. ЕДН", "Описваш източниците на напрежение, ЕДН и вътрешното съпротивление.", ["physics.circuits.work-power"], 4, "1.2", ""],
+    ["physics.circuits.ohm-full", "physics.g9.electric-energy", "Закон на Ом за цялата верига", "Прилагаш I = ε / (R + r).", ["physics.circuits.emf"], 4, "1.2", ""],
+    ["physics.semi.metals", "physics.g9.semiconductors", "Метали и полупроводници", "Различаваш метали и полупроводници по съпротивлението и токовите носители.", ["physics.circuits.resistivity"], 4, "1.3", ""],
+    ["physics.semi.doping", "physics.g9.semiconductors", "Примеси. p-n преход", "Обясняваш как примесите правят полупроводник от n- или p-тип.", ["physics.semi.metals", "chemistry.atoms.structure"], 4, "1.3", ""],
+    ["physics.semi.devices", "physics.g9.semiconductors", "Полупроводникови елементи", "Описваш диода, светодиода, термистора, фоторезистора и транзистора.", ["physics.semi.doping"], 4, "1.3", ""],
+    ["physics.osc.harmonic", "physics.g9.oscillations", "Хармонично трептене", "Описваш трептенето с амплитуда, период и честота: ν = 1 / T.", ["physics.motion.graphs"], 4, "2.1", ""],
+    ["physics.osc.spring", "physics.g9.oscillations", "Пружинно махало", "Пресмяташ връщащата сила F = k · x и периода на пружинно махало.", ["physics.osc.harmonic", "physics.dynamics.newton2"], 4, "2.1", ""],
+    ["physics.osc.pendulum", "physics.g9.oscillations", "Математично махало", "Пресмяташ периода на махало: T = 2π · √(l / g).", ["physics.osc.harmonic"], 4, "2.1", ""],
+    ["physics.osc.energy", "physics.g9.oscillations", "Енергия при трептене", "Проследяваш превръщането на кинетична в потенциална енергия при трептене.", ["physics.osc.spring", "physics.energy.conservation"], 5, "2.1", ""],
+    ["physics.osc.resonance", "physics.g9.oscillations", "Затихващи и принудени трептения. Резонанс", "Обясняваш затихването, принудените трептения и резонанса.", ["physics.osc.harmonic"], 5, "2.1", ""],
+    ["physics.waves.basics", "physics.g9.waves", "Механични вълни", "Различаваш надлъжни и напречни вълни и знаеш, че вълната пренася енергия, а не вещество.", ["physics.osc.harmonic"], 5, "2.2", ""],
+    ["physics.waves.speed", "physics.g9.waves", "Дължина и скорост на вълната", "Прилагаш връзката u = λ · ν.", ["physics.waves.basics"], 5, "2.2", ""],
+    ["physics.waves.seismic", "physics.g9.waves", "Сеизмични вълни. Земетресения", "Описваш сеизмичните вълни и правилата за поведение при земетресение.", ["physics.waves.basics"], 5, "2.2", ""],
+    ["physics.sound.propagation", "physics.g9.sound", "Източници и разпространение на звука", "Описваш как звукът се създава, разпространява и чува.", ["physics.waves.speed"], 6, "2.3", ""],
+    ["physics.sound.characteristics", "physics.g9.sound", "Характеристики на звука", "Различаваш височина, сила и тембър и ниво на интензитета в децибели.", ["physics.sound.propagation"], 6, "2.3", ""],
+    ["physics.sound.ultrasound", "physics.g9.sound", "Ултразвук и инфразвук", "Даваш примери за ултразвук и инфразвук и техни приложения.", ["physics.sound.characteristics"], 6, "2.3", ""],
+    ["physics.sound.noise", "physics.g9.sound", "Шумът и здравето", "Описваш вредата от шума и как да пазиш слуха си.", ["physics.sound.characteristics"], 6, "2.3", ""],
+
+    /* ---------- 10. клас ---------- */
+    ["physics.efield.coulomb", "physics.g10.efield", "Закон на Кулон", "Пресмяташ силата между два точкови заряда.", ["physics.charge.electrization", "math.powers.rules"], 4, "1.1", ""],
+    ["physics.efield.intensity", "physics.g10.efield", "Интензитет на електричното поле", "Пресмяташ интензитета E = F / q и чертаеш силови линии.", ["physics.efield.coulomb"], 4, "1.1", ""],
+    ["physics.efield.potential", "physics.g10.efield", "Потенциал и напрежение", "Свързваш напрежението с потенциалите и прилагаш E = U / d.", ["physics.efield.intensity"], 4, "1.1", ""],
+    ["physics.efield.conductors", "physics.g10.efield", "Проводници и диелектрици в поле", "Описваш електростатичната индукция, екранирането и поляризацията.", ["physics.efield.intensity", "physics.charge.conductors"], 5, "1.1", ""],
+    ["physics.efield.capacitor", "physics.g10.efield", "Кондензатор", "Пресмяташ капацитета C = q / U и даваш примери за кондензатори.", ["physics.efield.potential"], 5, "1.1", ""],
+    ["physics.mfield.induction", "physics.g10.mfield", "Магнитна индукция", "Описваш магнитното поле с индукция и индукционни линии.", ["physics.magnetism.current-field"], 5, "1.2", ""],
+    ["physics.mfield.force-wire", "physics.g10.mfield", "Магнитна сила върху проводник", "Пресмяташ силата F = I · l · B върху проводник с ток.", ["physics.mfield.induction", "physics.magnetism.motor"], 5, "1.2", ""],
+    ["physics.mfield.force-charge", "physics.g10.mfield", "Магнитна сила върху заряд", "Пресмяташ силата F = q · v · B върху движещ се заряд.", ["physics.mfield.induction"], 5, "1.2", ""],
+    ["physics.mfield.materials", "physics.g10.mfield", "Магнитни свойства на веществата", "Различаваш диа-, пара- и феромагнитни вещества.", ["physics.mfield.induction"], 6, "1.2", ""],
+    ["physics.mfield.charged-motion", "physics.g10.mfield", "Заредени частици в полета", "Описваш движението на заредени частици в електрично и магнитно поле.", ["physics.mfield.force-charge", "physics.efield.potential"], 6, "1.3", ""],
+    ["physics.emi.faraday", "physics.g10.induction", "Закон на Фарадей", "Описваш опитите за индуциран ток и закона на Фарадей.", ["physics.mfield.induction", "physics.magnetism.induction"], 6, "1.4", ""],
+    ["physics.emi.ac", "physics.g10.induction", "Променлив ток", "Намираш период, честота и ефективни стойности на променливия ток.", ["physics.emi.faraday"], 6, "1.4", ""],
+    ["physics.emi.transformer", "physics.g10.induction", "Трансформатор. Пренос на енергия", "Прилагаш U₁ / U₂ = N₁ / N₂ и обясняваш високото напрежение по далекопроводите.", ["physics.emi.ac"], 6, "1.4", ""],
+    ["physics.emwaves.basics", "physics.g10.induction", "Електромагнитни вълни", "Прилагаш c = λ · ν за електромагнитни вълни.", ["physics.emi.faraday", "physics.waves.speed"], 7, "1.5", ""],
+    ["physics.emwaves.spectrum", "physics.g10.induction", "Електромагнитен спектър", "Подреждаш радио-, микро-, инфрачервени, видими, ултравиолетови, рентгенови и гама лъчи.", ["physics.emwaves.basics"], 7, "1.5", ""],
+    ["physics.optics.refraction-law", "physics.g10.light", "Закон за пречупването", "Пресмяташ показателя на пречупване n = c / u и прилагаш закона за пречупването.", ["physics.light.refraction", "physics.emwaves.basics"], 7, "2.1", ""],
+    ["physics.optics.total-reflection", "physics.g10.light", "Пълно вътрешно отражение. Дисперсия", "Обясняваш пълното вътрешно отражение, оптичните влакна и дъгата.", ["physics.optics.refraction-law"], 7, "2.1", ""],
+    ["physics.optics.interference", "physics.g10.light", "Интерференция", "Описваш опита на Юнг и условията за максимум и минимум.", ["physics.waves.speed", "physics.emwaves.basics"], 8, "2.2", ""],
+    ["physics.optics.diffraction", "physics.g10.light", "Дифракция", "Обясняваш дифракцията и дифракционната решетка.", ["physics.optics.interference"], 8, "2.2", ""],
+    ["physics.optics.thermal-radiation", "physics.g10.light", "Топлинно излъчване", "Прилагаш законите на Стефан и на Вин.", ["physics.heat.temperature", "physics.emwaves.spectrum"], 8, "2.3", ""],
+    ["physics.optics.photon", "physics.g10.light", "Фотони. Фотоефект", "Пресмяташ енергията на фотона E = h · ν и прилагаш уравнението на Айнщайн.", ["physics.emwaves.basics"], 8, "2.3", ""],
+    ["physics.atom.de-broglie", "physics.g10.atom", "Вълнови свойства на частиците", "Пресмяташ дължината на вълната на Дьо Бройл: λ = h / (m · v).", ["physics.optics.photon"], 8, "3.1", ""],
+    ["physics.atom.spectra", "physics.g10.atom", "Атомни преходи и спектри", "Обясняваш излъчването и поглъщането на фотони от атома.", ["physics.optics.photon", "chemistry.atoms.structure"], 8, "3.1", ""],
+    ["physics.atom.lasers", "physics.g10.atom", "Луминесценция, лазер, рентгенови лъчи", "Описваш луминесценцията, лазера и рентгеновите лъчи и техни приложения.", ["physics.atom.spectra"], 8, "3.1", ""],
+    ["physics.nucleus.structure", "physics.g10.atom", "Атомно ядро. Енергия на връзката", "Описваш състава на ядрото, ядрените сили и масовия дефект.", ["chemistry.atoms.structure"], 9, "3.2", ""],
+    ["physics.nucleus.radioactivity", "physics.g10.atom", "Радиоактивност. Период на полуразпадане", "Описваш алфа-, бета- и гама-разпадането и намираш периода на полуразпадане.", ["physics.nucleus.structure"], 9, "3.2", ""],
+    ["physics.nucleus.radiation-dose", "physics.g10.atom", "Йонизиращи лъчения и защита", "Описваш действието на лъченията, дозите в грей и сиверт и мерките за защита.", ["physics.nucleus.radioactivity"], 9, "3.2", ""],
+    ["physics.nucleus.fission", "physics.g10.atom", "Делене на ядра. Ядрен реактор", "Обясняваш деленето на урана и как работи ядреният реактор.", ["physics.nucleus.structure"], 10, "3.3", ""],
+    ["physics.nucleus.fusion", "physics.g10.atom", "Ядрен синтез", "Обясняваш защо при синтез на леки ядра се отделя енергия.", ["physics.nucleus.structure"], 10, "3.3", ""],
+    ["physics.cosmos.particles", "physics.g10.cosmos", "Елементарни частици", "Различаваш лептони и кварки и изброяваш четирите фундаментални взаимодействия.", ["physics.nucleus.structure"], 10, "3.4", ""],
+    ["physics.cosmos.stars", "physics.g10.cosmos", "Звезди и тяхната еволюция", "Описваш синтеза в звездите, диаграмата спектър–светимост и съдбата на звездите.", ["physics.nucleus.fusion"], 10, "3.5", ""],
+    ["physics.cosmos.universe", "physics.g10.cosmos", "Галактики и Вселена", "Прилагаш закона на Хъбъл и описваш Големия взрив.", ["physics.cosmos.stars"], 10, "3.5", ""]
+  ];
+
+  var UNIT_OF = {}, unitList = [];
+  UNITS.forEach(function (u, i) {
+    UNIT_OF[u[0]] = u;
+    unitList.push({ id: u[0], subject: S, title: u[1], grade: u[2], order: i + 1 });
+  });
+  K.registerUnits(unitList);
+
+  var byId = {};
+  skills.forEach(function (s) { byId[s.id] = s; });
+  var orderInGrade = {}, out = [];
+  CAT.forEach(function (r) {
+    var u = UNIT_OF[r[1]], g = u[2];
+    orderInGrade[g] = (orderInGrade[g] || 0) + 1;
+    var src = { doc: u[3] };
+    if (r[5] != null) src.page = r[5];
+    if (r[6] != null) src.topic = r[6];
+    if (r[7]) src.note = r[7];
+    var s = byId[r[0]] || { id: r[0], subject: S, planned: true };
+    s.unitId = r[1]; s.grade = g; s.order = orderInGrade[g];
+    s.title = r[2]; s.summary = r[3]; s.prereqs = r[4].slice(); s.source = src;
+    delete byId[r[0]];
+    out.push(s);
+  });
+  // умения с урок, които липсват в каталога (не би трябвало да има) — не ги губим
+  Object.keys(byId).forEach(function (id) { out.push(byId[id]); });
+
+  K.registerSkills(out);
 })(window.KOREN);
+
