@@ -2628,6 +2628,21 @@ CAT.forEach(function (c) {
   } else s.planned = true;
   add(s);
 });
+/* Връзки към „Човекът и природата“ (5.–6. клас) */
+var XPRE = {
+  "chemistry.substances.pure-mixtures": ["nature.g5.mixtures"],
+  "chemistry.substances.separation": ["nature.g5.separation"],
+  "chemistry.substances.solutions": ["nature.g5.solutions"],
+  "chemistry.substances.phenomena": ["nature.g6.reactions"],
+  "chemistry.atoms.elements": ["nature.g6.atoms-molecules-ions"],
+  "chemistry.atoms.structure": ["nature.g6.atom"],
+  "chemistry.formulas.simple-compound": ["nature.g6.simple-compound"],
+  "chemistry.reactions.intro": ["nature.g6.reactions"],
+  "chemistry.env.pollution": ["nature.g5.clean-water"]
+};
+skills.forEach(function (s) {
+  (XPRE[s.id] || []).forEach(function (p) { if (s.prereqs.indexOf(p) < 0) s.prereqs.push(p); });
+});
 
   K.registerSkills(skills);
 })(window.KOREN);
