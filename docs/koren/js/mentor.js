@@ -234,7 +234,10 @@ window.KOREN = window.KOREN || {};
     if (!e || !e.on || M._hooked) return;
     M._hooked = true;
     safe(function () {
-      e.on("progress", function () { if (wiping) return; var d = loadData(); ensureWeekBase(d); snapshotMinutes(d); saveData(d); });
+      e.on("progress", function (p) {
+        if (p && p.correct === true) wrongLog = [];
+        if (wiping) return; var d = loadData(); ensureWeekBase(d); snapshotMinutes(d); saveData(d);
+      });
       e.on("levelup", function (p) {
         var list = Array.isArray(p) ? p : [p];
         var d = loadData();
@@ -1468,22 +1471,23 @@ window.KOREN = window.KOREN || {};
       if (sig && typeof sig === "object" && typeof sig.guessing === "boolean") return sig.guessing && trailingFastWrong(session) >= 2 || local;
       return local;
     }
-    // Без сесия: последните отговори от историята на уменията (полето ms = време за отговора), до 2 минути назад.
-    var list = [], now = Date.now();
-    allSkills().forEach(function (s) {
-      var hs = state(s.id).history || [];
-      for (var i = hs.length - 1; i >= 0 && i >= hs.length - 6; i--) {
-        var x = hs[i], t = toMs(x && x.t);
-        if (t && now - t < 120000 && !x.e && !x.empty) list.push({ t: t, c: !!x.correct, ms: +x.ms || 0 });
-      }
-    });
-    list.sort(function (x, y) { return y.t - x.t; });
-    var k = 0;
-    for (var j = 0; j < list.length; j++) {
-      if (list[j].c || !(list[j].ms > 0 && list[j].ms < fastMs())) break;
+    // Без сесия: дневник на първите опити, за които ui.js вика onWrongAnswer (празното „Не знам“ не стига дотук).
+    // Верен отговор (събитие "progress") го нулира; бавна грешка прекъсва поредицата.
+    var now = Date.now(), k = 0;
+    for (var j = wrongLog.length - 1; j >= 0; j--) {
+      if (!wrongLog[j].fast || now - wrongLog[j].t > 120000) break;
       k++;
     }
     return k >= GUESS_STREAK;
+  }
+  var wrongLog = [];
+  /* Записва първия грешен опит: бърз ли е (по полето ms в историята на умението). */
+  function logWrong(skillId) {
+    var hs = skillId ? (state(skillId).history || []) : [], last = hs[hs.length - 1];
+    var fresh = last && toMs(last.t) && Date.now() - toMs(last.t) < 10000;
+    var ms = fresh ? +last.ms || 0 : 0;
+    wrongLog.push({ t: Date.now(), fast: ms > 0 && ms < fastMs() });
+    if (wrongLog.length > 10) wrongLog.shift();
   }
   var lastGuessTip = 0;
   var SLOW_TIPS = ["Изглежда бързаш. Няма закъде — забави и прочети условието пак.",
@@ -1530,6 +1534,7 @@ window.KOREN = window.KOREN || {};
     var hasHints = ex.hints && ex.hints.length;
     if (n >= 3) parts.push(hasHints ? "Отвори подсказка — тя е стъпка, не изневяра. После опитай пак." : "Върни се за минута на урока и опитай пак.");
     else if (n === 2 && hasHints) parts.push("Ако искаш, виж първата подсказка.");
+    if (n === 1 && !session) logWrong(o.skillId || ex.skillId || null);
     var slow = n === 1 ? M.paceTip(session) : "";
     if (slow) parts.unshift(slow);
     else if (conf === 3 && n === 1 && r.kind !== "empty" && r.kind !== "multi-empty") parts.unshift("Беше сигурен(на), но не е вярно.");

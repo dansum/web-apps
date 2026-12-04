@@ -945,7 +945,7 @@ window.KOREN = window.KOREN || {};
       }
       var MIN_READABLE = 0.45;            // под това текстът не се чете
       if (k < MIN_READABLE) {             // показваме началото (горе, центрирано)
-        view.k = r.width < 600 ? 0.75 : 0.85;
+        view.k = r.width < 600 ? 0.8 : 1;
         view.x = (r.width - worldW * view.k) / 2;
         view.y = 10;
         apply();
@@ -1335,7 +1335,7 @@ window.KOREN = window.KOREN || {};
 
       function mentorMessage(ans) {
         if (!K.mentor || typeof K.mentor.onWrongAnswer !== "function") return "";
-        var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId, { confidence: state.confidence || null }); }, null);
+        var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId, { confidence: state.confidence || null, session: session }); }, null);
         if (!r) return "";
         return typeof r === "string" ? r : (r.message || "");
       }
@@ -1446,12 +1446,17 @@ window.KOREN = window.KOREN || {};
         var dots = app.querySelectorAll(".session-dots span");
         if (dots[cur]) dots[cur].className = marks[cur];
 
+        var firstConf = state.attemptNo === 1 ? state.confidence : 0;
         if (res.correct) {
           renderFeedback(true, res, ans, true); markChoices(); toNextButtons(true);
         } else if (state.attemptNo >= 3) {
           renderFeedback(false, res, ans, true); markChoices(); toNextButtons(false);
         } else {
           renderFeedback(false, res, ans, false); toRetryButtons();
+        }
+        if (firstConf && K.mentor && typeof K.mentor.confidenceFeedback === "function") {
+          var cf = safe(function () { return K.mentor.confidenceFeedback(firstConf, !!res.correct); }, "");
+          if (cf) { var cp = document.createElement("p"); cp.className = "small muted"; cp.style.margin = "8px 0 0"; cp.textContent = String(cf); fb.appendChild(cp); }
         }
       }
 
@@ -1581,7 +1586,8 @@ window.KOREN = window.KOREN || {};
           (c.pointsDelta ? '<span class="points-delta">+' + (c.pointsDelta | 0) + " т.</span>" : "") + "</li>";
       }).join("") + "</ul>";
     } else {
-      html += '<p class="muted">Този път нивата не се промениха. Опитай пак — с всеки опит ставаш по-добър!</p>';
+      var note = (K.mentor && typeof K.mentor.levelChangesNote === "function") ? safe(function () { return K.mentor.levelChangesNote(res); }, "") : "";
+      html += '<p class="muted">' + esc(note || "Този път нивата не се промениха. Опитай пак — с всеки опит ставаш по-добър!") + "</p>";
     }
     html += "</section>";
 
