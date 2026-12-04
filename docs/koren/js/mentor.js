@@ -73,6 +73,7 @@ window.KOREN = window.KOREN || {};
   function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
   function mondayOf(d) { d = startOfDay(d || new Date()); var wd = (d.getDay() + 6) % 7; var r = new Date(d); r.setDate(d.getDate() - wd); return r; }
   function weekKey(d) { return dateKey(mondayOf(d)); }
+  function bgDate(k) { var p = String(k).split("-"); return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : String(k); }   // „04.12.2026“
   function toMs(v) {
     if (v == null || v === "") return null;
     if (typeof v === "number") return v;
@@ -615,6 +616,10 @@ window.KOREN = window.KOREN || {};
       if (e && e.resetProgress) e.resetProgress();
       memStore = null;
     } finally { wiping = false; }
+    // Изборът за статистика (общият consent.js): прозорчето ще се появи отново.
+    // Ако статистиката е била разрешена, consent.js презарежда страницата, за да спре.
+    if (typeof window !== "undefined" && window.d4Consent && typeof window.d4Consent.reset === "function")
+      safe(function () { window.d4Consent.reset(); });
     var left = e && e.storage ? safe(function () { return e.storage.get(STORE_KEY); }, null) : null;
     return left == null;
   };
@@ -664,7 +669,7 @@ window.KOREN = window.KOREN || {};
       var k = dateKey(d), a = map[k], n = a ? a.attempts || 0 : 0;
       if (n) { totalA += n; activeD++; }
       var c = n === 0 ? "" : n < 5 ? "c1" : n < 10 ? "c2" : n < 20 ? "c3" : "c4";
-      cal.appendChild(h("i", { class: c, title: k + ": " + plural(n, "задача", "задачи") + (a && a.correct != null ? " (" + a.correct + " верни)" : "") }));
+      cal.appendChild(h("i", { class: c, title: bgDate(k) + ": " + plural(n, "задача", "задачи") + (a && a.correct != null ? " (" + a.correct + " верни)" : "") }));
     }
     cal.setAttribute("aria-label", "Активност за последните 8 седмици: " + activeD + " активни дни, " + totalA + " задачи");
     var days = h("div", { class: "mn-cal-days", "aria-hidden": "true" });
@@ -1045,7 +1050,7 @@ window.KOREN = window.KOREN || {};
     if (d.weeks.length) {
       var ul = h("ul", { class: "mn-list" });
       d.weeks.slice(-4).reverse().forEach(function (w) {
-        ul.appendChild(h("li", null, "Седмица от " + w.week + ": " + w.skillsDone + "/" + w.skillsTarget + " умения" + (w.skillsDone >= w.skillsTarget ? " ✓" : "")));
+        ul.appendChild(h("li", null, "Седмица от " + bgDate(w.week) + ": " + w.skillsDone + "/" + w.skillsTarget + " умения" + (w.skillsDone >= w.skillsTarget ? " ✓" : "")));
       });
       card.appendChild(h("h3", { text: "Минали седмици", style: { marginTop: "12px" } }));
       card.appendChild(ul);
@@ -1171,7 +1176,7 @@ window.KOREN = window.KOREN || {};
       card.appendChild(h("h3", { text: "Последни записи", style: { marginTop: "12px" } }));
       entries.forEach(function (en) {
         var dt = new Date(en.date);
-        var box = h("div", { class: "mn-entry" }, h("small", null, (isNaN(dt) ? "" : dateKey(dt)) + (en.skillId ? " · " + skillTitle(en.skillId) : "")));
+        var box = h("div", { class: "mn-entry" }, h("small", null, (isNaN(dt) ? "" : pad(dt.getDate()) + "." + pad(dt.getMonth() + 1) + "." + dt.getFullYear()) + (en.skillId ? " · " + skillTitle(en.skillId) : "")));
         JQ.forEach(function (q) { if (en[q[0]]) box.appendChild(h("p", null, h("b", null, q[1] + " "), String(en[q[0]]))); });
         card.appendChild(box);
       });
@@ -1600,6 +1605,15 @@ window.KOREN = window.KOREN || {};
     var ans = (session && Array.isArray(session.answers)) ? session.answers : [];
     return ans.filter(isFastWrong).length;
   }
+  /* Най-ниското и най-високото текущо ниво на уменията в сесията. */
+  function sessionLevels(result, session) {
+    var ids = {};
+    if (session && session.skillId) ids[session.skillId] = 1;
+    ((session && session.items) || []).forEach(function (it) { if (it && it.skillId) ids[it.skillId] = 1; });
+    ((session && session.answers) || []).forEach(function (a) { if (a && a.skillId) ids[a.skillId] = 1; });
+    var list = Object.keys(ids), lv = list.map(curLevel);
+    return { n: list.length, min: lv.length ? Math.min.apply(null, lv) : 0, max: lv.length ? Math.max.apply(null, lv) : 0 };
+  }
   M.celebrate = function (result, session) {
     result = result || {};
     var correct = result.correct || 0, total = result.total || 0;
@@ -1637,8 +1651,8 @@ window.KOREN = window.KOREN || {};
     else if (other.length > 1) parts.push(other.length + " умения качиха ниво.");
     if (downs.length) parts.push("„" + skillTitle(downs[0].skillId) + "“ слезе до „" + levelName(downs[0].newLevel) + "“ — кратък преговор ще го върне.");
     if (attempted.length && (session && session.kind !== "practice")) parts.push(attemptedLine(attempted.length));
-    if (hinted > 0) parts.push((hinted === 1 ? "1 задача с подсказка" : hinted + " задачи с подсказка") +
-      " — за нивото се броят като грешни. Следващия път опитай първо без подсказка.");
+    if (hinted > 0) parts.push((hinted === 1 ? "1 задача е решена с подсказка — за нивото тя се брои като грешна."
+      : hinted + " задачи са решени с подсказка — за нивото те се броят като грешни.") + " Следващия път опитай първо без подсказка.");
     var pts = typeof result.points === "number" ? result.points : ups.reduce(function (a, c) { return a + (c.pointsDelta || 0); }, 0);
     if (pts > 0) parts.push("+" + pts + " точки.");
     if (ups.length) {
@@ -1646,7 +1660,11 @@ window.KOREN = window.KOREN || {};
       if (nr && nr > Date.now()) { var days = Math.max(1, Math.round((nr - Date.now()) / DAY)); parts.push("Ще ти напомня за преговор след " + plural(days, "ден", "дни") + "."); }
     } else if (!downs.length) {
       var sc = total ? correct / total : 0;
-      if (total && sc === 1 && !hinted) parts.push("Без нито една грешка. Следващата стъпка: тест на раздела, за да стигнеш до „Усвоено“.");
+      var lv = sessionLevels(result, session);
+      if (total && sc === 1 && !hinted && lv.min >= 4) parts.push(lv.n === 1 ? "Без нито една грешка. Умението вече е „Усвоено“ — редовният преговор ще го пази."
+        : "Без нито една грешка. Уменията вече са „Усвоено“ — редовният преговор ще ги пази.");
+      else if (total && sc === 1 && !hinted && lv.min >= 3) parts.push("Без нито една грешка. Следващата стъпка: тест на раздела, за да стигнеш до „Усвоено“.");
+      else if (total && sc === 1 && !hinted) parts.push("Без нито една грешка. Продължавай — следващото упражнение без грешка вдига нивото.");
       else if (total && sc === 1) parts.push("Всички са верни — опитай още веднъж без подсказки, за да качиш нивото.");
       else if (sc >= 0.7) parts.push("Още малко до следващото ниво — нужни са всички верни без подсказка в едно упражнение.");
       else if (total) parts.push("Нивото още не се качи. Прегледай урока и опитай отново след кратка почивка — така се учи по-добре.");
@@ -1791,7 +1809,7 @@ window.KOREN = window.KOREN || {};
     var head = ["Ученик"].concat(skills.map(function (s) { return plain(s.title); }), ["Точност %", "Опити", "Дни без активност", "Просрочен преговор", "Демо"]);
     var rows = [head].concat(students.map(function (st) {
       return [st.name].concat(st.cells.map(function (c) { return levelName(c.level); }),
-        [Math.round(st.accuracy * 100), st.attempts, st.lastActive == null ? "" : st.lastActive, st.overdue, st.me ? "не" : "да"]);
+        [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.overdue, st.me ? "не" : "да"]);
     }));
     return "﻿" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
   };
@@ -1847,7 +1865,7 @@ window.KOREN = window.KOREN || {};
     var head = ["Ученик"].concat(ov.subjects.map(function (s) { return s.name + " %"; }), ["Точност %", "Опити", "Дни без активност", "Демо"]);
     var rows = [head].concat(ov.students.map(function (st) {
       return [st.me ? "Аз" : st.name].concat(ov.subjects.map(function (s) { return st.pct[s.id] || 0; }),
-        [Math.round(st.accuracy * 100), st.attempts, st.lastActive == null ? "" : st.lastActive, st.me ? "не" : "да"]);
+        [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.me ? "не" : "да"]);
     }));
     return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
   }
