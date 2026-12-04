@@ -190,7 +190,14 @@ window.KOREN = window.KOREN || {};
 
   // Класът на ученика (по избор) — в storage "ui" → grade.
   function studentGrade() { return validGrade(uiPrefs().grade); }
-  function setStudentGrade(g) { setUiPref("grade", validGrade(g) || null); }
+  function setStudentGrade(g) {
+    setUiPref("grade", validGrade(g) || null);
+    // Новият клас е с предимство: картата забравя последно гледания клас.
+    try {
+      var st = JSON.parse(sessionStorage.getItem("koren.ui.map3") || "null");
+      if (st && typeof st === "object") { delete st.g; sessionStorage.setItem("koren.ui.map3", JSON.stringify(st)); }
+    } catch (e) { /* без запис */ }
+  }
 
   // Източник на умението: „УП Математика, 5 кл., стр. 4, тема 1.2“.
   function sourceText(src) {
