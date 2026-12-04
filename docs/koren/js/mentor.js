@@ -490,6 +490,9 @@ window.KOREN = window.KOREN || {};
     ".mn-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.85rem;color:var(--mn-muted);margin:6px 0}",
     ".mn-legend span{display:inline-flex;align-items:center;gap:5px}.mn-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}",
     ".mn-subj{display:flex;align-items:center;gap:8px;font-weight:700}.mn-subj .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}",
+    ".mn-courses{align-items:start;gap:8px}.mn-course>summary{cursor:pointer;list-style:none;min-height:32px}.mn-course>summary::-webkit-details-marker{display:none}" +
+    ".mn-course>summary::after{content:'▸';color:var(--mn-muted);margin-left:4px}.mn-course[open]>summary::after{content:'▾'}" +
+    ".mn-course[open]>summary{margin-bottom:8px}.mn-course>summary:focus-visible{outline:3px solid var(--mn-head);outline-offset:2px}",
     ".mn-course{border:1px solid var(--mn-line);border-radius:12px;padding:12px;background:var(--mn-card);min-width:0}",
     ".mn-course .mn-big{font-size:1.7rem;font-weight:700;color:var(--mn-head);line-height:1;font-variant-numeric:tabular-nums}",
     ".mn-course .mn-big small{font-size:.85rem;font-weight:400;color:var(--mn-muted);margin-left:6px}",
@@ -724,9 +727,18 @@ window.KOREN = window.KOREN || {};
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-subj" },
       h("h3", { id: "mn-h-subj", text: "Ниво на курса" }),
       h("p", { class: "mn-muted", style: { marginTop: "-.3em" } }, "Всяко умение носи точки: Запознат 50, Владее 80, Усвоено 100. Процентът е колко от всички точки в курса имаш."));
-    var grid = h("div", { class: "mn-grid" });
+    // v0.4: 17 предмета. Всеки предмет е сгъваем ред; отворени са само започнатите.
+    card.appendChild(h("p", { class: "mn-muted", style: { marginTop: "-.3em", fontSize: ".9rem" } }, "Натисни предмет, за да видиш класовете и нивата в него."));
+    var grid = h("div", { class: "mn-grid mn-courses" });
+    function fold(s, pctText, open, body) {
+      return h("details", { class: "mn-course", open: open },
+        h("summary", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name),
+          h("span", { class: "mn-pct" }, pctText)),
+        body);
+    }
     subs.forEach(function (s) {
       var m = courseM(s.id), n = m.skills != null ? m.skills : m.counts.reduce(function (a, b) { return a + b; }, 0);
+      var started = (m.counts || []).some(function (c, i) { return i > 0 && c > 0; });
       var wc = weekChange(d, s.id);
       var btn = h("button", { type: "button", class: "mn-btn mn-ghost mn-small", style: { marginLeft: 0, marginTop: "6px" },
         "aria-label": "Раздели по " + s.name, onclick: function () {
@@ -736,21 +748,19 @@ window.KOREN = window.KOREN || {};
           if (hd) { hd.setAttribute("tabindex", "-1"); hd.scrollIntoView({ block: "start" }); hd.focus({ preventScroll: true }); }
         } }, "Раздели");
       if (!n) {
-        grid.appendChild(h("div", { class: "mn-course" },
-          h("div", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name)),
+        grid.appendChild(fold(s, "скоро", false, [
           h("div", { class: "mn-big" }, "скоро", h("small", null, m.planned ? m.planned + " умения предстоят" : "")),
           h("p", { class: "mn-muted", style: { margin: "4px 0" } }, "Уроците се подготвят. Уменията вече се виждат в картата на знанието."),
-          gradesGrid(s)));
+          gradesGrid(s)]));
         return;
       }
-      grid.appendChild(h("div", { class: "mn-course" },
-        h("div", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name)),
+      grid.appendChild(fold(s, (m.percent || 0) + "%", started, [
         h("div", { class: "mn-big" }, (m.percent || 0) + "%", h("small", null, plural(n, "умение с урок", "умения с урок") + (m.planned ? " · " + m.planned + " предстоят" : ""))),
         levelBar(m.counts),
         countsLine(m.counts),
         deltaText(wc),
         gradesGrid(s),
-        h("div", null, btn)));
+        h("div", null, btn)]));
     });
     if (!subs.length) grid.appendChild(h("p", { class: "mn-muted", text: "Още няма заредени предмети." }));
     card.appendChild(grid);
