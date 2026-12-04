@@ -13,6 +13,13 @@ window.KOREN = window.KOREN || {};
 (function (K) {
   "use strict";
 
+  // Учебници (data/textbooks.js): KOREN.registerTextbook({id, subject, grade, title, publisher, year, note, chapters}).
+  // registry.js не се променя, затова функцията е тук (engine.js се зарежда преди data/*.js).
+  K.content = K.content || { subjects: [], units: [], skills: [], generators: {} };
+  if (typeof K.registerTextbook !== "function") {
+    K.registerTextbook = function (tb) { (K.content.textbooks = K.content.textbooks || []).push(tb); };
+  }
+
   var STORAGE_KEY = "koren.v1";
   var DAY = 24 * 60 * 60 * 1000;
 
@@ -654,12 +661,18 @@ window.KOREN = window.KOREN || {};
   // Възел: {id, x, y, w, h, cx, cy, layer, subject, title, external}
   //   x, y — горен ляв ъгъл в пиксели; cx, cy — център.
   // Ребро: {from: предпоставка, to: умение, cross: от различни предмети}
-  function layout(subjectId) {
+  // layout(subjectId | null | {subject?, grade?}) — с grade показва само класа (+ външните преки предпоставки).
+  function layout(filter) {
     var I = ix();
-    var ids = Object.keys(I.skills).filter(function (id) { return !subjectId || I.skills[id].subject === subjectId; });
+    var subjectId = filter && typeof filter === "object" ? filter.subject || null : filter;
+    var gradeF = filter && typeof filter === "object" && filter.grade != null && filter.grade !== "" ? +filter.grade : null;
+    var ids = Object.keys(I.skills).filter(function (id) {
+      var s = I.skills[id];
+      return (!subjectId || s.subject === subjectId) && (gradeF == null || s.grade === gradeF);
+    });
     var inSet = {};
     ids.forEach(function (id) { inSet[id] = true; });
-    if (subjectId) {
+    if (subjectId || gradeF != null) {
       ids.slice().forEach(function (id) {
         prereqsOf(id).forEach(function (p) { if (!inSet[p]) { inSet[p] = "ext"; ids.push(p); } });
       });
@@ -720,7 +733,8 @@ window.KOREN = window.KOREN || {};
         nodes.push({
           id: id, x: x, y: y, w: LAYOUT.nodeW, h: LAYOUT.nodeH,
           cx: x + LAYOUT.nodeW / 2, cy: y + LAYOUT.nodeH / 2,
-          layer: ri, subject: s.subject, title: s.title, external: inSet[id] === "ext"
+          layer: ri, subject: s.subject, title: s.title, external: inSet[id] === "ext",
+          grade: s.grade, planned: s.planned === true
         });
       });
     });
@@ -1255,7 +1269,7 @@ window.KOREN = window.KOREN || {};
         var ratio = p.good / p.total;
         var target = ratio >= 1 ? 3 : ratio >= 0.7 ? 2 : 1;
         lv = Math.max(old, target);
-        if (lv > old && lv === 2) scheduleSuccess(s);   // „Опитано“ не е успех; ниво ≥ 3 → препитване (по-долу)
+        if (lv > old && lv >= 2) scheduleSuccess(s);    // „Опитано“ не е успех; за ниво ≥ 3 срокът е на препитването (по-долу)
         else if (ratio >= 0.7 && old === 2 && lv === 2 && s.nextReview != null && s.nextReview <= now()) scheduleSuccess(s);
       } else if (allGood) {
         // Смесен преглед, всичко вярно: Владее → Усвоено; по-ниските се качват с едно (мин. Запознат).
@@ -1347,18 +1361,36 @@ window.KOREN = window.KOREN || {};
   /* Препоръки и статистики                                              */
   /* ------------------------------------------------------------------ */
 
-  // nextUp: 1) просрочен преговор; 2) отключени нови умения с най-нисък клас;
-  // 3) продължение на започнатото (ниво 1–3, последно упражнявани първо).
-  // Ако има започнато, последното място е запазено за него.
+  // nextUp(subjectId?, limit=5) → [{skillId, reason, kind, pathId?, chapter?}]
+  // 1) дошло препитване/преговор (kind "retest"/"review"); ако има избран път — едно място е запазено за него;
+  // 2) следващото по активния път (kind "path"): първото недоказано умение по реда на пътя; ако е заключено —
+  //    първата липсваща предпоставка („Нужно за …“);
+  // 3) отключени нови умения с най-нисък клас (kind "new"); 4) продължение на започнатото (kind "continue").
   function nextUp(subjectId, limit) {
     limit = limit == null ? 5 : limit;
     var inSubj = function (id) { var s = getSkill(id); return s && (!subjectId || s.subject === subjectId); };
     var out = [], used = {};
-    function add(id, reason, kind) { if (!used[id] && out.length < limit) { used[id] = 1; out.push({ skillId: id, reason: reason, kind: kind }); } }
+    function add(id, reason, kind, extra) {
+      if (used[id] || out.length >= limit) return;
+      used[id] = 1;
+      var o = { skillId: id, reason: reason, kind: kind };
+      Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
+      out.push(o);
+    }
 
-    dueForReview().filter(inSubj).forEach(function (id) { add(id, "Време е за преговор", "review"); });
+    var pathItems = [];
+    explicitPaths(subjectId).forEach(function (p) { pathItems = pathItems.concat(pathCandidates(p, limit)); });
 
-    var all = getSkills(subjectId ? { subject: subjectId } : {}).map(function (s) { return s.id; });
+    var due = dueForReview().filter(inSubj);
+    var reservePath = pathItems.length && limit >= 2 ? 1 : 0;
+    due.slice(0, Math.max(0, limit - reservePath)).forEach(function (id) {
+      var lv = levelOf(id);
+      if (lv >= 3) add(id, "Време е за препитване", "retest");
+      else add(id, "Време е за преговор", "review");
+    });
+    pathItems.forEach(function (c) { add(c.skillId, c.reason, "path", { pathId: c.pathId, chapter: c.chapter }); });
+
+    var all = getSkills(subjectId ? { subject: subjectId } : {}).map(function (s) { return s.id; }).filter(isPracticable);
     var fresh = all.filter(function (id) { return levelOf(id) === 0 && isUnlocked(id); })
       .sort(function (a, b) { return (getSkill(a).grade || 0) - (getSkill(b).grade || 0) || skillCmp(a, b); });
     var started = all.filter(function (id) { var l = levelOf(id); return l >= 1 && l <= 3 && !used[id]; })
@@ -1373,6 +1405,186 @@ window.KOREN = window.KOREN || {};
     });
     fresh.forEach(function (id) { add(id, "Ново умение — вече е отключено", "new"); });
     return out;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Пътища: Учебна програма на МОН, учебници, „Мой учебник“             */
+  /* ------------------------------------------------------------------ */
+
+  function pathsState() {
+    var P = st().paths = st().paths || {};
+    P.custom = P.custom || {}; P.active = P.active || {}; P.grade = P.grade || {};
+    return P;
+  }
+  // Път „Учебна програма на МОН“: уменията на класа по order; глави = разделите (по първото им умение).
+  function monPath(subjectId, grade) {
+    grade = +grade;
+    var chapters = [], byUnit = {};
+    getSkills({ subject: subjectId, grade: grade }).forEach(function (s) {
+      var ch = byUnit[s.unitId];
+      if (!ch) {
+        var u = getUnit(s.unitId);
+        ch = byUnit[s.unitId] = { title: u ? u.title : s.unitId, unitId: s.unitId, skills: [] };
+        chapters.push(ch);
+      }
+      ch.skills.push(s.id);
+    });
+    return { id: "mon:" + subjectId + ":" + grade, kind: "mon", title: "Учебна програма на МОН", subject: subjectId, grade: grade, chapters: chapters };
+  }
+  function textbookPath(tb) {
+    var I = ix();
+    return {
+      id: tb.id, kind: "textbook", title: tb.title, subject: tb.subject, grade: tb.grade,
+      publisher: tb.publisher || "", year: tb.year || null, note: tb.note || "",
+      chapters: (tb.chapters || []).map(function (c) {
+        return { title: c.title, skills: (c.skills || []).filter(function (id) { return !!I.skills[id]; }) };
+      })
+    };
+  }
+  function textbooks() { return (content().textbooks || []).filter(function (t) { return isObj(t) && typeof t.id === "string"; }); }
+
+  // paths(subjectId, grade) → [МОН, учебници…, мои…]
+  function paths(subjectId, grade) {
+    grade = +grade;
+    var out = [monPath(subjectId, grade)];
+    textbooks().forEach(function (tb) { if (tb.subject === subjectId && +tb.grade === grade) out.push(textbookPath(tb)); });
+    var C = pathsState().custom;
+    Object.keys(C).sort(function (a, b) { return (C[a].updated || 0) - (C[b].updated || 0); }).forEach(function (id) {
+      if (C[id].subject === subjectId && C[id].grade === grade) out.push(clone(C[id]));
+    });
+    return out;
+  }
+  function getPath(id) {
+    if (typeof id !== "string") return null;
+    var m = /^mon:([a-z][a-z0-9-]*):(\d{1,2})$/.exec(id);
+    if (m) return getSubject(m[1]) ? monPath(m[1], +m[2]) : null;
+    var C = pathsState().custom;
+    if (Object.prototype.hasOwnProperty.call(C, id)) return clone(C[id]);
+    var tb = textbooks().filter(function (t) { return t.id === id; })[0];
+    return tb ? textbookPath(tb) : null;
+  }
+  // activePath(subjectId, grade?) → път (по подразбиране МОН); explicit: true, ако ученикът го е избрал.
+  function activePath(subjectId, grade) {
+    var P = pathsState();
+    var g = grade != null && grade !== "" ? +grade : (P.grade[subjectId] || grades(subjectId)[0]);
+    if (!g) return null;
+    var id = P.active[subjectId + "|" + g];
+    var p = id ? getPath(id) : null;
+    var out = p || monPath(subjectId, g);
+    out.explicit = !!p;
+    return out;
+  }
+  function setActivePath(subjectId, grade, pathId) {
+    grade = +grade;
+    if (!getSubject(subjectId) || !(grade >= 1 && grade <= 12) || !getPath(pathId)) return false;
+    var P = pathsState();
+    P.active[subjectId + "|" + grade] = pathId;
+    P.grade[subjectId] = grade;
+    save();
+    emit("progress", { path: pathId });
+    return true;
+  }
+  // Пътищата, които ученикът изрично е избрал (за nextUp): за предмета — последно избрания клас.
+  function explicitPaths(subjectId) {
+    var P = pathsState(), out = [];
+    var subs = subjectId ? [subjectId] : Object.keys(P.grade);
+    subs.forEach(function (sid) {
+      var g = P.grade[sid];
+      if (!g || !P.active[sid + "|" + g]) return;
+      var p = activePath(sid, g);
+      if (p && p.explicit) out.push(p);
+    });
+    return out;
+  }
+  // Кандидати по пътя: първите недоказани умения (ниво < 3) по реда; заключено → липсващата предпоставка.
+  function pathCandidates(p, limit) {
+    var out = [], seen = {};
+    function firstMissing(id, depth) {
+      if (depth > 30) return null;
+      var miss = prereqsOf(id).filter(function (q) { return isPracticable(q) && levelOf(q) < 2; }).sort(skillCmp);
+      for (var i = 0; i < miss.length; i++) {
+        if (isUnlocked(miss[i])) return miss[i];
+        var deeper = firstMissing(miss[i], depth + 1);
+        if (deeper) return deeper;
+      }
+      return null;
+    }
+    for (var c = 0; c < p.chapters.length && out.length < limit; c++) {
+      var ch = p.chapters[c];
+      for (var i = 0; i < ch.skills.length && out.length < limit; i++) {
+        var id = ch.skills[i];
+        if (seen[id] || !isPracticable(id) || levelOf(id) >= 3) continue;
+        seen[id] = 1;
+        var lv = levelOf(id), title = (getSkill(id) || {}).title || id;
+        if (lv > 0) out.push({ skillId: id, reason: "Продължи по пътя: " + ch.title, pathId: p.id, chapter: ch.title });
+        else if (isUnlocked(id)) out.push({ skillId: id, reason: "Следва по пътя: " + ch.title, pathId: p.id, chapter: ch.title });
+        else {
+          var m = firstMissing(id, 0);
+          if (m && !seen[m]) { seen[m] = 1; out.push({ skillId: m, reason: "Нужно за „" + title + "“", pathId: p.id, chapter: ch.title }); }
+        }
+      }
+    }
+    return out;
+  }
+  // saveCustomPath({id?, subject, grade, title, note?, chapters:[{title, skills:[id]}]})
+  //   → {ok:true, path, dropped:[непознати id]} | {ok:false, errors:[…]}
+  var CUSTOM_MAX = 50;
+  function saveCustomPath(p) {
+    var errors = [];
+    if (typeof p === "string") { try { p = JSON.parse(p); } catch (e) { return { ok: false, errors: ["Файлът не е валиден JSON."] }; } }
+    if (!isObj(p)) return { ok: false, errors: ["Пътят трябва да е обект."] };
+    var P = pathsState();
+    var id = p.id;
+    if (id != null && !(typeof id === "string" && /^custom:[a-z0-9-]{1,60}$/.test(id))) errors.push("id трябва да започва с „custom:“ (латиница, цифри, тирета).");
+    if (!getSubject(p.subject)) errors.push("Непознат предмет „" + p.subject + "“.");
+    var g = +p.grade;
+    if (!(g >= 1 && g <= 12 && g % 1 === 0)) errors.push("Класът трябва да е от 1 до 12.");
+    if (!Array.isArray(p.chapters)) errors.push("Липсват глави (chapters).");
+    if (id == null && Object.keys(P.custom).length >= CUSTOM_MAX) errors.push("Най-много " + CUSTOM_MAX + " мои учебника.");
+    if (errors.length) return { ok: false, errors: errors };
+    if (id == null || !P.custom[id] && Object.keys(P.custom).length >= CUSTOM_MAX) {
+      if (id != null) return { ok: false, errors: ["Най-много " + CUSTOM_MAX + " мои учебника."] };
+      seedCounter++;
+      id = "custom:" + now().toString(36) + "-" + seedCounter.toString(36);
+    }
+    var dropped = [], I = ix();
+    var raw = { id: id, subject: p.subject, grade: g, title: p.title, note: p.note, updated: now(), chapters: p.chapters.map(function (c) {
+      if (!isObj(c)) return null;
+      return { title: c.title, skills: (Array.isArray(c.skills) ? c.skills : []).filter(function (x) {
+        if (I.skills[x]) return true;
+        dropped.push(String(x)); return false;
+      }) };
+    }) };
+    var clean = cleanPath(raw);
+    if (!clean) return { ok: false, errors: ["Пътят не може да се запише."] };
+    P.custom[id] = clean;
+    save();
+    emit("progress", { path: id, saved: true });
+    return { ok: true, path: clone(clean), dropped: dropped };
+  }
+  function deleteCustomPath(id) {
+    var P = pathsState();
+    if (typeof id !== "string" || !Object.prototype.hasOwnProperty.call(P.custom, id)) return false;
+    delete P.custom[id];
+    Object.keys(P.active).forEach(function (k) { if (P.active[k] === id) delete P.active[k]; });
+    save();
+    emit("progress", { path: id, deleted: true });
+    return true;
+  }
+  // pathMastery(pathId | path) → masteryOf + chapters:[{title, percent, skills, planned}]
+  function pathMastery(p) {
+    if (typeof p === "string") p = getPath(p);
+    if (!p) return null;
+    var I = ix(), all = [], seen = {};
+    var chapters = (p.chapters || []).map(function (c) {
+      var list = (c.skills || []).map(function (id) { return I.skills[id]; }).filter(Boolean);
+      list.forEach(function (s) { if (!seen[s.id]) { seen[s.id] = 1; all.push(s); } });
+      var cm = masteryOf(list);
+      return { title: c.title, percent: cm.percent, skills: cm.skills, planned: cm.planned };
+    });
+    var m = masteryOf(all);
+    m.pathId = p.id; m.chapters = chapters;
+    return m;
   }
 
   // Ниво на курса/раздела като в Кан Академия: точки по нивата 0/0/50/80/100.
@@ -1523,9 +1735,11 @@ window.KOREN = window.KOREN || {};
   }
 
   K.engine = {
-    version: "0.2",
+    version: "0.3",
     LEVELS: LEVELS,
     INTERVALS: INTERVALS,
+    RETEST_INTERVALS: RETEST_INTERVALS,
+    PLACEMENT: PLACEMENT,
     GUESS: GUESS,
     BKT: BKT,
     LAYOUT: LAYOUT,
@@ -1538,8 +1752,12 @@ window.KOREN = window.KOREN || {};
     getSkillState: getSkillState,
     levelName: function (l) { return (LEVELS[l] || LEVELS[0]).name; },
     startPractice: startPractice, startQuiz: startQuiz, startCourseChallenge: startCourseChallenge, startReview: startReview,
+    startPlacement: startPlacement, startRetest: startRetest,
+    dueForRetest: dueForRetest, upcomingRetests: upcomingRetests, levelDrops: levelDrops,
     checkAnswer: checkAnswer, submitAnswer: submitAnswer, finishSession: finishSession,
     nextUp: nextUp, dueForReview: dueForReview,
+    paths: paths, getPath: getPath, activePath: activePath, setActivePath: setActivePath,
+    saveCustomPath: saveCustomPath, deleteCustomPath: deleteCustomPath, pathMastery: pathMastery,
     subjectMastery: subjectMastery, courseMastery: courseMastery, unitMastery: unitMastery, gradeMastery: gradeMastery,
     totals: totals, activity: activity,
     guessingSignal: guessingSignal, calibration: calibration,

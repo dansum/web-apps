@@ -26,6 +26,63 @@ var SPEC_SUBJECTS = {
   nature: { name: "Човекът и природата", color: null }   // цвят — по избор на агента
 };
 var GEN_RUNS = 200;   // пускания на всеки генератор
+
+// ---- Източници на МОН (за проверка на source.page) ----
+// Наредба 5 (ДОС): index.json → [page_from, page_to] на предмета. Учебни програми: math.json и
+// other-subjects.json → 1..pages_total за предмета и класа. Непроверима страница → предупреждение.
+var SRC_DIR = path.join(__dirname, "..", "sources", "mon");
+var SRC = { naredba: [], programs: [] };
+(function () {
+  function readJson(f) { try { return JSON.parse(fs.readFileSync(path.join(SRC_DIR, f), "utf8")); } catch (e) { return null; } }
+  var idx = readJson("index.json");
+  if (Array.isArray(idx)) idx.forEach(function (e) {
+    if (e && typeof e.page_from === "number") SRC.naredba.push({ name: String(e.subject || "").replace(/\s+/g, " ").toUpperCase(), appendix: e.appendix, from: e.page_from, to: e.page_to });
+  });
+  ["math.json", "other-subjects.json"].forEach(function (f) {
+    var arr = readJson(f);
+    if (Array.isArray(arr)) arr.forEach(function (e) {
+      if (e && typeof e.pages_total === "number") SRC.programs.push({ name: String(e.subject || "").toLowerCase(), grade: e.grade, pages: e.pages_total, file: f });
+    });
+  });
+})();
+// Предмет в Корен → начало на името в документите на МОН.
+var SRC_NAMES = {
+  math: ["математика"], nature: ["човекът и природата"], physics: ["физика и астрономия", "физика"],
+  chemistry: ["химия"], biology: ["биология"], history: ["история"], geography: ["география"],
+  bulgarian: ["български език"]
+};
+var ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
+// → null (няма какво да се каже) | {level:"warn"|"aggr", msg}
+function checkSourcePage(skill) {
+  var src = skill.source, page = src && src.page;
+  if (typeof page !== "number") return null;
+  var doc = String(src.doc || ""), low = doc.toLowerCase();
+  var names = SRC_NAMES[skill.subject] || [];
+  if (/наредба|(^|[\s(„])дос([\s,.)“]|$)/i.test(doc)) {
+    var m = /прил(?:ожение)?\.?\s*(?:№\s*)?(\d+)/i.exec(doc), ent = null;
+    if (m) ent = SRC.naredba.filter(function (e) { return e.appendix === +m[1]; })[0] || null;
+    if (!ent) ent = SRC.naredba.filter(function (e) {
+      var n = e.name.toLowerCase();
+      return names.some(function (x) { return n.indexOf(x) === 0 || low.indexOf(n) >= 0; });
+    })[0] || null;
+    if (!ent) return { level: "aggr", msg: "със source.page, който не може да се провери (предметът не е в sources/mon/index.json; ако няма страница — махнете page)" };
+    if (page < ent.from || page > ent.to) return { level: "warn", msg: "source.page " + page + " е извън Наредба 5, прил. " + ent.appendix + " (" + ent.name + "): страници " + ent.from + "–" + ent.to };
+    return null;
+  }
+  if (/(^|[\s(„])уп([\s,.)“]|$)|учебна програма|учебната програма/i.test(doc)) {
+    var g = null, gm = /(\d{1,2})\s*\.?\s*(?:-?ти\s*)?кл/i.exec(doc) || /\b(\d{1,2})\s*\.?\s*клас/i.exec(doc);
+    if (gm) g = +gm[1];
+    else { var rm = /(?:^|[\s,(])(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)\s*\.?\s*кл/i.exec(doc); if (rm) g = ROMAN[rm[1].toLowerCase()]; }
+    if (g == null) g = skill.grade;
+    var progs = SRC.programs.filter(function (e) { return e.grade === g && low.indexOf(e.name) >= 0; });
+    if (!progs.length) progs = SRC.programs.filter(function (e) { return e.grade === g && names.some(function (x) { return e.name.indexOf(x) === 0; }); });
+    if (!progs.length) return { level: "aggr", msg: "със source.page, който не може да се провери (няма такава учебна програма в sources/mon — при „клас по памет“ не давайте страница)" };
+    var max = Math.max.apply(null, progs.map(function (e) { return e.pages; }));
+    if (page > max) return { level: "warn", msg: "source.page " + page + " е извън „" + doc + "“: програмата (" + progs[0].file + ", " + g + ". клас) има " + max + " страници" };
+    return null;
+  }
+  return { level: "aggr", msg: "със source.page, но source.doc не е нито Наредба 5, нито УП — страницата не се проверява" };
+}
 function err(where, msg) { errors.push((where ? where + ": " : "") + msg); }
 function wrn(where, msg) { warnings.push((where ? where + ": " : "") + msg); }
 
@@ -197,6 +254,9 @@ C.skills.forEach(function (s) {
     if (s.source.topic != null && typeof s.source.topic !== "string" && typeof s.source.topic !== "number") err(w, "source.topic трябва да е текст");
     if (s.source.note != null && typeof s.source.note !== "string") err(w, "source.note трябва да е текст");
     Object.keys(s.source).forEach(function (k) { if (["doc", "page", "topic", "note"].indexOf(k) < 0) wrn(w, "непознато поле source." + k); });
+    var pc = checkSourcePage(s);
+    if (pc && pc.level === "warn") wrn(w, pc.msg);
+    else if (pc) aggr(pc.msg, s.id);
   }
   // Ред в годината (път „Учебна програма на МОН“)
   if (s.order == null) aggr("без order (ред в годината по програмата)", s.id);
@@ -283,6 +343,37 @@ C.skills.forEach(function (s) {
 Object.keys(aggregated).forEach(function (k) {
   var f = k.split("|")[0], msg = k.slice(f.length + 1), ids = aggregated[k];
   wrn(f, ids.length + " умения " + msg + ": " + ids.slice(0, 4).join(", ") + (ids.length > 4 ? ", …" : ""));
+});
+
+// ---- 3б. Учебници (data/textbooks.js) ----
+var tbIds = {};
+(C.textbooks || []).forEach(function (tb, i) {
+  var w = "textbooks.js › " + (tb && tb.id ? tb.id : "учебник " + (i + 1));
+  if (!isPlainObj(tb)) return err(w, "учебникът трябва да е обект");
+  if (typeof tb.id !== "string" || !/^tb\.[a-z]+\.\d{1,2}\.[a-z0-9-]+$/.test(tb.id)) err(w, "id трябва да е tb.<предмет>.<клас>.<име> (латиница, малки букви, цифри, тирета)");
+  else if (tbIds[tb.id]) err(w, "повтарящо се id");
+  tbIds[tb.id] = 1;
+  if (!subjIds[tb.subject]) err(w, "непознат предмет „" + tb.subject + "“");
+  if (!(tb.grade >= 1 && tb.grade <= 12 && tb.grade % 1 === 0)) err(w, "grade трябва да е цяло число 1–12");
+  if (typeof tb.id === "string" && tb.id.split(".")[1] !== tb.subject) err(w, "id трябва да започва с tb." + tb.subject + ".");
+  if (typeof tb.id === "string" && +tb.id.split(".")[2] !== tb.grade) err(w, "класът в id не съвпада с grade");
+  if (typeof tb.title !== "string" || !tb.title.trim()) err(w, "липсва title");
+  if (!tb.publisher) wrn(w, "липсва publisher");
+  if (!tb.note) wrn(w, "липсва note — откъде е взето съдържанието на учебника");
+  if (!Array.isArray(tb.chapters) || !tb.chapters.length) return err(w, "нужна е поне една глава (chapters)");
+  var inTb = {};
+  tb.chapters.forEach(function (ch, ci) {
+    var cw = w + " › глава " + (ci + 1);
+    if (!isPlainObj(ch)) return err(cw, "главата трябва да е обект { title, skills }");
+    if (typeof ch.title !== "string" || !ch.title.trim()) err(cw, "липсва title");
+    if (!Array.isArray(ch.skills)) return err(cw, "skills трябва да е масив");
+    ch.skills.forEach(function (id) {
+      if (!skillIds[id]) { var near = closest(String(id)); return err(cw, "несъществуващо умение „" + id + "“." + (near ? " Може би „" + near + "“?" : "")); }
+      if (inTb[id]) err(cw, "умението " + id + " вече е в глава " + inTb[id]);
+      inTb[id] = ci + 1;
+      if (skillIds[id].subject !== tb.subject || skillIds[id].grade !== tb.grade) wrn(cw, id + " е от " + skillIds[id].subject + ", " + skillIds[id].grade + ". клас");
+    });
+  });
 });
 
 // ---- 4. Цикли ----
@@ -407,6 +498,11 @@ try {
       if (a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) bad = true;
     }); });
     if (bad) err("ядро", "layout(" + sub.id + ") има застъпени възли");
+    E.grades(sub.id).forEach(function (g) {
+      var mp = E.paths(sub.id, g)[0];
+      var inPath = mp.chapters.reduce(function (n, c) { return n + c.skills.length; }, 0);
+      if (inPath !== E.getSkills({ subject: sub.id, grade: g }).length) err("ядро", "пътят МОН за " + sub.id + ", " + g + ". клас не съдържа всички умения");
+    });
     var cm = E.courseMastery(sub.id);
     var nReady = E.getSkills({ subject: sub.id }).filter(function (s) { return s.planned !== true; }).length;
     if (cm.percent !== 0 || cm.skills !== nReady) err("ядро", "courseMastery(" + sub.id + ") е неправилно в началото");

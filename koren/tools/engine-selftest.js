@@ -158,7 +158,9 @@ eq(E.getSkillState("math.a.one").streak, 0, "грешка нулира поре�
 
 // 6. Преговор и препоръки
 var nrBefore = E.getSkillState("math.a.one").nextReview;
-ok(nrBefore > clock + 5 * DAY, "провалът не насрочва нов (по-ранен) преговор");
+// v0.3: грешка при доказано умение (Усвоено → Владее) почва препитването отначало: 3 дни.
+eq(nrBefore, dayStart(clock + 3 * DAY), "грешка: Усвоено → Владее, препитването почва отначало (3 дни)");
+eq(E.getSkillState("math.a.one").nextRetest, nrBefore, "nextReview === nextRetest за доказано умение");
 clock += 2 * DAY;
 ok(E.dueForReview().indexOf("math.a.one") < 0, "math.a.one не е за преговор преди стария срок");
 clock = nrBefore;
@@ -353,8 +355,8 @@ eq(E11.getSkillState("math.a.one").nextReview, new Date(2026, 11, 11, 0, 0, 0).g
 answerAll(E, E.startQuiz("math.a"), "right");
 var lvl = E.getSkillState("math.a.one");
 eq(lvl.level, 4, "отново Усвоено");
-var interval = E.INTERVALS[Math.min(4, lvl.streak - 1)];
-clock = lvl.nextReview + (2 * interval + 1) * DAY;
+var interval = E.RETEST_INTERVALS[lvl.retestStep];
+clock = lvl.nextRetest + (2 * interval + 1) * DAY;
 E.dueForReview();
 eq(E.getSkillState("math.a.one").level, 3, "просрочен преговор сваля Усвоено → Владее");
 
@@ -448,7 +450,7 @@ eq([smOld.percent, smOld.points, smOld.maxPoints, smOld.counts], [cm1.percent, c
 answerAll(E1, E1.startQuiz("math.a"), function (i) { return true; });
 eq(E1.getSkillState("math.a.one").level, 4, "Усвоено след теста");
 eq(E1.unitMastery("math.a").points, 100 + 80 + 50, "unitMastery: Усвоено = 100, Владее = 80, Запознат = 50");
-eq(E1.unitMastery("math.nope"), { percent: 0, counts: [0, 0, 0, 0, 0], points: 0, maxPoints: 0, skills: 0, unitId: "math.nope" }, "unitMastery на непознат раздел");
+eq(E1.unitMastery("math.nope"), { percent: 0, counts: [0, 0, 0, 0, 0], points: 0, maxPoints: 0, skills: 0, planned: 0, total: 0, proven: 0, unitId: "math.nope" }, "unitMastery на непознат раздел");
 eq(E1.courseMastery("nope").skills, 0, "courseMastery на непознат предмет");
 
 // 14. v0.2: засичане на гадаене
@@ -535,7 +537,7 @@ var pBad = E3.getSkillState("math.a.one").pKnown;
 ok(typeof pBad === "number" && pBad >= 0 && pBad <= 1, "pKnown при повредена история е число 0..1 (" + pBad + ")");
 eq(E3.calibration(null).total, 0, "calibration при повредена история");
 eq(E3.getSkillState("math.a.one").history, [{ t: 0, kind: "", correct: true, hint: false }, { t: 0, kind: "", correct: false, hint: false }], "импортът чисти историята до познатите полета");
-eq(E3.version, "0.2", "версия на ядрото");
+eq(E3.version, "0.3", "версия на ядрото");
 
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);

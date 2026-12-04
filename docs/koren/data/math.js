@@ -1,4 +1,4 @@
-/* Корен — Математика, 1.–7. клас. Собственик: агент Математика.
+/* Корен — Математика, 1.–7. клас. Собственик: агент Математика 1–7.
    Дърво на знанието: раздели, умения, уроци, статични задачи и генератори.
    Генераторите получават rng() → [0,1) от ядрото (seeded) и връщат нова задача. */
 (function (K) {
@@ -82,21 +82,49 @@
 
   K.registerSubject({ id: "math", name: "Математика", color: "#2E7D32", icon: "➗" });
 
-  K.registerUnits([
-    { id: "math.numbers", subject: S, title: "Числа: броене, сравняване, закръгляване", grade: 1, order: 1 },
-    { id: "math.arith", subject: S, title: "Събиране, изваждане, умножение и деление", grade: 1, order: 2 },
-    { id: "math.geometry", subject: S, title: "Геометрия: фигури, обиколка, лице, ъгли, обем", grade: 1, order: 3 },
-    { id: "math.multidigit", subject: S, title: "Многоцифрени числа и делимост", grade: 4, order: 4 },
-    { id: "math.graphs", subject: S, title: "Диаграми и координатна система", grade: 4, order: 5 },
-    { id: "math.fractions", subject: S, title: "Обикновени дроби", grade: 4, order: 6 },
-    { id: "math.decimals", subject: S, title: "Десетични дроби", grade: 5, order: 7 },
-    { id: "math.powers", subject: S, title: "Степени", grade: 5, order: 8 },
-    { id: "math.equations", subject: S, title: "Изрази и уравнения", grade: 5, order: 9 },
-    { id: "math.stats", subject: S, title: "Статистика и вероятност", grade: 5, order: 10 },
-    { id: "math.percent", subject: S, title: "Проценти", grade: 6, order: 11 },
-    { id: "math.ratio", subject: S, title: "Отношения и пропорции", grade: 6, order: 12 },
-    { id: "math.integers", subject: S, title: "Цели (отрицателни) числа", grade: 6, order: 13 }
-  ]);
+  /* Раздели = теми от учебните програми по математика за 1.–7. клас (МОН, 2026). order = клас · 10 + № на темата. */
+  var UNITS = [
+    { id: "math.g1.to5", grade: 1, t: 1, title: "Числата от 0 до 5. Събиране и изваждане до 5" },
+    { id: "math.g1.to10", grade: 1, t: 2, title: "Числата от 6 до 10. Събиране и изваждане до 10" },
+    { id: "math.g1.to20", grade: 1, t: 3, title: "Числата от 11 до 20" },
+    { id: "math.g1.add20", grade: 1, t: 4, title: "Събиране и изваждане до 20 без преминаване" },
+    { id: "math.g1.add20-carry", grade: 1, t: 5, title: "Събиране и изваждане до 20 с преминаване" },
+    { id: "math.g2.to100", grade: 2, t: 1, title: "Числата до 100" },
+    { id: "math.g2.add100", grade: 2, t: 2, title: "Събиране и изваждане до 100 без преминаване" },
+    { id: "math.g2.add100-carry", grade: 2, t: 3, title: "Събиране и изваждане до 100 с преминаване" },
+    { id: "math.g2.multiplication", grade: 2, t: 4, title: "Таблично умножение и деление" },
+    { id: "math.g3.to1000", grade: 3, t: 1, title: "Числата до 1000" },
+    { id: "math.g3.add1000", grade: 3, t: 2, title: "Събиране и изваждане до 1000 без преминаване" },
+    { id: "math.g3.add1000-carry", grade: 3, t: 3, title: "Събиране и изваждане с преминаване" },
+    { id: "math.g3.multiply", grade: 3, t: 4, title: "Умножение с едноцифрено число" },
+    { id: "math.g3.divide", grade: 3, t: 5, title: "Деление с едноцифрено число" },
+    { id: "math.g4.big-numbers", grade: 4, t: 1, title: "Числата над 1000" },
+    { id: "math.g4.add-sub", grade: 4, t: 2, title: "Събиране и изваждане на многоцифрени числа без преминаване" },
+    { id: "math.g4.add-sub-carry", grade: 4, t: 3, title: "Събиране и изваждане на многоцифрени числа с преминаване" },
+    { id: "math.g4.multiply", grade: 4, t: 4, title: "Умножение на многоцифрено число с едноцифрено" },
+    { id: "math.g4.divide", grade: 4, t: 5, title: "Деление на многоцифрено число с едноцифрено" },
+    { id: "math.g5.divisibility", grade: 5, t: 1, title: "Делимост" },
+    { id: "math.g5.fractions", grade: 5, t: 2, title: "Обикновени дроби" },
+    { id: "math.g5.decimals", grade: 5, t: 3, title: "Десетични дроби" },
+    { id: "math.g5.geometry", grade: 5, t: 4, title: "Основни геометрични фигури" },
+    { id: "math.g5.solids", grade: 5, t: 5, title: "Геометрични тела" },
+    { id: "math.g6.rational", grade: 6, t: 1, title: "Рационални числа" },
+    { id: "math.g6.powers", grade: 6, t: 2, title: "Степенуване" },
+    { id: "math.g6.equations", grade: 6, t: 3, title: "Уравнения" },
+    { id: "math.g6.proportions", grade: 6, t: 4, title: "Пропорции" },
+    { id: "math.g6.stats", grade: 6, t: 5, title: "Елементи от вероятности и статистика" },
+    { id: "math.g6.geometry", grade: 6, t: 6, title: "Геометрични фигури и тела" },
+    { id: "math.g7.expressions", grade: 7, t: 1, title: "Цели изрази" },
+    { id: "math.g7.equations", grade: 7, t: 2, title: "Уравнения" },
+    { id: "math.g7.geometry", grade: 7, t: 3, title: "Основни геометрични фигури" },
+    { id: "math.g7.congruent", grade: 7, t: 4, title: "Еднакви триъгълници" },
+    { id: "math.g7.inequalities", grade: 7, t: 5, title: "Неравенства" },
+    { id: "math.g7.parallelogram", grade: 7, t: 6, title: "Успоредник" },
+    { id: "math.g7.stats", grade: 7, t: 7, title: "Елементи от вероятности и статистика" }
+  ];
+  K.registerUnits(UNITS.map(function (u) {
+    return { id: u.id, subject: S, title: u.title, grade: u.grade, order: u.grade * 10 + u.t };
+  }));
 
   /* =================== ГЕНЕРАТОРИ =================== */
   var G = K.registerGenerator;
@@ -1045,7 +1073,7 @@
 
   add({
     id: "math.geometry.area-triangle", unitId: "math.geometry", grade: 5, title: "Лице на триъгълник и успоредник",
-    summary: "Намираш лице чрез страна и височина.", prereqs: ["math.geometry.area-rectangle", "math.geometry.angles"],
+    summary: "Намираш лице чрез страна и височина.", prereqs: ["math.geometry.area-rectangle"],
     lesson: [
       { type: "text", html: "<p><b>Успоредник:</b> S = a · h<sub>a</sub>. <b>Триъгълник:</b> S = a · h<sub>a</sub> : 2. Височината h<sub>a</sub> е перпендикулярна на страната a.</p>" },
       { type: "example", html: "<p>Триъгълник със страна 10 см и височина 6 см: S = 10 · 6 : 2 = 30 см<sup>2</sup>.</p>" },
@@ -1653,6 +1681,223 @@
     ],
     generator: "mathProbability"
   });
+
+  /* =================== КАТАЛОГ ПО УЧЕБНАТА ПРОГРАМА (v0.3) ===================
+     Всички теми и очаквани резултати от УП Математика 1.–7. клас (МОН, 2026),
+     източник: koren/sources/mon/math.json. Редът в списъка е редът в годината (order).
+     E(...) – умение с урок, което вече е в този файл (свързва го с програмата).
+     P(...) – планирано умение (planned): още няма урок и задачи.
+     Когато planned умение получи урок, пишем го с add({...}) със същото id —
+     тогава P(...) само му дава раздел, източник и ред. */
+  function src(g, page, topic, note) {
+    return { doc: "УП Математика, " + g + " кл.", page: page, topic: String(topic), note: note || "" };
+  }
+  var CAT = [];
+  function E(id, unitId, g, page, topic, note) { CAT.push({ id: id, unitId: unitId, source: src(g, page, topic, note) }); }
+  function P(id, unitId, g, title, summary, prereqs, page, topic, note) {
+    CAT.push({ id: id, unitId: unitId, planned: true, title: title, summary: summary, prereqs: prereqs, source: src(g, page, topic, note) });
+  }
+  var R = "очаквани резултати";
+
+  /* ---------- 1. клас ---------- */
+  P("math.g1.numbers-to-5", "math.g1.to5", 1, "Числата от 0 до 5", "Броиш до 5 напред и назад и познаваш цифрите от 0 до 5.", [], 4, 1);
+  P("math.g1.compare-to-5", "math.g1.to5", 1, "Повече, по-малко, толкова", "Сравняваш числата до 5 със знаците >, < и =.", ["math.g1.numbers-to-5"], 4, 1);
+  P("math.g1.add-sub-5", "math.g1.to5", 1, "Събиране и изваждане до 5", "Събираш и изваждаш с числата до 5 и използваш знаците + и −.", ["math.g1.numbers-to-5"], 4, 1);
+  E("math.geometry.shapes", "math.g1.to5", 1, 4, 1);
+  P("math.g1.numbers-to-10", "math.g1.to10", 1, "Числата до 10", "Броиш до 10 и сравняваш числата до 10.", ["math.g1.compare-to-5"], 5, 2);
+  P("math.g1.add-sub-10", "math.g1.to10", 1, "Събиране и изваждане до 10", "Събираш и изваждаш до 10 и представяш число като сбор на две числа.", ["math.g1.add-sub-5", "math.g1.numbers-to-10"], 5, 2);
+  P("math.g1.kilogram", "math.g1.to10", 1, "Килограм", "Познаваш мерната единица килограм (кг) и смяташ с нея.", ["math.g1.add-sub-10"], 5, 2);
+  P("math.g1.money", "math.g1.to10", 1, "Евро и цент", "Разпознаваш монетите и банкнотите и смяташ с пари до 10 евро.", ["math.g1.add-sub-10"], 5, 2);
+  P("math.g1.word-problems", "math.g1.to10", 1, "Текстова задача с едно действие", "Решаваш задача с едно събиране или едно изваждане.", ["math.g1.add-sub-10"], 5, 2);
+  E("math.numbers.count-to-20", "math.g1.to20", 1, 5, 3);
+  P("math.g1.segment-cm", "math.g1.to20", 1, "Отсечка. Сантиметър", "Измерваш и чертаеш отсечки и смяташ в сантиметри.", ["math.numbers.count-to-20"], 5, 3);
+  P("math.g1.add-sub-20-simple", "math.g1.add20", 1, "Събиране и изваждане до 20 без преминаване", "Пресмяташ примери като 13 + 4 и 18 − 5.", ["math.numbers.count-to-20", "math.g1.add-sub-10"], 6, 4);
+  P("math.g1.rectangle", "math.g1.add20", 1, "Страна и връх на фигура", "Разпознаваш страните и върховете на триъгълник, правоъгълник и квадрат.", ["math.geometry.shapes", "math.g1.segment-cm"], 6, 4);
+  E("math.arith.add-sub-20", "math.g1.add20-carry", 1, 6, 5);
+  P("math.g1.terms", "math.g1.add20-carry", 1, "Събираемо, умаляемо, умалител", "Знаеш имената на числата при събиране и изваждане и проверяваш изваждането със събиране.", ["math.g1.add-sub-20-simple"], 6, 5);
+  P("math.g1.more-less", "math.g1.add20-carry", 1, "С … повече, с … по-малко", "Решаваш задачи с „с … повече“ и „с … по-малко“.", ["math.g1.word-problems", "math.g1.add-sub-20-simple"], 6, 5);
+  P("math.g1.clock", "math.g1.add20-carry", 1, "Час. Кръгли часове", "Казваш колко е часът по часовник в кръгли часове.", ["math.numbers.count-to-20"], 6, 5);
+  P("math.g1.round-tens", "math.g1.add20-carry", 1, "Кръглите десетици до 100", "Четеш, пишеш, събираш и изваждаш числата 10, 20, 30, … 100.", ["math.numbers.count-to-20"], 2, R);
+
+  /* ---------- 2. клас ---------- */
+  E("math.numbers.to-100", "math.g2.to100", 2, 3, 1);
+  E("math.numbers.compare", "math.g2.to100", 2, 3, 1);
+  P("math.g2.dm-m", "math.g2.to100", 2, "Дециметър и метър", "Знаеш връзката между сантиметър, дециметър и метър.", ["math.numbers.to-100"], 3, 1);
+  P("math.g2.add-sub-no-carry", "math.g2.add100", 2, "Събиране и изваждане до 100 без преминаване", "Пресмяташ примери като 34 + 25 и 78 − 43.", ["math.numbers.to-100", "math.arith.add-sub-20"], 3, 2);
+  P("math.g2.brackets", "math.g2.add100", 2, "Скоби в числов израз", "Пресмяташ изрази със скоби, като спазваш реда на действията.", ["math.g2.add-sub-no-carry"], 3, 2);
+  P("math.g2.add-properties", "math.g2.add100", 2, "Свойства на събирането", "Разместваш и групираш събираемите, за да смяташ по-лесно.", ["math.g2.add-sub-no-carry"], 3, 2);
+  P("math.g2.unknown-addend", "math.g2.add100", 2, "Неизвестно събираемо", "Намираш неизвестно събираемо чрез изваждане.", ["math.g2.add-sub-no-carry", "math.g1.terms"], 3, 2);
+  E("math.geometry.perimeter", "math.g2.add100", 2, 3, 2);
+  P("math.g2.two-step-problems", "math.g2.add100", 2, "Задачи с две пресмятания", "Записваш съкратено и решаваш задача с две действия.", ["math.g2.add-sub-no-carry"], 3, 2);
+  E("math.arith.add-sub-100", "math.g2.add100-carry", 2, 4, 3);
+  P("math.g2.triangle-types", "math.g2.add100-carry", 2, "Видове триъгълници според страните", "Различаваш равностранен, равнобедрен и разностранен триъгълник.", ["math.geometry.shapes"], 4, 3);
+  P("math.g2.missing-side", "math.g2.add100-carry", 2, "Страна по дадена обиколка", "Намираш неизвестна страна на триъгълник, когато знаеш обиколката и другите две страни.", ["math.g2.triangle-types", "math.geometry.perimeter"], 4, 3);
+  E("math.arith.multiplication-table", "math.g2.multiplication", 2, 4, 4);
+  E("math.arith.division", "math.g2.multiplication", 2, 4, 4);
+  P("math.g2.mult-properties", "math.g2.multiplication", 2, "Свойства на умножението", "Разместваш и групираш множителите, за да смяташ по-лесно.", ["math.arith.multiplication-table"], 4, 4);
+  P("math.g2.even-odd", "math.g2.multiplication", 2, "Четни и нечетни числа", "Различаваш четни и нечетни числа според делимостта на 2.", ["math.arith.multiplication-table"], 4, 4);
+  P("math.g2.unknown-factor", "math.g2.multiplication", 2, "Неизвестен множител", "Намираш неизвестен множител чрез деление.", ["math.arith.division"], 2, R);
+  P("math.g2.times-more", "math.g2.multiplication", 2, "Пъти повече, пъти по-малко", "Решаваш задачи с „… пъти повече“ и „… пъти по-малко“.", ["math.arith.division"], 2, R);
+  P("math.g2.time-units", "math.g2.multiplication", 2, "Минута, денонощие, седмица, месец, година", "Знаеш мерните единици за време и връзките между тях.", ["math.arith.multiplication-table"], 2, R);
+
+  /* ---------- 3. клас ---------- */
+  E("math.numbers.to-1000", "math.g3.to1000", 3, 3, 1);
+  P("math.g3.lines", "math.g3.to1000", 3, "Права, крива линия и лъч", "Разпознаваш права линия, крива линия и лъч.", ["math.geometry.shapes"], 3, 1);
+  P("math.g3.angle", "math.g3.to1000", 3, "Ъгъл: връх и рамене", "Познаваш ъгъла и неговите елементи – връх и рамене.", ["math.g3.lines"], 3, 1);
+  P("math.g3.unknown-minuend", "math.g3.to1000", 3, "Неизвестно умаляемо", "Намираш неизвестно умаляемо чрез събиране.", ["math.g2.unknown-addend", "math.numbers.to-1000"], 3, 1);
+  P("math.g3.add-sub-1000", "math.g3.add1000", 3, "Събиране и изваждане до 1000", "Събираш и изваждаш трицифрени числа без и с преминаване.", ["math.numbers.to-1000", "math.arith.add-sub-100"], 3, 2);
+  P("math.g3.angle-types", "math.g3.add1000", 3, "Прав, остър и тъп ъгъл", "Различаваш прав, остър и тъп ъгъл.", ["math.g3.angle"], 3, 2);
+  P("math.g3.mm-km", "math.g3.add1000", 3, "Милиметър и километър", "Превръщаш между милиметър, сантиметър, метър и километър.", ["math.g2.dm-m"], 3, 2);
+  P("math.g3.three-step-problems", "math.g3.add1000", 3, "Задачи с три пресмятания", "Решаваш задачи с три действия и ги представяш графично.", ["math.g2.two-step-problems"], 3, 2);
+  P("math.g3.triangle-angles", "math.g3.add1000-carry", 3, "Видове триъгълници според ъглите", "Различаваш правоъгълен, остроъгълен и тъпоъгълен триъгълник.", ["math.g3.angle-types", "math.g2.triangle-types"], 4, 3);
+  P("math.g3.indirect-problems", "math.g3.add1000-carry", 3, "Задачи в косвена форма", "Решаваш задачи като „Ани има 12, с 4 повече от Боби. Колко има Боби?“.", ["math.g1.more-less", "math.g2.times-more"], 4, 3);
+  P("math.g3.century", "math.g3.add1000-carry", 3, "Век и секунда", "Знаеш, че 1 век е 100 години, а 1 минута е 60 секунди.", ["math.g2.time-units"], 4, 3);
+  P("math.g3.multiply-1digit", "math.g3.multiply", 3, "Умножение с едноцифрено число", "Умножаваш двуцифрено и трицифрено число с едноцифрено.", ["math.arith.multiplication-table", "math.g3.add-sub-1000"], 4, 4);
+  E("math.arith.order-of-operations", "math.g3.multiply", 3, 4, 4);
+  P("math.g3.divide-1digit", "math.g3.divide", 3, "Деление с едноцифрено число", "Делиш двуцифрено и трицифрено число на едноцифрено.", ["math.arith.division", "math.g3.multiply-1digit"], 4, 5);
+  E("math.arith.division-remainder", "math.g3.divide", 3, 4, 5, "Към „Дели двуцифрено и трицифрено число с едноцифрено“; остатъкът е назован в УП 5 кл., т. 1.");
+  P("math.g3.unknown-dividend", "math.g3.divide", 3, "Неизвестно делимо", "Намираш неизвестно делимо чрез умножение.", ["math.g3.divide-1digit"], 4, 5);
+  P("math.g3.gram-ton", "math.g3.divide", 3, "Грам и тон", "Превръщаш между грам, килограм и тон.", ["math.g1.kilogram", "math.g3.multiply-1digit"], 4, 5);
+  E("math.graphs.charts", "math.g3.divide", 3, 2, R, "„Извлича информация от различни източници – таблици и чертежи.“");
+  P("math.g3.unit-fractions", "math.g3.divide", 3, "Половинка, третинка, четвъртинка", "Разпознаваш половинка, третинка, четвъртинка и десетинка от цяло.", ["math.arith.division"], 2, R);
+
+  /* ---------- 4. клас ---------- */
+  E("math.multidigit.place-value", "math.g4.big-numbers", 4, 3, 1);
+  P("math.g4.compare-big", "math.g4.big-numbers", 4, "Сравняване на многоцифрени числа", "Сравняваш и подреждаш многоцифрени числа.", ["math.multidigit.place-value"], 3, 1);
+  E("math.numbers.rounding", "math.g4.big-numbers", 4, 6, "междупредметни връзки", "Закръгляне не е назовано изрично; свързано е с „предвиждане на стойността на резултата чрез груби изчисления“.");
+  P("math.g4.roman", "math.g4.big-numbers", 4, "Римски цифри", "Записваш числата от 1 до 20, 50 и 100 с римски цифри.", ["math.numbers.to-100"], 3, 1);
+  P("math.g4.circle", "math.g4.big-numbers", 4, "Окръжност: център и радиус", "Познаваш окръжността, центъра и радиуса и я чертаеш с пергел.", ["math.g3.lines"], 3, 1);
+  P("math.g4.unknown-subtrahend", "math.g4.add-sub", 4, "Неизвестен умалител", "Намираш неизвестен умалител чрез изваждане.", ["math.g3.unknown-minuend"], 3, 2);
+  P("math.g4.degrees", "math.g4.add-sub", 4, "Градус. Измерване на ъгли", "Измерваш и чертаеш ъгли в градуси с транспортир.", ["math.g3.angle-types"], 3, 2);
+  P("math.g4.word-problems", "math.g4.add-sub", 4, "Съставни текстови задачи", "Решаваш съставни задачи в права и в косвена форма.", ["math.g3.indirect-problems"], 3, 2);
+  E("math.multidigit.add-sub", "math.g4.add-sub-carry", 4, 4, 3);
+  P("math.g4.solids", "math.g4.add-sub-carry", 4, "Геометрични тела", "Разпознаваш куб, паралелепипед, цилиндър, пирамида, конус и кълбо.", ["math.geometry.shapes"], 4, 3);
+  E("math.multidigit.multiply", "math.g4.multiply", 4, 4, 4);
+  E("math.geometry.area-rectangle", "math.g4.multiply", 4, 4, 4);
+  P("math.g4.area-units", "math.g4.multiply", 4, "Мерни единици за лице", "Превръщаш кв. мм, кв. см, кв. дм, кв. м, кв. км и декар.", ["math.geometry.area-rectangle"], 4, 4);
+  E("math.multidigit.divide", "math.g4.divide", 4, 4, 5);
+  P("math.g4.unknown-divisor", "math.g4.divide", 4, "Неизвестен делител", "Намираш неизвестен делител чрез деление.", ["math.multidigit.divide"], 4, 5);
+  P("math.g4.side-from-area", "math.g4.divide", 4, "Страна по дадено лице", "Намираш страна на правоъгълник, когато знаеш лицето и другата страна.", ["math.geometry.area-rectangle", "math.multidigit.divide"], 4, 5);
+
+  /* ---------- 5. клас ---------- */
+  E("math.multidigit.divisibility", "math.g5.divisibility", 5, 3, 1);
+  P("math.g5.primes", "math.g5.divisibility", 5, "Прости и съставни числа", "Различаваш прости и съставни числа и разлагаш число на прости множители.", ["math.multidigit.divisibility"], 3, 1);
+  E("math.powers.squares-cubes", "math.g5.divisibility", 5, 3, 1);
+  E("math.multidigit.gcd-lcm", "math.g5.divisibility", 5, 3, 1);
+  E("math.fractions.intro", "math.g5.fractions", 5, 3, 2);
+  P("math.g5.mixed-numbers", "math.g5.fractions", 5, "Неправилни дроби и смесени числа", "Превръщаш неправилна дроб в смесено число и обратно.", ["math.fractions.intro", "math.arith.division-remainder"], 3, 2);
+  E("math.fractions.equivalent", "math.g5.fractions", 5, 3, 2);
+  E("math.fractions.compare", "math.g5.fractions", 5, 3, 2);
+  E("math.fractions.add-sub", "math.g5.fractions", 5, 3, 2);
+  E("math.fractions.multiply-divide", "math.g5.fractions", 5, 3, 2);
+  P("math.g5.fraction-expressions", "math.g5.fractions", 5, "Изрази с обикновени дроби", "Пресмяташ изрази с до четири действия с обикновени дроби.", ["math.fractions.add-sub", "math.fractions.multiply-divide"], 3, 2);
+  E("math.equations.expressions", "math.g5.fractions", 5, 2, R, "„Моделира с числов израз.“");
+  E("math.equations.linear-one-step", "math.g5.fractions", 5, 3, 2, "„Намира неизвестна компонента при действията събиране, изваждане, умножение и деление.“");
+  E("math.fractions.of-number", "math.g5.fractions", 5, 3, 2);
+  P("math.g5.fraction-problems", "math.g5.fractions", 5, "Задачи с обикновени дроби", "Решаваш задачи от ежедневието с обикновени дроби.", ["math.fractions.of-number", "math.fractions.add-sub"], 3, 2);
+  E("math.decimals.intro", "math.g5.decimals", 5, 4, 3);
+  P("math.g5.decimal-round", "math.g5.decimals", 5, "Закръгляване на десетични дроби", "Закръгляш десетични дроби до цели, десети и стотни.", ["math.decimals.intro", "math.numbers.rounding"], 4, 3);
+  E("math.decimals.add-sub", "math.g5.decimals", 5, 4, 3);
+  E("math.decimals.multiply-divide", "math.g5.decimals", 5, 4, 3);
+  P("math.g5.decimal-expressions", "math.g5.decimals", 5, "Изрази с десетични дроби", "Пресмяташ изрази с до четири действия с десетични дроби.", ["math.decimals.multiply-divide"], 4, 3);
+  P("math.g5.fraction-decimal", "math.g5.decimals", 5, "Обикновена и десетична дроб", "Превръщаш обикновена дроб в десетична и обратно; познаваш периодичната дроб.", ["math.decimals.multiply-divide", "math.fractions.equivalent"], 4, 3);
+  E("math.percent.intro", "math.g5.decimals", 5, 4, 3);
+  E("math.percent.problems", "math.g5.decimals", 5, 4, 3);
+  P("math.g5.motion-problems", "math.g5.decimals", 5, "Задачи за движение", "Решаваш задачи за път, скорост и време с дробни числа.", ["math.decimals.multiply-divide"], 4, 3);
+  P("math.g5.data-diagrams", "math.g5.decimals", 5, "Таблици и диаграми", "Четеш и тълкуваш линейни, точкови, блокови и кръгови диаграми.", ["math.graphs.charts", "math.percent.intro"], 4, 3);
+  P("math.g5.perpendicular", "math.g5.geometry", 5, "Перпендикулярни прави. Разстояние", "Намираш разстояние между две точки, от точка до права и между успоредни прави.", ["math.g4.degrees"], 5, 4);
+  P("math.g5.triangles-quads", "math.g5.geometry", 5, "Триъгълници и четириъгълници", "Различаваш видовете триъгълници и четириъгълници и техните елементи.", ["math.g3.triangle-angles", "math.g5.perpendicular"], 5, 4);
+  P("math.g5.units-convert", "math.g5.geometry", 5, "Мерни единици за дължина и лице", "Превръщаш мерни единици за дължина и за лице.", ["math.g4.area-units", "math.decimals.multiply-divide"], 5, 4);
+  P("math.g5.perimeter-quads", "math.g5.geometry", 5, "Обиколка на успоредник, ромб и трапец", "Намираш обиколка на успоредник, ромб и трапец.", ["math.g5.triangles-quads", "math.geometry.perimeter"], 5, 4);
+  E("math.geometry.area-triangle", "math.g5.geometry", 5, 5, 4);
+  P("math.g5.area-trapezoid", "math.g5.geometry", 5, "Лице на ромб и трапец", "Намираш лице на ромб и трапец.", ["math.geometry.area-triangle"], 5, 4);
+  P("math.g5.find-side", "math.g5.geometry", 5, "Страна и височина от лицето", "Намираш страна или височина, когато знаеш лицето или обиколката.", ["math.geometry.area-triangle", "math.equations.linear-one-step"], 5, 4);
+  P("math.g5.box", "math.g5.solids", 5, "Куб и правоъгълен паралелепипед", "Познаваш елементите и развивките на куб и правоъгълен паралелепипед.", ["math.g4.solids", "math.geometry.area-rectangle"], 6, 5);
+  P("math.g5.surface-area", "math.g5.solids", 5, "Лице на повърхнина", "Пресмяташ лице на повърхнина на куб и правоъгълен паралелепипед.", ["math.g5.box"], 6, 5);
+  E("math.geometry.volume", "math.g5.solids", 5, 6, 5);
+  P("math.g5.logic", "math.g5.solids", 5, "„И“, „или“, „не“", "Разбираш съюзите „и“, „или“, „ако…, то…“ и образуваш отрицание на твърдение.", [], 1, R);
+
+  /* ---------- 6. клас ---------- */
+  E("math.integers.intro", "math.g6.rational", 6, 3, 1);
+  E("math.integers.add-sub", "math.g6.rational", 6, 3, 1);
+  E("math.integers.multiply-divide", "math.g6.rational", 6, 3, 1);
+  P("math.g6.rational-expressions", "math.g6.rational", 6, "Изрази с рационални числа", "Пресмяташ изрази с положителни и отрицателни числа, като спазваш реда на действията.", ["math.integers.multiply-divide", "math.g5.fraction-expressions"], 3, 1);
+  E("math.graphs.coordinate-plane", "math.g6.rational", 6, 3, 1);
+  P("math.g6.symmetric-points", "math.g6.rational", 6, "Симетрични точки", "Намираш точка, симетрична на дадена спрямо осите и спрямо началото.", ["math.graphs.coordinate-plane"], 3, 1);
+  P("math.g6.logic", "math.g6.rational", 6, "Знаците ≤, ≥, ≠. Съждения", "Разбираш знаците ≤, ≥, ≠ и казваш вярно ли е твърдение с „и“ или „или“.", ["math.integers.intro", "math.g5.logic"], 3, 1);
+  P("math.g6.power-rational", "math.g6.powers", 6, "Степен на рационално число", "Степенуваш отрицателни числа и дроби.", ["math.powers.squares-cubes", "math.integers.multiply-divide"], 4, 2);
+  E("math.powers.rules", "math.g6.powers", 6, 4, 2);
+  P("math.g6.power-expressions", "math.g6.powers", 6, "Изрази със степени", "Пресмяташ изрази със степени, като спазваш реда на действията.", ["math.g6.power-rational"], 4, 2);
+  P("math.g6.negative-exponent", "math.g6.powers", 6, "Нулев и отрицателен показател", "Пресмяташ a⁰ и a⁻ⁿ и записваш числа в стандартен запис.", ["math.powers.rules"], 4, 2);
+  P("math.g6.pythagorean-triples", "math.g6.powers", 6, "Питагорови тройки", "Намираш страна на правоъгълен триъгълник със страни като 3, 4 и 5.", ["math.g6.power-rational"], 4, 2);
+  E("math.equations.linear-two-step", "math.g6.equations", 6, 4, 3);
+  E("math.equations.word-problems", "math.g6.equations", 6, 4, 3);
+  E("math.ratio.ratios", "math.g6.proportions", 6, 5, 4);
+  E("math.ratio.proportion", "math.g6.proportions", 6, 5, 4);
+  P("math.g6.direct-inverse", "math.g6.proportions", 6, "Права и обратна пропорционалност", "Разпознаваш права и обратна пропорционалност и решаваш задачи с тях.", ["math.ratio.proportion"], 5, 4);
+  P("math.g6.ratio-percent", "math.g6.proportions", 6, "Отношение, процент и дроб", "Записваш едно количество като отношение, процент и обикновена дроб.", ["math.ratio.ratios", "math.percent.intro"], 5, 4);
+  P("math.g6.sets", "math.g6.stats", 6, "Множества", "Намираш подмножество, сечение и обединение на множества.", ["math.g5.logic"], 5, 5);
+  E("math.stats.probability", "math.g6.stats", 6, 5, 5);
+  E("math.stats.mean", "math.g6.stats", 6, 5, 5);
+  P("math.g6.bar-charts", "math.g6.stats", 6, "Таблици и правоъгълни диаграми", "Подреждаш данни в таблица и ги показваш с правоъгълна диаграма.", ["math.g5.data-diagrams"], 5, 5);
+  P("math.g6.polygons", "math.g6.geometry", 6, "Многоъгълник. Правилен многоъгълник", "Познаваш многоъгълниците и намираш обиколка и лице на правилен многоъгълник.", ["math.g5.triangles-quads"], 5, 6);
+  E("math.geometry.circle", "math.g6.geometry", 6, 5, 6);
+  P("math.g6.solids", "math.g6.geometry", 6, "Призма, пирамида, цилиндър, конус, кълбо", "Разпознаваш телата и описваш елементите и развивките им.", ["math.g5.box"], 5, 6);
+  P("math.g6.prism", "math.g6.geometry", 6, "Права призма", "Пресмяташ лице на повърхнина и обем на права призма.", ["math.g6.solids", "math.geometry.area-triangle", "math.geometry.volume"], 5, 6);
+  P("math.g6.cylinder", "math.g6.geometry", 6, "Цилиндър", "Пресмяташ лице на повърхнина и обем на прав кръгов цилиндър.", ["math.g6.solids", "math.geometry.circle"], 5, 6);
+  P("math.g6.pyramid-cone", "math.g6.geometry", 6, "Пирамида и конус", "Пресмяташ лице на повърхнина и обем на правилна пирамида и на конус.", ["math.g6.prism", "math.g6.cylinder"], 5, 6);
+  P("math.g6.sphere", "math.g6.geometry", 6, "Сфера и кълбо", "Пресмяташ лице на сфера и обем на кълбо.", ["math.g6.cylinder"], 5, 6);
+
+  /* ---------- 7. клас ---------- */
+  P("math.g7.monomials", "math.g7.expressions", 7, "Едночлени", "Записваш едночлен в нормален вид и извършваш действия с едночлени.", ["math.powers.rules", "math.equations.expressions"], 3, 1);
+  P("math.g7.polynomials", "math.g7.expressions", 7, "Многочлени: събиране и изваждане", "Записваш многочлен в нормален вид, събираш и изваждаш многочлени.", ["math.g7.monomials"], 3, 1);
+  P("math.g7.poly-multiply", "math.g7.expressions", 7, "Умножение на многочлени", "Умножаваш многочлен с едночлен и многочлен с многочлен.", ["math.g7.polynomials"], 3, 1);
+  P("math.g7.special-products", "math.g7.expressions", 7, "Формули за съкратено умножение", "Прилагаш (a ± b)², (a − b)(a + b) и другите формули за съкратено умножение.", ["math.g7.poly-multiply"], 3, 1);
+  P("math.g7.factoring", "math.g7.expressions", 7, "Разлагане на множители", "Разлагаш многочлен на множители чрез общ множител, формули и групиране.", ["math.g7.special-products"], 3, 1);
+  P("math.g7.expression-value", "math.g7.expressions", 7, "Числена стойност на израз", "Намираш числената стойност на израз, като първо го опростиш.", ["math.g7.polynomials"], 3, 1);
+  P("math.g7.equivalent-equations", "math.g7.equations", 7, "Еквивалентни уравнения", "Преобразуваш уравнение в еквивалентно и решаваш линейни уравнения.", ["math.equations.linear-two-step"], 3, 2);
+  P("math.g7.product-equations", "math.g7.equations", 7, "Уравнения (ax + b)(cx + d) = 0", "Решаваш уравнения, в които произведение е равно на нула.", ["math.g7.equivalent-equations", "math.g7.factoring"], 3, 2);
+  P("math.g7.abs-equations", "math.g7.equations", 7, "Уравнения с модул", "Решаваш уравнения от вида |ax + b| = c.", ["math.g7.equivalent-equations", "math.integers.intro"], 3, 2);
+  P("math.g7.applied-equations", "math.g7.equations", 7, "Задачи за движение, работа и смеси", "Моделираш с уравнение задачи за движение, работа, капитал, смеси и сплави.", ["math.equations.word-problems", "math.g7.equivalent-equations"], 3, 2);
+  P("math.g7.interest", "math.g7.equations", 7, "Проста лихва", "Пресмяташ проста лихва и сумата след лихвата.", ["math.percent.problems"], 2, R);
+  P("math.g7.triangle-lines", "math.g7.geometry", 7, "Медиана и ъглополовяща", "Познаваш среда на отсечка, медиана и ъглополовяща в триъгълник.", ["math.g5.triangles-quads"], 4, 3);
+  E("math.geometry.angles", "math.g7.geometry", 7, 4, 3);
+  P("math.g7.angle-pairs", "math.g7.geometry", 7, "Съседни и връхни ъгли", "Намираш съседни и връхни ъгли.", ["math.geometry.angles"], 4, 3);
+  P("math.g7.parallel-lines", "math.g7.geometry", 7, "Успоредни прави и ъгли", "Използваш кръстни, съответни и прилежащи ъгли при успоредни прави.", ["math.g7.angle-pairs"], 4, 3);
+  P("math.g7.triangle-angles", "math.g7.geometry", 7, "Ъгли в триъгълник и четириъгълник", "Използваш сбора на ъглите и външния ъгъл на триъгълник.", ["math.g7.parallel-lines"], 4, 3);
+  P("math.g7.constructions", "math.g7.geometry", 7, "Основни построения", "Построяваш ъгъл, равен на даден, успоредна и перпендикулярна права.", ["math.g7.parallel-lines"], 4, 3);
+  P("math.g7.theorem", "math.g7.geometry", 7, "Определение и теорема", "Различаваш определение, аксиома и теорема, условие и заключение.", ["math.g6.logic"], 2, R);
+  P("math.g7.congruent", "math.g7.congruent", 7, "Еднакви триъгълници", "Прилагаш признаците за еднаквост на триъгълници.", ["math.g7.triangle-angles"], 4, 4);
+  P("math.g7.isosceles", "math.g7.congruent", 7, "Равнобедрен триъгълник", "Прилагаш свойствата на равнобедрения триъгълник.", ["math.g7.congruent"], 4, 4);
+  P("math.g7.right-triangle", "math.g7.congruent", 7, "Правоъгълен триъгълник", "Прилагаш свойствата на медианата към хипотенузата и на ъгъла от 30°.", ["math.g7.isosceles"], 4, 4);
+  P("math.g7.bisector", "math.g7.congruent", 7, "Симетрала и ъглополовяща", "Използваш свойствата на точките от симетралата и от ъглополовящата.", ["math.g7.congruent", "math.g7.constructions"], 4, 4);
+  P("math.g7.numeric-inequalities", "math.g7.inequalities", 7, "Числови неравенства", "Знаеш свойствата на числовите неравенства и ги прилагаш.", ["math.g6.logic"], 5, 5);
+  P("math.g7.linear-inequalities", "math.g7.inequalities", 7, "Линейни неравенства", "Решаваш линейни неравенства и записваш решението с интервал.", ["math.g7.numeric-inequalities", "math.g7.equivalent-equations"], 5, 5);
+  P("math.g7.triangle-inequality", "math.g7.inequalities", 7, "Неравенство на триъгълника", "Проверяваш дали три отсечки образуват триъгълник и сравняваш страни и ъгли.", ["math.g7.triangle-angles", "math.g7.numeric-inequalities"], 5, 5);
+  P("math.g7.parallelogram", "math.g7.parallelogram", 7, "Успоредник", "Прилагаш свойствата и признаците на успоредника.", ["math.g7.congruent", "math.g7.parallel-lines"], 5, 6);
+  P("math.g7.rect-rhombus", "math.g7.parallelogram", 7, "Правоъгълник, ромб и квадрат", "Прилагаш свойствата на правоъгълника, ромба и квадрата.", ["math.g7.parallelogram"], 5, 6);
+  P("math.g7.pie-charts", "math.g7.stats", 7, "Кръгови диаграми", "Четеш и построяваш кръгови диаграми.", ["math.g6.bar-charts", "math.g6.ratio-percent"], 5, 7);
+  P("math.g7.chance", "math.g7.stats", 7, "Шанс на случаен изход", "Оценяваш вероятността на изходи със случаен характер.", ["math.stats.probability"], 5, 7);
+
+  /* ---------- сливане на каталога с уменията ---------- */
+  (function () {
+    var byId = {}, unitGrade = {}, seen = {}, ord = {};
+    skills.forEach(function (s) { byId[s.id] = s; });
+    UNITS.forEach(function (u) { unitGrade[u.id] = u.grade; });
+    CAT.forEach(function (c) {
+      if (seen[c.id]) return;
+      seen[c.id] = true;
+      var g = unitGrade[c.unitId];
+      ord[g] = (ord[g] || 0) + 1;
+      var s = byId[c.id];
+      if (s) {
+        s.unitId = c.unitId; s.grade = g; s.source = c.source; s.order = ord[g];
+      } else if (c.planned) {
+        add({ id: c.id, unitId: c.unitId, grade: g, title: c.title, summary: c.summary, prereqs: c.prereqs,
+          source: c.source, order: ord[g], planned: true });
+      }
+    });
+  })();
 
   K.registerSkills(skills);
 })(window.KOREN);

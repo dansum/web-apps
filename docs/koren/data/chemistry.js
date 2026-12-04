@@ -1,4 +1,6 @@
-/* Корен — Химия и опазване на околната среда, 7.–8. клас. Собственик: агент Химия.
+/* Корен — Химия и опазване на околната среда, 7.–10. клас. Собственик: агент Химия.
+   v0.3: каталог на всички очаквани резултати от ДОС (Наредба 5, прил. 17) по класове;
+   неготовите умения са planned: true. Класът е по памет — за проверка.
    Раздели, умения, уроци, статични задачи и генератори.
    Генераторите получават rng() → [0,1) от ядрото (seeded) и връщат нова задача.
    Мерни единици като в българските учебници: g, mol, g/mol, %. */
@@ -180,11 +182,28 @@
 
   K.registerSubject({ id: "chemistry", name: "Химия", color: "#6A1B9A", icon: "⚗️" });
 
+  /* Раздели по клас и тема. Старите четири id остават (7. клас), за да не се губи нищо. */
   K.registerUnits([
-    { id: "chemistry.substances", subject: S, title: "Вещества и смеси", grade: 7, order: 1 },
-    { id: "chemistry.atoms", subject: S, title: "Атом и периодична система", grade: 7, order: 2 },
+    { id: "chemistry.substances", subject: S, title: "Безопасна работа, вещества и смеси", grade: 7, order: 1 },
+    { id: "chemistry.atoms", subject: S, title: "Химични елементи, атом и Периодична система", grade: 7, order: 2 },
     { id: "chemistry.formulas", subject: S, title: "Химични формули", grade: 7, order: 3 },
-    { id: "chemistry.reactions", subject: S, title: "Химични реакции и изчисления", grade: 7, order: 4 }
+    { id: "chemistry.reactions", subject: S, title: "Химични реакции", grade: 7, order: 4 },
+    { id: "chemistry.g7.compounds", subject: S, title: "Метали, неметали и техни съединения", grade: 7, order: 5 },
+    { id: "chemistry.g7.groups", subject: S, title: "Алкални метали и халогени", grade: 7, order: 6 },
+    { id: "chemistry.g7.environment", subject: S, title: "Вещества, човек и околна среда", grade: 7, order: 7 },
+    { id: "chemistry.g8.atom", subject: S, title: "Строеж на атома и Периодичен закон", grade: 8, order: 1 },
+    { id: "chemistry.g8.bonds", subject: S, title: "Химична връзка и строеж на веществата", grade: 8, order: 2 },
+    { id: "chemistry.g8.inorganic", subject: S, title: "Неорганични вещества: класове и свойства", grade: 8, order: 3 },
+    { id: "chemistry.g8.quantities", subject: S, title: "Количество вещество и изчисления", grade: 8, order: 4 },
+    { id: "chemistry.g8.nonmetals", subject: S, title: "Неметали и техни съединения", grade: 8, order: 5 },
+    { id: "chemistry.g9.metals", subject: S, title: "Метали и техни съединения", grade: 9, order: 1 },
+    { id: "chemistry.g9.processes", subject: S, title: "Химични процеси", grade: 9, order: 2 },
+    { id: "chemistry.g9.solutions", subject: S, title: "Разтвори и електролити", grade: 9, order: 3 },
+    { id: "chemistry.g9.organic", subject: S, title: "Въглеводороди", grade: 9, order: 4 },
+    { id: "chemistry.g10.oxygen", subject: S, title: "Кислородсъдържащи органични съединения", grade: 10, order: 1 },
+    { id: "chemistry.g10.biomolecules", subject: S, title: "Въглехидрати и белтъци", grade: 10, order: 2 },
+    { id: "chemistry.g10.reactions", subject: S, title: "Органични реакции и полимери", grade: 10, order: 3 },
+    { id: "chemistry.g10.society", subject: S, title: "Химия, здраве и околна среда", grade: 10, order: 4 }
   ]);
 
   /* =================== ГЕНЕРАТОРИ =================== */
@@ -755,7 +774,7 @@
   });
 
   add({
-    id: "chemistry.atoms.structure", unitId: "chemistry.atoms", grade: 8, title: "Строеж на атома",
+    id: "chemistry.atoms.structure", unitId: "chemistry.atoms", grade: 7, title: "Строеж на атома",
     summary: "Намираш броя на протоните, неутроните и електроните в атом.", prereqs: ["chemistry.atoms.elements"],
     lesson: [
       { type: "text", html: "<p>Атомът има <b>ядро</b> и <b>електронна обвивка</b>.</p><ul><li>В ядрото: <b>протони</b> (p<sup>+</sup>, заряд +1) и <b>неутрони</b> (n<sup>0</sup>, без заряд).</li><li>Около ядрото: <b>електрони</b> (e<sup>−</sup>, заряд −1).</li></ul>" },
@@ -793,7 +812,7 @@
   });
 
   add({
-    id: "chemistry.atoms.periodic-table", unitId: "chemistry.atoms", grade: 8, title: "Периодична система: периоди и групи",
+    id: "chemistry.atoms.periodic-table", unitId: "chemistry.g8.atom", grade: 8, title: "Периодична система: периоди и групи",
     summary: "Намираш периода и групата на елемент по разпределението на електроните му.", prereqs: ["chemistry.atoms.structure"],
     lesson: [
       { type: "text", html: "<p>В <b>периодичната система</b> (Менделеев, 1869) елементите са подредени по нарастващ атомен номер Z.</p><ul><li><b>Период</b> (ред) = брой на електронните слоеве.</li><li><b>А група</b> (колона) = брой на електроните във външния слой.</li></ul>" },
@@ -1063,7 +1082,7 @@
   });
 
   add({
-    id: "chemistry.reactions.mole", unitId: "chemistry.reactions", grade: 8, title: "Количество вещество и моларна маса",
+    id: "chemistry.reactions.mole", unitId: "chemistry.g8.quantities", grade: 8, title: "Количество вещество и моларна маса",
     summary: "Преминаваш от грамове към молове и обратно.", prereqs: ["chemistry.formulas.molecular-mass", "math.ratio.proportion"],
     lesson: [
       { type: "text", html: "<p><b>Количеството вещество n</b> се мери в <b>молове (mol)</b>. 1 mol съдържа 6,02 · 10<sup>23</sup> частици (числото на Авогадро).</p><p><b>Моларната маса M</b> е масата на 1 mol. Мери се в g/mol и е числено равна на M<sub>r</sub>: M(H<sub>2</sub>O) = 18 g/mol.</p>" },
@@ -1098,7 +1117,7 @@
   });
 
   add({
-    id: "chemistry.reactions.calculations", unitId: "chemistry.reactions", grade: 8, title: "Изчисления по химично уравнение",
+    id: "chemistry.reactions.calculations", unitId: "chemistry.g8.quantities", grade: 8, title: "Изчисления по химично уравнение",
     summary: "Намираш масата на продукт или реагент по химичното уравнение.", prereqs: ["chemistry.reactions.mole", "chemistry.reactions.balancing", "math.ratio.proportion"],
     lesson: [
       { type: "text", html: "<p>Коефициентите в изравненото уравнение показват <b>отношението на моловете</b>. В 2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O: 2 mol H<sub>2</sub> реагират с 1 mol O<sub>2</sub> и дават 2 mol H<sub>2</sub>O.</p>" },
@@ -1128,6 +1147,222 @@
     ],
     generator: "chemStoich"
   });
+
+  /* ===== catalog.js ===== */
+/* =================== v0.3: източник, ред и каталог =================== */
+/* Източник: Наредба № 5, прил. 17 (ДОС по химия и опазване на околната среда), стр. 112–117 на PDF.
+   ДОС е по етапи (5.–7. и 8.–10. клас). Разпределението по класове е по памет — за проверка. */
+var DOC = "Наредба 5, прил. 17", NOTE = "клас по памет — за проверка";
+var T_CLS = "Класификация на веществата и номенклатура", T_STR = "Строеж и свойства на веществата",
+  T_ENV = "Значение на веществата и опазване на околната среда", T_PRC = "Химични процеси",
+  T_EXP = "Експеримент, изследване и изчисления";
+function src(page, topic) { return { doc: DOC, page: page, topic: topic, note: NOTE }; }
+
+/* Старите 16 умения (v0.2): id → [order, страница, област] */
+var OLD = {
+  "chemistry.substances.pure-mixtures": [3, 113, T_CLS],
+  "chemistry.substances.separation": [4, 114, T_EXP],
+  "chemistry.substances.phenomena": [5, 114, T_PRC],
+  "chemistry.substances.solutions": [6, 114, T_EXP],
+  "chemistry.atoms.elements": [7, 113, T_CLS],
+  "chemistry.atoms.structure": [8, 113, T_STR],
+  "chemistry.formulas.reading": [11, 113, T_CLS],
+  "chemistry.formulas.valence": [13, 113, T_CLS],
+  "chemistry.formulas.molecular-mass": [15, 114, T_EXP],
+  "chemistry.formulas.mass-fraction": [16, 114, T_EXP],
+  "chemistry.reactions.intro": [17, 114, T_PRC],
+  "chemistry.reactions.balancing": [18, 114, T_PRC],
+  "chemistry.reactions.types": [19, 114, T_PRC],
+  "chemistry.atoms.periodic-table": [2, 115, T_STR],
+  "chemistry.reactions.mole": [11, 117, T_EXP],
+  "chemistry.reactions.calculations": [13, 117, T_EXP]
+};
+
+/* Каталог на новите умения: [id, раздел, клас, order, заглавие, summary, prereqs, страница, област].
+   Ако за id има съдържание във FULL, умението е готово; иначе е planned. */
+var U7 = "chemistry.g7.", U8 = "chemistry.g8.", U9 = "chemistry.g9.", U10 = "chemistry.g10.";
+var CAT = [
+  /* ---------- 7. клас (ДОС, прогимназиален етап, стр. 113–114) ---------- */
+  ["chemistry.lab.safety", "chemistry.substances", 7, 1, "Безопасна работа в химичния кабинет",
+    "Знаеш правилата за безопасна работа с киселини и основи и как се дава първа помощ.", [], 114, T_EXP],
+  ["chemistry.lab.hazard-signs", "chemistry.substances", 7, 2, "Предупредителни знаци за опасни вещества",
+    "Разпознаваш международните знаци за опасност по етикета на веществото.", ["chemistry.lab.safety"], 114, T_EXP],
+  ["chemistry.atoms.pt-structure", "chemistry.atoms", 7, 9, "Структура на Периодичната таблица",
+    "Описваш периодите и групите и намираш мястото на елемент в таблицата.", ["chemistry.atoms.elements"], 113, T_CLS],
+  ["chemistry.atoms.periodic-law", "chemistry.atoms", 7, 10, "Периодичен закон: място и свойства",
+    "Свързваш мястото на елемента в таблицата със свойствата на веществата му.", ["chemistry.atoms.pt-structure", "chemistry.atoms.structure"], 113, T_CLS],
+  ["chemistry.formulas.simple-compound", "chemistry.formulas", 7, 12, "Прости вещества и химични съединения",
+    "Различаваш просто вещество от химично съединение по формулата и по модела.", ["chemistry.formulas.reading"], 113, T_CLS],
+  ["chemistry.formulas.naming-binary", "chemistry.formulas", 7, 14, "Наименования на бинарни съединения",
+    "Образуваш по правила името на бинарно съединение по формулата му.", ["chemistry.formulas.valence"], 113, T_CLS],
+  ["chemistry.compounds.metals-nonmetals", U7 + "compounds", 7, 20, "Метали и неметали",
+    "Разделяш простите вещества на метали и неметали по свойства и по мястото им в таблицата.", ["chemistry.formulas.simple-compound", "chemistry.atoms.pt-structure"], 113, T_CLS],
+  ["chemistry.compounds.classes", U7 + "compounds", 7, 21, "Оксиди, киселини, основи и соли",
+    "Познаваш по формулата дали веществото е оксид, киселина, основа или сол.", ["chemistry.compounds.metals-nonmetals", "chemistry.formulas.naming-binary"], 113, T_CLS],
+  ["chemistry.compounds.indicators", U7 + "compounds", 7, 22, "Киселини, основи и индикатори",
+    "Разпознаваш киселина и основа с индикатор и описваш опита в протокол.", ["chemistry.compounds.classes", "chemistry.lab.safety"], 114, T_EXP],
+  ["chemistry.compounds.neutralization", U7 + "compounds", 7, 23, "Неутрализация",
+    "Описваш реакцията между киселина и основа и записваш уравнението ѝ.", ["chemistry.compounds.indicators", "chemistry.reactions.balancing"], 114, T_PRC],
+  ["chemistry.groups.alkali-metals", U7 + "groups", 7, 24, "Алкални метали",
+    "Разпознаваш алкалните метали по мястото и по свойствата им.", ["chemistry.atoms.periodic-law", "chemistry.compounds.metals-nonmetals"], 113, T_CLS],
+  ["chemistry.groups.sodium", U7 + "groups", 7, 25, "Натрий и натриева основа",
+    "Описваш свойствата на натрия и натриевата основа и ги изразяваш с уравнения.", ["chemistry.groups.alkali-metals", "chemistry.compounds.classes"], 113, T_STR],
+  ["chemistry.groups.halogens", U7 + "groups", 7, 26, "Халогени",
+    "Разпознаваш халогените по мястото и по свойствата им.", ["chemistry.atoms.periodic-law", "chemistry.compounds.metals-nonmetals"], 113, T_CLS],
+  ["chemistry.groups.chlorine", U7 + "groups", 7, 27, "Хлор, хлороводород и солна киселина",
+    "Описваш свойствата на хлора и солната киселина и ги изразяваш с уравнения.", ["chemistry.groups.halogens", "chemistry.compounds.classes"], 113, T_STR],
+  ["chemistry.groups.predict", U7 + "groups", 7, 28, "Предвиждане на свойства по Периодичната таблица",
+    "Предвиждаш свойства на метал или неметал по мястото му в групата.", ["chemistry.groups.sodium", "chemistry.groups.chlorine"], 113, T_STR],
+  ["chemistry.env.uses", U7 + "environment", 7, 29, "Свойства и приложение на веществата",
+    "Свързваш свойствата на веществото с това за какво се използва.", ["chemistry.compounds.classes"], 113, T_ENV],
+  ["chemistry.env.pollution", U7 + "environment", 7, 30, "Вещества, които замърсяват",
+    "Описваш как някои вещества вредят на човека и на природата.", ["chemistry.env.uses"], 113, T_ENV],
+  ["chemistry.env.protection", U7 + "environment", 7, 31, "Опазване на околната среда",
+    "Оценяваш кои дейности пазят природата и здравето на хората.", ["chemistry.env.pollution"], 114, T_ENV],
+  ["chemistry.env.data-tables", U7 + "environment", 7, 32, "Информация за вещества от таблици",
+    "Четеш данни за веществата от таблица и правиш изводи.", ["chemistry.substances.phenomena", "math.graphs.charts"], 114, T_EXP],
+
+  /* ---------- 8. клас (ДОС, първи гимназиален етап, стр. 115–117) ---------- */
+  ["chemistry.atoms.shells", U8 + "atom", 8, 1, "Електронна обвивка на атома",
+    "Записваш електронната конфигурация на атомите от първите три периода.", ["chemistry.atoms.structure", "chemistry.atoms.pt-structure"], 115, T_STR],
+  ["chemistry.atoms.trends", U8 + "atom", 8, 3, "Изменение на свойствата в Периодичната система",
+    "Предвиждаш как се менят радиусът и металните свойства в периода и в групата.", ["chemistry.atoms.periodic-table", "chemistry.atoms.periodic-law"], 115, T_STR],
+  ["chemistry.bonds.covalent", U8 + "bonds", 8, 4, "Ковалентна връзка",
+    "Различаваш ковалентна неполярна от ковалентна полярна връзка.", ["chemistry.atoms.shells", "chemistry.atoms.trends"], 116, T_STR],
+  ["chemistry.bonds.ionic", U8 + "bonds", 8, 5, "Йонна връзка",
+    "Обясняваш как се образуват йони и йонна връзка.", ["chemistry.atoms.shells", "chemistry.atoms.trends"], 116, T_STR],
+  ["chemistry.bonds.metallic", U8 + "bonds", 8, 6, "Метална връзка",
+    "Обясняваш свойствата на металите с металната връзка.", ["chemistry.bonds.ionic"], 116, T_STR],
+  ["chemistry.bonds.lattices", U8 + "bonds", 8, 7, "Кристални решетки и свойства",
+    "Свързваш вида на кристалната решетка със свойствата на веществото.", ["chemistry.bonds.covalent", "chemistry.bonds.ionic", "chemistry.bonds.metallic"], 116, T_STR],
+  ["chemistry.inorganic.classify", U8 + "inorganic", 8, 8, "Класификация на неорганичните вещества",
+    "Класифицираш оксиди, киселини, основи и соли по състав и свойства.", ["chemistry.compounds.classes", "chemistry.substances.pure-mixtures"], 115, T_CLS],
+  ["chemistry.inorganic.naming", U8 + "inorganic", 8, 9, "Наименования на киселини, основи и соли",
+    "Съставяш формула по име и име по формула на киселина, основа или сол.", ["chemistry.inorganic.classify", "chemistry.formulas.naming-binary"], 115, T_CLS],
+  ["chemistry.inorganic.properties", U8 + "inorganic", 8, 10, "Свойства на оксиди, киселини и основи",
+    "Описваш с уравнения типичните реакции на оксидите, киселините и основите.", ["chemistry.inorganic.classify", "chemistry.compounds.neutralization"], 116, T_STR],
+  ["chemistry.quantities.molar-volume", U8 + "quantities", 8, 12, "Моларен обем на газовете",
+    "Пресмяташ обема на газ от количеството вещество и обратно.", ["chemistry.reactions.mole"], 117, T_EXP],
+  ["chemistry.nonmetals.hydrogen", U8 + "nonmetals", 8, 14, "Водород",
+    "Описваш свойствата, получаването и употребата на водорода.", ["chemistry.inorganic.properties"], 116, T_STR],
+  ["chemistry.nonmetals.oxygen", U8 + "nonmetals", 8, 15, "Кислород и озон",
+    "Описваш свойствата на кислорода и ролята на озона.", ["chemistry.inorganic.properties", "biology.body.respiration"], 116, T_STR],
+  ["chemistry.nonmetals.water", U8 + "nonmetals", 8, 16, "Вода",
+    "Обясняваш особените свойства на водата и реакциите ѝ.", ["chemistry.nonmetals.hydrogen", "chemistry.nonmetals.oxygen", "chemistry.bonds.covalent"], 116, T_STR],
+  ["chemistry.nonmetals.halogens", U8 + "nonmetals", 8, 17, "Халогени и техни съединения",
+    "Обясняваш свойствата на халогените със строежа на атомите им.", ["chemistry.groups.halogens", "chemistry.atoms.shells"], 116, T_STR],
+  ["chemistry.nonmetals.sulfur", U8 + "nonmetals", 8, 18, "Сяра и съединенията ѝ",
+    "Описваш сярата, серните оксиди и сярната киселина.", ["chemistry.nonmetals.oxygen"], 116, T_STR],
+  ["chemistry.nonmetals.nitrogen", U8 + "nonmetals", 8, 19, "Азот и съединенията му",
+    "Описваш азота, амоняка, азотната киселина и нитратите.", ["chemistry.inorganic.properties"], 116, T_STR],
+  ["chemistry.nonmetals.phosphorus", U8 + "nonmetals", 8, 20, "Фосфор и торове",
+    "Описваш фосфора, фосфорната киселина и минералните торове.", ["chemistry.nonmetals.nitrogen"], 116, T_STR],
+  ["chemistry.nonmetals.carbon", U8 + "nonmetals", 8, 21, "Въглерод и съединенията му",
+    "Описваш формите на въглерода, въглеродните оксиди и карбонатите.", ["chemistry.inorganic.properties"], 116, T_STR],
+  ["chemistry.nonmetals.silicon", U8 + "nonmetals", 8, 22, "Силиций и силикати",
+    "Описваш силиция, силициевия диоксид и употребата им.", ["chemistry.nonmetals.carbon"], 116, T_STR],
+
+  /* ---------- 9. клас ---------- */
+  ["chemistry.metals.general", U9 + "metals", 9, 1, "Метали: свойства и ред на активност",
+    "Предвиждаш реакциите на металите по реда на активност.", ["chemistry.bonds.metallic", "chemistry.inorganic.properties"], 116, T_STR],
+  ["chemistry.metals.alkaline-earth", U9 + "metals", 9, 2, "Магнезий и калций. Твърдост на водата",
+    "Описваш магнезия, калция и съединенията им и как се омекотява водата.", ["chemistry.metals.general", "chemistry.nonmetals.water"], 116, T_STR],
+  ["chemistry.metals.aluminium", U9 + "metals", 9, 3, "Алуминий",
+    "Описваш свойствата и употребата на алуминия.", ["chemistry.metals.general"], 116, T_STR],
+  ["chemistry.metals.iron", U9 + "metals", 9, 4, "Желязо и корозия",
+    "Описваш желязото, сплавите му и как се пази от ръжда.", ["chemistry.metals.general"], 116, T_STR],
+  ["chemistry.processes.classify", U9 + "processes", 9, 5, "Класификация на химичните процеси",
+    "Класифицираш реакциите по различни признаци.", ["chemistry.reactions.types", "chemistry.inorganic.properties"], 117, T_PRC],
+  ["chemistry.processes.thermal", U9 + "processes", 9, 6, "Топлинни ефекти на реакциите",
+    "Различаваш екзотермични от ендотермични реакции.", ["chemistry.processes.classify", "physics.energy.conservation"], 117, T_PRC],
+  ["chemistry.processes.rate", U9 + "processes", 9, 7, "Скорост на химичните реакции",
+    "Обясняваш как температурата, концентрацията и катализаторът менят скоростта.", ["chemistry.processes.classify"], 117, T_PRC],
+  ["chemistry.processes.equilibrium", U9 + "processes", 9, 8, "Химично равновесие",
+    "Предвиждаш накъде се измества равновесието при промяна на условията.", ["chemistry.processes.rate"], 117, T_PRC],
+  ["chemistry.processes.redox", U9 + "processes", 9, 9, "Окислително-редукционни процеси",
+    "Разпознаваш окислител и редуктор по промяната на степента на окисление.", ["chemistry.processes.classify", "chemistry.atoms.shells"], 117, T_PRC],
+  ["chemistry.solutions.solubility", U9 + "solutions", 9, 10, "Разтворимост",
+    "Обясняваш от какво зависи разтворимостта и четеш крива на разтворимост.", ["chemistry.substances.solutions", "chemistry.bonds.covalent"], 116, T_STR],
+  ["chemistry.solutions.molarity", U9 + "solutions", 9, 11, "Молна концентрация",
+    "Пресмяташ молната концентрация на разтвор.", ["chemistry.reactions.mole", "chemistry.substances.solutions"], 117, T_EXP],
+  ["chemistry.solutions.dissociation", U9 + "solutions", 9, 12, "Електролитна дисоциация",
+    "Записваш дисоциацията на киселини, основи и соли.", ["chemistry.bonds.ionic", "chemistry.inorganic.classify", "physics.electricity.current"], 116, T_STR],
+  ["chemistry.solutions.ph", U9 + "solutions", 9, 13, "Киселинност на разтворите: pH",
+    "Определяш по pH дали разтворът е кисел, неутрален или основен.", ["chemistry.solutions.dissociation", "chemistry.compounds.indicators"], 116, T_STR],
+  ["chemistry.solutions.ionic-equations", U9 + "solutions", 9, 14, "Йонообменни реакции",
+    "Записваш йонни уравнения и предвиждаш кога реакцията протича.", ["chemistry.solutions.dissociation"], 117, T_PRC],
+  ["chemistry.organic.intro", U9 + "organic", 9, 15, "Органични съединения",
+    "Описваш особеностите на органичните съединения и пишеш структурни формули.", ["chemistry.bonds.covalent"], 116, T_STR],
+  ["chemistry.organic.alkanes", U9 + "organic", 9, 16, "Алкани",
+    "Описваш строежа, имената и свойствата на алканите.", ["chemistry.organic.intro"], 116, T_STR],
+  ["chemistry.organic.alkenes", U9 + "organic", 9, 17, "Алкени",
+    "Описваш двойната връзка и реакциите на присъединяване.", ["chemistry.organic.alkanes"], 116, T_STR],
+  ["chemistry.organic.alkynes", U9 + "organic", 9, 18, "Алкини",
+    "Описваш тройната връзка и свойствата на етина.", ["chemistry.organic.alkenes"], 116, T_STR],
+  ["chemistry.organic.arenes", U9 + "organic", 9, 19, "Арени: бензен",
+    "Описваш строежа и свойствата на бензена.", ["chemistry.organic.alkenes"], 116, T_STR],
+  ["chemistry.organic.fuels", U9 + "organic", 9, 20, "Природни източници на въглеводороди",
+    "Описваш нефта, природния газ и въглищата и как се използват разумно.", ["chemistry.organic.alkanes", "chemistry.env.pollution"], 116, T_ENV],
+
+  /* ---------- 10. клас ---------- */
+  ["chemistry.oxygen-organic.alcohols", U10 + "oxygen", 10, 1, "Алкохоли",
+    "Описваш строежа и свойствата на алкохолите и вредата от етанола.", ["chemistry.organic.alkanes"], 116, T_STR],
+  ["chemistry.oxygen-organic.carbonyl", U10 + "oxygen", 10, 2, "Алдехиди и кетони",
+    "Разпознаваш алдехидите и кетоните по функционалната група.", ["chemistry.oxygen-organic.alcohols", "chemistry.processes.redox"], 116, T_STR],
+  ["chemistry.oxygen-organic.acids", U10 + "oxygen", 10, 3, "Монокарбоксилни киселини",
+    "Описваш свойствата на оцетната киселина и другите карбоксилни киселини.", ["chemistry.oxygen-organic.carbonyl", "chemistry.solutions.dissociation"], 116, T_STR],
+  ["chemistry.oxygen-organic.esters", U10 + "oxygen", 10, 4, "Естери и естерификация",
+    "Записваш реакцията на естерификация и описваш естерите.", ["chemistry.oxygen-organic.acids"], 117, T_PRC],
+  ["chemistry.oxygen-organic.fats", U10 + "oxygen", 10, 5, "Мазнини",
+    "Описваш строежа и свойствата на мазнините.", ["chemistry.oxygen-organic.esters"], 116, T_STR],
+  ["chemistry.oxygen-organic.soaps", U10 + "oxygen", 10, 6, "Сапуни и миещи средства",
+    "Обясняваш как сапунът мие и как се получава.", ["chemistry.oxygen-organic.fats"], 116, T_STR],
+  ["chemistry.biomolecules.carbohydrates", U10 + "biomolecules", 10, 7, "Въглехидрати",
+    "Описваш глюкозата, захарозата, нишестето и целулозата.", ["chemistry.oxygen-organic.alcohols", "biology.ecology.photosynthesis"], 116, T_STR],
+  ["chemistry.biomolecules.amino-acids", U10 + "biomolecules", 10, 8, "Аминокиселини",
+    "Описваш строежа на аминокиселините и пептидната връзка.", ["chemistry.oxygen-organic.acids"], 116, T_STR],
+  ["chemistry.biomolecules.proteins", U10 + "biomolecules", 10, 9, "Белтъци",
+    "Описваш строежа и свойствата на белтъците.", ["chemistry.biomolecules.amino-acids"], 116, T_STR],
+  ["chemistry.biomolecules.functions", U10 + "biomolecules", 10, 10, "Биологични функции на мазнини, въглехидрати и белтъци",
+    "Обясняваш ролята на мазнините, въглехидратите и белтъците в организма.", ["chemistry.biomolecules.carbohydrates", "chemistry.biomolecules.proteins", "chemistry.oxygen-organic.fats", "biology.body.digestion"], 116, T_ENV],
+  ["chemistry.organic-reactions.functional-groups", U10 + "reactions", 10, 11, "Функционални групи и свойства",
+    "Обясняваш свойствата на органичното вещество с функционалната му група.", ["chemistry.oxygen-organic.acids", "chemistry.biomolecules.amino-acids"], 116, T_STR],
+  ["chemistry.organic-reactions.types", U10 + "reactions", 10, 12, "Видове органични реакции",
+    "Разпознаваш горене, присъединяване, заместване, естерификация и полимеризация.", ["chemistry.organic.alkenes", "chemistry.oxygen-organic.esters"], 116, T_PRC],
+  ["chemistry.organic-reactions.polymers", U10 + "reactions", 10, 13, "Полимери и пластмаси",
+    "Описваш как се получават полимерите и как да ги използваме отговорно.", ["chemistry.organic-reactions.types"], 117, T_PRC],
+  ["chemistry.society.applications", U10 + "society", 10, 14, "Приложение на веществата",
+    "Свързваш практическото приложение на веществата с техните свойства.", ["chemistry.inorganic.properties", "chemistry.organic-reactions.polymers"], 116, T_ENV],
+  ["chemistry.society.health", U10 + "society", 10, 15, "Вещества, здраве и околна среда",
+    "Оценяваш въздействието на някои вещества върху здравето и природата.", ["chemistry.env.pollution", "chemistry.biomolecules.functions"], 116, T_ENV],
+  ["chemistry.society.drugs", U10 + "society", 10, 16, "Вещества с наркотично действие",
+    "Обсъждаш вредата от никотина, алкохола и наркотиците и как да се пазиш.", ["chemistry.oxygen-organic.alcohols", "chemistry.society.health"], 116, T_ENV],
+  ["chemistry.society.resources", U10 + "society", 10, 17, "Природни ресурси и екологични проблеми",
+    "Оценяваш начини за разумно използване на ресурсите.", ["chemistry.organic.fuels", "chemistry.env.protection"], 116, T_ENV],
+  ["chemistry.society.experiment", U10 + "society", 10, 18, "Планиране на химичен експеримент",
+    "Планираш опит, наблюдаваш и правиш извод.", ["chemistry.lab.safety", "chemistry.processes.rate"], 117, T_EXP],
+  ["chemistry.society.data", U10 + "society", 10, 19, "Анализ на информация: таблици и графики",
+    "Анализираш данни за вещества и процеси от таблици и графики.", ["chemistry.env.data-tables", "math.graphs.coordinate-plane"], 117, T_EXP]
+];
+
+/* Съдържание на готовите нови умения: id → { lesson, exercises, generator? } */
+var FULL = {};
+
+  /* ===== apply.js ===== */
+/* Старите умения получават order и source; каталогът става умения (готови или planned). */
+skills.forEach(function (s) {
+  var o = OLD[s.id];
+  if (o) { s.order = o[0]; s.source = src(o[1], o[2]); }
+});
+CAT.forEach(function (c) {
+  var s = { id: c[0], unitId: c[1], grade: c[2], order: c[3], title: c[4], summary: c[5], prereqs: c[6], source: src(c[7], c[8]) };
+  var f = FULL[s.id];
+  if (f) {
+    s.lesson = f.lesson; s.exercises = f.exercises;
+    if (f.generator) s.generator = f.generator;
+  } else s.planned = true;
+  add(s);
+});
 
   K.registerSkills(skills);
 })(window.KOREN);
