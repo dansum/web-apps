@@ -1,4 +1,4 @@
-/* Корен — Биология и здравно образование, 7.–10. клас (+ няколко умения от 5. клас). Собственик: агент Биология.
+/* Корен — Биология и здравно образование, 7.–10. клас (7. клас започва с преговор от „Човекът и природата“). Собственик: агент Биология.
    v0.3: каталог на всички умения по класове (CAT) по Наредба 5, прил. 15; умения без урок са planned.
    Генераторите получават rng() → [0,1) от ядрото (seeded) и връщат нова задача.
    Имената на генераторите започват с „bio“. */
@@ -74,14 +74,14 @@
   var T9 = "Клетка", T10A = "Многоклетъчен организъм", T10B = "Биосфера", T10C = "Биологична еволюция";
 
   K.registerUnits([
-    { id: "biology.cells", subject: S, title: "Клетката (от „Човекът и природата“)", grade: 5, order: 1 },
-    { id: "biology.ecology", subject: S, title: "Хранене и хранителни вериги", grade: 5, order: 2 },
-    { id: "biology.g7.organisms", subject: S, title: "Организмите: устройство и класификация", grade: 7, order: 1 },
-    { id: "biology.g7.microbes", subject: S, title: "Бактерии, протисти и гъби", grade: 7, order: 2 },
-    { id: "biology.g7.plants", subject: S, title: "Царство Растения", grade: 7, order: 3 },
-    { id: "biology.g7.invertebrates", subject: S, title: "Безгръбначни животни", grade: 7, order: 4 },
-    { id: "biology.g7.chordates", subject: S, title: "Хордови животни", grade: 7, order: 5 },
-    { id: "biology.g7.environment", subject: S, title: "Организъм и среда", grade: 7, order: 6 },
+    { id: "biology.cells", subject: S, title: "Преговор: клетката", grade: 7, order: 1 },
+    { id: "biology.ecology", subject: S, title: "Преговор: хранене и хранителни вериги", grade: 7, order: 2 },
+    { id: "biology.g7.organisms", subject: S, title: "Организмите: устройство и класификация", grade: 7, order: 3 },
+    { id: "biology.g7.microbes", subject: S, title: "Бактерии, протисти и гъби", grade: 7, order: 4 },
+    { id: "biology.g7.plants", subject: S, title: "Царство Растения", grade: 7, order: 5 },
+    { id: "biology.g7.invertebrates", subject: S, title: "Безгръбначни животни", grade: 7, order: 6 },
+    { id: "biology.g7.chordates", subject: S, title: "Хордови животни", grade: 7, order: 7 },
+    { id: "biology.g7.environment", subject: S, title: "Организъм и среда", grade: 7, order: 8 },
     { id: "biology.g8.organism", subject: S, title: "Организмът на човека", grade: 8, order: 1 },
     { id: "biology.g8.movement", subject: S, title: "Опора и движение", grade: 8, order: 2 },
     { id: "biology.g8.internal", subject: S, title: "Кръв, дишане, хранене и отделяне", grade: 8, order: 3 },
@@ -104,124 +104,126 @@
       source: { doc: doc || D15, page: page, topic: topic, note: note != null ? note : NOTE } });
   }
 
-  /* ---- 5. клас (от „Човекът и природата“; остават тук от v0.2) ---- */
-  R("biology.cells.cell", "biology.cells", 5, 1, "Клетката — основа на живота",
-    "Научаваш, че живите организми са изградени от клетки, и кои са трите основни части на клетката.",
-    [], 8, "7. Клетъчен строеж на организмите", UP5, "");
-  R("biology.cells.microscope", "biology.cells", 5, 2, "Микроскоп и увеличение",
-    "Научаваш частите на микроскопа и как се смята общото увеличение.",
-    ["biology.cells.cell", "math.arith.multiplication-table"], 11, "21. Работа с лупа и микроскоп", UP5, "");
-  R("biology.cells.unicellular", "biology.cells", 5, 3, "Едноклетъчни и многоклетъчни",
-    "Различаваш едноклетъчни и многоклетъчни организми и нивата клетка, тъкан, орган, система.",
+  /* ---- 7. клас, начало: преговор от „Човекът и природата“, 5. клас ----
+     До v0.3 тези 6 умения бяха в 5. клас и повтаряха „Човекът и природата“. id-тата са същите (напредъкът се пази).
+     Сега са първите умения в 7. клас и всяко има за предпоставка съответното умение от nature.js. */
+  R("biology.cells.cell", "biology.cells", 7, 1, "Клетката — основа на живота",
+    "Преговаряш от „Човекът и природата“: живите организми са изградени от клетки с три основни части.",
+    ["nature.g5.cell"], 8, "7. Клетъчен строеж на организмите", UP5, "");
+  R("biology.cells.microscope", "biology.cells", 7, 2, "Микроскоп и увеличение",
+    "Преговаряш частите на микроскопа и как се смята общото увеличение.",
+    ["biology.cells.cell", "nature.g5.microscope", "math.arith.multiplication-table"], 11, "21. Работа с лупа и микроскоп", UP5, "");
+  R("biology.cells.unicellular", "biology.cells", 7, 3, "Едноклетъчни и многоклетъчни",
+    "Преговаряш едноклетъчни и многоклетъчни организми и нивата клетка, тъкан, орган, система.",
+    ["biology.cells.cell", "nature.g5.unicellular"], 8, "7. Клетъчен строеж на организмите", UP5, "");
+  R("biology.cells.plant-animal", "biology.cells", 7, 4, "Растителна и животинска клетка",
+    "Преговаряш какво е общо и какво е различно между растителната и животинската клетка.",
     ["biology.cells.cell"], 8, "7. Клетъчен строеж на организмите", UP5, "");
-  R("biology.cells.plant-animal", "biology.cells", 5, 4, "Растителна и животинска клетка",
-    "Сравняваш растителната и животинската клетка: какво е общо и какво е различно.",
-    ["biology.cells.cell"], 8, "7. Клетъчен строеж на организмите", UP5, "");
-  R("biology.ecology.photosynthesis", "biology.ecology", 5, 5, "Фотосинтеза",
-    "Научаваш как зелените растения правят храна от вода и въглероден диоксид със светлина.",
-    ["biology.cells.plant-animal"], 8, "8. Жизнени процеси: хранене", UP5, "");
-  R("biology.ecology.food-chains", "biology.ecology", 5, 6, "Хранителни вериги",
-    "Съставяш хранителни вериги и различаваш производители, консуматори и разградители.",
-    ["biology.ecology.photosynthesis"], 10, "10. Единство на неживата и живата природа", UP5, "тема по памет — за проверка");
+  R("biology.ecology.photosynthesis", "biology.ecology", 7, 5, "Фотосинтеза",
+    "Преговаряш как зелените растения правят храна от вода и въглероден диоксид със светлина.",
+    ["biology.cells.plant-animal", "nature.g5.nutrition"], 8, "8. Жизнени процеси: хранене", UP5, "");
+  R("biology.ecology.food-chains", "biology.ecology", 7, 6, "Хранителни вериги",
+    "Преговаряш хранителните вериги: производители, консуматори и разградители.",
+    ["biology.ecology.photosynthesis", "nature.g3.food-chains"], 10, "10. Единство на неживата и живата природа", UP5, "тема по памет — за проверка");
 
   /* ---- 7. клас ---- */
-  R("biology.cells.organelles", "biology.g7.organisms", 7, 1, "Органели на клетката",
+  R("biology.cells.organelles", "biology.g7.organisms", 7, 7, "Органели на клетката",
     "Научаваш кои са малките части в цитоплазмата и каква работа върши всяка.",
     ["biology.cells.plant-animal"], 101, T7A);
-  R("biology.g7.tissues", "biology.g7.organisms", 7, 2, "Тъкани, органи и системи",
+  R("biology.g7.tissues", "biology.g7.organisms", 7, 8, "Тъкани, органи и системи",
     "Различаваш основните тъкани при растенията и животните и как от тях се изграждат органи.",
     ["biology.cells.unicellular", "biology.cells.organelles"], 101, T7A);
-  R("biology.g7.taxa", "biology.g7.organisms", 7, 3, "Класификация: вид и таксони",
+  R("biology.g7.taxa", "biology.g7.organisms", 7, 9, "Класификация: вид и таксони",
     "Научаваш какво е вид, кои са таксоните от вида до царството и как се пише научното име.",
     ["biology.cells.unicellular"], 101, T7A);
-  R("biology.g7.kingdoms", "biology.g7.organisms", 7, 4, "Петте царства",
+  R("biology.g7.kingdoms", "biology.g7.organisms", 7, 10, "Петте царства",
     "Разпознаваш петте царства на организмите по устройството на клетките и начина на хранене.",
     ["biology.g7.taxa", "biology.cells.plant-animal"], 101, T7A);
-  R("biology.g7.viruses", "biology.g7.organisms", 7, 5, "Вируси",
+  R("biology.g7.viruses", "biology.g7.organisms", 7, 11, "Вируси",
     "Научаваш защо вирусите не са клетки, как се размножават и как се пазим от тях.",
     ["biology.g7.kingdoms"], 101, T7A);
-  R("biology.g7.bacteria", "biology.g7.microbes", 7, 6, "Царство Бактерии",
+  R("biology.g7.bacteria", "biology.g7.microbes", 7, 12, "Царство Бактерии",
     "Описваш устройството на бактериите, как се хранят и размножават и каква е ролята им.",
     ["biology.g7.kingdoms"], 101, T7A);
-  R("biology.g7.protists", "biology.g7.microbes", 7, 7, "Царство Протисти",
+  R("biology.g7.protists", "biology.g7.microbes", 7, 13, "Царство Протисти",
     "Разпознаваш амебата, еуглената, чехълчето и водораслите и как се движат и хранят.",
     ["biology.g7.kingdoms"], 101, T7A);
-  R("biology.g7.fungi", "biology.g7.microbes", 7, 8, "Царство Гъби",
+  R("biology.g7.fungi", "biology.g7.microbes", 7, 14, "Царство Гъби",
     "Описваш шапковите гъби, плесените и дрождите и различаваш ядливи от отровни гъби.",
     ["biology.g7.kingdoms"], 101, T7A);
-  R("biology.g7.lichens", "biology.g7.microbes", 7, 9, "Лишеи",
+  R("biology.g7.lichens", "biology.g7.microbes", 7, 15, "Лишеи",
     "Научаваш, че лишеят е съжителство на гъба и водорасло, и защо е показател за чист въздух.",
     ["biology.g7.fungi", "biology.g7.protists"], 101, T7A);
-  R("biology.g7.mosses", "biology.g7.plants", 7, 10, "Мъхове",
+  R("biology.g7.mosses", "biology.g7.plants", 7, 16, "Мъхове",
     "Описваш устройството на мъховете и как се размножават със спори.",
     ["biology.g7.kingdoms", "biology.g7.tissues"], 101, T7A);
-  R("biology.g7.ferns", "biology.g7.plants", 7, 11, "Папратовидни",
+  R("biology.g7.ferns", "biology.g7.plants", 7, 17, "Папратовидни",
     "Сравняваш папратите с мъховете и научаваш кои са първите растения с корен и проводяща тъкан.",
     ["biology.g7.mosses"], 101, T7A);
-  R("biology.g7.gymnosperms", "biology.g7.plants", 7, 12, "Голосеменни",
+  R("biology.g7.gymnosperms", "biology.g7.plants", 7, 18, "Голосеменни",
     "Научаваш как се размножават иглолистните дървета със семена в шишарки.",
     ["biology.g7.ferns"], 101, T7A);
-  R("biology.g7.angiosperms", "biology.g7.plants", 7, 13, "Покритосеменни: цвят, плод и семе",
+  R("biology.g7.angiosperms", "biology.g7.plants", 7, 19, "Покритосеменни: цвят, плод и семе",
     "Описваш цвета, опрашването и оплождането и как от цвета се образуват плод и семе.",
     ["biology.g7.gymnosperms", "nature.g6.reproduction"], 101, T7A);
-  R("biology.g7.monocots-dicots", "biology.g7.plants", 7, 14, "Едносемеделни и двусемеделни",
+  R("biology.g7.monocots-dicots", "biology.g7.plants", 7, 20, "Едносемеделни и двусемеделни",
     "Различаваш двата класа покритосеменни по семето, листата, корена и цвета.",
     ["biology.g7.angiosperms"], 101, T7A);
-  R("biology.g7.sponges-cnidarians", "biology.g7.invertebrates", 7, 15, "Гъби (спонгии) и мешести",
+  R("biology.g7.sponges-cnidarians", "biology.g7.invertebrates", 7, 21, "Гъби (спонгии) и мешести",
     "Описваш най-простите многоклетъчни животни — спонгиите, хидрата и медузите.",
     ["biology.g7.kingdoms", "biology.g7.tissues"], 101, T7A);
-  R("biology.g7.worms", "biology.g7.invertebrates", 7, 16, "Червеи: плоски, обли, пръстеновидни",
+  R("biology.g7.worms", "biology.g7.invertebrates", 7, 22, "Червеи: плоски, обли, пръстеновидни",
     "Сравняваш трите типа червеи и научаваш как да се пазим от червеите паразити.",
     ["biology.g7.sponges-cnidarians"], 101, T7A);
-  R("biology.g7.molluscs", "biology.g7.invertebrates", 7, 17, "Мекотели",
+  R("biology.g7.molluscs", "biology.g7.invertebrates", 7, 23, "Мекотели",
     "Разпознаваш охлювите, миди и главоноги и описваш общите им белези.",
     ["biology.g7.worms"], 101, T7A);
-  R("biology.g7.arthropods", "biology.g7.invertebrates", 7, 18, "Членестоноги",
+  R("biology.g7.arthropods", "biology.g7.invertebrates", 7, 24, "Членестоноги",
     "Различаваш ракообразни, паякообразни и насекоми по броя на краката и частите на тялото.",
     ["biology.g7.worms"], 101, T7A);
-  R("biology.g7.insects", "biology.g7.invertebrates", 7, 19, "Развитие на насекомите",
+  R("biology.g7.insects", "biology.g7.invertebrates", 7, 25, "Развитие на насекомите",
     "Сравняваш развитие с пълно и с непълно превръщане и научаваш ролята на насекомите.",
     ["biology.g7.arthropods"], 101, T7A);
-  R("biology.g7.chordate-traits", "biology.g7.chordates", 7, 20, "Белези на хордовите",
+  R("biology.g7.chordate-traits", "biology.g7.chordates", 7, 26, "Белези на хордовите",
     "Научаваш общите белези на хордовите и защо гръбначните са най-голямата им група.",
     ["biology.g7.arthropods"], 101, T7A);
-  R("biology.g7.fish", "biology.g7.chordates", 7, 21, "Риби",
+  R("biology.g7.fish", "biology.g7.chordates", 7, 27, "Риби",
     "Описваш как рибите са пригодени за живот във водата: хриле, перки, плавателен мехур.",
     ["biology.g7.chordate-traits"], 101, T7A);
-  R("biology.g7.amphibians", "biology.g7.chordates", 7, 22, "Земноводни",
+  R("biology.g7.amphibians", "biology.g7.chordates", 7, 28, "Земноводни",
     "Научаваш как земноводните живеят и във водата, и на сушата и как се развива жабата.",
     ["biology.g7.fish"], 101, T7A);
-  R("biology.g7.reptiles", "biology.g7.chordates", 7, 23, "Влечуги",
+  R("biology.g7.reptiles", "biology.g7.chordates", 7, 29, "Влечуги",
     "Описваш белезите на влечугите, които им позволяват да живеят изцяло на сушата.",
     ["biology.g7.amphibians"], 101, T7A);
-  R("biology.g7.birds", "biology.g7.chordates", 7, 24, "Птици",
+  R("biology.g7.birds", "biology.g7.chordates", 7, 30, "Птици",
     "Описваш как птиците са пригодени за летене и как се грижат за потомството.",
     ["biology.g7.reptiles"], 101, T7A);
-  R("biology.g7.mammals", "biology.g7.chordates", 7, 25, "Бозайници",
+  R("biology.g7.mammals", "biology.g7.chordates", 7, 31, "Бозайници",
     "Научаваш белезите на бозайниците и основните им разреди.",
     ["biology.g7.reptiles"], 101, T7A);
-  R("biology.g7.vertebrates", "biology.g7.chordates", 7, 26, "Сравнение на гръбначните",
+  R("biology.g7.vertebrates", "biology.g7.chordates", 7, 32, "Сравнение на гръбначните",
     "Определяш към кой клас гръбначни е животното по белезите му.",
     ["biology.g7.fish", "biology.g7.amphibians", "biology.g7.reptiles", "biology.g7.birds", "biology.g7.mammals"], 101, T7A);
-  R("biology.ecology.ecosystem", "biology.g7.environment", 7, 27, "Екосистема и връзки в нея",
+  R("biology.ecology.ecosystem", "biology.g7.environment", 7, 33, "Екосистема и връзки в нея",
     "Научаваш какво е екосистема, кои са живите и неживите фактори и как организмите са свързани.",
     ["biology.ecology.food-chains"], 101, T7B);
-  R("biology.g7.organisms-and-people", "biology.g7.environment", 7, 28, "Организмите и човекът",
+  R("biology.g7.organisms-and-people", "biology.g7.environment", 7, 34, "Организмите и човекът",
     "Свързваш бактерии, гъби, растения и животни с дейности на човека: храна, лекарства, земеделие.",
     ["biology.g7.bacteria", "biology.g7.fungi"], 101, T7B);
-  R("biology.g7.biodiversity", "biology.g7.environment", 7, 29, "Биоразнообразие и защитени територии",
+  R("biology.g7.biodiversity", "biology.g7.environment", 7, 35, "Биоразнообразие и защитени територии",
     "Описваш биоразнообразието на България, националните паркове и защитените видове.",
     ["biology.ecology.ecosystem"], 102, T7B);
-  R("biology.g7.human-impact", "biology.g7.environment", 7, 30, "Човекът и природата: последици и устойчиво развитие",
+  R("biology.g7.human-impact", "biology.g7.environment", 7, 36, "Човекът и природата: последици и устойчиво развитие",
     "Прогнозираш последиците от действията на човека върху природата и какво е устойчиво развитие.",
     ["biology.g7.biodiversity"], 101, T7B);
-  R("biology.g7.environment-health", "biology.g7.environment", 7, 31, "Околната среда и здравето",
+  R("biology.g7.environment-health", "biology.g7.environment", 7, 37, "Околната среда и здравето",
     "Научаваш как замърсеният въздух, вода и храна влияят на здравето и как да се пазим.",
     ["biology.g7.human-impact"], 101, T7B);
-  R("biology.g7.lab-skills", "biology.g7.environment", 7, 32, "Наблюдения и опити по биология",
+  R("biology.g7.lab-skills", "biology.g7.environment", 7, 38, "Наблюдения и опити по биология",
     "Планираш наблюдение, водиш записки и разчиташ таблица и графика с резултати.",
     ["biology.cells.microscope"], 102, T7C);
-  R("biology.g7.first-aid", "biology.g7.environment", 7, 33, "Здравословен живот и долекарска помощ",
+  R("biology.g7.first-aid", "biology.g7.environment", 7, 39, "Здравословен живот и долекарска помощ",
     "Научаваш правилния ред на действия при рана, кръвотечение, изгаряне и ухапване и правила за здраве.",
     ["biology.g7.environment-health"], 102, T7C);
 
@@ -2525,16 +2527,16 @@
     id: "biology.g8.human-mammal",
     lesson: [
       { type: "text", html: "<p>Човекът е от клас <b>Бозайници</b>, разред <b>Примати</b>, род <i>Homo</i>, вид <i>Homo sapiens</i> (човек разумен).</p>" },
-      { type: "text", html: "<p>Белези на бозайник: косми, млечни жлези, диафрагма, четирикамерно сърце, постоянна телесна температура, живораждане, три вида зъби (резци, кучешки, кътници).</p>" },
+      { type: "text", html: "<p>Белези на бозайник: косми, млечни жлези, диафрагма, четирикамерно сърце, постоянна телесна температура, живораждане, три вида зъби (резци, кучешки, кътници). Само бозайниците имат косми, млечни жлези и диафрагма. Четирикамерно сърце и постоянна температура имат и птиците.</p>" },
       { type: "text", html: "<p>Само човекът има:</p><ul><li><b>изправено ходене</b> — гръбначният стълб е с четири извивки (S-образен), стъпалото е сводесто;</li><li>ръка, чийто <b>палец се противопоставя</b> на другите пръсти;</li><li>голям и сложен <b>главен мозък</b>, <b>членоразделна реч</b> и мислене.</li></ul>" }
     ],
     exercises: [
       C("Към кой разред бозайници е човекът?", ["хищници", "примати", "гризачи", "копитни"], 1,
         ["В същия разред са и маймуните.", "Думата значи „първи“."],
         "Човекът е от разред Примати."),
-      M("Кои белези доказват, че човекът е бозайник?", ["млечни жлези", "косми", "диафрагма", "пера", "четирикамерно сърце"], [0, 1, 2, 4],
-        ["Перата са белег на птиците.", "Четири от отговорите са верни."],
-        "Млечните жлези, космите, диафрагмата и четирикамерното сърце са белези на бозайниците."),
+      M("Кои белези имат само бозайниците (и затова доказват, че човекът е бозайник)?", ["млечни жлези", "косми", "диафрагма", "пера", "люспи"], [0, 1, 2],
+        ["Търси белези, които няма никоя друга група гръбначни.", "Перата са на птиците, а люспите – на рибите и влечугите. Три отговора са верни."],
+        "Млечните жлези, космите и диафрагмата имат само бозайниците. Четирикамерно сърце имат и птиците, затова то не е отличителен белег."),
       C("Защо гръбначният стълб на човека има извивки?", ["за да е по-лек", "за да омекотява сътресенията при изправено ходене", "за да е по-дълъг", "без причина"], 1,
         ["Извивките действат като пружина.", "При ходене и скачане главата не бива да се тръска силно."],
         "Извивките омекотяват сътресенията при ходене на два крака."),
