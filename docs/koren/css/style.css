@@ -842,3 +842,6 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
   .course-acts .btn, .gs-head .btn { width: auto; }
 }
 @media (min-width: 601px) { .km-kl { display: none; } }
+.kmap-top + .map-legend-box { margin-bottom: 10px; }
+.kmap.is-matrix .klink.cross { opacity: .35; stroke-width: 1.2; }
+.kmap.is-matrix .klink.hl { opacity: 1; }

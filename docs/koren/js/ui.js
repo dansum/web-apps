@@ -815,7 +815,7 @@ window.KOREN = window.KOREN || {};
     var html = '<div class="kmatrix" style="--cols:' + used.length + '"><div class="km-row km-head" aria-hidden="true"><span class="km-grade"></span>' +
       used.map(function (s) { return '<span class="km-subj" style="--c:' + subjColorCss(s.id, s.color) + '" title="' + esc(s.name) + '">' + esc(shortSubj(s.name)) + "</span>"; }).join("") + "</div>";
     gs.forEach(function (g) {
-      html += '<div class="km-row"><a class="km-grade" href="#/map' + qs({ g: g }) + '">' + (g ? g + '<span class="km-kl"> клас</span>' : "—") + "</a>";
+      html += '<div class="km-row"><a class="km-grade" href="#/map' + qs({ g: g }) + '">' + (g ? g + '<span class="km-kl">&nbsp;клас</span>' : "—") + "</a>";
       used.forEach(function (s) {
         var list = cells[g + "|" + s.id] || [];
         if (!list.length) { html += '<span class="km-cell empty-cell" aria-hidden="true"></span>'; return; }
@@ -920,7 +920,7 @@ window.KOREN = window.KOREN || {};
       });
       var subj = s ? subjectOf(s) : null;
       var scope = (g === "all" ? "Всички класове" : g + " клас") + (subj ? " · " + subj.name : "");
-      app.querySelector("[data-kmap-summary]").innerHTML = "<b>" + esc(scope) + "</b> · " + esc(countLine(list, cache)) +
+      app.querySelector("[data-kmap-summary]").innerHTML = "<span><b>" + esc(scope) + "</b> · " + esc(countLine(list, cache)) + "</span>" +
         (g !== "all" && list.length ? " " + testLink(s || null, g, null, "Тествай ме за " + g + " клас", "btn-secondary btn-small") : "");
       // Тест за ниво за целия клас иска предмет — без предмет водим към избора.
       var tl = app.querySelector("[data-kmap-summary] a");
