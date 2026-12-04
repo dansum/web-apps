@@ -1246,23 +1246,36 @@ window.KOREN = window.KOREN || {};
     var t = plain(u).toLowerCase().replace(/\s+/g, "").replace(/[²³23]$/, "");
     return /\//.test(t) || /^кв\.|^куб\./.test(t) || MEASURE_RE.test(t);
   }
+  /* Всички приети числа на задачата: answer може да е число, низ или масив ([500, 499]). */
+  function numAnswers(ex) {
+    return [].concat(ex && ex.answer != null ? ex.answer : []).map(function (x) { return typeof x === "number" ? x : parseNum(x); })
+      .filter(function (x) { return typeof x === "number" && isFinite(x); });
+  }
+  /* Текст при нечислов отговор в числово поле (ядрото дава invalid: true). Не е опит и не издава отговора. */
+  M.invalidNumberMessage = function (ex) {
+    var unit = ex && ex.unit ? " Мерната единица (" + plain(ex.unit) + ") е до полето — не е нужно да я пишеш." : "";
+    return "Тук отговорът е число. Напиши го с цифри, например 12 или 3,5." + unit + " Това не се брои за опит.";
+  };
   function numberHint(ex, ua, subj) {
-    var a = Number(ex.answer), u = parseNum(ua), tol = Number(ex.tolerance) || 0;
+    var u = parseNum(ua), tol = Number(ex.tolerance) || 0, all = numAnswers(ex);
+    // сравняваме с най-близкия приет отговор
+    var a = all.length ? all.reduce(function (b, x) { return isNaN(u) || Math.abs(x - u) >= Math.abs(b - u) ? b : x; }, all[0]) : NaN;
+    var nearAny = function (v) { return all.some(function (x) { return near(v, x, tol); }); };
     var raw = String(ua == null ? "" : ua).trim();
     if (raw === "") return { kind: "empty", q: "Полето е празно. Какво число според теб е отговорът? Дори предположение помага." };
     if (isNaN(u)) return { kind: "format", q: "Напиши само число (за дроб — със запетая или точка). Кое число описва отговора?" };
     if (isNaN(a)) return { kind: "number", q: "Провери сметката стъпка по стъпка. Коя стъпка е най-несигурна?" };
     if (/[a-zа-яё]/i.test(raw)) {
       var unitTxt = ex.unit ? " Мерната единица (" + plain(ex.unit) + ") вече е написана до полето." : "";
-      if (near(u, a, tol)) return { kind: "letters", q: "Пиши само числото — без мерни единици и думи." + unitTxt };
+      if (nearAny(u)) return { kind: "letters", q: "Пиши само числото — без мерни единици и думи." + unitTxt };
       // правилната единица вече се приема от ядрото — съдим само по числото
       return numberHint(ex, String(u), subj);
     }
-    if (a !== 0 && u !== 0 && near(-u, a, tol)) return { kind: "sign", q: pick([
+    if (a !== 0 && u !== 0 && nearAny(-u)) return { kind: "sign", q: pick([
       "Помисли за знака: трябва ли резултатът да е положителен или отрицателен? Защо?",
       "Числото ти изглежда смислено — но в каква посока е промяната: нагоре или надолу?"]) };
     var nums = numsInPrompt(ex.prompt);
-    if (nums.some(function (x) { return near(x, u, tol); }) && !nums.some(function (x) { return near(x, a, tol); }))
+    if (nums.some(function (x) { return near(x, u, tol); }) && !nums.some(function (x) { return nearAny(x); }))
       return subj === "history" ? { kind: "copied", q: "Това число е в условието, но там е за друго. За кое събитие пита въпросът?" }
         : { kind: "copied", q: "Това число вече е в условието. Какво трябва да направиш с него, за да стигнеш до търсеното?" };
     var calcSubj = !subj || subj === "math" || subj === "physics" || subj === "chemistry";
@@ -1447,7 +1460,7 @@ window.KOREN = window.KOREN || {};
     if (ex.type === "text") out = (Array.isArray(ex.answer) ? ex.answer : [ex.answer]);
     else if (ex.type === "choice" && ex.choices) out = [ex.choices[ex.answer]];
     else if (ex.type === "multi" && ex.choices && Array.isArray(ex.answer)) out = ex.answer.map(function (i) { return ex.choices[i]; });
-    else if (ex.type === "number" && isFinite(Number(ex.answer))) { var n = Number(ex.answer); out = [String(n), String(n).replace(".", ",")]; }
+    else if (ex.type === "number") numAnswers(ex).forEach(function (n) { out.push(String(n), String(n).replace(".", ",")); });
     return out.filter(function (x) { return x != null; }).map(function (x) { return tokens(x).trim(); }).filter(function (x) { return x.length >= 1; });
   }
   function leaks(msg, ex) {
@@ -1520,11 +1533,15 @@ window.KOREN = window.KOREN || {};
     var subj = safe(function () { return subjectOfExercise(ex, o.skillId ? o : null); }, null);
     var session = o.session && typeof o.session === "object" ? o.session : null;
     var conf = +o.confidence;
-    var wrongUnit = !!o.wrongUnit;
-    if (!wrongUnit && ex.type === "number" && E() && E().checkAnswer)
-      wrongUnit = !!safe(function () { return E().checkAnswer(ex, userAnswer).wrongUnit; }, false);
+    var wrongUnit = !!o.wrongUnit, invalid = !!o.invalid;
+    if (ex.type === "number" && E() && E().checkAnswer) {
+      var chk = safe(function () { return E().checkAnswer(ex, userAnswer); }, null) || {};
+      if (!wrongUnit) wrongUnit = !!chk.wrongUnit;
+      if (!invalid) invalid = !!chk.invalid;
+    }
     try {
-      if (wrongUnit) r = ex.unit ? { kind: "wrong-unit", q: "Провери мерната единица — какво пита задачата?" }
+      if (invalid) r = { kind: "invalid", q: M.invalidNumberMessage(ex) };
+      else if (wrongUnit) r = ex.unit ? { kind: "wrong-unit", q: "Провери мерната единица — какво пита задачата?" }
         : { kind: "wrong-unit", q: "Тук отговорът е само число — без мерна единица и букви. Какво пита задачата?" };
       else if (ex.type === "number") r = numberHint(ex, userAnswer, subj);
       else if (ex.type === "choice") r = choiceHint(ex, userAnswer, subj);

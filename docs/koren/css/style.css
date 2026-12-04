@@ -620,3 +620,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 
 /* Надпис над широка таблица (табло за учители) — извън рамката с плъзгане */
 .table-note { margin: 0 0 6px; }
+
+/* Нечислов текст в числово поле: кратко указание до полето (не е грешка) */
+.input-note { margin: 8px 0 0; padding: 6px 10px; border-left: 4px solid var(--accent); background: var(--accent-soft); color: var(--text); border-radius: 6px; font-size: .92rem; }
+.input-note[hidden] { display: none; }
+.answer-input input[aria-invalid="true"] { border-color: var(--accent); }

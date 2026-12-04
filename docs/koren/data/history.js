@@ -91,17 +91,10 @@
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function yr(y, bc) { return y + " г." + (bc ? " пр. Хр." : ""); }
   /* От a г. пр. Хр. до b г. сл. Хр.: в училище се учи сборът a + b, а точно е a + b − 1
-     (година 0 няма). Приемаме и двата отговора, но нищо друго. Ядрото още няма масив
-     от числови отговори, затова задачата е text с всички записи на двете числа. */
-  function spaced(n) { return n >= 1000 ? String(n).replace(/(\d)(?=(\d{3})+$)/g, "$1 ") : String(n); }
+     (година 0 няма). Приемаме и двата отговора, но нищо друго (answer е масив, без допуск). */
   function bcAdEx(prompt, a, b, hints) {
-    var sum = a + b, ans = [];
-    [sum, sum - 1].forEach(function (v) {
-      [String(v), spaced(v)].forEach(function (x) {
-        [x, x + " години", x + " г.", x + " год."].forEach(function (y) { if (ans.indexOf(y) < 0) ans.push(y); });
-      });
-    });
-    return { type: "text", prompt: prompt + " Запиши числото.", answer: ans,
+    var sum = a + b;
+    return { type: "number", prompt: prompt, answer: [sum, sum - 1], unit: "години",
       hints: hints || ["Едната година е преди Христа, другата — след Христа. Тогава събираме двете години.", a + " + " + b + " = ?"],
       explanation: a + " + " + b + " = " + sum + " години. Любопитно: година 0 няма — след 1 г. пр. Хр. веднага идва 1 г. сл. Хр. Затова точният брой е с 1 по-малък: " + (sum - 1) + ". Приемаме и двата отговора." };
   }

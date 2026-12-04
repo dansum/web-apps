@@ -1287,7 +1287,8 @@ window.KOREN = window.KOREN || {};
           '<input id="' + qid + '-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
           (isNum ? 'inputmode="decimal" placeholder="Число"' : 'placeholder="Отговор"') + ">" +
           (isNum ? '<button type="button" class="btn btn-ghost btn-icon sign-btn" data-act="sign" aria-label="Смени знака: плюс или минус" title="Смени знака (±)">±</button>' : "") +
-          (isNum && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>";
+          (isNum && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>" +
+          '<p class="input-note" id="' + qid + '-note" aria-live="polite" hidden></p>';
       }
       if (askConfidence()) {
         html += '<div class="confidence" role="group" aria-labelledby="' + qid + '-conf"><div class="conf-head">' +
@@ -1441,6 +1442,9 @@ window.KOREN = window.KOREN || {};
           fb.appendChild(t);
           return;
         }
+        // Нечислов текст в числово поле („abc“) не е опит: казваме как да се пише и оставаме на задачата.
+        var pre = ex.type === "number" ? safe(function () { return e.checkAnswer(ex, ans); }, null) : null;
+        if (pre && pre.invalid) { showInvalid(); return; }
         state.attemptNo++;
         var res;
         if (!state.graded) {
@@ -1452,12 +1456,14 @@ window.KOREN = window.KOREN || {};
           var nAns = (session.answers || []).length;
           res = safe(function () { return e.submitAnswer(session, ans, opts); }, null) ||
             safe(function () { return e.checkAnswer(ex, ans); }, { correct: false, expected: "" });
+          if (res.invalid) { state.graded = false; state.attemptNo--; session.index = cur; showInvalid(); return; }
           rememberConfidence(nAns);
           lockConfidence();
           marks[cur] = res.correct ? (usedHint ? "hint" : "ok") : "bad";
         } else {
           res = safe(function () { return e.checkAnswer(ex, ans); }, { correct: false, expected: "" });
         }
+        clearInvalid();
         var dots = app.querySelectorAll(".session-dots span");
         if (dots[cur]) dots[cur].className = marks[cur];
 
@@ -1489,6 +1495,35 @@ window.KOREN = window.KOREN || {};
         fs.querySelectorAll(".conf-btn").forEach(function (b) { b.disabled = true; });
       }
 
+      function invalidText() {
+        var m = K.mentor;
+        var fns = m ? ["invalidAnswerNote", "invalidHint", "formatHint"] : [];
+        for (var i = 0; i < fns.length; i++) {
+          if (typeof m[fns[i]] === "function") {
+            var t = safe(function () { return m[fns[i]](ex); }, "");
+            if (t && typeof t === "string") return t;
+          }
+        }
+        return "Напиши число, например 12 или 3,5.";
+      }
+      function showInvalid() {
+        var note = card.querySelector(".input-note");
+        var inp = card.querySelector(".answer-input input");
+        if (note) { note.textContent = invalidText(); note.hidden = false; }
+        if (inp) {
+          inp.setAttribute("aria-invalid", "true");
+          if (note) inp.setAttribute("aria-describedby", note.id);
+          inp.focus();
+          inp.select();
+        }
+      }
+      function clearInvalid() {
+        var note = card.querySelector(".input-note");
+        var inp = card.querySelector(".answer-input input");
+        if (note && !note.hidden) { note.hidden = true; note.textContent = ""; }
+        if (inp) { inp.removeAttribute("aria-invalid"); inp.removeAttribute("aria-describedby"); }
+      }
+
       function giveUp() {
         if (state.checked) return;
         if (!state.graded) {
@@ -1510,6 +1545,7 @@ window.KOREN = window.KOREN || {};
       }
 
       card.addEventListener("submit", function (ev) { ev.preventDefault(); if (!state.checked) check(); else goNext(); });
+      card.addEventListener("input", function (ev) { if (ev.target.matches && ev.target.matches(".answer-input input")) clearInvalid(); });
       card.addEventListener("click", function (ev) {
         var b = ev.target.closest("[data-act], [data-conf]"); if (!b) return;
         var act = b.getAttribute("data-act");
