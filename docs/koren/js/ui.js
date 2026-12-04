@@ -217,27 +217,58 @@ window.KOREN = window.KOREN || {};
   var routes = [
     [/^\/?$/, viewHome],
     [/^\/subjects$/, viewSubjects],
-    [/^\/map$/, function () { viewMap(null); }],
-    [/^\/subject\/([^/]+)$/, function (m) { viewMap(m[1]); }],
+    [/^\/map$/, function () { viewMap(); }],
+    [/^\/subject\/([^/]+)$/, function (m) { viewSubjectRoute(m[1]); }],
     [/^\/skill\/([^/]+)$/, function (m) { viewSkill(m[1]); }],
     [/^\/practice\/([^/]+)$/, function (m) { viewSession("practice", m[1]); }],
     [/^\/quiz\/([^/]+)$/, function (m) { viewSession("quiz", m[1]); }],
     [/^\/challenge\/([^/]+)$/, function (m) { viewSession("challenge", m[1]); }],
     [/^\/review$/, function () { viewSession("review", null); }],
+    [/^\/retest$/, function () { viewSession("retest", null); }],
+    [/^\/placement$/, function () { viewPlacementPick(); }],
+    [/^\/placement\/go$/, function () { viewSession("placement", Q); }],
+    [/^\/mybook$/, function () { viewMyBooks(); }],
+    [/^\/mybook\/([^/]+)$/, function (m) { viewMyBookEdit(m[1]); }],
     [/^\/progress$/, function () { viewMentor("progress"); }],
     [/^\/mentor$/, function () { viewMentor("mentor"); }],
     [/^\/teacher$/, function () { viewMentor("teacher"); }]
   ];
 
   var NAV_FOR = { "": "home", subjects: "subjects", map: "map", subject: "subjects", skill: "map",
-    practice: "map", quiz: "map", challenge: "map", review: "home", progress: "progress", mentor: "mentor", teacher: "teacher" };
+    practice: "map", quiz: "map", challenge: "map", review: "home", retest: "home", placement: "subjects",
+    mybook: "subjects", progress: "progress", mentor: "mentor", teacher: "teacher" };
 
-  function currentPath() {
+  // Адрес: #/път?ключ=стойност. Q държи параметрите на текущия маршрут.
+  var Q = {};
+  function rawRoute() {
     var h = location.hash || "#/";
     if (h.indexOf("#/") !== 0) h = "#/";
-    var p = h.replace(/^#/, "");
+    return h.replace(/^#/, "");
+  }
+  function currentPath() {
+    var p = rawRoute().split("?")[0];
     if (p.charAt(0) !== "/") p = "/" + p;
     return p;
+  }
+  function currentQuery() {
+    var r = rawRoute(), i = r.indexOf("?"), q = {};
+    if (i < 0) return q;
+    r.slice(i + 1).split("&").forEach(function (kv) {
+      var j = kv.indexOf("="), k = safeDecode(j < 0 ? kv : kv.slice(0, j)), v = j < 0 ? "" : safeDecode(kv.slice(j + 1).replace(/\+/g, " "));
+      if (/^[a-z]{1,4}$/.test(k)) q[k] = v.slice(0, 200);
+    });
+    return q;
+  }
+  function qs(obj) {
+    var parts = [];
+    Object.keys(obj).forEach(function (k) {
+      if (obj[k] !== null && obj[k] !== undefined && obj[k] !== "") parts.push(k + "=" + encodeURIComponent(obj[k]));
+    });
+    return parts.length ? "?" + parts.join("&") : "";
+  }
+  // Сменя адреса без ново показване (филтри на картата и др.).
+  function replaceHash(hash) {
+    try { history.replaceState(null, "", hash); } catch (e) { /* без история */ }
   }
 
   function render() {
@@ -246,6 +277,7 @@ window.KOREN = window.KOREN || {};
     if (mapCleanup) { mapCleanup(); mapCleanup = null; }
     hideTooltip();
     var path = currentPath();
+    Q = currentQuery();
     var first = path.split("/")[1] || "";
     var navKey = NAV_FOR[first] || "";
     document.querySelectorAll(".main-nav a").forEach(function (a) {

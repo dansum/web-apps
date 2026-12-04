@@ -111,6 +111,8 @@ window.KOREN = window.KOREN || {};
       goals: { skills: num(g.skills, 5, 1, 50), minutes: num(g.minutes, 60, 5, 1000), subject: str(g.subject, 40),
         set: g.set === true, week: isDateKey(g.week) ? g.week : null },
       journal: [], snaps: {}, levelups: [], weeks: [],
+      // v0.3: история на препитванията и загубени нива
+      retests: [], lost: [],
       // снимка на нивата в началото на седмицата (за „какво се промени тази седмица“)
       wk: { week: null, levels: {} },
       // кога за последно сме показали съвета „забави“ (ms) и колко пъти тази седмица
@@ -142,6 +144,13 @@ window.KOREN = window.KOREN || {};
     (Array.isArray(d.weeks) ? d.weeks : []).slice(-26).forEach(function (w) {
       if (w && isDateKey(w.week)) out.weeks.push({ week: w.week, skillsTarget: num(w.skillsTarget, 0, 0, 50), minutesTarget: num(w.minutesTarget, 0, 0, 1000),
         subject: str(w.subject, 40), skillsDone: num(w.skillsDone, 0, 0, 10000), newLevels: num(w.newLevels, 0, 0, 10000), minutesDone: num(w.minutesDone, 0, 0, 100000) });
+    });
+    (Array.isArray(d.retests) ? d.retests : []).slice(-60).forEach(function (r) {
+      if (r && isDateKey(r.date)) out.retests.push({ date: r.date, total: num(r.total, 0, 0, 1000), correct: num(r.correct, 0, 0, 1000),
+        lost: (Array.isArray(r.lost) ? r.lost : []).slice(0, 20).filter(function (x) { return typeof x === "string"; }).map(function (x) { return x.slice(0, 120); }) });
+    });
+    (Array.isArray(d.lost) ? d.lost : []).slice(-200).forEach(function (x) {
+      if (x && isDateKey(x.date) && typeof x.skillId === "string") out.lost.push({ date: x.date, skillId: x.skillId.slice(0, 120), from: num(x.from, 0, 0, 4), to: num(x.to, 0, 0, 4) });
     });
     return out;
   }
@@ -231,6 +240,182 @@ window.KOREN = window.KOREN || {};
     var now = Date.now();
     return allSkills().filter(function (s) { return isOverdue(state(s.id), now); }).map(function (s) { return s.id; });
   }
+
+  /* ---------- v0.3: умения с урок и предстоящи, класове, препитване, пътища ---------- */
+  function idOf(x) { return typeof x === "string" ? x : (x && (x.skillId || x.id)) || null; }
+  function isPlannedSkill(s) { return !!(s && s.planned === true); }
+  /* Може ли да се упражнява. Planned умение (само в каталога) — не. */
+  function practicable(s) {
+    if (typeof s === "string") s = skillById(s);
+    if (!s) return false;
+    var e = E();
+    if (e && typeof e.isPracticable === "function") {
+      var v = safe(function () { return e.isPracticable(s.id); }, null);
+      if (typeof v === "boolean") return v;
+    }
+    if (s.planned === true) return false;
+    return !!((Array.isArray(s.exercises) && s.exercises.length) || s.generator);
+  }
+  function practSkills(subjectId) { return allSkills(subjectId).filter(practicable); }
+  function gradeNum(g) { g = g && typeof g === "object" ? g.grade : g; g = +g; return isFinite(g) && g >= 1 && g <= 12 ? Math.round(g) : null; }
+  function gradesOf(subjectId) {
+    var e = E(), out = [], seen = {};
+    var gs = e && typeof e.grades === "function" ? safe(function () { return e.grades(subjectId); }, null) : null;
+    function add(g) { var n = gradeNum(g); if (n && !seen[n]) { seen[n] = 1; out.push(n); } }
+    if (Array.isArray(gs)) gs.forEach(add);
+    allSkills(subjectId).forEach(function (s) { add(s.grade); });
+    return out.sort(function (a, b) { return a - b; });
+  }
+  function skillsOfGrade(subjectId, grade) {
+    return allSkills(subjectId).filter(function (s) { return gradeNum(s.grade) === grade; });
+  }
+  /* Ниво на класа по предмет. Процентът е само от уменията с урок; предстоящите се броят отделно. */
+  function gradeM(subjectId, grade) {
+    var all = skillsOfGrade(subjectId, grade), pr = all.filter(practicable), e = E(), m = null;
+    if (e && typeof e.gradeMastery === "function") m = safe(function () { return e.gradeMastery(subjectId, grade); }, null);
+    if (!goodMastery(m) || (m.skills != null && m.skills !== pr.length)) m = masteryOf(pr, curLevel);
+    return { percent: +m.percent || 0, counts: m.counts, points: m.points, maxPoints: m.maxPoints, skills: pr.length,
+      planned: all.length - pr.length, total: all.length, grade: grade };
+  }
+  M.gradeProgress = function (subjectId) {
+    return gradesOf(subjectId).map(function (g) { return gradeM(subjectId, g); }).filter(function (m) { return m.total > 0; });
+  };
+  function gradeLabel(g) { return g + " клас"; }
+
+  /* Предпочитан клас: от настройките на Интерфейс (ui.grade / ui.grades[subject]), иначе класът на последно упражняваното умение. */
+  function preferredGrade(subjectId) {
+    var p = uiPrefs(), g = null;
+    if (p.grades && typeof p.grades === "object" && subjectId) g = gradeNum(p.grades[subjectId]);
+    if (!g) g = gradeNum(p.grade);
+    var gs = gradesOf(subjectId);
+    if (g && gs.indexOf(g) >= 0) return g;
+    var last = null, lastMs = 0;
+    allSkills(subjectId).forEach(function (s) { var lp = toMs(state(s.id).lastPracticed); if (lp && lp > lastMs) { lastMs = lp; last = s; } });
+    if (last && gradeNum(last.grade)) return gradeNum(last.grade);
+    if (g) return g;
+    var withLessons = gs.filter(function (x) { return skillsOfGrade(subjectId, x).some(practicable); });
+    return withLessons[0] || gs[0] || null;
+  }
+  /* Предмет за плана: целта за седмицата, иначе последно упражняваният. */
+  function focusSubject() {
+    var d = loadData();
+    if (d.goals.subject && subjectById(d.goals.subject)) return d.goals.subject;
+    var last = null, lastMs = 0;
+    allSkills().forEach(function (s) { var lp = toMs(state(s.id).lastPracticed); if (lp && lp > lastMs) { lastMs = lp; last = s; } });
+    return last ? last.subject : null;
+  }
+
+  /* Активен път (МОН / учебник / мой учебник). Без API на ядрото — редът на програмата (grade, order). */
+  function activePathOf(subjectId, grade) {
+    var e = E(); if (!e || typeof e.paths !== "function") return null;
+    var ps = safe(function () { return e.paths(subjectId, grade); }, null);
+    if (!Array.isArray(ps) || !ps.length) return null;
+    var act = typeof e.activePath === "function" ? safe(function () { return e.activePath(subjectId, grade); }, null) : null;
+    var aid = typeof act === "string" ? act : act && act.id;
+    var p = act && typeof act === "object" && Array.isArray(act.chapters) ? act : (ps.filter(function (x) { return x && x.id === aid; })[0] || ps[0]);
+    return p && Array.isArray(p.chapters) ? p : null;
+  }
+  function programOrder(subjectId, grade) {
+    return skillsOfGrade(subjectId, grade).map(function (s, i) { return { s: s, i: i }; }).sort(function (a, b) {
+      var oa = isFinite(+a.s.order) ? +a.s.order : 1e6, ob = isFinite(+b.s.order) ? +b.s.order : 1e6;
+      return oa - ob || a.i - b.i;
+    }).map(function (x) { return x.s.id; });
+  }
+  function unlocked(id) {
+    var e = E();
+    if (e && typeof e.isUnlocked === "function") { var v = safe(function () { return e.isUnlocked(id); }, null); if (typeof v === "boolean") return v; }
+    return true;
+  }
+  M.nextOnPath = function (subjectId, grade) {
+    subjectId = subjectId || focusSubject();
+    if (!subjectId) return null;
+    grade = gradeNum(grade) || preferredGrade(subjectId);
+    if (!grade) return null;
+    var p = activePathOf(subjectId, grade), ids = [];
+    if (p) p.chapters.forEach(function (c) { ((c && c.skills) || []).forEach(function (x) { var id = idOf(x); if (id) ids.push(id); }); });
+    else ids = programOrder(subjectId, grade);
+    for (var i = 0; i < ids.length; i++) {
+      var sk = skillById(ids[i]);
+      if (!sk || !practicable(sk) || curLevel(sk.id) >= 2 || !unlocked(sk.id)) continue;
+      return { skillId: sk.id, subject: subjectId, grade: grade, pathTitle: p && p.title ? plain(p.title) : "Учебна програма на МОН",
+        kind: p && p.kind ? p.kind : "mon" };
+    }
+    return null;
+  };
+
+  /* Препитване: доказани умения (ниво ≥ „Владее“) се питат отново през 3, 7, 16, 35, 90 дни. */
+  function hasRetestApi() { var e = E(); return !!(e && (typeof e.dueForRetest === "function" || typeof e.startRetest === "function")); }
+  function retestDue() {
+    var e = E();
+    if (e && typeof e.dueForRetest === "function") {
+      var d = safe(function () { return e.dueForRetest(); }, null);
+      if (Array.isArray(d)) return d.map(idOf).filter(Boolean);
+    }
+    var now = Date.now();
+    return allSkills().filter(function (s) { var st = state(s.id), t = toMs(st.nextRetest); return st.level >= 3 && t != null && t <= now; })
+      .map(function (s) { return s.id; });
+  }
+  function retestHref() { var e = E(); return e && typeof e.startRetest === "function" ? "#/retest" : "#/review"; }
+  /* Препитванията от историята на уменията (ако ядрото ги отбелязва) — групирани по дни. */
+  function retestsFromHistory() {
+    var byDay = {};
+    allSkills().forEach(function (s) {
+      (state(s.id).history || []).forEach(function (x) {
+        if (!x || (x.kind || x.mode || x.session) !== "retest") return;
+        var t = toMs(x.t); if (t == null) return;
+        var k = dateKey(new Date(t)), r = byDay[k] = byDay[k] || { date: k, total: 0, correct: 0, lost: [] };
+        r.total++; if (x.correct) r.correct++;
+      });
+    });
+    return Object.keys(byDay).sort().map(function (k) { return byDay[k]; });
+  }
+  M.provenSummary = function () {
+    var now = Date.now(), list = [], next = null, d = loadData();
+    allSkills().forEach(function (s) {
+      var st = state(s.id);
+      if ((st.level || 0) < 3 || !practicable(s)) return;
+      var t = toMs(st.nextRetest);
+      list.push({ skillId: s.id, level: st.level, next: t });
+      if (t != null && (next == null || t < next)) next = t;
+    });
+    var due = retestDue();
+    var hist = d.retests.length ? d.retests.slice() : retestsFromHistory();
+    // загубени нива (от препитвания и от смесени прегледи) за последните 45 дни; най-новото за всяко умение
+    var since = dateKey(new Date(now - 45 * DAY)), seen = {}, lost = [];
+    d.lost.slice().reverse().forEach(function (x) {
+      if (x.date < since || seen[x.skillId] || !skillById(x.skillId)) return;
+      seen[x.skillId] = 1;
+      var cur = curLevel(x.skillId);
+      lost.push({ skillId: x.skillId, date: x.date, from: x.from, to: x.to, now: cur, back: cur >= x.from });
+    });
+    return { proven: list.length, list: list, due: due, next: next, history: hist.slice(-12).reverse(), lost: lost, api: hasRetestApi() };
+  };
+  function recordLost(d, skillId, from, to) {
+    if (!skillId || !(from > to)) return;
+    d.lost.push({ date: dateKey(), skillId: String(skillId).slice(0, 120), from: num(from, 0, 0, 4), to: num(to, 0, 0, 4) });
+    if (d.lost.length > 200) d.lost = d.lost.slice(-200);
+  }
+  function sessionKind(result, session) {
+    var k = (result && (result.kind || result.type)) || (session && (session.kind || session.type)) || "";
+    return String(k);
+  }
+  /* Записва препитването в историята на ментора и загубените нива. Вика се от celebrate(); безопасно е да се вика и от Интерфейс. */
+  M.recordSession = function (result, session) {
+    if (!result || typeof result !== "object" || result.__mnRecorded) return false;
+    try { Object.defineProperty(result, "__mnRecorded", { value: true, enumerable: false }); } catch (e) { result.__mnRecorded = true; }
+    var kind = sessionKind(result, session), changes = Array.isArray(result.changes) ? result.changes : [];
+    var downs = changes.filter(function (c) { return c && c.newLevel < c.oldLevel; });
+    if (kind !== "retest" && !downs.length) return false;
+    var d = loadData();
+    downs.forEach(function (c) { recordLost(d, c.skillId, c.oldLevel, c.newLevel); });
+    if (kind === "retest") {
+      d.retests.push({ date: dateKey(), total: num(result.total, 0, 0, 1000), correct: num(result.correct, 0, 0, 1000),
+        lost: downs.slice(0, 20).map(function (c) { return String(c.skillId).slice(0, 120); }) });
+      if (d.retests.length > 60) d.retests = d.retests.slice(-60);
+    }
+    saveData(d);
+    return true;
+  };
 
   /* Следим събитията на ядрото: минути по дни и нови нива (за седмичните цели). */
   function hookEngine() {
@@ -378,18 +563,24 @@ window.KOREN = window.KOREN || {};
   }
   function curLevel(id) { return state(id).level || 0; }
   function goodMastery(m) { return m && typeof m === "object" && Array.isArray(m.counts) && m.counts.length === 5 && isFinite(+m.percent); }
+  /* v0.3: процентите са само от уменията с урок. Числото на ядрото се ползва, ако брои същите умения. */
+  function sameCount(m, n) {
+    if (!goodMastery(m)) return false;
+    var c = m.skills != null ? +m.skills : m.counts.reduce(function (a, b) { return a + b; }, 0);
+    return c === n;
+  }
   function courseM(subjectId) {
-    var e = E(), m = null;
+    var e = E(), m = null, all = allSkills(subjectId), pr = all.filter(practicable);
     if (e && typeof e.courseMastery === "function") m = safe(function () { return e.courseMastery(subjectId); }, null);
-    if (!goodMastery(m) && e && typeof e.subjectMastery === "function") m = safe(function () { return e.subjectMastery(subjectId); }, null);
-    if (goodMastery(m)) return m;
-    return masteryOf(allSkills(subjectId), curLevel);
+    if (!sameCount(m, pr.length) && e && typeof e.subjectMastery === "function") m = safe(function () { return e.subjectMastery(subjectId); }, null);
+    if (!sameCount(m, pr.length)) m = masteryOf(pr, curLevel);
+    return { percent: +m.percent || 0, counts: m.counts, points: m.points, maxPoints: m.maxPoints, skills: pr.length, planned: all.length - pr.length, total: all.length };
   }
   function unitM(unitId, subjectId) {
-    var e = E(), m = null;
+    var e = E(), m = null, all = allSkills(subjectId).filter(function (s) { return s.unitId === unitId; }), pr = all.filter(practicable);
     if (e && typeof e.unitMastery === "function") m = safe(function () { return e.unitMastery(unitId); }, null);
-    if (goodMastery(m) && (m.skills == null || m.skills > 0)) return m;
-    return masteryOf(allSkills(subjectId).filter(function (s) { return s.unitId === unitId; }), curLevel);
+    if (!sameCount(m, pr.length)) m = masteryOf(pr, curLevel);
+    return { percent: +m.percent || 0, counts: m.counts, points: m.points, maxPoints: m.maxPoints, skills: pr.length, planned: all.length - pr.length, total: all.length };
   }
   function mastery(subjectId) { return courseM(subjectId); }
   M._courseMastery = courseM;
@@ -408,7 +599,7 @@ window.KOREN = window.KOREN || {};
   function baseLevel(d, id) { return d.wk.week === weekKey() ? (d.wk.levels[id] || 0) : curLevel(id); }
   /* Промяна за седмицата по предмет: {now, before, delta, ups, downs, list:[{skillId, from, to}]} */
   function weekChange(d, subjectId) {
-    var sk = allSkills(subjectId);
+    var sk = practSkills(subjectId);
     var now = courseM(subjectId);
     var before = masteryOf(sk, function (id) { return baseLevel(d, id); });
     var list = [];
@@ -420,7 +611,7 @@ window.KOREN = window.KOREN || {};
   M._weekChange = function (subjectId) { var d = loadData(); ensureWeekBase(d); return weekChange(d, subjectId); };
 
   /* ========== 1. Моят напредък ========== */
-  var progressSubject = null;
+  var progressSubject = null, progressGrade = null;
 
   M.renderProgressView = function (el) {
     injectStyle(); hookEngine();
@@ -448,8 +639,11 @@ window.KOREN = window.KOREN || {};
     var d = loadData();
     if (ensureWeekBase(d)) saveData(d);
 
-    // Ниво на курса по предмети
+    // Ниво на курса по предмети и по класове
     wrap.appendChild(coursesCard(subs, d));
+
+    // Доказани умения и препитване
+    wrap.appendChild(provenCard(false));
 
     // Тази седмица + увереност
     var g2 = h("div", { class: "mn-grid" });
@@ -501,22 +695,103 @@ window.KOREN = window.KOREN || {};
       var wc = weekChange(d, s.id);
       var btn = h("button", { type: "button", class: "mn-btn mn-ghost mn-small", style: { marginLeft: 0, marginTop: "6px" },
         "aria-label": "Раздели по " + s.name, onclick: function () {
-          progressSubject = s.id;
+          progressSubject = s.id; progressGrade = null;
           if (gridRedraw) gridRedraw();
           var hd = document.getElementById("mn-h-grid");
           if (hd) { hd.setAttribute("tabindex", "-1"); hd.scrollIntoView({ block: "start" }); hd.focus({ preventScroll: true }); }
         } }, "Раздели");
       grid.appendChild(h("div", { class: "mn-course" },
         h("div", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name)),
-        h("div", { class: "mn-big" }, (m.percent || 0) + "%", h("small", null, plural(n, "умение", "умения"))),
+        h("div", { class: "mn-big" }, (m.percent || 0) + "%", h("small", null, plural(n, "умение с урок", "умения с урок") + (m.planned ? " · " + m.planned + " предстоят" : ""))),
         levelBar(m.counts),
         countsLine(m.counts),
         deltaText(wc),
+        gradesGrid(s),
         h("div", null, btn)));
     });
     if (!subs.length) grid.appendChild(h("p", { class: "mn-muted", text: "Още няма заредени предмети." }));
     card.appendChild(grid);
     card.appendChild(legend());
+    card.appendChild(h("p", { class: "mn-muted", style: { fontSize: ".88rem" } }, "„Предстоят“ са умения от учебната програма, за които урокът още се подготвя. Те не влизат в процента."));
+    return card;
+  }
+
+  /* Класовете на предмета: процент, умения с урок и предстоящи. Бутонът отваря уменията на класа. */
+  function gradesGrid(s) {
+    var gp = M.gradeProgress(s.id);
+    if (!gp.length) return null;
+    var box = h("div", { class: "mn-grades", role: "group", "aria-label": "Класове по " + s.name });
+    gp.forEach(function (g) {
+      var lab = gradeLabel(g.grade) + ": " + (g.skills ? g.percent + "%, " + plural(g.skills, "умение с урок", "умения с урок") : "още няма уроци") +
+        (g.planned ? ", " + g.planned + " предстоят" : "");
+      box.appendChild(h("button", { type: "button", class: "mn-grade" + (g.skills ? "" : " mn-soon"), "aria-label": lab, title: lab,
+        onclick: function () {
+          progressSubject = s.id; progressGrade = g.grade;
+          if (gridRedraw) gridRedraw();
+          var hd = document.getElementById("mn-h-grid");
+          if (hd) { hd.setAttribute("tabindex", "-1"); hd.scrollIntoView({ block: "start" }); hd.focus({ preventScroll: true }); }
+        } },
+        h("b", null, g.grade + " кл."),
+        h("span", { class: "mn-gp" }, g.skills ? g.percent + "%" : "скоро"),
+        h("span", { class: "mn-bar mn-thin", "aria-hidden": "true" }, g.skills ? h("i", { class: "mn-fill", style: { width: g.percent + "%" } }) : null),
+        h("small", null, g.skills + (g.planned ? " + " + g.planned + " скоро" : " с урок"))));
+    });
+    return box;
+  }
+
+  /* ---------- Доказани умения и препитване ---------- */
+  function inDaysText(ms) {
+    if (ms == null) return "";
+    var d = Math.round((startOfDay(new Date(ms)).getTime() - startOfDay(new Date()).getTime()) / DAY);
+    if (d <= 0) return "днес"; if (d === 1) return "утре"; return "след " + d + " дни";
+  }
+  function provenCard(compact) {
+    var ps = M.provenSummary();
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-proven" }, h("h3", { id: "mn-h-proven", text: "Доказани умения" }));
+    card.appendChild(h("p", { class: "mn-muted", style: { marginTop: "-.3em" } },
+      "Умение е доказано, когато е на ниво „Владее“ или „Усвоено“. С времето те питаме отново, за да не се забрави. Верен отговор — следващото препитване е по-късно. Грешен — умението слиза с едно ниво."));
+    var row = h("div", { class: "mn-stats" },
+      stat(ps.proven, ps.proven === 1 ? "доказано умение" : "доказани умения"),
+      stat(ps.due.length, "чакат препитване"),
+      stat(ps.due.length ? "сега" : ps.next != null ? inDaysText(ps.next) : "—", "следващо препитване"));
+    card.appendChild(row);
+    if (ps.due.length) {
+      card.appendChild(h("p", null, h("b", null, plural(ps.due.length, "умение чака", "умения чакат") + " препитване. "),
+        "Отнема няколко минути. Грешка сваля едно ниво, но един преговор го връща."));
+      card.appendChild(link(retestHref(), "Започни препитването", "mn-btn"));
+    } else if (!ps.proven) {
+      card.appendChild(h("p", { class: "mn-muted", text: "Още нямаш доказани умения. Упражнение без грешка води до „Владее“. Тест за ниво доказва наведнъж това, което вече знаеш." }));
+    } else if (ps.next == null && !ps.api) {
+      card.appendChild(h("p", { class: "mn-muted", text: "Препитването скоро ще е включено. Дотогава преговорът пази знанието." }));
+    }
+    if (compact) return card;
+    // загубени нива — честно и без срам
+    if (ps.lost.length) {
+      card.appendChild(h("h3", { text: "Загубени нива", style: { marginTop: "14px" } }));
+      var ul = h("ul", { class: "mn-list" });
+      ps.lost.slice(0, 8).forEach(function (x) {
+        ul.appendChild(h("li", null,
+          subjIcon(skillById(x.skillId)),
+          h("a", { href: "#/skill/" + encodeURIComponent(x.skillId), style: { color: "var(--mn-link)" } }, skillTitle(x.skillId)),
+          x.back ? h("span", { class: "mn-tag mn-done" }, "✓ върнато") : link("#/practice/" + encodeURIComponent(x.skillId), "Преговори"),
+          h("span", { class: "mn-why" },
+            h("span", { class: "mn-tag mn-l" + x.from }, levelName(x.from)), " ↓ ", h("span", { class: "mn-tag mn-l" + x.to }, levelName(x.to)),
+            " · " + bgDate(x.date) + (x.back ? " · Нивото е върнато." : " · Загуби ниво — един преговор и си обратно."))));
+      });
+      card.appendChild(ul);
+      card.appendChild(h("p", { class: "mn-muted", style: { fontSize: ".88rem" } }, "Да забравиш малко е нормално. Важното е да си спомниш отново — така паметта става по-здрава."));
+    }
+    if (ps.history.length) {
+      card.appendChild(h("h3", { text: "Последни препитвания", style: { marginTop: "14px" } }));
+      var ul2 = h("ul", { class: "mn-list" });
+      ps.history.slice(0, 6).forEach(function (r) {
+        ul2.appendChild(h("li", null, h("b", null, bgDate(r.date)),
+          h("span", null, r.correct + " от " + r.total + " верни"),
+          r.lost && r.lost.length ? h("span", { class: "mn-muted" }, "· " + plural(r.lost.length, "умение слезе", "умения слязоха") + " с ниво")
+            : h("span", { class: "mn-muted" }, "· без загубени нива")));
+      });
+      card.appendChild(ul2);
+    }
     return card;
   }
 
