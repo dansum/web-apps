@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Корен — учи стъпка по стъпка | Образование без раници</title>
+  <meta name="description" content="Корен е безплатна платформа за учене на „Образование без раници“: дърво на знанието, упражнения с подсказки, ментор и напредък.">
+  <meta name="theme-color" content="#0A2A66">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Към съдържанието</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <a class="brand" href="#/" aria-label="Корен — начало">
+          <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <circle class="bm-bg" cx="24" cy="24" r="23"/>
+            <path class="bm-book" d="M9 31c5-2 10-2 15 1 5-3 10-3 15-1V17c-5-2-10-2-15 1-5-3-10-3-15-1z"/>
+            <path class="bm-spine" d="M24 18v14" stroke-width="1.6" fill="none"/>
+            <path class="bm-leaf1" d="M24 17c0-4 2-7 6-8-0.5 4-2.5 6.5-6 8z"/>
+            <path class="bm-leaf2" d="M24 17c0-3-1.5-5.5-5-6.5 0.3 3.4 2 5.6 5 6.5z"/>
+            <path class="bm-root" d="M24 32v5M24 35l-3 3M24 35l3 3" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+          </svg>
+          <span class="brand-name">Корен</span>
+        </a>
+        <a class="obr-link" href="https://obr.education" target="_blank" rel="noopener">
+          <img class="obr-logo" src="media/obr-logo.svg" alt="Образование без раници" width="146" height="34">
+        </a>
+      </div>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+        <span class="nav-toggle-bars" aria-hidden="true"></span>
+        <span class="sr-only">Меню</span>
+      </button>
+
+      <nav id="main-nav" class="main-nav" aria-label="Основна навигация">
+        <ul>
+          <li><a href="#/" data-route="home">Начало</a></li>
+          <li><a href="#/map" data-route="map">Карта на знанието</a></li>
+          <li><a href="#/subjects" data-route="subjects">Предмети</a></li>
+          <li><a href="#/progress" data-route="progress">Моят напредък</a></li>
+          <li><a href="#/mentor" data-route="mentor">Ментор</a></li>
+          <li><a href="#/teacher" data-route="teacher">За учители</a></li>
+          <li class="nav-donate"><a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">♥ Подкрепи ни</a></li>
+        </ul>
+      </nav>
+
+      <a class="btn btn-donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">
+        <span aria-hidden="true">♥</span> Подкрепи ни
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="site-main" tabindex="-1">
+    <div id="app" class="container">
+      <noscript><p class="card">За да учиш с Корен, включи JavaScript в браузъра.</p></noscript>
+      <p class="loading">Зареждане…</p>
+    </div>
+  </main>
+
+  <div id="tooltip" class="map-tooltip" role="tooltip" hidden></div>
+
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a href="https://obr.education" target="_blank" rel="noopener">
+        <img class="footer-logo" src="media/obr-logo-light.svg" alt="Образование без раници" width="172" height="40">
+      </a>
+      <div class="footer-text">
+        <p><strong>Корен</strong> е безплатна платформа на „Образование без раници“. Защото всеки може да научи всичко.</p>
+        <p>
+          <a class="footer-donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">♥ Стани дарител</a>
+          <span aria-hidden="true">·</span>
+          <span class="muted">Напредъкът ти се пази само в този браузър.</span>
+          <span aria-hidden="true">·</span>
+          <button type="button" class="link-btn" data-consent-open>Статистика за посещенията</button>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Ред на зареждане по спецификацията (раздел 1). Без модули и без външни библиотеки. -->
+  <script src="js/registry.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="data/math.js"></script>
+  <script src="data/physics.js"></script>
+  <script src="data/chemistry.js"></script>
+  <script src="data/biology.js"></script>
+  <script src="data/history.js"></script>
+  <script src="data/bulgarian.js"></script>
+  <script src="data/geography.js"></script>
+  <script src="js/mentor.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    if (window.KOREN && KOREN.ui && KOREN.ui.start) { KOREN.ui.start(); }
+  </script>
+  <!-- Брояч Google Analytics на ОбР: зарежда се само след съгласие. Общ файл, не се променя. -->
+  <script src="consent.js" defer></script>
+</body>
+</html>
