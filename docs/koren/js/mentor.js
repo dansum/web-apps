@@ -560,6 +560,8 @@ window.KOREN = window.KOREN || {};
     ".mn-notes summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mn-notes .mn-note-list li{flex-wrap:wrap}.mn-tag.mn-warn-tag{background:var(--mn-warn-soft);color:var(--mn-warn-ink)}" +
     ".mn-tag.mn-retest{background:var(--mn-warn-soft);color:var(--mn-warn-ink)}.mn-tag.mn-path{background:var(--mn-rev-soft);color:var(--mn-rev-ink)}",
     ".mn-subj-select{display:none;font:inherit;font-size:1rem;padding:8px 10px;border:2px solid var(--mn-line);border-radius:10px;background:var(--mn-card);color:var(--mn-ink);min-height:44px;width:100%;max-width:100%;margin-bottom:8px}" +
+    ".mn-review-opts{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 18px}.mn-review-opts label{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}" +
+    ".mn-review-opts input{width:20px;height:20px;accent-color:var(--mn-accent)}",
     "@media (max-width:600px){.mn-subj-select{display:block}.mn-tabs.mn-subj-tabs{display:none}}",
     "@media (max-width:600px){.mn-card{padding:12px}.mn-cal-row{grid-template-columns:minmax(0,1fr) auto}.mn-cal-row .mn-bar{grid-column:1/-1;grid-row:2}}"
   ].join("\n");
@@ -2557,6 +2559,57 @@ window.KOREN = window.KOREN || {};
     return box;
   }
 
+  /* ---------- Проверка на класа от учител (v0.4, раздел 13.4) ----------
+     Таблица с всички умения от каталога: учителят попълва „Верен клас?“ и „Коментар“.
+     UTF-8 с BOM и разделител „;“ — така се отваря направо в Excel с български настройки
+     (там запетаята е десетичен знак); LibreOffice и Google Таблици разпознават „;“ сами.
+     Файлът се прави в браузъра, без мрежа. */
+  var REVIEW_HEAD = ["Предмет", "Клас", "Раздел", "id", "Умение", "Източник", "Страница", "Бележка", "Верен клас?", "Коментар"];
+  function reviewRows(onlyCheck) {
+    var e = E(), rows = [];
+    subjects().forEach(function (su) {
+      allSkills(su.id).slice().sort(function (a, b) {
+        return (gradeNum(a.grade) || 0) - (gradeNum(b.grade) || 0) || (+a.order || 0) - (+b.order || 0);
+      }).forEach(function (s) {
+        var src = s.source && typeof s.source === "object" ? s.source : {};
+        var note = src.note ? plain(String(src.note)) : "";
+        if (onlyCheck && !isCheckNote(note)) return;
+        var u = safe(function () { return e.getUnit(s.unitId); }, null);
+        rows.push([su.name, gradeNum(s.grade) || "", u ? plain(u.title) : (s.unitId || ""), s.id, plain(s.title),
+          src.doc ? plain(String(src.doc)) : "", typeof src.page === "number" ? src.page : "", note, "", ""]);
+      });
+    });
+    return rows;
+  }
+  M.reviewCSV = function (onlyCheck) {
+    return "\uFEFF" + [REVIEW_HEAD].concat(reviewRows(!!onlyCheck)).map(function (r) {
+      return r.map(csvCell).join(";");
+    }).join("\r\n") + "\r\n";
+  };
+  function reviewCard() {
+    var nAll = reviewRows(false).length, nCheck = reviewRows(true).length;
+    var card = h("section", { class: "mn-card mn-review", "aria-labelledby": "mn-h-review" },
+      h("h3", { id: "mn-h-review", text: "Проверка на класа" }),
+      h("p", { class: "mn-muted", style: { marginTop: "-.3em" } },
+        "При " + plural(nCheck, "умение", "умения") + " класът е по памет и чака проверка от учител. " +
+        "Изтегли таблицата и попълни колоните „Верен клас?“ и „Коментар“. Файлът се отваря в Excel."));
+    var fs = h("fieldset", { class: "mn-review-opts" }, h("legend", { class: "sr-only" }, "Кои умения"));
+    var rCheck = h("input", { type: "radio", name: "mn-review", value: "check", id: "mn-review-check" });
+    var rAll = h("input", { type: "radio", name: "mn-review", value: "all", id: "mn-review-all" });
+    if (nCheck) rCheck.checked = true; else rAll.checked = true;
+    fs.appendChild(h("label", { for: "mn-review-check" }, rCheck, " Само „за проверка“ (" + nCheck + ")"));
+    fs.appendChild(h("label", { for: "mn-review-all" }, rAll, " Всички умения (" + nAll + ")"));
+    card.appendChild(fs);
+    var msg = h("p", { class: "mn-muted", role: "status", "aria-live": "polite" });
+    card.appendChild(h("div", null, h("button", { type: "button", class: "mn-btn", "data-review-csv": "", onclick: function () {
+      var only = rCheck.checked;
+      download("koren-proverka-na-klasa-" + (only ? "za-proverka-" : "vsichki-") + dateKey() + ".csv", M.reviewCSV(only), "text/csv;charset=utf-8");
+      msg.textContent = "Готово: " + plural(only ? nCheck : nAll, "ред", "реда") + " в таблицата.";
+    } }, "Изтегли таблица за проверка (CSV)")));
+    card.appendChild(msg);
+    return card;
+  }
+
   M.renderTeacherView = function (el) {
     injectStyle(); hookEngine();
     if (!E()) return noEngine(el, "За учители и ментори");
@@ -2600,6 +2653,7 @@ window.KOREN = window.KOREN || {};
       ovRef = renderOverview(wrap, el);
       var ncAll = notesCard(subsG.map(function (s) { return s.id; }), teacherSel.grade);
       if (ncAll) wrap.appendChild(ncAll);
+      wrap.appendChild(reviewCard());
       return;
     }
 
@@ -2688,6 +2742,7 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(heat);
     var nc = notesCard([teacherSel.subject], teacherSel.grade);
     if (nc) wrap.appendChild(nc);
+    wrap.appendChild(reviewCard());
   };
 
   /* закачаме се към ядрото, щом е налично */

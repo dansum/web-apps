@@ -762,5 +762,47 @@ ok(tPct < 500, "проценти, пътища и nextUp на 1005 умения:
 ok(E.checkAnswer({ type: "number", answer: 1, unit: "г" }, "1 гр").correct, "„гр“ остава грам");
 ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в нанометри.", answer: 620, unit: "нм" }, "0,62 мкм").correct, "при превръщане друга единица не се приема");
 
+// 23. v0.4: 17 предмета — редът на предметите; валидаторът знае новите файлове и page: null само с note.
+(function () {
+  var cx = { localStorage: fakeStorage(false), console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
+  cx.window = cx; vm.createContext(cx);
+  ["js/registry.js", "js/engine.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), cx, { filename: f }); });
+  var K2 = cx.KOREN, ids = ["art", "music", "tech", "it", "civics", "philosophy", "geography", "history", "biology", "chemistry", "physics", "society", "nature", "homeland", "world", "bulgarian", "math"];
+  ids.forEach(function (id) { K2.registerSubject({ id: id, name: id, color: "#0A2A66", icon: "x" }); });
+  eq(K2.engine.getSubjects().map(function (x) { return x.id; }), ids.slice().reverse(), "v0.4: ред на 17-те предмета");
+
+  // Валидаторът върху малко изкуствено съдържание (KOREN_DOCS), в koren/tmp.
+  var cp = require("child_process");
+  var fx = path.join(__dirname, "..", "tmp", "selftest-v04-" + process.pid);
+  fs.mkdirSync(path.join(fx, "data"), { recursive: true }); fs.mkdirSync(path.join(fx, "js"), { recursive: true });
+  ["registry.js", "engine.js"].forEach(function (f) { fs.copyFileSync(path.join(ROOT, "js", f), path.join(fx, "js", f)); });
+  function planned(id, subj, unit, note, page) {
+    var src = { doc: "Наредба 5 – " + subj }; if (page !== undefined) src.page = page; if (note) src.note = note;
+    return { id: id, subject: subj, unitId: unit, grade: 1, order: 1, title: id, summary: "Ще научиш нещо.", prereqs: [], planned: true, source: src };
+  }
+  function file(name, subs, skills) {
+    return "(function () { var K = window.KOREN;\n" + subs.map(function (x) { return "K.registerSubject(" + JSON.stringify({ id: x, name: x, color: "#0A2A66", icon: "x" }) + ");\n" +
+      "K.registerUnits([" + JSON.stringify({ id: x + ".g1", subject: x, title: "Р", grade: 1, order: 1 }) + "]);\n"; }).join("") +
+      "K.registerSkills(" + JSON.stringify(skills) + ");\n})();\n";
+  }
+  function run(files) {
+    fs.readdirSync(path.join(fx, "data")).forEach(function (f) { fs.unlinkSync(path.join(fx, "data", f)); });
+    Object.keys(files).forEach(function (f) { fs.writeFileSync(path.join(fx, "data", f), files[f]); });
+    var res = cp.spawnSync(process.execPath, [path.join(__dirname, "validate-content.js")], { env: Object.assign({}, process.env, { KOREN_DOCS: fx }), encoding: "utf8" });
+    return { code: res.status, out: res.stdout || "" };
+  }
+  try {
+    var good = run({ "arts.js": file("arts", ["music", "art"], [planned("music.g1.a", "music", "music.g1", "няма файл — за проверка", null), planned("art.g1.a", "art", "art.g1", "клас по памет — за проверка")]) });
+    ok(good.code === 0, "валидатор: arts.js с music и art и page: null + note минава" + (good.code ? "\n" + good.out.split("\n").filter(function (l) { return /✗/.test(l); }).join("\n") : ""));
+    ok(/Музика\s+0\/1/.test(good.out) && /Изобр\. изкуство\s+0\/1/.test(good.out), "валидатор: таблицата „с урок / планирани“ има новите предмети");
+    var bad = run({ "world.js": file("world", ["world", "homeland"], [planned("world.g1.a", "world", "world.g1", "", null)]) });
+    ok(bad.code === 1 && /source\.page е null без source\.note/.test(bad.out), "валидатор: page: null без note е грешка");
+    var wrong = run({ "philosophy.js": file("philosophy", ["philosophy"], [planned("music.g1.b", "music", "philosophy.g1", "x", null)]) });
+    ok(wrong.code === 1 && /а файлът е за/.test(wrong.out), "валидатор: умение от чужд предмет във файла е грешка");
+  } finally {
+    fs.rmSync(fx, { recursive: true, force: true });
+  }
+})();
+
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);
