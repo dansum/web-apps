@@ -819,6 +819,10 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .retest-card .calm { background: var(--sky-soft); border-radius: 8px; padding: 6px 10px; }
 .retest-list li + li { margin-top: 4px; }
 .place-card .grade-field { margin-top: 14px; max-width: 320px; }
+.hero .hero-grade { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 18px; }
+.hero .hero-grade label { color: var(--white); font-weight: 700; margin: 0; }
+.hero .hero-grade select { width: auto; min-width: 150px; }
+.hero .hero-grade [data-grade-msg] { color: var(--on-dark-2); flex-basis: 100%; }
 .subjects-acts { gap: 8px; margin-bottom: 14px; }
 
 /* Мой учебник */
@@ -954,6 +958,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .res-list a { color: var(--link); font-weight: 700; }
 .res-type { display: inline-block; font-size: .78rem; font-weight: 700; color: var(--navy); background: var(--navy-soft); border-radius: 999px; padding: 1px 8px; margin-right: 4px; }
 .learn-more-card, .xp-card { margin-top: 16px; }
+.speak-row { margin: 8px 0 4px; }
+.speak-row[hidden] { display: none; }
 .success-delta { color: var(--orange-text); font-weight: 700; white-space: nowrap; }
 
 /* 3D преживяване */

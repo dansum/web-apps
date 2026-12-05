@@ -552,6 +552,7 @@ window.KOREN = window.KOREN || {};
     if (rawHash && rawHash.indexOf("#/") !== 0 && !firstRender) return; // напр. #main — не е маршрут
     var restoreY = historyEntry();
     closeTutor();
+    stopSpeech();
     holdToasts(false);
     if (mapCleanup) { mapCleanup(); mapCleanup = null; }
     hideTooltip();
@@ -711,6 +712,9 @@ window.KOREN = window.KOREN || {};
       "<p>Всеки може да научи всичко — стъпка по стъпка. Избери умение от картата или продължи оттам, където спря.</p>" +
       '<p><span class="stat-inline"><b>' + (t.points | 0) + '</b> точки</span>' +
       '<span class="stat-inline"><b>' + (t.streakDays | 0) + '</b> ' + ((t.streakDays | 0) === 1 ? "ден" : "дни") + ' поред</span></p>' +
+      // Изборът на клас е горе, в началото: от него зависят планът и картата.
+      '<div class="field grade-field hero-grade"><label for="home-grade">Твоят клас</label>' + gradeSelect("home-grade", studentGrade(), "Не казвам") +
+      '<span class="small" data-grade-msg aria-live="polite">' + (studentGrade() ? "Картата започва от " + studentGrade() + " клас." : "По избор. Планът и картата ще започват оттам.") + "</span></div>" +
       '<div class="row"><a class="btn btn-secondary" href="#/map">Към картата на знанието</a></div></section>';
 
     if (e.isPersistent && e.isPersistent() === false) {
@@ -778,9 +782,7 @@ window.KOREN = window.KOREN || {};
     html += '<div class="home-grid home-v3">';
     html += '<section class="card place-card"><h2>Тест за ниво</h2><p>Вече знаеш нещо? Покажи го и докажи много умения наведнъж. Грешките не свалят нивото.</p>' +
       '<div class="row"><a class="btn btn-secondary" href="#/placement' + qs({ g: mine || "" }) + '">Тествай ме</a>' +
-      '<a class="btn btn-ghost" href="#/mybook">Мой учебник</a></div>' +
-      '<div class="field grade-field"><label for="home-grade">Твоят клас</label>' + gradeSelect("home-grade", mine, "Не казвам") +
-      '<span class="small muted" data-grade-msg aria-live="polite">' + (mine ? "Картата започва от " + mine + " клас." : "По избор. Картата ще започва оттам.") + "</span></div></section>";
+      '<a class="btn btn-ghost" href="#/mybook">Мой учебник</a></div></section>';
     html += "</div>";
 
     html += '<h2 class="section-title">Предмети</h2>' + subjectCards();
@@ -2328,6 +2330,42 @@ window.KOREN = window.KOREN || {};
   }
   var LETTERS = ["А", "Б", "В", "Г", "Д", "Е", "Ж", "З"];
 
+  /* ---------- Четене на глас за 1.–2. клас (speechSynthesis, bg-BG) ---------- */
+  // Бутонът се показва само ако браузърът може да чете. Ако списъкът с гласове е зареден и няма български глас — скриваме го.
+  function speechApi() {
+    return typeof window.speechSynthesis === "object" && window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function" ? window.speechSynthesis : null;
+  }
+  function bgVoice() {
+    var sp = speechApi(); if (!sp) return null;
+    var vs = safe(function () { return sp.getVoices(); }, []) || [];
+    for (var i = 0; i < vs.length; i++) if (/^bg/i.test(vs[i].lang || "")) return vs[i];
+    return vs.length ? false : null; // false: гласовете са заредени, но няма български; null: още не знаем
+  }
+  function canSpeak() { return !!speechApi() && bgVoice() !== false; }
+  function stopSpeech() {
+    var sp = speechApi(); if (sp) safe(function () { sp.cancel(); });
+    document.querySelectorAll('[data-act="speak"][data-on]').forEach(function (b) { b.removeAttribute("data-on"); b.innerHTML = SPEAK_LABEL; });
+  }
+  var SPEAK_LABEL = '<span aria-hidden="true">🔊</span> Прочети';
+  (function () {
+    var sp = speechApi();
+    if (sp && typeof sp.addEventListener === "function") sp.addEventListener("voiceschanged", function () {
+      if (bgVoice() === false) document.querySelectorAll(".speak-row").forEach(function (r) { r.hidden = true; });
+    });
+  })();
+  function speak(text, btn) {
+    var sp = speechApi(); if (!sp) return;
+    if (btn.hasAttribute("data-on")) { stopSpeech(); return; }
+    stopSpeech();
+    var u = new window.SpeechSynthesisUtterance(text);
+    u.lang = "bg-BG"; u.rate = 0.9;
+    var v = bgVoice(); if (v) u.voice = v;
+    btn.setAttribute("data-on", "1");
+    btn.innerHTML = '<span aria-hidden="true">⏹</span> Спри четенето';
+    u.onend = u.onerror = function () { if (btn.hasAttribute("data-on")) { btn.removeAttribute("data-on"); btn.innerHTML = SPEAK_LABEL; } };
+    safe(function () { sp.speak(u); });
+  }
+
   function viewSession(kind, arg) {
     var e = eng();
     var session = null, back = "#/", title = KIND_TITLE[kind], subtitle = "";
@@ -2420,6 +2458,7 @@ window.KOREN = window.KOREN || {};
 
     function showQuestion() {
       closeTutor();
+      stopSpeech();
       if (cur >= session.items.length) return finish();
       holdToasts(true);
       app.innerHTML = shell();
@@ -2443,6 +2482,10 @@ window.KOREN = window.KOREN || {};
       if (meta.kind === "exam") html += '<div class="question-skill">Задача ' + esc(item.n || cur + 1) + (item.points ? " · " + esc(fmtPts(item.points)) + " " + (item.points === 1 ? "точка" : "точки") : "") + "</div>";
       else if (sk && meta.kind !== "practice") html += '<div class="question-skill">' + esc(sk.title) + "</div>";
       html += '<div class="prompt" id="' + qid + '-prompt" data-slot="prompt"></div>';
+      var gradeN = validGrade(sk && sk.grade) || validGrade(meta.grade);
+      if (gradeN && gradeN <= 2 && canSpeak()) {
+        html += '<p class="speak-row"><button type="button" class="btn btn-ghost btn-small speak-btn" data-act="speak">' + SPEAK_LABEL + "</button></p>";
+      }
 
       if (ex.type === "choice" || ex.type === "multi") {
         if (ex.type === "multi") html += '<p class="multi-note">Избери всички верни отговори.</p>';
@@ -2817,6 +2860,17 @@ window.KOREN = window.KOREN || {};
           return;
         }
         if (act === "tutor") { openTutor(b); return; }
+        if (act === "speak") {
+          // Условието и, ако има, отговорите за избор: „А: …, Б: …“.
+          var pr = card.querySelector('[data-slot="prompt"]');
+          var txt = pr ? pr.textContent.replace(/\s+/g, " ").trim() : "";
+          card.querySelectorAll(".choice").forEach(function (lab, i) {
+            var c = lab.querySelector('[data-slot="c' + i + '"]');
+            if (c) txt += ". " + (LETTERS[i] || i + 1) + ": " + c.textContent.replace(/\s+/g, " ").trim();
+          });
+          speak(txt, b);
+          return;
+        }
         if (act === "hint") showHint();
         else if (act === "skip" || act === "solution") giveUp();
         else if (act === "next") goNext();
@@ -3724,6 +3778,21 @@ window.KOREN = window.KOREN || {};
       '<p class="small muted">Последна промяна: 5 декември 2026 г. Ако променим тази страница, ще го отбележим тук.</p>';
   }
 
+  // Общият брой точки на целия изпит по официалния ключ (поле officialMaxPoints в data/exams.js).
+  // Ядрото може още да не го подава — тогава го четем от суровите данни.
+  function officialMax(p) {
+    var v = +p.officialMaxPoints;
+    if (!(v > 0)) {
+      var raw = ((K.content && K.content.examPapers) || []).filter(function (x) { return x && x.id === p.id; })[0];
+      v = raw ? +raw.officialMaxPoints : 0;
+    }
+    return v > 0 && isFinite(v) ? v : 0;
+  }
+  function examPtsLine(p, suffix) {
+    var om = officialMax(p);
+    if (p.maxPoints && om && om > p.maxPoints) return fmtPts(p.maxPoints) + " от " + fmtPts(om) + " точки на изпита са тук";
+    return p.maxPoints ? fmtPts(p.maxPoints) + " точки" + (suffix || "") : "";
+  }
   function viewExams() {
     setTitle("Изпити");
     var list = examList();
@@ -3742,7 +3811,7 @@ window.KOREN = window.KOREN || {};
         '<div class="card-grid exam-grid">' + by[ex].map(function (p) {
           return '<article class="card exam-card"><h3><a href="' + examHref(p.id) + '">' + esc(p.subjectName) + ", " + esc(p.year) + "</a></h3>" +
             '<p class="small muted">' + esc(p.session || "") + (p.session ? " · " : "") + plural(p.taskCount, "задача", "задачи") +
-            (p.maxPoints ? " · " + fmtPts(p.maxPoints) + " точки" : "") + "</p>" +
+            (p.maxPoints ? " · " + examPtsLine(p) : "") + "</p>" +
             examResultLine(p) + examSource(p) +
             '<div class="row exam-acts"><a class="btn btn-primary btn-small" href="' + examHref(p.id) + '">Реши изпита<span class="sr-only">: ' + esc(p.title) + "</span></a>" +
             (branchGet(p.branchId) ? '<a class="btn btn-ghost btn-small" href="' + branchHref(p.branchId) + '">Уменията<span class="sr-only"> от ' + esc(p.title) + "</span></a>" : "") +
@@ -3759,7 +3828,7 @@ window.KOREN = window.KOREN || {};
     setTitle(p.title);
     var html = '<div class="breadcrumbs"><a href="#/exams">Изпити</a> › ' + esc(p.examTitle) + "</div>" +
       '<h1 class="page-title">' + esc(p.title) + "</h1>" +
-      '<section class="card exam-intro"><p>' + plural(p.taskCount, "задача", "задачи") + (p.maxPoints ? " · " + fmtPts(p.maxPoints) + " точки по ключа" : "") +
+      '<section class="card exam-intro"><p>' + plural(p.taskCount, "задача", "задачи") + (p.maxPoints ? " · " + examPtsLine(p, " по ключа") : "") +
       (p.session ? " · " + esc(p.session) : "") + "</p>" +
       '<p class="small exam-partial"><b>Непълен изпит.</b> ' + esc(examPartial(p)) + "</p>" +
       '<p class="small">Решавай спокойно. След всеки отговор виждаш верния отговор от ключа и защо е такъв. Накрая — резултатът спрямо ключа.</p>' +

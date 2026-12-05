@@ -1349,6 +1349,7 @@ window.KOREN = window.KOREN || {};
       session.index++;
       addActivity(1, res.correct ? 1 : 0, timeMs);
       save();
+      touchActive(session);
       var evx = { correct: res.correct, session: session.id, exam: session.paperId };
       if (item.skillId) evx.skillId = item.skillId;
       emit("progress", evx);
@@ -1383,6 +1384,7 @@ window.KOREN = window.KOREN || {};
     addActivity(1, res.correct ? 1 : 0, timeMs);
     if (session.kind === "checkup" && res.correct) session.points = (session.points || 0) + pts;
     save();
+    touchActive(session);
     emit("progress", { skillId: item.skillId, correct: res.correct, session: session.id });
     // Игра (16.2): „Успех“ за вярно решена задача. Повторенията играта сама не брои.
     var g = res.correct ? gameEvent("task-correct", { skillId: item.skillId, key: exKey(item.exercise), usedHint: hinted, noPoints: noPts }) : null;
@@ -1394,6 +1396,87 @@ window.KOREN = window.KOREN || {};
       guessing: guessingSignal(session),
       game: g
     };
+  }
+
+  /* ---------------- Р1-В2: текуща сесия при презареждане (sessionStorage) ----------------
+     keepSession(session, meta) – запомня сесията (и малко данни за екрана) в sessionStorage на раздела.
+       След всеки submitAnswer ядрото само обновява записа; finishSession го трие.
+     resumeSession(route?) → {session, meta} | null – запазената сесия (проверена наново), ако е за този маршрут
+       (meta.route), за същия профил и не по-стара от ACTIVE_MAX_H часа. Сесията продължава от session.index.
+     forgetSession() – трие записа (напр. „Откажи“). */
+  var ACTIVE_KEY = "koren.active.v1", ACTIVE_MAX_H = 12;
+  var ACTIVE_KINDS = { practice: 1, quiz: 1, challenge: 1, review: 1, retest: 1, placement: 1, exam: 1, checkup: 1 };
+  var activeId = null, activeMeta = null;
+  function sessStore() {
+    try { var s = typeof window !== "undefined" ? window.sessionStorage : null; return s && typeof s.getItem === "function" ? s : null; }
+    catch (e) { return null; }
+  }
+  function cleanMeta(m) {
+    var out = {};
+    if (!isObj(m)) return out;
+    ["kind", "title", "subtitle", "route", "subject"].forEach(function (k) { if (typeof m[k] === "string") out[k] = cleanStr(m[k], 300); });
+    if (typeof m.back === "string" && /^#\/[^\s"'<>]{0,300}$/.test(m.back)) out.back = m.back;
+    if (typeof m.grade === "number" && isFinite(m.grade)) out.grade = m.grade;
+    if (typeof m.arg === "string" || typeof m.arg === "number") out.arg = typeof m.arg === "string" ? cleanStr(m.arg, 300) : m.arg;
+    else if (isObj(m.arg)) {
+      out.arg = {};
+      Object.keys(m.arg).slice(0, 20).forEach(function (k) {
+        var v = m.arg[k];
+        if (/^[a-zA-Z_]{1,20}$/.test(k) && (typeof v === "string" || typeof v === "number" || typeof v === "boolean")) out.arg[k] = typeof v === "string" ? cleanStr(v, 200) : v;
+      });
+    }
+    return out;
+  }
+  function writeActive(session) {
+    var ss = sessStore();
+    if (!ss) return false;
+    try { ss.setItem(ACTIVE_KEY, JSON.stringify({ v: 1, profile: currentProfile(), at: now(), meta: activeMeta || {}, session: session })); return true; }
+    catch (e) { return false; }
+  }
+  function keepSession(session, meta) {
+    if (!isObj(session) || !ACTIVE_KINDS[session.kind] || session.finished || !Array.isArray(session.items) || !session.items.length) return false;
+    activeId = session.id; activeMeta = cleanMeta(meta);
+    return writeActive(session);
+  }
+  function touchActive(session) { if (activeId && session && session.id === activeId) writeActive(session); }
+  function forgetSession() {
+    activeId = null; activeMeta = null;
+    var ss = sessStore();
+    if (ss) { try { ss.removeItem(ACTIVE_KEY); } catch (e) { /* няма запис */ } }
+  }
+  // Строга проверка: сесията идва от хранилището, затова всичко се проверява наново (задачите – с validateExercise).
+  function checkStoredSession(x) {
+    if (!isObj(x) || !ACTIVE_KINDS[x.kind] || x.finished || typeof x.id !== "string" || x.id.length > 200) return null;
+    if (!Array.isArray(x.items) || !x.items.length || x.items.length > 200 || !Array.isArray(x.answers)) return null;
+    var idx2 = x.index;
+    if (typeof idx2 !== "number" || idx2 % 1 !== 0 || idx2 < 0 || idx2 > x.items.length || x.answers.length !== idx2) return null;
+    for (var i = 0; i < x.items.length; i++) {
+      var it = x.items[i];
+      if (!isObj(it) || !isObj(it.exercise) || validateExercise(it.exercise).length) return null;
+      if (it.skillId !== null && !(typeof it.skillId === "string" && ANY_SKILL_RE.test(it.skillId) && it.skillId.length < 120)) return null;
+      if (x.kind !== "exam" && !getSkill(it.skillId)) return null;
+    }
+    for (var j = 0; j < x.answers.length; j++) {
+      var a = x.answers[j];
+      if (!isObj(a) || typeof a.correct !== "boolean" || a.skillId !== x.items[j].skillId) return null;
+    }
+    if (typeof x.startedAt !== "number" || !isFinite(x.startedAt)) x.startedAt = now();
+    x.result = null;
+    return x;
+  }
+  function resumeSession(route) {
+    var ss = sessStore();
+    if (!ss) return null;
+    var rec = null;
+    try { rec = JSON.parse(ss.getItem(ACTIVE_KEY) || "null"); } catch (e) { rec = null; }
+    if (!isObj(rec) || rec.v !== 1 || typeof rec.at !== "number" || rec.profile !== currentProfile() ||
+        now() - rec.at > ACTIVE_MAX_H * 3600 * 1000 || rec.at > now() + 60000) { if (rec) forgetSession(); return null; }
+    var meta = cleanMeta(rec.meta);
+    if (route != null && meta.route !== route) return null;
+    var ses = checkStoredSession(rec.session);
+    if (!ses) { forgetSession(); return null; }
+    activeId = ses.id; activeMeta = meta;
+    return { session: ses, meta: clone(meta) };
   }
 
   // Събитие към играта (KOREN.game, js/game.js). Без игра — нищо. Грешка в играта не спира ядрото.
@@ -1511,6 +1594,7 @@ window.KOREN = window.KOREN || {};
   function finishSession(session) {
     if (!session) return null;
     if (session.finished && session.result) return session.result;
+    if (activeId && session.id === activeId) forgetSession();
     var kind = session.kind;
     if (kind === "exam") return finishExam(session);
     if (kind === "checkup") return finishCheckup(session);
@@ -2937,6 +3021,7 @@ window.KOREN = window.KOREN || {};
     examPapers: examPapers, examPaper: examPaper, startExam: startExam, paperOfBranch: paperOfBranch,
     resourcesFor: resourcesFor,
     experiences: experiences, experience: experience, experiencesFor: experiencesFor, openExperience: openExperience,
+    keepSession: keepSession, resumeSession: resumeSession, forgetSession: forgetSession,
     startCheckup: startCheckup, checkupScope: checkupScope, checkupLast: checkupLast, checkupChange: checkupChange,
     validateExtras: validateExtras,
     totals: totals, activity: activity,
