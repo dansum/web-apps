@@ -1401,5 +1401,76 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(!/по-близо/.test(m3) && /x|знака/.test(m3), "T04-2: уравнение – съвет за уравнението, без „по-близо“");
 })();
 
+// ---- Рояк 2: T05-4, T01-3, T05-6, T07-6, T03-4, T03-6, T01-5, T10-2 ----
+(function () {
+  console.log("Рояк 2: показан отговор, подточки, таван, съвети за малките");
+  var x = makeCtx(fakeStorage(false)), K = x.K, Ex = x.E; Ex.init();
+  ["data/rewards.js", "js/game.js"].forEach(function (fl) { vm.runInContext(fs.readFileSync(path.join(ROOT, fl), "utf8"), x.ctx, { filename: fl }); });
+  K.game.config({ autoToast: false });
+  // T05-6: таван по подразбиране
+  eq(K.game.state().dailyCap, 200, "T05-6: дневният таван по подразбиране е 200");
+  // T05-4: грешен отговор → task-revealed; после същата задача не дава ✦
+  var seen = [], orig = K.game.onEvent;
+  K.game.onEvent = function (t, d) { seen.push({ t: t, d: d }); return orig(t, d); };
+  var ses = Ex.startPractice("math.a.one", 3, { seed: 5 }), it = ses.items[ses.index].exercise;
+  Ex.submitAnswer(ses, (it.answer + 1) % 3);
+  var rv = seen.filter(function (e) { return e.t === "task-revealed"; })[0];
+  ok(rv && rv.d.skillId === "math.a.one" && typeof rv.d.key === "string" && rv.d.key.length > 0, "T05-4: грешен отговор праща task-revealed с ключ");
+  var again = orig("task-correct", { skillId: "math.a.one", key: rv ? rv.d.key : "x" });
+  ok(again.success === 0 && again.reason === "repeat", "T05-4: после вярно решение на показаната задача не дава ✦");
+  K.game.onEvent = orig;
+  // T01-3: липсващи подточки с буква
+  K.registerExamPaper({ id: "paper.t.gaps", exam: "nvo4", subject: "math", grade: 4, year: 2026, title: "Т", verified: false,
+    source: { publisher: "МОН", title: "Т" }, tasks: ["1", "2", "4", "5Б", "6А", "6Б"].map(function (n) {
+      return { n: n, points: 1, exercise: { type: "choice", prompt: "Задача " + n, choices: ["А", "Б", "В"], answer: 1, hints: ["п1", "п2"], explanation: "о" } }; }) });
+  var gp = Ex.examPapers().filter(function (p) { return p.id === "paper.t.gaps"; })[0];
+  eq(JSON.stringify(gp && gp.missing), JSON.stringify([3, "5А"]), "T01-3: липсват 3 и 5А");
+  eq(gp && gp.numberCount, 5, "T04-5: 6А и 6Б са една задача – 5 задачи по номер");
+  // Менторът
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/mentor.js"), "utf8"), x.ctx, { filename: "js/mentor.js" });
+  var M = K.mentor;
+  K.registerUnits([{ id: "math.g2u", subject: "math", title: "2 кл.", grade: 2, order: 9 }]);
+  K.registerSkills([{ id: "math.g2u.dm", subject: "math", unitId: "math.g2u", grade: 2, title: "Дециметър", prereqs: [],
+    exercises: [{ type: "number", prompt: "Колко сантиметра са 6 дм и 4 см?", answer: 64, unit: "см", hints: ["п"], explanation: "о" },
+      { type: "number", prompt: "Колко единици има в числото 44?", answer: 4, hints: ["п"], explanation: "о" },
+      { type: "number", prompt: "Колко е половината от 5?", answer: 2.5, hints: ["п"], explanation: "о" }] }]);
+  var exs = K.content.skills.filter(function (q) { return q.id === "math.g2u.dm"; })[0].exercises;
+  var w1 = M.onWrongAnswer(exs[0], "64 дм", 1, "math.g2u.dm");
+  ok(w1.kind === "wrong-unit" && /мерната единица/.test(w1.message), "T03-6: „64 дм“ при см → съвет за мярката и във 2. клас");
+  var allClose = [];
+  for (var i = 0; i < 6; i++) allClose.push(M.onWrongAnswer(exs[1], "5", 1, "math.g2u.dm").message);
+  ok(allClose.every(function (m) { return /Много близо си! Преброй/.test(m) && !/закръгл|последните две/.test(m); }), "T03-4: „близо“ за 2. клас – с прости думи");
+  // T07-6: скобата за дроб – само ако отговорът не е цял
+  var f1 = M.onWrongAnswer(exs[1], "abc", 1, "math.g2u.dm").message, f2 = M.onWrongAnswer(exs[2], "abc", 1, "math.g2u.dm").message;
+  ok(!/за дроб/.test(f1) && /за дроб/.test(f2), "T07-6: „за дроб“ само при дробен отговор");
+})();
+
+// ---- T04-6: клонче без клас – първо основните умения ----
+(function () {
+  var x = makeCtx(fakeStorage(false)), K = x.K;
+  function six(p) { var a = []; for (var i = 0; i < 6; i++) a.push({ type: "choice", prompt: p + " " + i, choices: ["А", "Б", "В"], answer: i % 3, hints: ["п1", "п2"], explanation: "о" }); return a; }
+  K.registerUnits([{ id: "math.q", subject: "math", title: "Q", grade: 5, order: 7 }]);
+  K.registerSkills([
+    { id: "math.q.side", subject: "math", unitId: "math.q", grade: 5, title: "Странично", prereqs: [], exercises: six("side") },
+    { id: "math.q.base", subject: "math", unitId: "math.q", grade: 5, title: "Основа", prereqs: [], exercises: six("base") },
+    { id: "math.q.top", subject: "math", unitId: "math.q", grade: 5, title: "Връх", prereqs: ["math.q.base"], exercises: six("top") },
+    { id: "math.q.top2", subject: "math", unitId: "math.q", grade: 5, title: "Връх 2", prereqs: ["math.q.base"], exercises: six("top2") }]);
+  K.registerBranch({ id: "exam.q", kind: "exam", title: "Q", summary: "с", skills: ["math.q.side", "math.q.base", "math.q.top", "math.q.top2"] });
+  x.E.init();
+  eq(x.E.branchNext("exam.q", 2).map(function (r) { return r.skillId; }).join(","), "math.q.base,math.q.side", "T04-6: първо умението, на което стъпват другите");
+})();
+
+// ---- T10-2 (ниски): още начини да се каже името ----
+(function () {
+  var ctx = { console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/tutor.js"), "utf8"), ctx, { filename: "js/tutor.js" });
+  var T = ctx.KOREN.tutor;
+  ok(T.scrub("Моят приятел се казва Петър").text.indexOf("Петър") < 0, "T10-2: „се казва Петър“ скрива името");
+  ok(T.scrub("уча в 119 СОУ в София").text.indexOf("119") < 0, "T10-2: училището се скрива");
+  ok(T.scrub("моят профил е @ivan_2012").text.indexOf("ivan_2012") < 0, "T10-2: @профил се скрива");
+  eq(T.scrub("Колко е 2 + 2?").text, "Колко е 2 + 2?", "T10-2: обикновен въпрос остава същият");
+})();
+
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);

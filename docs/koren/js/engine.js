@@ -1894,7 +1894,7 @@ window.KOREN = window.KOREN || {};
     if (placement) {
       session.result.placement = plc;
       if (plc.unproven.length) session.result.placementNote = "Някои умения са верни, но още не са доказани: задачите им лесно се налучкват или вече си ги виждал. " +
-        "Те са „" + LEVELS[2].name + "“. Докажи ги с упражнение или с „Сигурен съм“ в следващ тест.";
+        "Те са „" + LEVELS[2].name + "“. Докажи ги с упражнение или с „Знам го“ в следващ тест.";
       session.result.inferred = plc.inferred.map(function (c) { return c.skillId; });
     }
     if (kind === "retest" || kind === "review") session.result.retest = rt;
@@ -2572,7 +2572,11 @@ window.KOREN = window.KOREN || {};
       });
     } else {
       // Без клас: от по-ниския клас към по-високия (иначе тема като „Земята и Космосът“ почва от 8. клас).
-      prac = prac.slice().sort(function (a, b) { return (gOf(a) || 99) - (gOf(b) || 99) || pos[a] - pos[b]; });
+      // T04-6: при равен клас първо уменията, на които стъпват повече умения от клончето (основните),
+      // а не страничните без предпоставки (напр. „„И“, „или“, „не““ в „НВО 7. клас“).
+      var deps = {};
+      prac.forEach(function (sid) { prereqsOf(sid).forEach(function (q) { if (q in pos) deps[q] = (deps[q] || 0) + 1; }); });
+      prac = prac.slice().sort(function (a, b) { return (gOf(a) || 99) - (gOf(b) || 99) || (deps[b] || 0) - (deps[a] || 0) || pos[a] - pos[b]; });
     }
     prac.filter(function (sid) { var l = levelOf(sid); return l >= 1 && l <= 2 && isUnlocked(sid); })
       .sort(function (a, b) { return (skillState(b).lastPracticed || 0) - (skillState(a).lastPracticed || 0); })
@@ -2846,6 +2850,8 @@ window.KOREN = window.KOREN || {};
       source: { publisher: plainText(s.publisher, 200), title: plainText(s.title, 400) },
       doc: paperDoc(p), verified: p.verified === true, notice: p.verified === true ? VERIFIED_NOTE : UNVERIFIED_NOTE,
       missing: taskGaps(tasks).gaps, lastTask: taskGaps(tasks).last,
+      // T04-5: задачите по номер („17А“ и „17Б“ са една задача 17) – за текста „Тук са N задачи“.
+      numberCount: Object.keys(tasks.reduce(function (o, t) { var m = /^(\d+)/.exec(String(t.n).trim()); o[m ? m[1] : String(t.n)] = 1; return o; }, {})).length,
       taskCount: tasks.length, maxPoints: tasks.reduce(function (a, t) { return a + taskPoints(t); }, 0),
       branchId: paperBranchId(p), result: st().exams[p.id] ? clone(st().exams[p.id]) : null
     };

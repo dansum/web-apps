@@ -680,13 +680,13 @@ window.KOREN = window.KOREN || {};
 
     var acc = t.attempts ? pct(t.correct, t.attempts) + "%" : "—";
     wrap.appendChild(h("div", { class: "mn-stats" },
-      stat(t.points || 0, "точки"),
+      stat(t.points || 0, t.points === 1 ? "точка" : "точки"),
       stat(t.streakDays || 0, (t.streakDays === 1 ? "ден" : "дни") + " поред"),
       stat(acc, "точност"),
-      stat(t.correct || 0, "вярно решени задачи"),   // T05-5: „решени“ са само верните
+      stat(t.correct || 0, t.correct === 1 ? "вярно решена задача" : "вярно решени задачи"),   // T05-5: „решени“ са само верните
       stat(t.attempts || 0, t.attempts === 1 ? "опит" : "опита"),
-      stat(t.activeDays || 0, "активни дни"),
-      stat(Math.round(t.minutes || 0), "минути учене")));
+      stat(t.activeDays || 0, t.activeDays === 1 ? "активен ден" : "активни дни"),
+      stat(Math.round(t.minutes || 0), Math.round(t.minutes || 0) === 1 ? "минута учене" : "минути учене")));   // T04-7
 
     var d = loadData();
     if (ensureWeekBase(d)) saveData(d);
@@ -939,7 +939,7 @@ window.KOREN = window.KOREN || {};
     if (!c.total) {
       card.appendChild(h("p", null, ask
         ? "Още няма отговори с отбелязана увереност. При следващото упражнение избери колко си сигурен(на), преди да провериш."
-        : "Скрил(а) си въпроса „Колко си сигурен?“. Можеш да го включиш пак в „Ментор“."));
+        : "Скрил(а) си въпроса „Колко си сигурен(на)?“. Можеш да го включиш пак в „Ментор“."));
       if (!ask) card.appendChild(link("#/mentor", "Към „Ментор“", "mn-btn mn-ghost"));
       return card;
     }
@@ -995,7 +995,7 @@ window.KOREN = window.KOREN || {};
     var open = h("button", { type: "button", class: "mn-btn mn-del-ghost", "aria-expanded": "false", "aria-controls": "mn-del-confirm", id: "mn-del-open" }, "Изтрий моите данни");
     var yes = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-del-yes" }, "Да, изтрий всичко");
     var no = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Отказ");
-    panel.appendChild(h("p", { id: "mn-del-q" }, h("b", null, "Сигурен ли си? "), "Всичко ще бъде изтрито от този браузър завинаги."));
+    panel.appendChild(h("p", { id: "mn-del-q" }, h("b", null, "Сигурен(на) ли си? "), "Всичко ще бъде изтрито от този браузър завинаги."));
     panel.appendChild(h("div", null, yes, no));
     open.addEventListener("click", function () { panel.hidden = false; open.setAttribute("aria-expanded", "true"); open.disabled = true; no.focus(); });
     no.addEventListener("click", function () { panel.hidden = true; open.setAttribute("aria-expanded", "false"); open.disabled = false; open.focus(); });
@@ -1236,7 +1236,7 @@ window.KOREN = window.KOREN || {};
             clear(panel);
             var yes2 = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-imp-yes2" }, "Да, изтрий напредъка");
             var no2 = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Не, остави го");
-            panel.appendChild(h("p", null, h("b", null, "Внимание: "), "файлът е празен. Ако продължиш, целият ти сегашен напредък ще бъде изтрит. Сигурен ли си?"));
+            panel.appendChild(h("p", null, h("b", null, "Внимание: "), "файлът е празен. Ако продължиш, целият ти сегашен напредък ще бъде изтрит. Сигурен(на) ли си?"));
             panel.appendChild(h("div", null, yes2, no2));
             no2.addEventListener("click", function () { hidePanel(); msg.textContent = "Внасянето е отказано. Напредъкът ти е непроменен."; imp.focus(); });
             yes2.addEventListener("click", doImport);
@@ -1456,7 +1456,7 @@ window.KOREN = window.KOREN || {};
     return card;
   }
 
-  /* Настройка: да пита ли упражнението „Колко си сигурен?“ преди отговор. */
+  /* Настройка: да пита ли упражнението „Колко си сигурен(на)?“ преди отговор. */
   function confidenceSettingCard(rootEl) {
     var c = calibrationData(null), v = calibrationVerdict(c);
     var box = h("input", { type: "checkbox", id: "mn-conf-on" });
@@ -1467,7 +1467,7 @@ window.KOREN = window.KOREN || {};
       msg.textContent = box.checked ? "Включено. Ще те питам при следващото упражнение." : "Изключено.";
     });
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-conf" },
-      h("h2", { id: "mn-h-conf", text: "Колко си сигурен?" }),
+      h("h2", { id: "mn-h-conf", text: "Колко си сигурен(на)?" }),
       h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Знам го“, „Мисля, че знам“ или „Предполагам“. Изборът е по желание. Така се учиш да усещаш какво знаеш."),
       h("label", { class: "mn-switch", for: "mn-conf-on" }, box, "Питай ме преди всеки отговор"),
       msg);
@@ -1778,6 +1778,7 @@ window.KOREN = window.KOREN || {};
   var RECALL_Q = ["Това е въпрос за факт от урока. Какво помниш за него? Ако не си сигурен(на), виж подсказката.",
     "Прочети пак условието: какво точно се пита? Свържи го с урока."];
   var SIMPLE_Q = "Прочети пак условието: какво точно се пита? Преброй или пресметни още веднъж, бавно.";
+  var SIMPLE_CLOSE = "Много близо си! Преброй или пресметни още веднъж, бавно.";
   /* Гимназиални теми по математика (и сродни): насочващ въпрос според вида на задачата. Никога не съдържа число. */
   var HS_MATH = [
     [/\b(sin|cos|tg|cotg|ctg)\b|синус|косинус|тангенс|котангенс/i, ["В коя четвърт е ъгълът? Какъв знак има функцията там?",
@@ -2168,7 +2169,9 @@ window.KOREN = window.KOREN || {};
     } catch (e) { r = null; }
     // 1.–2. клас: кратък и прост въпрос вместо „дадено/търсено“ и порядъци.
     var skObj = o.skillId ? safe(function () { return skillById(o.skillId); }, null) : null;
-    if (r && !invalid && skObj && +skObj.grade <= 2 && ex.type === "number" && ["empty", "format", "sign", "copied", "close", "letters"].indexOf(r.kind) < 0) r = { kind: "simple", q: SIMPLE_Q };
+    if (r && !invalid && skObj && +skObj.grade <= 2 && ex.type === "number" && ["empty", "format", "sign", "copied", "close", "letters", "wrong-unit"].indexOf(r.kind) < 0) r = { kind: "simple", q: SIMPLE_Q };
+    // T03-4: „близо“ за 1.–2. клас – без „закръглена“ и „последните две действия“.
+    if (r && r.kind === "close" && skObj && +skObj.grade <= 2) r = { kind: "close", q: SIMPLE_CLOSE };
     if (invalid && r) return { message: leaks(r.q, ex) ? "Тук отговорът е число. Напиши го с цифри. Това не се брои за опит." : r.q,
       kind: "invalid", suggestHint: false, guessing: false, subject: subj, invalid: true };
     if (!r) r = { kind: "generic", q: SAFE_GENERIC[0] };
@@ -2358,7 +2361,7 @@ window.KOREN = window.KOREN || {};
     }
     var other = ups.filter(function (c) { return c.newLevel !== 4; });
     if (other.length === 1) parts.push("„" + skillTitle(other[0].skillId) + "“ вече е на ниво „" + levelName(other[0].newLevel) + "“.");
-    else if (other.length > 1) parts.push(other.length + " умения качиха ниво.");
+    else if (other.length > 1) parts.push((mastered.length ? "Още " : "") + other.length + " умения качиха ниво.");
     if (downs.length === 1) parts.push("„" + skillTitle(downs[0].skillId) + "“ слезе до „" + levelName(downs[0].newLevel) + "“ — кратък преговор ще го върне.");
     else if (downs.length > 1) parts.push(downs.length + " умения слязоха с ниво: " + listTitles(downs, 3) + ". Кратък преговор ще ги върне.");
     if (attempted.length && (session && session.kind !== "practice")) parts.push(attemptedLine(attempted.length));

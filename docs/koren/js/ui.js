@@ -817,7 +817,8 @@ window.KOREN = window.KOREN || {};
       html += due.slice(0, 5).map(function (id) { return nextItem(id, "Време е за преговор"); }).join("");
       html += '<p style="margin-top:12px"><a class="btn btn-primary" href="#/review">Започни преговор</a></p>';
     } else {
-      html += '<p class="muted">Днес няма нищо за преговор. Чудесно! Когато усвоиш умения, тук ще ти напомняме да ги освежиш.</p>';
+      html += dueRetest().length ? '<p class="muted">Днес няма упражнения за преговор. Имаш умения за препитване – виж картата „Препитване“.</p>'
+        : '<p class="muted">Днес няма нищо за преговор. Чудесно! Когато усвоиш умения, тук ще ти напомняме да ги освежиш.</p>';
     }
     html += "</section></div>";
 
@@ -2543,7 +2544,7 @@ window.KOREN = window.KOREN || {};
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
           : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
             (meta.kind === "exam" && meta.paper ? " Изпитът тук е непълен: без задачите с чертежи и без тези, в които се пише цяло решение." : "") +
-            (meta.kind === "placement" && askConfidence() ? " Ако си сигурен, натисни „Знам го“: така доказваш и умения със задачи с 2–3 избора." : "")) + "</p>" : "")) +
+            (meta.kind === "placement" && askConfidence() ? " Ако си сигурен(на), натисни „Знам го“: така доказваш и умения със задачи с 2–3 избора." : "")) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         (resumedNote ? '<p class="calm-note resume-note" role="note">Продължаваш оттам, докъдето стигна. ' +
           '<button type="button" class="link-btn" data-restart>Започни отначало</button></p>' : "") +
@@ -2617,7 +2618,7 @@ window.KOREN = window.KOREN || {};
       }
       if (askConfidence() && !testMode) {
         html += '<div class="confidence" role="group" aria-labelledby="' + qid + '-conf"><div class="conf-head">' +
-          '<span id="' + qid + '-conf">Колко си сигурен? <span class="muted">(по желание)</span></span>' +
+          '<span id="' + qid + '-conf">Колко си сигурен(на)? <span class="muted">(по желание)</span></span>' +
           '<button type="button" class="conf-off" data-act="conf-off">Не питай</button></div><div class="conf-opts">' +
           CONF.map(function (c) { return '<button type="button" class="conf-btn" data-conf="' + c[0] + '" aria-pressed="false">' + esc(c[1]) + "</button>"; }).join("") +
           "</div></div>";
@@ -3114,13 +3115,13 @@ window.KOREN = window.KOREN || {};
     html += '<div class="practice-actions"><button type="button" class="btn ' + (gap ? "btn-secondary" : "btn-primary") + '" data-again>Още веднъж</button>' +
       '<a class="btn btn-secondary" href="' + esc(meta.back) + '">' + (meta.kind === "practice" ? "Към урока" : "Назад") + "</a>" +
       '<a class="btn btn-ghost" href="#/">Начало</a></div>' +
-      (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Скрил си въпроса „Колко си сигурен?“. ' +
+      (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Въпросът „Колко си сигурен(на)?“ е скрит. ' +
         '<button type="button" class="conf-off" data-conf-on>Покажи го пак</button></p>') + "</div>";
     app.innerHTML = html;
     var confOn = app.querySelector("[data-conf-on]");
     if (confOn) confOn.addEventListener("click", function () {
       setUiPref("askConfidence", true);
-      confOn.parentNode.textContent = "Готово — пак ще те питаме колко си сигурен.";
+      confOn.parentNode.textContent = "Готово — пак ще те питаме колко си сигурен(на).";
     });
 
     var cel = "";
@@ -3184,7 +3185,7 @@ window.KOREN = window.KOREN || {};
       (raised.length ? '<p class="small muted">Всички задачи за умението са верни и без подсказка — умението е поне „' + esc(levelName(3)) + '“.</p><ul class="change-list">' + raised.map(li).join("") + "</ul>" :
         '<p class="muted">Този път не доказа нови умения. Няма проблем — започни от уроците и пробвай пак по-късно.</p>') + "</section>";
     // Верни, но още не доказани (лесно се налучкват, видени наскоро или „Предполагам“).
-    var UNPROVEN_WHY = { guess: "задачите лесно се налучкват", repeat: "видя задачите наскоро", unsure: "не беше сигурен" };
+    var UNPROVEN_WHY = { guess: "задачите лесно се налучкват", repeat: "видя задачите наскоро", unsure: "не беше сигурен(на)" };
     var unproven = (P && Array.isArray(P.unproven) ? P.unproven : []).filter(function (u) { return u && getSkill(u.skillId); });
     if (res.placementNote || unproven.length) {
       html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Верни, но още не доказани</h2>' +
@@ -3876,9 +3877,10 @@ window.KOREN = window.KOREN || {};
       ranges.push(a === b ? String(a) : a + "–" + b);
       i++;
     }
-    return "Тук са " + plural(p.taskCount, "задача", "задачи") + " от изпита." +
+    var cnt = p.numberCount || p.taskCount;
+    return "Тук са " + plural(cnt, "задача", "задачи") + " от изпита." +
       (ranges.length ? (ranges.length === 1 && ranges[0].indexOf("–") < 0 ? " Липсва задача " : " Липсват задачи ") + ranges.join(", ") + "." : "") +
-      " Задачите с чертежи и тези, в които се пише цяло решение, не са включени" + (p.lastTask ? ", вкл. тези след задача " + p.lastTask + ", ако има такива" : "") + "." +
+      " Задачите с чертежи и тези, в които се пише цяло решение, не са включени" + "" + "." +
       " Точките са само за задачите тук, не за целия изпит.";
   }
   function examResultLine(p) {
