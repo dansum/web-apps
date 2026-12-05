@@ -227,7 +227,11 @@ ok(E.checkAnswer({ type: "number", answer: 3, unit: "книги" }, "3 книг�
 ok(E.checkAnswer({ type: "number", answer: 1, unit: "книги" }, "1 книга").correct, "брой: „1 книга“ (друго окончание)");
 ok(E.checkAnswer({ type: "number", answer: 4, unit: "бонбона" }, "4 бонбони").correct, "брой: „4 бонбони“");
 ok(E.checkAnswer({ type: "number", answer: 4, unit: "бонбона" }, "4 ябълки").wrongUnit, "брой: „4 ябълки“ при бонбона → wrongUnit");
-ok(E.checkAnswer({ type: "number", answer: 35 }, "35 ябълки").wrongUnit, "задача без единица: опашка → wrongUnit");
+// Доклад 8, т. 6: задача без единица и дума след числото — не е опит (noUnit); ако думата е от условието — приема се.
+(function () { var r = E.checkAnswer({ type: "number", answer: 35 }, "35 ябълки"); ok(r.invalid && r.noUnit && !r.correct, "задача без единица: чужда дума → invalid + noUnit"); })();
+ok(E.checkAnswer({ type: "number", prompt: "Колко ябълки има?", answer: 35 }, "35 ябълки").correct, "задача без единица: думата от условието се приема");
+ok(E.checkAnswer({ type: "number", prompt: "През коя година?", answer: 2007 }, "2007 г.").correct, "задача без единица: „2007 г.“ при „година“");
+ok(E.checkAnswer({ type: "number", prompt: "Колко монети?", answer: 3 }, "4 монети").correct === false && !E.checkAnswer({ type: "number", prompt: "Колко монети?", answer: 3 }, "4 монети").invalid, "задача без единица: грешно число с дума от условието е опит");
 ok(E.checkAnswer({ type: "number", answer: 35 }, "35").correct, "задача без единица: само число е вярно");
 ok(E.checkAnswer({ type: "number", answer: 100000 }, "1e5").correct, "С2: научният запис не се чупи");
 ok(E.checkAnswer({ type: "number", answer: 3.5 }, "7/2").correct, "С2: дробта не се чупи");
@@ -317,7 +321,8 @@ eq(E.submitAnswer(sY, "499", { timeMs: 3000 }).correct, true, "number-масив
 var inv = N("2 + 3 = ?", 5);
 ["abc", "пет", "5,5,5", "-", "?"].forEach(function (a) { var r = E.checkAnswer(inv, a); ok(r.invalid && !r.correct, "т.12: „" + a + "“ → invalid"); });
 ["", "   ", null].forEach(function (a) { ok(!E.checkAnswer(inv, a).invalid, "т.12: празен отговор не е invalid"); });
-ok(!E.checkAnswer(inv, "5 abc").invalid && E.checkAnswer(inv, "5 abc").wrongUnit, "т.12: „5 abc“ е опит с грешна единица");
+ok(E.checkAnswer(inv, "5 abc").invalid && E.checkAnswer(inv, "5 abc").noUnit, "т.12 + доклад 8: „5 abc“ в задача без единица не е опит");
+ok(!E.checkAnswer(N("Колко е?", 5, "см"), "5 abc").invalid && E.checkAnswer(N("Колко е?", 5, "см"), "5 abc").wrongUnit, "т.12: „5 abc“ при задача с единица е опит с грешна единица");
 ok(!E.checkAnswer(inv, "7").invalid, "т.12: грешно число не е invalid");
 ok(!E.checkAnswer(dice, "abc").invalid, "т.12: invalid е само за числови задачи");
 var k12 = makeCtx(fakeStorage(false)), E12 = k12.E; E12.init();

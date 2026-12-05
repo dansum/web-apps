@@ -709,7 +709,7 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(deleteCard(el));
   };
 
-  var CONF_NAMES = { 1: "Предполагам", 2: "Мисля, че", 3: "Сигурен съм" };   // същите като бутоните в ui.js
+  var CONF_NAMES = { 1: "Предполагам", 2: "Мисля, че знам", 3: "Сигурен съм" };   // същите като бутоните в ui.js
   var gridRedraw = null;
 
   function countsLine(c) {

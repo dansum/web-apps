@@ -2141,8 +2141,8 @@ window.KOREN = window.KOREN || {};
   /* ================= Сесии: упражнение, тест, предизвикателство, преговор ================= */
 
   /* ---------- Увереност преди отговора (по избор на ученика) ---------- */
-  // 3 = „Сигурен съм“, 2 = „Мисля, че“, 1 = „Предполагам“. Договор с Ментор и Ядро — виж Бележки.md.
-  var CONF = [[3, "Сигурен съм"], [2, "Мисля, че"], [1, "Предполагам"]];
+  // 3 = „Сигурен съм“, 2 = „Мисля, че знам“, 1 = „Предполагам“. Договор с Ментор и Ядро — виж Бележки.md.
+  var CONF = [[3, "Сигурен съм"], [2, "Мисля, че знам"], [1, "Предполагам"]];
   function uiPrefs() {
     var v = safe(function () { return eng().storage.get("ui"); }, null);
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
@@ -2375,7 +2375,7 @@ window.KOREN = window.KOREN || {};
         fb.className = "feedback pop " + (ok ? "ok" : "bad");
         fb.textContent = "";
         var t = document.createElement("div"); t.className = "fb-title";
-        t.textContent = ok ? pick(["Вярно! Браво!", "Точно така!", "Отлично!", "Супер, вярно е!"]) : (final ? "Не е вярно." : "Още не е вярно.");
+        t.textContent = ok ? pick(["Вярно! Браво!", "Точно така!", "Отлично!", "Супер, вярно е!"]) : (final ? (ans === null ? "Няма проблем. Ето как се решава:" : "Не е вярно.") : "Още не е вярно.");
         fb.appendChild(t);
         if (!ok && !final) {
           var msg = mentorMessage(ans);
@@ -2459,7 +2459,7 @@ window.KOREN = window.KOREN || {};
         }
         // Нечислов текст в числово поле („abc“) не е опит: казваме как да се пише и оставаме на задачата.
         var pre = ex.type === "number" ? safe(function () { return e.checkAnswer(ex, ans); }, null) : null;
-        if (pre && pre.invalid) { showInvalid(); return; }
+        if (pre && pre.invalid) { showInvalid(pre); return; }
         state.attemptNo++;
         var res;
         if (!state.graded) {
@@ -2471,7 +2471,7 @@ window.KOREN = window.KOREN || {};
           var nAns = (session.answers || []).length;
           res = safe(function () { return e.submitAnswer(session, ans, opts); }, null) ||
             safe(function () { return e.checkAnswer(ex, ans); }, { correct: false, expected: "" });
-          if (res.invalid) { state.graded = false; state.attemptNo--; session.index = cur; showInvalid(); return; }
+          if (res.invalid) { state.graded = false; state.attemptNo--; session.index = cur; showInvalid(res); return; }
           rememberConfidence(nAns);
           lockConfidence();
           marks[cur] = res.correct ? (usedHint ? "hint" : "ok") : "bad";
@@ -2510,7 +2510,8 @@ window.KOREN = window.KOREN || {};
         fs.querySelectorAll(".conf-btn").forEach(function (b) { b.disabled = true; });
       }
 
-      function invalidText() {
+      function invalidText(r) {
+        if (r && r.noUnit) return "Напиши само числото – без думи след него.";
         var m = K.mentor;
         var fns = m ? ["invalidAnswerNote", "invalidNumberMessage"] : [];
         for (var i = 0; i < fns.length; i++) {
@@ -2521,10 +2522,10 @@ window.KOREN = window.KOREN || {};
         }
         return "Тук отговорът е число. Напиши го с цифри."; // без примерни числа — да не издават отговора
       }
-      function showInvalid() {
+      function showInvalid(r) {
         var note = card.querySelector(".input-note");
         var inp = card.querySelector(".answer-input input");
-        if (note) { note.textContent = invalidText(); note.hidden = false; }
+        if (note) { note.textContent = invalidText(r); note.hidden = false; }
         if (inp) {
           inp.setAttribute("aria-invalid", "true");
           if (note) inp.setAttribute("aria-describedby", note.id);

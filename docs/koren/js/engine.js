@@ -340,7 +340,8 @@ window.KOREN = window.KOREN || {};
           history: Array.isArray(s.history) ? s.history.slice(-HISTORY_MAX).map(cleanHistory).filter(Boolean) : [],
           nextRetest: typeof s.nextRetest === "number" && isFinite(s.nextRetest) ? s.nextRetest : null,
           retestStep: Math.max(0, Math.min(RETEST_INTERVALS.length - 1, Math.floor(+s.retestStep || 0))),
-          inferred: s.inferred === true && lv === 2
+          inferred: s.inferred === true && lv === 2,
+          practicedAt: typeof s.practicedAt === "number" && isFinite(s.practicedAt) ? s.practicedAt : null
         };
         var k = st.skills[id];
         // Преход от v0.2: доказано умение без срок за препитване получава срока на стария преговор.
@@ -466,7 +467,9 @@ window.KOREN = window.KOREN || {};
   function content() { return K.content || { subjects: [], units: [], skills: [], generators: {} }; }
   function signature() {
     var c = content();
-    return c.subjects.length + "/" + c.units.length + "/" + c.skills.length + "/" + Object.keys(c.generators || {}).length;
+    // Индексът зависи само от предметите, разделите и уменията. Без Object.keys(generators): той се вика
+    // при всяко getSkill и при ~700 генератора забавяше страниците (v0.5, клончета).
+    return c.subjects.length + "/" + c.units.length + "/" + c.skills.length;
   }
 
   function subjRank(id) { var i = SUBJECT_ORDER.indexOf(id); return i < 0 ? 100 : i; }
@@ -676,7 +679,10 @@ window.KOREN = window.KOREN || {};
   }
   // Отключено е, когато всички предпоставки са поне „Запознат“.
   // Planned предпоставка не пречи: тя още не може да се докаже.
+  // Доказано умение (ниво ≥ „Запознат“) е винаги отключено — дори ако предпоставка е паднала или е сгрешена
+  // в тест за ниво (доклад 8, т. 1): иначе картата показва „Владее“ и „Заключено“ едновременно.
   function isUnlocked(id) {
+    if (levelOf(id) >= 2) return true;
     return prereqsOf(id).every(function (p) { return levelOf(p) >= 2 || !isPracticable(p); });
   }
 
@@ -971,7 +977,21 @@ window.KOREN = window.KOREN || {};
     n = n == null ? 7 : n;
     var seed = (opts && opts.seed) || freshSeed(), rng = makeRng(seed);
     if (!getSkill(skillId)) warn("startPractice: непознато умение " + skillId);
-    return newSession("practice", { skillId: skillId }, pickExercises(skillId, n, rng), seed);
+    var ses = newSession("practice", { skillId: skillId }, pickExercises(skillId, n, rng), seed);
+    if (isRepeatOfFixedSet(skillId, n)) { ses.noPoints = true; ses.repeatNote = REPEAT_NOTE; }
+    return ses;
+  }
+  // Доклад 8, т. 4: умение само със статични задачи (без генератор), които се побират в едно упражнение —
+  // повторното упражнение до 24 ч дава същите задачи. Тогава без точки (нивата и препитването не се пипат).
+  var REPEAT_HOURS = 24;
+  var REPEAT_NOTE = "Тези задачи вече си решавал. Опитай друго умение или се върни по-късно.";
+  function isRepeatOfFixedSet(skillId, n) {
+    var sk = getSkill(skillId), s = skillState(skillId);
+    if (!sk || !s || typeof s.practicedAt !== "number") return false;
+    if (sk.generator && content().generators && typeof content().generators[sk.generator] === "function") return false;
+    var valid = (sk.exercises || []).filter(function (ex) { return !validateExercise(ex).length; }).length;
+    if (valid > n) return false;
+    return now() - s.practicedAt < REPEAT_HOURS * 3600 * 1000;
   }
 
   function mixedItems(skillIds, perSkill, rng) {
@@ -1070,7 +1090,7 @@ window.KOREN = window.KOREN || {};
 
   function checkAnswer(ex, ua) {
     if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
-    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false;
+    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false;
     var ch = ex.choices || [];
     switch (ex.type) {
       case "choice": {
@@ -1097,6 +1117,12 @@ window.KOREN = window.KOREN || {};
         if (isNaN(v)) { invalid = !isEmptyAnswer(ua); correct = false; break; }
         var near = function (x) { return nAns.some(function (a) { return Math.abs(x - a) <= Math.max(tol, Math.abs(a) * 1e-9) + 1e-12; }); };
         var numOk = nAns.some(function (a) { return Math.abs(v - a) <= tol + 1e-12; });
+        // Задача без единица, а след числото има дума („3 монети“, „2007 г.“): ако думата е от условието —
+        // приемаме числото; иначе не е опит (invalid + noUnit), а напомняне да се пише само числото.
+        if (parts.unit !== null && !ex.unit) {
+          if (wordFromPrompt(parts.unit, ex.prompt)) parts.unit = null;
+          else { invalid = true; noUnit = true; correct = false; break; }
+        }
         if (parts.unit !== null && !unitMatches(parts.unit, ex.unit)) {
           // Кратна единица от същото семейство: „0,6 кДж“ = 600 Дж.
           var fg = unitFactor(canonUnit(parts.unit)), fe = unitFactor(canonUnit(ex.unit));
@@ -1124,7 +1150,21 @@ window.KOREN = window.KOREN || {};
     }
     var out = { correct: correct, expected: expected, wrongUnit: wrongUnit, invalid: invalid };
     if (converted) out.converted = true;
+    if (noUnit) out.noUnit = true;
     return out;
+  }
+
+  // Думата след числото взета ли е от условието? („Колко монети…“ → „3 монети“; „През коя година…“ → „2007 г.“)
+  var WORD_SYN = { "г": "годин", "год": "годин", "лв": "лев", "ст": "стотин", "сек": "секунд", "с": "секунд", "мин": "минут", "ч": "час", "бр": "" };
+  function wordFromPrompt(word, prompt) {
+    var w = String(word || "").toLowerCase().replace(/[.,;:!?„“"']+$/g, "").replace(/^[„“"']+/, "").trim();
+    if (!w || /\d/.test(w) || w.split(/\s+/).length > 2) return false;
+    var p = String(prompt || "").replace(/<[^>]*>/g, " ").toLowerCase();
+    if (w === "%") return /процент|%/.test(p);
+    if (Object.prototype.hasOwnProperty.call(WORD_SYN, w)) return WORD_SYN[w] === "" ? true : p.indexOf(WORD_SYN[w]) >= 0;
+    if (w.length < 3) return false;
+    var stem = w.length > 5 ? w.slice(0, w.length - 2) : w.length > 3 ? w.slice(0, w.length - 1) : w;
+    return p.indexOf(stem) >= 0;
   }
 
   // Записва ПЪРВИЯ опит за текущата задача и преминава към следващата.
@@ -1137,7 +1177,7 @@ window.KOREN = window.KOREN || {};
     // Нечислов текст в числова задача: не е опит. Задачата остава текуща, нищо не се записва,
     // а верният отговор не се издава.
     if (res.invalid) {
-      return { correct: false, invalid: true, expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
+      return { correct: false, invalid: true, noUnit: !!res.noUnit, expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
     }
     var hinted = !!opts.usedHint;
     var timeMs = typeof opts.timeMs === "number" && isFinite(opts.timeMs) && opts.timeMs > 0 ? opts.timeMs : 0;
@@ -1148,9 +1188,11 @@ window.KOREN = window.KOREN || {};
     session.index++;
 
     var s = skillState(item.skillId, true);
+    var pts = session.noPoints ? 0 : POINTS_CORRECT;
     s.attempts++;
-    if (res.correct) { s.correct++; s.points += POINTS_CORRECT; st().points += POINTS_CORRECT; }
+    if (res.correct) { s.correct++; s.points += pts; st().points += pts; }
     s.lastPracticed = now();
+    if (session.kind === "practice") s.practicedAt = now();
     var h = { t: now(), kind: session.kind, correct: res.correct, hint: hinted, g: guessProb(item.exercise) };
     if (timeMs) h.ms = Math.round(timeMs);
     if (conf) h.conf = conf;
@@ -1162,7 +1204,7 @@ window.KOREN = window.KOREN || {};
     return {
       correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
       explanation: item.exercise.explanation || "",
-      pointsDelta: res.correct ? POINTS_CORRECT : 0,
+      pointsDelta: res.correct ? pts : 0,
       done: session.index >= session.items.length,
       guessing: guessingSignal(session)
     };
@@ -1274,7 +1316,7 @@ window.KOREN = window.KOREN || {};
     function award(id, s, old, lv, inferred) {
       var attemptedOnly = old === 0 && lv === 1;            // 0 → „Опитано“ не е награда
       var delta = 0;
-      if (lv > old && !attemptedOnly && !inferred) { delta = POINTS_LEVELUP; s.points += delta; st().points += delta; }
+      if (lv > old && !attemptedOnly && !inferred && !session.noPoints) { delta = POINTS_LEVELUP; s.points += delta; st().points += delta; }
       sessionPoints += delta;
       if (attemptedOnly) attempted.push(id);
       else if (lv !== old) {
@@ -1288,7 +1330,7 @@ window.KOREN = window.KOREN || {};
       if (!(id in oldLevels)) oldLevels[id] = old;
       var wasDue = retestDue(s);
       var allGood = p.good === p.total;
-      sessionPoints += p.correct * POINTS_CORRECT;
+      if (!session.noPoints) sessionPoints += p.correct * POINTS_CORRECT;
       if (placement) {
         // Тест за ниво: всички задачи на умението верни без подсказка → поне „Владее“. Грешка не сваля.
         plc.tested.push(id);
