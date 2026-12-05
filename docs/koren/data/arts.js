@@ -298,8 +298,8 @@
     var hs = ["Лъковите се свирят с лък, щипковите — с пръсти. Дървените духови са флейта, обой, кларинет, фагот; медните — тромпет, валдхорна, тромбон, туба.", "Ударните звучат от удар с палка или с чук."];
     if (k === 0) {
       var g = pick(rng, groups), it = pick(rng, ORCH[g]);
-      return choiceEx(rng, "Към коя група на симфоничния оркестър е " + it + "?", g, groups.filter(function (x) { return x !== g; }), hs,
-        it.charAt(0).toUpperCase() + it.slice(1) + " е от групата „" + g + "“.");
+      return choiceEx(rng, "Към коя група на симфоничния оркестър спада инструментът „" + it + "“?", g, groups.filter(function (x) { return x !== g; }), hs,
+        "„" + it.charAt(0).toUpperCase() + it.slice(1) + "“ е от групата „" + g + "“.");
     }
     var hl = pick(rng, HIGHLOW), low = rng() < 0.5, list = shuffle(rng, hl[1]), ans = low ? hl[1][3] : hl[1][0];
     if (k === 1) return choiceEx(rng, "Кой от тези инструменти (" + hl[0] + ") звучи най-" + (low ? "ниско" : "високо") + "?", ans, list.filter(function (x) { return x !== ans; }),

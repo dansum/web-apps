@@ -113,6 +113,24 @@ window.KOREN = window.KOREN || {};
 
   // Нормализиране на текстов отговор: малки букви, без интервали в краищата,
   // единични интервали, ё → е, без крайна точка/удивителна/запетая, кавички махнати.
+  var HOMO = { "А": "A", "В": "B", "С": "C", "Е": "E", "Н": "H", "К": "K", "М": "M", "О": "O", "Р": "P", "Т": "T", "Х": "X", "У": "Y",
+    "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x", "у": "y", "і": "i", "І": "I" };
+  var SUBSUP = "₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹";
+  // Отговор-формула: само латински букви, цифри, скоби и знаци, с поне една главна латинска буква и без дума от 4+ малки букви.
+  function isFormula(a) {
+    a = String(a == null ? "" : a).trim();
+    return a.length <= 60 && /[A-Z]/.test(a) && /^[A-Za-z0-9()\[\]₀-₉⁰-⁹⁺⁻+\-−=→·.\s]+$/.test(a) && !/[a-z]{4,}/.test(a);
+  }
+  function formulaKey(s) {
+    s = String(s == null ? "" : s);
+    if (s.normalize) s = s.normalize("NFC");
+    return s.replace(/[\s.]+$/, "").split("").map(function (c) {
+      if (HOMO[c]) return HOMO[c];
+      var i = SUBSUP.indexOf(c);
+      if (i >= 0) return String(i % 10);
+      return c === "⁺" ? "+" : c === "⁻" || c === "−" ? "-" : c;
+    }).join("").replace(/\s+/g, "");
+  }
   function normalizeText(s) {
     s = String(s == null ? "" : s);
     if (s.normalize) s = s.normalize("NFC");
@@ -1404,6 +1422,12 @@ window.KOREN = window.KOREN || {};
           var want = ex.roots.slice().sort(function (a, b) { return a - b; });
           got.sort(function (a, b) { return a - b; });
           correct = got.length === want.length && got.every(function (x, i) { return Math.abs(x - want[i]) < 1e-9; });
+        }
+        // T08-2: формула (H2SO4, NaCl, Fe2O3): приемаме кирилица вместо латиница с еднакъв вид (Н/H, С/C, О/O…),
+        // индекси ₂ и степени ² като цифри и интервали вътре. Главните и малките букви остават важни (Co ≠ CO).
+        if (!correct && u) {
+          var fk = formulaKey(ua);
+          correct = answers.some(function (a) { return isFormula(a) && formulaKey(a) === fk; });
         }
         // Равна дроб („2/12“ = „1/6“), освен ако условието иска съкращаване.
         if (!correct && !/съкрат|несъкратим/i.test(String(ex.prompt || ""))) {

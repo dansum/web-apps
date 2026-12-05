@@ -410,7 +410,12 @@ window.KOREN = window.KOREN || {};
           if (tag === "SUP" && /\S/.test(el.textContent)) {
             var sr = document.createElement("span");
             sr.className = "sr-only";
-            sr.textContent = /^\s*\d*\s*[+−–-]\s*$/.test(el.textContent) ? " със заряд " : " на степен ";
+            // T08-11: електронна конфигурация (1s², 2p⁴) и масово число (¹²C) не са степен.
+            var prevT = n.previousSibling ? String(n.previousSibling.textContent || "") : "";
+            var nextT = n.nextSibling ? String(n.nextSibling.textContent || "") : "";
+            sr.textContent = /^\s*\d*\s*[+−–-]\s*$/.test(el.textContent) ? " със заряд " :
+              /\d[spdf]$/.test(prevT) ? " електрони: " :
+              /^\s*\d+\s*$/.test(el.textContent) && /^[A-Z]/.test(nextT) && !/[\wА-я)]$/.test(prevT) ? " масово число " : " на степен ";
             dst.appendChild(sr);
           }
           dst.appendChild(el);
