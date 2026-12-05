@@ -45,13 +45,6 @@
         "lang": "bg",
         "title": "Намиране на стойността, която съответства на позицията на цифрата",
         "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:chislata-21-100/x1bc2c8037123d550:sbor-desetitsi-edinitsi/v/place-value-introduction"
-      },
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Бройна система",
-        "url": "https://bg.wikipedia.org/wiki/%D0%91%D1%80%D0%BE%D0%B9%D0%BD%D0%B0_%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0"
       }
     ],
     "math.numbers.compare": [
@@ -569,10 +562,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Fraction",
-        "url": "https://en.wikipedia.org/wiki/Fraction"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Дроб (математика)",
+        "url": "https://bg.wikipedia.org/wiki/%D0%94%D1%80%D0%BE%D0%B1_(%D0%BC%D0%B0%D1%82%D0%B5%D0%BC%D0%B0%D1%82%D0%B8%D0%BA%D0%B0)"
       }
     ],
     "math.fractions.compare": [
@@ -1195,22 +1188,7 @@
         "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:za-naprednali/x1bc2c8037123d550:red-na-deistviyata/e/expressions-with-parentheses"
       }
     ],
-    "math.g2.add-properties": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Разместително свойство на събирането",
-        "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:deystvia-s-ratsionalni-chisla/x8f4872fe3845cd98:svoystva-sbor/v/commutative-law-of-addition"
-      },
-      {
-        "type": "article",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Свойства на събирането",
-        "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:deystvia-s-ratsionalni-chisla/x8f4872fe3845cd98:svoystva-sbor/a/properties-of-addition"
-      }
-    ],
+    "math.g2.add-properties": [],
     "math.g2.unknown-addend": [
       {
         "type": "video",
@@ -1821,10 +1799,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Fraction",
-        "url": "https://en.wikipedia.org/wiki/Fraction"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Дроб (математика)",
+        "url": "https://bg.wikipedia.org/wiki/%D0%94%D1%80%D0%BE%D0%B1_(%D0%BC%D0%B0%D1%82%D0%B5%D0%BC%D0%B0%D1%82%D0%B8%D0%BA%D0%B0)"
       }
     ],
     "math.g5.fraction-expressions": [
@@ -2075,10 +2053,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Surface area",
-        "url": "https://en.wikipedia.org/wiki/Surface_area"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Площ",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%BB%D0%BE%D1%89"
       }
     ],
     "math.g5.logic": [
@@ -2551,10 +2529,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Median (geometry)",
-        "url": "https://en.wikipedia.org/wiki/Median_(geometry)"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Триъгълник",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%B8%D1%8A%D0%B3%D1%8A%D0%BB%D0%BD%D0%B8%D0%BA"
       }
     ],
     "math.g7.angle-pairs": [
@@ -2670,10 +2648,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Isosceles triangle",
-        "url": "https://en.wikipedia.org/wiki/Isosceles_triangle"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Триъгълник",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%B8%D1%8A%D0%B3%D1%8A%D0%BB%D0%BD%D0%B8%D0%BA"
       }
     ],
     "math.g7.right-triangle": [
@@ -2798,10 +2776,10 @@
     "math.g7.pie-charts": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Pie chart",
-        "url": "https://en.wikipedia.org/wiki/Pie_chart"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Диаграма",
+        "url": "https://bg.wikipedia.org/wiki/%D0%94%D0%B8%D0%B0%D0%B3%D1%80%D0%B0%D0%BC%D0%B0"
       }
     ],
     "math.g7.chance": [
@@ -2892,10 +2870,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Combination",
-        "url": "https://en.wikipedia.org/wiki/Combination"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Комбинаторика",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9A%D0%BE%D0%BC%D0%B1%D0%B8%D0%BD%D0%B0%D1%82%D0%BE%D1%80%D0%B8%D0%BA%D0%B0"
       }
     ],
     "math.g8.combinatorics-modeling": [
@@ -5050,10 +5028,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Geometric probability",
-        "url": "https://en.wikipedia.org/wiki/Geometric_probability"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Вероятност",
+        "url": "https://bg.wikipedia.org/wiki/%D0%92%D0%B5%D1%80%D0%BE%D1%8F%D1%82%D0%BD%D0%BE%D1%81%D1%82"
       }
     ],
     "math.g12.statistics-grouping": [
@@ -5806,10 +5784,10 @@
     "nature.g5.moon-phases": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Lunar phase",
-        "url": "https://en.wikipedia.org/wiki/Lunar_phase"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Луна",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9B%D1%83%D0%BD%D0%B0"
       }
     ],
     "nature.g5.gravity-orbits": [
@@ -6463,10 +6441,10 @@
     "physics.electricity.circuits": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Series and parallel circuits",
-        "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Електрическа верига",
+        "url": "https://bg.wikipedia.org/wiki/%D0%95%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0_%D0%B2%D0%B5%D1%80%D0%B8%D0%B3%D0%B0"
       }
     ],
     "physics.electricity.power": [
@@ -6634,10 +6612,10 @@
     "physics.kinematics.accelerated": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Acceleration",
-        "url": "https://en.wikipedia.org/wiki/Acceleration"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Ускорение",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A3%D1%81%D0%BA%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5"
       }
     ],
     "physics.kinematics.braking": [
@@ -6823,10 +6801,10 @@
     "physics.fluids.hydrostatic": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Hydrostatics",
-        "url": "https://en.wikipedia.org/wiki/Hydrostatics"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Налягане",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9D%D0%B0%D0%BB%D1%8F%D0%B3%D0%B0%D0%BD%D0%B5"
       }
     ],
     "physics.fluids.vessels": [
@@ -7021,19 +6999,19 @@
     "physics.circuits.distribution": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Series and parallel circuits",
-        "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Електрическа верига",
+        "url": "https://bg.wikipedia.org/wiki/%D0%95%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0_%D0%B2%D0%B5%D1%80%D0%B8%D0%B3%D0%B0"
       }
     ],
     "physics.circuits.mixed": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Series and parallel circuits",
-        "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Електрическа верига",
+        "url": "https://bg.wikipedia.org/wiki/%D0%95%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0_%D0%B2%D0%B5%D1%80%D0%B8%D0%B3%D0%B0"
       }
     ],
     "physics.circuits.work-power": [
@@ -7651,19 +7629,19 @@
     "chemistry.atoms.pt-structure": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Periodic table",
-        "url": "https://en.wikipedia.org/wiki/Periodic_table"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Периодична система",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%80%D0%B8%D0%BE%D0%B4%D0%B8%D1%87%D0%BD%D0%B0_%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0"
       }
     ],
     "chemistry.atoms.periodic-law": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Periodic trends",
-        "url": "https://en.wikipedia.org/wiki/Periodic_trends"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Периодична система",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%80%D0%B8%D0%BE%D0%B4%D0%B8%D1%87%D0%BD%D0%B0_%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0"
       }
     ],
     "chemistry.formulas.simple-compound": [
@@ -7759,10 +7737,10 @@
     "chemistry.groups.predict": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Periodic trends",
-        "url": "https://en.wikipedia.org/wiki/Periodic_trends"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Периодична система",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%80%D0%B8%D0%BE%D0%B4%D0%B8%D1%87%D0%BD%D0%B0_%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0"
       }
     ],
     "chemistry.env.uses": [
@@ -10087,15 +10065,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%95%D1%81%D0%B5"
       }
     ],
-    "bulgarian.g1.sound-letter": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Фонема",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A4%D0%BE%D0%BD%D0%B5%D0%BC%D0%B0"
-      }
-    ],
+    "bulgarian.g1.sound-letter": [],
     "bulgarian.g1.vowels-consonants": [
       {
         "type": "article",
@@ -10195,15 +10165,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%8A%D0%B3%D0%BB%D0%B0%D1%81%D0%BD%D0%B0"
       }
     ],
-    "bulgarian.g2.soft-hard": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Палатализация",
-        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B0%D0%BB%D0%B0%D1%82%D0%B0%D0%BB%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F"
-      }
-    ],
+    "bulgarian.g2.soft-hard": [],
     "bulgarian.g2.word-meaning": [
       {
         "type": "article",
@@ -10222,15 +10184,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D0%B8%D0%BD%D0%BE%D0%BD%D0%B8%D0%BC"
       }
     ],
-    "bulgarian.g2.related-words": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Словообразуване",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A1%D0%BB%D0%BE%D0%B2%D0%BE%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D1%83%D0%B2%D0%B0%D0%BD%D0%B5"
-      }
-    ],
+    "bulgarian.g2.related-words": [],
     "bulgarian.g2.nouns-intro": [
       {
         "type": "article",
@@ -13147,15 +13101,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%88%D0%B5%D1%85%D0%BE%D0%B4%D0%BD%D0%B0_%D0%BF%D1%8A%D1%82%D0%B5%D0%BA%D0%B0"
       }
     ],
-    "homeland.g1.rules": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Социална норма",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A1%D0%BE%D1%86%D0%B8%D0%B0%D0%BB%D0%BD%D0%B0_%D0%BD%D0%BE%D1%80%D0%BC%D0%B0"
-      }
-    ],
+    "homeland.g1.rules": [],
     "homeland.g1.symbols": [
       {
         "type": "article",
@@ -13210,15 +13156,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%94%D0%BE%D0%B1%D0%B8%D1%82%D1%8A%D0%BA"
       }
     ],
-    "homeland.g1.diversity": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Биоразнообразие",
-        "url": "https://bg.wikipedia.org/wiki/%D0%91%D0%B8%D0%BE%D1%80%D0%B0%D0%B7%D0%BD%D0%BE%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D0%B8%D0%B5"
-      }
-    ],
+    "homeland.g1.diversity": [],
     "homeland.g1.body": [
       {
         "type": "article",
@@ -13246,24 +13184,8 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9E%D0%BF%D0%B0%D0%B7%D0%B2%D0%B0%D0%BD%D0%B5_%D0%BD%D0%B0_%D0%BE%D0%BA%D0%BE%D0%BB%D0%BD%D0%B0%D1%82%D0%B0_%D1%81%D1%80%D0%B5%D0%B4%D0%B0"
       }
     ],
-    "homeland.g1.plant-experiment": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Фотосинтеза",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A4%D0%BE%D1%82%D0%BE%D1%81%D0%B8%D0%BD%D1%82%D0%B5%D0%B7%D0%B0"
-      }
-    ],
-    "homeland.g1.observe": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Време (метеорология)",
-        "url": "https://bg.wikipedia.org/wiki/%D0%92%D1%80%D0%B5%D0%BC%D0%B5_(%D0%BC%D0%B5%D1%82%D0%B5%D0%BE%D1%80%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%8F)"
-      }
-    ],
+    "homeland.g1.plant-experiment": [],
+    "homeland.g1.observe": [],
     "homeland.g1.map": [
       {
         "type": "article",
@@ -13408,15 +13330,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%96%D0%B8%D0%B2%D0%BE%D1%82"
       }
     ],
-    "world.g2.water": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Агрегатно състояние",
-        "url": "https://bg.wikipedia.org/wiki/%D0%90%D0%B3%D1%80%D0%B5%D0%B3%D0%B0%D1%82%D0%BD%D0%BE_%D1%81%D1%8A%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5"
-      }
-    ],
+    "world.g2.water": [],
     "world.g2.plants-types": [
       {
         "type": "article",
@@ -13435,15 +13349,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%96%D0%B8%D0%B2%D0%BE%D1%82%D0%BD%D0%B8"
       }
     ],
-    "world.g2.animals-seasons": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Хибернация",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A5%D0%B8%D0%B1%D0%B5%D1%80%D0%BD%D0%B0%D1%86%D0%B8%D1%8F"
-      }
-    ],
+    "world.g2.animals-seasons": [],
     "world.g2.waste": [
       {
         "type": "article",
@@ -16396,15 +16302,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%94%D1%8A%D1%80%D0%B6%D0%B0%D0%B2%D0%B5%D0%BD_%D0%B1%D1%8E%D0%B4%D0%B6%D0%B5%D1%82"
       }
     ],
-    "music.g1.sounds": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Музикален тон",
-        "url": "https://bg.wikipedia.org/wiki/%D0%9C%D1%83%D0%B7%D0%B8%D0%BA%D0%B0%D0%BB%D0%B5%D0%BD_%D1%82%D0%BE%D0%BD"
-      }
-    ],
+    "music.g1.sounds": [],
     "music.g1.character": [
       {
         "type": "article",
@@ -16441,15 +16339,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A2%D0%B5%D0%BC%D0%BF%D0%BE"
       }
     ],
-    "music.g2.dynamics": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Динамика (музика)",
-        "url": "https://bg.wikipedia.org/wiki/%D0%94%D0%B8%D0%BD%D0%B0%D0%BC%D0%B8%D0%BA%D0%B0_(%D0%BC%D1%83%D0%B7%D0%B8%D0%BA%D0%B0)"
-      }
-    ],
+    "music.g2.dynamics": [],
     "music.g2.performers": [
       {
         "type": "article",
@@ -16891,15 +16781,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%83%D1%80%D0%B2%D0%B0%D1%87%D0%BA%D0%B0"
       }
     ],
-    "art.g2.light-dark": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Светлосянка",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A1%D0%B2%D0%B5%D1%82%D0%BB%D0%BE%D1%81%D1%8F%D0%BD%D0%BA%D0%B0"
-      }
-    ],
+    "art.g2.light-dark": [],
     "art.g2.environment": [
       {
         "type": "article",

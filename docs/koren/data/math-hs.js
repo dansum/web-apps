@@ -3348,7 +3348,7 @@
   G("hsCombProb", function (rng) {
     var w = ri(rng, 3, 9), bl = ri(rng, 2, 7), k = 2, all = nCk(w + bl, k), fav = nCk(w, k);
     return num("В урна има " + w + " бели и " + bl + " черни топки. Изтегляме 2 наведнъж. Каква е вероятността и двете да са бели? (Дроб или десетично число.)", fav / all,
-      ["Всички двойки: C<sub>" + (w + bl) + "</sub><sup>2</sup> = " + all + ".", "Бели двойки: C<sub>" + w + "</sub><sup>2</sup> = " + fav + "."], "P = " + fav + "/" + all + " = " + fr(fav, all) + ".", null, 0.002);
+      ["Всички двойки: C<sub>" + (w + bl) + "</sub><sup>2</sup> = " + all + ".", "Бели двойки: C<sub>" + w + "</sub><sup>2</sup> = " + fav + "."], "P = " + fav + "/" + all + " = " + fr(fav, all) + ".", null, 0.005);
   });
 
   CONTENT["math.g9.probability-complement"] = {
@@ -3374,7 +3374,7 @@
     }
     var n = ri(rng, 2, 5), q = Math.pow(2, n);
     return num("Хвърляме монета " + n + " пъти. Каква е вероятността да има поне едно ези? (Дроб или десетично число.)", 1 - 1 / q,
-      ["Противоположното: нито едно ези – само тура всеки път.", "P(нито едно ези) = 1/" + q + "."], "1 − 1/" + q + " = " + (q - 1) + "/" + q + ".", null, 0.001);
+      ["Противоположното: нито едно ези – само тура всеки път.", "P(нито едно ези) = 1/" + q + "."], "1 − 1/" + q + " = " + (q - 1) + "/" + q + ".", null, 0.005);
   });
 
   CONTENT["math.g9.probability-union"] = {
@@ -3398,7 +3398,7 @@
     var n = ri(rng, 3, 6) * a * b, ab = a * b / gcd(a, b);
     var m = Math.floor(n / a) + Math.floor(n / b) - Math.floor(n / ab);
     return num("Число от 1 до " + n + " се избира случайно. Каква е вероятността да се дели на " + a + " или на " + b + "? (Дроб или десетично число.)", m / n,
-      ["Делят се на " + a + ": " + Math.floor(n / a) + "; на " + b + ": " + Math.floor(n / b) + "; и на двете (на " + ab + "): " + Math.floor(n / ab) + ".", "P = (" + Math.floor(n / a) + " + " + Math.floor(n / b) + " − " + Math.floor(n / ab) + ")/" + n + "."], "P = " + m + "/" + n + " = " + fr(m, n) + ".", null, 0.002);
+      ["Делят се на " + a + ": " + Math.floor(n / a) + "; на " + b + ": " + Math.floor(n / b) + "; и на двете (на " + ab + "): " + Math.floor(n / ab) + ".", "P = (" + Math.floor(n / a) + " + " + Math.floor(n / b) + " − " + Math.floor(n / ab) + ")/" + n + "."], "P = " + m + "/" + n + " = " + fr(m, n) + ".", null, 0.005);
   });
 
   /* ---------- 9. клас: Функции ---------- */

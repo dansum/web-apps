@@ -2,6 +2,11 @@
  * D4 (ДЧ) — Google Analytics with a cookie-consent banner.
  * Copy for „Корен“: Bulgarian text for children under 14, equal buttons, link to the own data page,
  * Google signals and ad personalisation off.
+ * „Корен“ keeps its OWN key ('koren-consent'): a choice made on another page of the site
+ * (other text, other audience) does not count here (swarm 2, T10-1).
+ * Accessibility (T06-1): the banner is the first thing in the Tab order, Escape closes it for now,
+ * on short screens (zoom 200–400 %) it sits at the top of the page instead of covering it,
+ * and focused elements are scrolled above it.
  *
  * Google Analytics loads ONLY after the visitor clicks "Accept".
  * Until then (and after "Decline") nothing is sent to Google and no cookies are set.
@@ -15,7 +20,7 @@
  */
 (function () {
   var GA_ID = 'G-G9RTDWVTGS';
-  var KEY = 'd4-consent';
+  var KEY = 'koren-consent';
 
   var TEXT = {
     bg: {
@@ -59,7 +64,29 @@
   }
 
   var box = null;
-  function hide() { if (box) { box.remove(); box = null; } }
+  function hide() {
+    if (!box) return;
+    var hadFocus = box.contains(document.activeElement);
+    box.remove(); box = null;
+    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('resize', pad);
+    document.documentElement.style.scrollPaddingBottom = '';
+    // Focus goes on to the page (the skip link), not to <body>.
+    if (hadFocus) { var f = document.querySelector('.skip-link, a[href], button'); if (f) f.focus(); }
+  }
+  // Escape: close for now, without a choice. Nothing is sent; the question comes back on the next visit.
+  function onKey(e) {
+    if ((e.key !== 'Escape' && e.key !== 'Esc') || !box) return;
+    var a = document.activeElement;
+    if (a && a !== document.body && !box.contains(a)) return; // Escape in a menu or a dialog is theirs
+    e.preventDefault(); hide();
+  }
+  // While the banner is fixed at the bottom, keep focused elements above it.
+  function pad() {
+    if (!box) return;
+    var fixed = getComputedStyle(box).position === 'fixed';
+    document.documentElement.style.scrollPaddingBottom = fixed ? (box.offsetHeight + 24) + 'px' : '';
+  }
 
   function show() {
     if (box) return;
@@ -67,7 +94,11 @@
     var css =
       '#d4c{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647;max-width:560px;margin:0 auto;' +
       'background:#fff;color:#1b1d22;border:1px solid #e3e1da;border-radius:14px;padding:14px 16px;' +
-      'box-shadow:0 8px 30px rgba(0,0,0,.18);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}' +
+      'box-shadow:0 8px 30px rgba(0,0,0,.18);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;' +
+      'max-height:calc(100vh - 24px);overflow:auto}' +
+      // Short screen (big zoom): in the page flow at the top, so it never covers the content.
+      '@media (max-height:520px){#d4c{position:relative;left:auto;right:auto;bottom:auto;margin:8px;max-height:none;box-shadow:none;padding:10px 12px;font-size:14px}' +
+      '#d4c p{margin:0 0 8px}#d4c button{padding:7px 10px}}' +
       '#d4c p{margin:0 0 12px}#d4c a{color:#2f5bea}' +
       '#d4c .b{display:flex;gap:8px;flex-wrap:wrap}' +
       '#d4c button{flex:1 1 120px;font:inherit;font-weight:600;padding:9px 14px;border-radius:10px;cursor:pointer;' +
@@ -78,9 +109,8 @@
 
     box = document.createElement('div');
     box.id = 'd4c';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-live', 'polite');
-    box.setAttribute('aria-label', 'Cookies');
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', lang() === 'bg' ? 'Съгласие за бисквитки' : lang() === 'de' ? 'Cookies' : 'Cookies');
     var style = document.createElement('style');
     style.textContent = css;
     box.appendChild(style);
@@ -105,7 +135,11 @@
     row.appendChild(no);
     row.appendChild(yes);
     box.appendChild(row);
-    document.body.appendChild(box);
+    // First in the page: the first Tab reaches it (before the skip link).
+    document.body.insertBefore(box, document.body.firstChild);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', pad);
+    pad();
   }
 
   // Remove Google Analytics cookies (_ga, _ga_XXXX) on every possible domain.

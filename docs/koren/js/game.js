@@ -10,12 +10,13 @@
  *           "checkup-done" {total, correct, up?, down?, changes?}
  *           "exam-paper-done" {paperId, correct, total, exam?}
  *           "experience-opened" {id, app?}
+ *           "task-revealed" {skillId, key}  (верният отговор е показан – после задачата не дава ✦)
  *           "streak"       {date?}  (ден с учене)
  *   state() · achievements() · rules() · exportState() · importState(obj|json) · reset()
  *   setDailyCap(n|null) · setAvatar(part, id) · avatarSVG(avatar?, opts?)
  *   renderAvatar(el, {editable}) · renderAlbum(el) · renderMini(el) · toast(msg, {emoji, timeout})
  *   attach(engine) · config({albumHref, autoToast})
- * Пази се в localStorage под ключ "koren.game.v1".
+ * Пази се в localStorage под ключ "koren.game.v1" (за други профили на устройството – "koren.game.v1.pN", виж engine.profileKey).
  */
 window.KOREN = window.KOREN || {};
 (function (K) {
@@ -68,7 +69,8 @@ window.KOREN = window.KOREN || {};
       counts: { tasks: 0, bestCheckupUp: 0 },
       days: {}, bestStreak: 0, unlocked: {}, grand: null,
       avatar: clone(catalog().avatarDefault || {}),
-      settings: { dailyCap: null }, log: []
+      // T05-6: по подразбиране таван 200 ✦ на ден; възрастен може да го смени в албума.
+      settings: { dailyCap: rule("dailyCapDefault", 200), capSet: false }, log: []
     };
   }
   function partIds(cat) { var p = catalog().avatarParts[cat]; return p ? p.items.map(function (x) { return x.id; }) : []; }
@@ -86,7 +88,8 @@ window.KOREN = window.KOREN || {};
     if (isObj(o.levels)) Object.keys(o.levels).forEach(function (k) { if (idRe.test(k)) { var l = int(o.levels[k], 0, 4, 0); if (l) S.levels[k] = l; } });
     if (isObj(o.exams)) Object.keys(o.exams).forEach(function (k) {
       var x = o.exams[k];
-      if (k.length < 120 && isObj(x)) S.exams[k] = { best: int(x.best, 0, 1000, 0), total: int(x.total, 1, 1000, 1), date: isDateKey(x.date) ? x.date : today() };
+      if (k.length < 120 && isObj(x)) S.exams[k] = { best: int(x.best, 0, 1000, 0), total: int(x.total, 1, 1000, 1), date: isDateKey(x.date) ? x.date : today(),
+        first: x.first == null ? int(x.best, 0, 1000, 0) : int(x.first, 0, 1000, 0), ok: x.ok !== false };
     });
     if (isObj(o.exps)) Object.keys(o.exps).forEach(function (k) {
       var x = o.exps[k];
@@ -106,16 +109,19 @@ window.KOREN = window.KOREN || {};
     if (isObj(o.avatar)) Object.keys(S.avatar).forEach(function (cat) {
       if (partIds(cat).indexOf(o.avatar[cat]) >= 0) S.avatar[cat] = o.avatar[cat];
     });
-    if (isObj(o.settings)) { var c = o.settings.dailyCap; S.settings.dailyCap = c == null ? null : int(c, 10, 100000, null); }
+    // Стар запис без capSet: число е избор на възрастен (старото подразбиране беше „без таван“) – пазим го.
+    if (isObj(o.settings) && (o.settings.capSet === true || typeof o.settings.dailyCap === "number")) { var c = o.settings.dailyCap; S.settings.dailyCap = c == null ? null : int(c, 10, 100000, null); S.settings.capSet = true; }
     if (Array.isArray(o.log)) S.log = o.log.filter(function (x) { return isObj(x) && isDateKey(x.d) && typeof x.w === "string"; })
       .slice(-40).map(function (x) { return { d: x.d, n: int(x.n, 0, 1e6, 0), w: x.w.slice(0, 20) }; });
     return S;
   }
 
   var S = null, mem = null;
+  // Р1-В3: всеки профил има своя игра.
+  function key() { var e = K.engine; return e && typeof e.profileKey === "function" ? e.profileKey(KEY) : KEY; }
   function load() {
     var raw = null;
-    try { raw = ls ? ls.getItem(KEY) : mem; } catch (e) { raw = mem; }
+    try { raw = ls ? ls.getItem(key()) : mem; } catch (e) { raw = mem; }
     var obj = null;
     if (raw) { try { obj = sanitize(JSON.parse(raw)); } catch (e) { obj = null; } }
     S = obj || emptyState();
@@ -124,7 +130,7 @@ window.KOREN = window.KOREN || {};
   function save() {
     var raw = JSON.stringify(st());
     mem = raw;
-    if (ls) { try { ls.setItem(KEY, raw); } catch (e) { /* няма място – остава в паметта */ } }
+    if (ls) { try { ls.setItem(key(), raw); } catch (e) { /* няма място – остава в паметта */ } }
   }
 
   /* ---------------- Контекст (умения и клончета от ядрото) ---------------- */
@@ -222,10 +228,10 @@ window.KOREN = window.KOREN || {};
       }
       case "checkups": { var ck = Object.keys(s.checkups).length; return res(ck >= c.n, ck, c.n); }
       case "checkupUp": return res(s.counts.bestCheckupUp >= c.n, s.counts.bestCheckupUp, c.n);
-      case "exams": { var ex = Object.keys(s.exams).length; return res(ex >= c.n, ex, c.n); }
+      case "exams": { var ex = Object.keys(s.exams).filter(function (k) { return s.exams[k].ok !== false; }).length; return res(ex >= c.n, ex, c.n); }
       case "examPct": {
         var bp = 0;
-        Object.keys(s.exams).forEach(function (k) { var x = s.exams[k]; bp = Math.max(bp, Math.floor(100 * x.best / x.total)); });
+        Object.keys(s.exams).forEach(function (k) { var x = s.exams[k]; if (x.ok !== false) bp = Math.max(bp, Math.floor(100 * (x.first == null ? x.best : x.first) / x.total)); });
         return res(bp >= c.pct, bp, c.pct, "%");
       }
       case "experiences": { var xp = Object.keys(s.exps).length; return res(xp >= c.n, xp, c.n); }
@@ -291,7 +297,7 @@ window.KOREN = window.KOREN || {};
   function normType(t) {
     t = String(t || "").toLowerCase();
     return { levelup: "level-up", "level-up": "level-up", "task-correct": "task-correct", "checkup-done": "checkup-done",
-      "exam-paper-done": "exam-paper-done", "experience-opened": "experience-opened", streak: "streak" }[t] || null;
+      "exam-paper-done": "exam-paper-done", "task-revealed": "task-revealed", "experience-opened": "experience-opened", streak: "streak" }[t] || null;
   }
   function str(x, max) { return typeof x === "string" ? x.slice(0, max || 160) : (typeof x === "number" ? String(x) : ""); }
 
@@ -309,11 +315,24 @@ window.KOREN = window.KOREN || {};
         var h = hash(sid + "|" + key), list = s.tasks[sid] || (s.tasks[sid] = []);
         markDay();
         if (list.indexOf(h) >= 0) { out.reason = "repeat"; break; }
+        // T05-1: задача без ✦ (повторение, изпит с вече видян ключ) не се брои и за Голямата награда.
+        if (data.noPoints) { out.reason = "repeat"; break; }
         list.push(h); if (list.length > 300) list.shift();
         s.counts.tasks++; day().t++;
-        if (data.noPoints) { out.reason = "repeat"; break; }
         award(data.usedHint ? rule("taskHint", 1) : rule("task", 2), "task", out);
         break;
+      }
+      // T05-4: верният отговор е бил показан (грешка или „Не знам“). Задачата се помни като видяна: по-късно вярно
+      // решение не дава ✦ и не се брои за Голямата награда.
+      case "task-revealed": {
+        var rsid = str(data.skillId), rkey = data.key != null ? String(data.key) : "";
+        if (!rsid || !rkey) { out.reason = "no-key"; break; }
+        var rh = hash(rsid + "|" + rkey), rl = s.tasks[rsid] || (s.tasks[rsid] = []);
+        if (rl.indexOf(rh) < 0) { rl.push(rh); if (rl.length > 300) rl.shift(); }
+        out.reason = "revealed";
+        markDay();
+        save();
+        return out;
       }
       case "level-up": {
         var id = str(data.skillId);
@@ -336,6 +355,9 @@ window.KOREN = window.KOREN || {};
         markDay();
         s.counts.bestCheckupUp = Math.max(s.counts.bestCheckupUp, up);
         if (total < rule("checkupMin", 10)) { out.reason = "short"; break; }
+        // Молба на Б (T06-6): тест само с „Не знам“ или без нито един верен отговор не дава ✦.
+        var ansd = data.answered == null ? total : int(data.answered, 0, total, 0);
+        if (int(data.correct, 0, total, 0) < 1 || ansd * 2 < total) { out.reason = "not-tried"; break; }
         s.checkups[t] = Math.max(s.checkups[t] || 0, up);
         if (already) { out.reason = "repeat"; break; }
         award(rule("checkup", 5), "checkup", out);
@@ -345,9 +367,18 @@ window.KOREN = window.KOREN || {};
         var pid = str(data.paperId, 120), tot = int(data.total, 0, 1000, 0), cor = int(data.correct, 0, tot, 0);
         if (!pid || !tot) { out.reason = "empty"; break; }
         markDay();
-        var old = s.exams[pid], best = old ? old.best : 0, p2 = old ? 0 : rule("examFirst", 10);
-        if (cor > best) p2 += rule("examTask", 2) * (cor - best);
-        s.exams[pid] = { best: Math.max(best, cor), total: tot, date: old ? old.date : today() };
+        // T05-1: ✦ и постижения само за първото истинско решаване: поне половината задачи с отговор (не „Не знам“)
+        // и поне една вярна. Повторно решаване (ключът вече е видян) не дава ✦ и не брои за „Половината“.
+        var old = s.exams[pid], answered = data.answered == null ? tot : int(data.answered, 0, tot, 0);
+        var tried = answered * 2 >= tot && cor >= 1, p2 = 0;
+        if (old) {
+          old.best = Math.max(old.best, cor); old.total = tot;
+          if (!old.ok && tried && !data.repeat) { old.ok = true; old.first = cor; p2 = rule("examFirst", 10) + rule("examTask", 2) * cor; }
+        } else if (!tried) { out.reason = "not-tried"; break; }
+        else {
+          s.exams[pid] = { best: cor, total: tot, date: today(), first: data.repeat ? 0 : cor, ok: !data.repeat };
+          if (!data.repeat) p2 = rule("examFirst", 10) + rule("examTask", 2) * cor;
+        }
         if (!p2) { out.reason = "repeat"; break; }
         award(p2, "exam", out);
         break;
@@ -357,6 +388,13 @@ window.KOREN = window.KOREN || {};
         if (!xid) { out.reason = "empty"; break; }
         markDay();
         if (s.exps[xid]) { out.reason = "repeat"; break; }
+        // T05-2: в браузъра ✦ идват, когато ученикът се върне след поне минута в преживяването (не за клик).
+        if (!data.done && typeof document !== "undefined" && document.addEventListener) {
+          xpPending[xid] = { t: now(), app: str(data.app, 20) };
+          watchReturn();
+          out.reason = "pending";
+          break;
+        }
         s.exps[xid] = { date: today(), app: str(data.app, 20) || (xid.split(".")[1] || "") };
         award(rule("experience", 3), "xp", out);
         break;
@@ -369,6 +407,29 @@ window.KOREN = window.KOREN || {};
     out.total = s.success;
     if (cfg.autoToast) announce(out);
     return out;
+  }
+
+  // T05-2: отворени 3D преживявания чакат връщане в „Корен“. Брои се времето от отварянето до връщането.
+  var xpPending = {}, xpWatching = false;
+  function settleExperiences() {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    var min = rule("experienceMinSec", 60) * 1000;
+    Object.keys(xpPending).forEach(function (id) {
+      var p = xpPending[id];
+      if (!p.away) return;                       // още не е излизал от страницата
+      delete xpPending[id];
+      if (now() - p.t >= min) onEvent("experience-opened", { id: id, app: p.app, done: true });
+    });
+  }
+  function markAway() { Object.keys(xpPending).forEach(function (id) { xpPending[id].away = true; }); }
+  function watchReturn() {
+    if (xpWatching || typeof document === "undefined" || !document.addEventListener) return;
+    xpWatching = true;
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") markAway(); else settleExperiences(); });
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("blur", markAway);
+      window.addEventListener("focus", settleExperiences);
+    }
   }
 
   /* ---------------- Постижения и Голяма награда ---------------- */
@@ -449,8 +510,9 @@ window.KOREN = window.KOREN || {};
     if (!engine || !engine.on || attached === engine) return false;
     attached = engine;
     engine.on("levelup", function (c) { if (c && !c.inferred) onEvent("level-up", c); });
+    engine.on("profile", function () { S = null; mem = null; load(); syncFromEngine(true); });
     engine.on("progress", function (p) {
-      if (!p) return;
+      if (!p || p.profile) return;
       if (p.reset) { reset(); return; }
       if (p.finished || p.imported) syncFromEngine(false);
     });
@@ -469,7 +531,7 @@ window.KOREN = window.KOREN || {};
     return true;
   }
   function reset() { S = emptyState(); save(); }
-  function setDailyCap(n) { st().settings.dailyCap = n == null || n === "" || +n <= 0 ? null : int(n, 10, 100000, null); save(); return st().settings.dailyCap; }
+  function setDailyCap(n) { st().settings.dailyCap = n == null || n === "" || +n <= 0 ? null : int(n, 10, 100000, null); st().settings.capSet = true; save(); return st().settings.dailyCap; }
   function setAvatar(cat, id) {
     var s = st();
     if (!(cat in s.avatar) || partIds(cat).indexOf(id) < 0) return false;
@@ -500,9 +562,9 @@ window.KOREN = window.KOREN || {};
     return [
       "Вярна задача, решена за първи път: " + rule("task", 2) + " ✦ (с подсказка: " + rule("taskHint", 1) + " ✦).",
       "Ново ниво на умение: „Запознат“ " + (L[2] || 0) + " ✦, „Владее“ " + (L[3] || 0) + " ✦, „Усвоено“ " + (L[4] || 0) + " ✦. Само първия път.",
-      "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден.",
-      "Истински изпит: " + rule("examFirst", 10) + " ✦ първия път и по " + rule("examTask", 2) + " ✦ за всяка вярна задача над досегашния ти резултат.",
-      "Ново 3D преживяване: " + rule("experience", 3) + " ✦.",
+      "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден (ако отговориш на поне половината и имаш поне един верен отговор).",
+      "Истински изпит: " + rule("examFirst", 10) + " ✦ и по " + rule("examTask", 2) + " ✦ за всяка вярна задача – само първия път, когато отговориш на поне половината задачи. После вече знаеш отговорите и ✦ няма.",
+      "Ново 3D преживяване: " + rule("experience", 3) + " ✦, когато се върнеш след поне " + Math.round(rule("experienceMinSec", 60) / 60) + " минута в него.",
       "Повторение на същите задачи не дава ✦. Времето в приложението не дава ✦.",
       "Поредицата дни: до " + rule("restDaysPerWeek", 2) + " почивни дни в седмицата не я прекъсват."
     ];
@@ -664,12 +726,18 @@ window.KOREN = window.KOREN || {};
     if (opts.href) body.appendChild(h("a", { href: opts.href, className: "kg-toast-link", text: opts.linkText || "Виж" }));
     var el = h("div", { className: "kg-toast" + (opts.big ? " kg-toast-big" : "") }, [
       opts.emoji ? h("span", { className: "kg-toast-emoji", "aria-hidden": "true", text: opts.emoji }) : null, body, close]);
-    var timer = null;
-    function hide() { if (timer) clearTimeout(timer); if (el.parentNode) el.parentNode.removeChild(el); }
+    // T06-5: съобщение с връзка стои по-дълго (15 с); спира, докато мишката или фокусът са върху него; Escape го затваря.
+    var timer = null, ms = opts.timeout == null ? (opts.href ? 15000 : 6000) : opts.timeout, hover = false, focus = false;
+    function hide() { if (timer) clearTimeout(timer); timer = null; if (el.parentNode) el.parentNode.removeChild(el); }
+    function arm() { if (timer) clearTimeout(timer); timer = ms > 0 && !hover && !focus ? setTimeout(hide, ms) : null; }
     close.addEventListener("click", hide);
+    el.addEventListener("mouseenter", function () { hover = true; arm(); });
+    el.addEventListener("mouseleave", function () { hover = false; arm(); });
+    el.addEventListener("focusin", function () { focus = true; arm(); });
+    el.addEventListener("focusout", function (ev) { if (!el.contains(ev.relatedTarget)) { focus = false; arm(); } });
+    el.addEventListener("keydown", function (ev) { if (ev.key === "Escape" || ev.key === "Esc") { hide(); } });
     root.appendChild(el);
-    var ms = opts.timeout == null ? 6000 : opts.timeout;
-    if (ms > 0) timer = setTimeout(hide, ms);
+    arm();
     return el;
   }
   function grandToast() {

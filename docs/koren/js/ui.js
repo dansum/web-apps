@@ -406,6 +406,18 @@ window.KOREN = window.KOREN || {};
             });
           }
           walk(n, el);
+          // T06-7: екранните четци не казват горния индекс. Скрит текст: „на степен“ (или „със заряд“ за йон: 2+, −).
+          if (tag === "SUP" && /\S/.test(el.textContent)) {
+            var sr = document.createElement("span");
+            sr.className = "sr-only";
+            // T08-11: електронна конфигурация (1s², 2p⁴) и масово число (¹²C) не са степен.
+            var prevT = n.previousSibling ? String(n.previousSibling.textContent || "") : "";
+            var nextT = n.nextSibling ? String(n.nextSibling.textContent || "") : "";
+            sr.textContent = /^\s*\d*\s*[+−–-]\s*$/.test(el.textContent) ? " със заряд " :
+              /\d[spdf]$/.test(prevT) ? " електрони: " :
+              /^\s*\d+\s*$/.test(el.textContent) && /^[A-Z]/.test(nextT) && !/[\wА-я)]$/.test(prevT) ? " масово число " : " на степен ";
+            dst.appendChild(sr);
+          }
           dst.appendChild(el);
         } else {
           walk(n, dst); // непознат таг: пазим само съдържанието
@@ -483,6 +495,23 @@ window.KOREN = window.KOREN || {};
     mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher",
     exams: "exams", exam: "exams", checkup: "checkup", album: "album", about: "about" };
 
+  // Умение и упражнение нямат свой раздел в менюто: маркираме раздела, от който е дошъл ученикът
+  // (напр. „Начало“ от „План за днес“, „Клончета“, „Ментор“). Помним го и след презареждане (sessionStorage).
+  var NAV_INHERIT = { skill: 1, practice: 1, quiz: 1, challenge: 1, review: 1, retest: 1 };
+  var NAV_KEY_STORE = "koren.ui.navFrom";
+  function navFor(first) {
+    var own = NAV_FOR[first] || "";
+    if (!NAV_INHERIT[first]) {
+      if (own) { try { sessionStorage.setItem(NAV_KEY_STORE, own); } catch (e) { /* без запис */ } }
+      return own;
+    }
+    var from = null;
+    try { from = sessionStorage.getItem(NAV_KEY_STORE); } catch (e) { from = null; }
+    var ok = false;
+    Object.keys(NAV_FOR).forEach(function (k) { if (NAV_FOR[k] === from) ok = true; });
+    return ok ? from : own;
+  }
+
   // Адрес: #/път?ключ=стойност. Q държи параметрите на текущия маршрут.
   var Q = {};
   function rawRoute() {
@@ -535,13 +564,14 @@ window.KOREN = window.KOREN || {};
     if (rawHash && rawHash.indexOf("#/") !== 0 && !firstRender) return; // напр. #main — не е маршрут
     var restoreY = historyEntry();
     closeTutor();
+    stopSpeech();
     holdToasts(false);
     if (mapCleanup) { mapCleanup(); mapCleanup = null; }
     hideTooltip();
     var path = currentPath();
     Q = currentQuery();
     var first = path.split("/")[1] || "";
-    var navKey = NAV_FOR[first] || "";
+    var navKey = navFor(first);
     document.querySelectorAll(".main-nav a").forEach(function (a) {
       if (a.getAttribute("data-route") === navKey) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -679,6 +709,38 @@ window.KOREN = window.KOREN || {};
       (p.why ? '<br><span class="ni-reason">' + esc(p.why) + "</span>" : "") + '</span><span class="lvl lvl-test">Тест</span></a>';
   }
 
+  // T04-1: пропускът под заключено умение, но не по-ниско от „пода“ (клас на ученика − 2). Иначе ядрото (gapFor)
+  // праща седмокласник в 1. клас. Ако под пода няма нищо — null (тогава предлагаме тест за ниво).
+  function gradeFloor(sk) {
+    var ref = studentGrade() || validGrade(sk && sk.grade);
+    return ref ? Math.max(1, ref - 2) : 1;
+  }
+  function gapNear(id, floor) {
+    var e = eng(), sk = getSkill(id);
+    if (!sk || isUnlocked(id)) return null;
+    if (floor == null) floor = gradeFloor(sk);
+    var guard = {};
+    function pre(sid) {
+      var r = safe(function () { return e.prereqsOf(sid); }, null) || (getSkill(sid) || {}).prereqs || [];
+      return r.map(function (p) { return typeof p === "string" ? p : p && p.id; }).filter(function (q) {
+        var s2 = getSkill(q);
+        return s2 && canPractice(q) && (skillState(q).level | 0) < 2 && (validGrade(s2.grade) || floor) >= floor;
+      }).sort(function (a, b) { return (getSkill(b).grade | 0) - (getSkill(a).grade | 0); });
+    }
+    function walk(sid, depth) {
+      if (depth > 30 || guard[sid]) return null;
+      guard[sid] = 1;
+      var miss = pre(sid);
+      for (var i = 0; i < miss.length; i++) {
+        if (isUnlocked(miss[i])) return miss[i];
+        var d = walk(miss[i], depth + 1);
+        if (d) return d;
+      }
+      return miss[0] || null; // по-долу от пода приемаме, че го знае
+    }
+    return walk(id, 0);
+  }
+
   function viewHome() {
     setTitle("");
     var e = eng();
@@ -694,6 +756,9 @@ window.KOREN = window.KOREN || {};
       "<p>Всеки може да научи всичко — стъпка по стъпка. Избери умение от картата или продължи оттам, където спря.</p>" +
       '<p><span class="stat-inline"><b>' + (t.points | 0) + '</b> точки</span>' +
       '<span class="stat-inline"><b>' + (t.streakDays | 0) + '</b> ' + ((t.streakDays | 0) === 1 ? "ден" : "дни") + ' поред</span></p>' +
+      // Изборът на клас е горе, в началото: от него зависят планът и картата.
+      '<div class="field grade-field hero-grade"><label for="home-grade">Твоят клас</label>' + gradeSelect("home-grade", studentGrade(), "Не казвам") +
+      '<span class="small" data-grade-msg aria-live="polite">' + (studentGrade() ? "Картата започва от " + studentGrade() + " клас." : "По избор. Планът и картата ще започват оттам.") + "</span></div>" +
       '<div class="row"><a class="btn btn-secondary" href="#/map">Към картата на знанието</a></div></section>';
 
     if (e.isPersistent && e.isPersistent() === false) {
@@ -717,7 +782,7 @@ window.KOREN = window.KOREN || {};
     // Последното умение е заключено: продължаваме от пропуска под него (доклад 04, т. 4).
     var lastFor = null;
     if (last && !safe(function () { return e.isUnlocked(last); }, true)) {
-      var lg = safe(function () { return e.gapFor(last); }, null);
+      var lg = gapNear(last);
       if (lg) { lastFor = last; last = lg; }
     }
     var plan = (K.mentor && typeof K.mentor.todayPlan === "function") ? (safe(function () { return K.mentor.todayPlan(5); }, []) || []) : [];
@@ -752,7 +817,8 @@ window.KOREN = window.KOREN || {};
       html += due.slice(0, 5).map(function (id) { return nextItem(id, "Време е за преговор"); }).join("");
       html += '<p style="margin-top:12px"><a class="btn btn-primary" href="#/review">Започни преговор</a></p>';
     } else {
-      html += '<p class="muted">Днес няма нищо за преговор. Чудесно! Когато усвоиш умения, тук ще ти напомняме да ги освежиш.</p>';
+      html += dueRetest().length ? '<p class="muted">Днес няма упражнения за преговор. Имаш умения за препитване – виж картата „Препитване“.</p>'
+        : '<p class="muted">Днес няма нищо за преговор. Чудесно! Когато усвоиш умения, тук ще ти напомняме да ги освежиш.</p>';
     }
     html += "</section></div>";
 
@@ -761,9 +827,7 @@ window.KOREN = window.KOREN || {};
     html += '<div class="home-grid home-v3">';
     html += '<section class="card place-card"><h2>Тест за ниво</h2><p>Вече знаеш нещо? Покажи го и докажи много умения наведнъж. Грешките не свалят нивото.</p>' +
       '<div class="row"><a class="btn btn-secondary" href="#/placement' + qs({ g: mine || "" }) + '">Тествай ме</a>' +
-      '<a class="btn btn-ghost" href="#/mybook">Мой учебник</a></div>' +
-      '<div class="field grade-field"><label for="home-grade">Твоят клас</label>' + gradeSelect("home-grade", mine, "Не казвам") +
-      '<span class="small muted" data-grade-msg aria-live="polite">' + (mine ? "Картата започва от " + mine + " клас." : "По избор. Картата ще започва оттам.") + "</span></div></section>";
+      '<a class="btn btn-ghost" href="#/mybook">Мой учебник</a></div></section>';
     html += "</div>";
 
     html += '<h2 class="section-title">Предмети</h2>' + subjectCards();
@@ -880,7 +944,7 @@ window.KOREN = window.KOREN || {};
   // „Учебници“ без нито един учебник: казваме защо и как да се направи свой.
   function textbookEmpty(k) {
     return '<section class="bgroup" data-kind="textbook"' + (k && k !== "textbook" ? " hidden" : "") + ' aria-labelledby="bg-textbook">' +
-      '<h2 id="bg-textbook" class="bgroup-h">Учебници <span class="muted small">0</span></h2>' +
+      '<h2 id="bg-textbook" class="bgroup-h">Учебници</h2>' +
       '<p class="small muted bgroup-note">' + esc(BRANCH_KIND_NOTE.textbook) + "</p>" +
       '<div class="card"><p><b>Още няма учебници на издателства.</b> Ще ги добавим, когато имаме съдържанието им – глави и страници. Не го измисляме.</p>' +
       '<p>Можеш да подредиш уменията като в твоя учебник. Той ще се появи тук като клонче.</p>' +
@@ -904,7 +968,7 @@ window.KOREN = window.KOREN || {};
       (subj ? '<span class="small">Само за <b>' + esc(subj.name) + '</b> · <a href="#/branches">всички</a></span>' : "") + "</div>" +
       '<div class="kf-row"><span class="kf-label" id="bk-l">Вид</span><div class="grade-chips bkinds" role="group" aria-labelledby="bk-l">' +
       '<button type="button" data-k="" aria-pressed="' + (k ? "false" : "true") + '">Всички</button>' +
-      kinds.filter(function (x) { return have[x.id] || (x.id === "textbook" && !subj); }).map(function (x) {
+      kinds.filter(function (x) { return have[x.id]; }).map(function (x) {
         return '<button type="button" data-k="' + esc(x.id) + '" aria-pressed="' + (k === x.id ? "true" : "false") + '">' + esc(x.title) + ' <span class="muted">' + (have[x.id] | 0) + "</span></button>";
       }).join("") + "</div></div></div>";
     html += '<p class="small muted" data-bmsg role="status" aria-live="polite"></p>';
@@ -1159,7 +1223,7 @@ window.KOREN = window.KOREN || {};
 
   function unitBlocks(skills, cache) {
     return byUnit(skills).map(function (g) {
-      return '<div class="kunit"><h4 class="kunit-title">' + esc(g.title) + '</h4><div class="kcards">' +
+      return '<div class="kunit"><h3 class="kunit-title">' + esc(g.title) + '</h3><div class="kcards">' +
         g.skills.map(function (sk) { return kcard(skillInfo(sk, cache)); }).join("") + "</div></div>";
     }).join("");
   }
@@ -1178,8 +1242,8 @@ window.KOREN = window.KOREN || {};
       var m = readyMastery(list, cache);
       var hasReady = m.total > 0;
       return '<section class="lane" style="--c:' + subjColorCss(s.id, s.color) + '" aria-label="' + esc(s.name + ", " + grade + " клас") + '">' +
-        '<div class="lane-head"><span class="lane-stripe" aria-hidden="true"></span><h3><a href="#/subject/' + encodeURIComponent(s.id) + qs({ g: grade }) + '">' +
-        (s.icon ? '<span aria-hidden="true">' + esc(s.icon) + "</span> " : "") + esc(s.name) + "</a></h3>" + (hasReady ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
+        '<div class="lane-head"><span class="lane-stripe" aria-hidden="true"></span><h2><a href="#/subject/' + encodeURIComponent(s.id) + qs({ g: grade }) + '">' +
+        (s.icon ? '<span aria-hidden="true">' + esc(s.icon) + "</span> " : "") + esc(s.name) + "</a></h2>" + (hasReady ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
         '<div class="lane-sub"><span class="small muted">' + esc(countLine(list, cache)) + "</span>" +
         (hasReady ? testLink(s.id, grade, null, "Тествай ме") : "") + "</div>" +
         unitBlocks(list, cache) + "</section>";
@@ -1195,8 +1259,8 @@ window.KOREN = window.KOREN || {};
     return '<div class="lanes">' + gs.map(function (g) {
       var list = groups[g], m = readyMastery(list, cache);
       return '<section class="lane wide" style="--c:' + subjColorCss(subjectId) + '" aria-label="' + esc(s.name + ", " + g + " клас") + '">' +
-        '<div class="lane-head"><span class="lane-stripe" aria-hidden="true"></span><h3><a href="#/subject/' + encodeURIComponent(subjectId) + qs({ g: g }) + '">' +
-        (g ? g + " клас" : "Без клас") + "</a></h3>" + (m.total ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
+        '<div class="lane-head"><span class="lane-stripe" aria-hidden="true"></span><h2><a href="#/subject/' + encodeURIComponent(subjectId) + qs({ g: g }) + '">' +
+        (g ? g + " клас" : "Без клас") + "</a></h2>" + (m.total ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
         '<div class="lane-sub"><span class="small muted">' + esc(countLine(list, cache)) + "</span>" +
         (m.total && g ? testLink(subjectId, g, null, "Тествай ме") : "") + "</div>" +
         unitBlocks(list, cache) + "</section>";
@@ -2200,6 +2264,10 @@ window.KOREN = window.KOREN || {};
       html += '<p class="lock-note"><b>Това умение още е заключено.</b> Първо упражни предпоставките до ниво „' + esc(levelName(2)) +
         '“. Можеш да прочетеш урока и сега.</p>';
     }
+    // T03-3: „Прочети“ и за урока в 1.–2. клас.
+    if (prac && (sk.lesson || []).length && validGrade(sk.grade) && validGrade(sk.grade) <= 2 && canSpeak()) {
+      html += '<p class="speak-row"><button type="button" class="btn btn-ghost btn-small speak-btn" data-speak-lesson>' + SPEAK_LABEL + "</button></p>";
+    }
     (prac ? sk.lesson || [] : []).forEach(function (b, i) {
       var type = BLOCK_LABEL.hasOwnProperty(b.type) ? b.type : "text";
       html += '<section class="lesson-block ' + type + '">' + (BLOCK_LABEL[type] ? '<div class="block-label">' + BLOCK_LABEL[type] + "</div>" : "") +
@@ -2258,6 +2326,16 @@ window.KOREN = window.KOREN || {};
     (sk.lesson || []).forEach(function (b, i) { slots["b" + i] = sanitize(b.html); });
     fill(app, slots);
     bindExperiences(app);
+    var slb = app.querySelector("[data-speak-lesson]");
+    if (slb) slb.addEventListener("click", function () {
+      var parts = [];
+      app.querySelectorAll(".lesson-block").forEach(function (blk) {
+        var lb = blk.querySelector(".block-label"), body = blk.querySelector("[data-slot]");
+        if (lb) parts.push(lb.textContent.trim());
+        if (body) parts.push(speakText(body));
+      });
+      speak(parts.join(". "), slb);
+    });
   }
 
   /* ================= Сесии: упражнение, тест, предизвикателство, преговор ================= */
@@ -2311,8 +2389,73 @@ window.KOREN = window.KOREN || {};
   }
   var LETTERS = ["А", "Б", "В", "Г", "Д", "Е", "Ж", "З"];
 
+  /* ---------- Четене на глас за 1.–2. клас (speechSynthesis, bg-BG) ---------- */
+  // Бутонът се показва само ако браузърът може да чете. Ако списъкът с гласове е зареден и няма български глас — скриваме го.
+  function speechApi() {
+    return typeof window.speechSynthesis === "object" && window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function" ? window.speechSynthesis : null;
+  }
+  function bgVoice() {
+    var sp = speechApi(); if (!sp) return null;
+    var vs = safe(function () { return sp.getVoices(); }, []) || [];
+    for (var i = 0; i < vs.length; i++) if (/^bg/i.test(vs[i].lang || "")) return vs[i];
+    return vs.length ? false : null; // false: гласовете са заредени, но няма български; null: още не знаем
+  }
+  function canSpeak() { return !!speechApi() && bgVoice() !== false; }
+  function stopSpeech() {
+    var sp = speechApi(); if (sp) safe(function () { sp.cancel(); });
+    document.querySelectorAll('[data-act="speak"][data-on]').forEach(function (b) { b.removeAttribute("data-on"); b.innerHTML = SPEAK_LABEL; });
+  }
+  var SPEAK_LABEL = '<span aria-hidden="true">🔊</span> Прочети';
+  (function () {
+    var sp = speechApi();
+    if (sp && typeof sp.addEventListener === "function") sp.addEventListener("voiceschanged", function () {
+      if (bgVoice() === false) document.querySelectorAll(".speak-row").forEach(function (r) { r.hidden = true; });
+    });
+  })();
+  // Видимият текст с паузи между редовете (innerText пази блоковете: „Подсказка 1 от 2. Кажи…“).
+  function speakText(el) {
+    var t = el ? String(el.innerText || el.textContent || "") : "";
+    return t.split(/\n+/).map(function (x) {
+      x = x.replace(/\s+/g, " ").replace(/[.:]\s*$/, "").trim();
+      return /[А-Я]{3}/.test(x) && x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x; // ГЛАВНИ от CSS
+    }).filter(Boolean).join(". ");
+  }
+  function speak(text, btn) {
+    var sp = speechApi(); if (!sp) return;
+    if (btn.hasAttribute("data-on")) { stopSpeech(); return; }
+    stopSpeech();
+    var u = new window.SpeechSynthesisUtterance(text);
+    u.lang = "bg-BG"; u.rate = 0.9;
+    var v = bgVoice(); if (v) u.voice = v;
+    btn.setAttribute("data-on", "1");
+    btn.innerHTML = '<span aria-hidden="true">⏹</span> Спри четенето';
+    u.onend = u.onerror = function () { if (btn.hasAttribute("data-on")) { btn.removeAttribute("data-on"); btn.innerHTML = SPEAK_LABEL; } };
+    safe(function () { sp.speak(u); });
+  }
+
+  /* ---------- Р1-В2: продължаване на сесията след презареждане ---------- */
+  // Ядрото пази текущата сесия в sessionStorage (keepSession/resumeSession/forgetSession). Без тях — както досега.
+  function resumeFor(kind) {
+    var f = api("resumeSession"); if (!f) return null;
+    var rs = safe(function () { return f(location.hash); }, null);
+    if (!rs || !rs.session || !rs.meta || rs.meta.kind !== kind) return null;
+    rs.meta.resumed = true;
+    return rs;
+  }
+  function keepActive(session, meta) {
+    var f = api("keepSession"); if (!f) return;
+    safe(function () { return f(session, { kind: meta.kind, title: meta.title, subtitle: meta.subtitle, back: meta.back, arg: meta.arg,
+      subject: meta.subject, grade: meta.grade, route: location.hash }); });
+  }
+
   function viewSession(kind, arg) {
     var e = eng();
+    var rs0 = resumeFor(kind);
+    if (rs0) {
+      setTitle((rs0.meta.title || KIND_TITLE[kind]) + (rs0.meta.subtitle ? ": " + rs0.meta.subtitle : ""));
+      runSession(rs0.session, rs0.meta);
+      return;
+    }
     var session = null, back = "#/", title = KIND_TITLE[kind], subtitle = "";
     if (kind === "practice") {
       var sk = safe(function () { return e.getSkill(arg); });
@@ -2373,13 +2516,20 @@ window.KOREN = window.KOREN || {};
       return;
     }
     if (kind === "review" && session.ahead) subtitle = "напред (нищо не е просрочено)";
-    runSession(session, { kind: kind, title: title, subtitle: subtitle, back: back, arg: arg });
+    var meta0 = { kind: kind, title: title, subtitle: subtitle, back: back, arg: arg };
+    keepActive(session, meta0);
+    runSession(session, meta0);
   }
 
   function runSession(session, meta) {
     var e = eng();
     var marks = []; // "ok" | "bad" | "hint"
     var cur = typeof session.index === "number" ? session.index : 0;
+    // Продължена сесия: точките отгоре за вече решените задачи.
+    (Array.isArray(session.answers) ? session.answers : []).slice(0, cur).forEach(function (a, i) {
+      marks[i] = a && a.correct ? (a.usedHint ? "hint" : "ok") : "bad";
+    });
+    var resumedNote = !!(meta.resumed && cur > 0);
 
     function shell() {
       var total = session.items.length;
@@ -2393,8 +2543,11 @@ window.KOREN = window.KOREN || {};
         (meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
           : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
-            (meta.kind === "exam" && meta.paper ? " Изпитът тук е непълен: без задачите с чертежи и със свободен отговор." : "")) + "</p>" : "")) +
+            (meta.kind === "exam" && meta.paper ? " Изпитът тук е непълен: без задачите с чертежи и без тези, в които се пише цяло решение." : "") +
+            (meta.kind === "placement" && askConfidence() ? " Ако си сигурен(на), натисни „Знам го“: така доказваш и умения със задачи с 2–3 избора." : "")) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
+        (resumedNote ? '<p class="calm-note resume-note" role="note">Продължаваш оттам, докъдето стигна. ' +
+          '<button type="button" class="link-btn" data-restart>Започни отначало</button></p>' : "") +
         '<div class="practice-top"><div class="bar thick" role="progressbar" aria-label="Напредък в сесията" aria-valuemin="0" aria-valuemax="' + total +
         '" aria-valuenow="' + cur + '"><span style="width:' + pct + '%"></span></div><span class="small muted"><b>' + Math.min(cur + 1, total) + "</b> от " + total + "</span></div>" +
         '<div class="session-dots" aria-hidden="true">' + dots + "</div>" +
@@ -2403,9 +2556,23 @@ window.KOREN = window.KOREN || {};
 
     function showQuestion() {
       closeTutor();
+      stopSpeech();
       if (cur >= session.items.length) return finish();
       holdToasts(true);
       app.innerHTML = shell();
+      resumedNote = false;
+      // „← Назад“ към същия адрес (тест за напредъка): забравяме сесията и показваме страницата наново.
+      var bl = app.querySelector(".practice > .breadcrumbs a");
+      if (bl && bl.getAttribute("href") === location.hash) bl.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var ff0 = api("forgetSession"); if (ff0) safe(function () { return ff0(); });
+        render();
+      });
+      var rb = app.querySelector("[data-restart]");
+      if (rb) rb.addEventListener("click", function () {
+        var ff = api("forgetSession"); if (ff) safe(function () { return ff(); });
+        render();
+      });
       var holder = app.querySelector('[data-slot="q"]');
       holder.appendChild(questionCard(session.items[cur]));
     }
@@ -2426,6 +2593,10 @@ window.KOREN = window.KOREN || {};
       if (meta.kind === "exam") html += '<div class="question-skill">Задача ' + esc(item.n || cur + 1) + (item.points ? " · " + esc(fmtPts(item.points)) + " " + (item.points === 1 ? "точка" : "точки") : "") + "</div>";
       else if (sk && meta.kind !== "practice") html += '<div class="question-skill">' + esc(sk.title) + "</div>";
       html += '<div class="prompt" id="' + qid + '-prompt" data-slot="prompt"></div>';
+      var gradeN = validGrade(sk && sk.grade) || validGrade(meta.grade);
+      if (gradeN && gradeN <= 2 && canSpeak()) {
+        html += '<p class="speak-row"><button type="button" class="btn btn-ghost btn-small speak-btn" data-act="speak">' + SPEAK_LABEL + "</button></p>";
+      }
 
       if (ex.type === "choice" || ex.type === "multi") {
         if (ex.type === "multi") html += '<p class="multi-note">Избери всички верни отговори.</p>';
@@ -2447,7 +2618,7 @@ window.KOREN = window.KOREN || {};
       }
       if (askConfidence() && !testMode) {
         html += '<div class="confidence" role="group" aria-labelledby="' + qid + '-conf"><div class="conf-head">' +
-          '<span id="' + qid + '-conf">Колко си сигурен? <span class="muted">(по желание)</span></span>' +
+          '<span id="' + qid + '-conf">Колко си сигурен(на)? <span class="muted">(по желание)</span></span>' +
           '<button type="button" class="conf-off" data-act="conf-off">Не питай</button></div><div class="conf-opts">' +
           CONF.map(function (c) { return '<button type="button" class="conf-btn" data-conf="' + c[0] + '" aria-pressed="false">' + esc(c[1]) + "</button>"; }).join("") +
           "</div></div>";
@@ -2800,6 +2971,22 @@ window.KOREN = window.KOREN || {};
           return;
         }
         if (act === "tutor") { openTutor(b); return; }
+        if (act === "speak") {
+          // Условието и, ако има, отговорите за избор: „А: …, Б: …“.
+          var pr = card.querySelector('[data-slot="prompt"]');
+          var txt = pr ? pr.textContent.replace(/\s+/g, " ").trim() : "";
+          card.querySelectorAll(".choice").forEach(function (lab, i) {
+            var c = lab.querySelector('[data-slot="c' + i + '"]');
+            if (c) txt += ". " + (LETTERS[i] || i + 1) + ": " + c.textContent.replace(/\s+/g, " ").trim();
+          });
+          // T03-3: и отворените подсказки, отговора на проверката и решението.
+          [hintBox, fb].forEach(function (box) {
+            var bt = speakText(box);
+            if (bt) txt += ". " + bt;
+          });
+          speak(txt, b);
+          return;
+        }
         if (act === "hint") showHint();
         else if (act === "skip" || act === "solution") giveUp();
         else if (act === "next") goNext();
@@ -2898,11 +3085,20 @@ window.KOREN = window.KOREN || {};
     var gap = null;
     if ((meta.kind === "practice" || meta.kind === "quiz") && total && pct < 60) {
       var gsid = meta.kind === "practice" ? meta.arg : null;
-      gap = gsid ? safe(function () { return e.gapFor(gsid); }, null) : null;
+      gap = gsid ? gapNear(gsid) : null;
+      var deepGap = !gap && gsid && !isUnlocked(gsid) ? safe(function () { return e.gapFor(gsid); }, null) : null;
       setUiPref("struggle", gsid ? { skillId: gsid, gap: gap || null, at: Date.now() } : null);
     } else if (meta.kind === "practice" && pct >= 60) {
       var stg = uiPrefs().struggle;
       if (stg && (stg.skillId === meta.arg || stg.gap === meta.arg)) setUiPref("struggle", null);
+    }
+    var gsk0 = !gap && deepGap && getSkill(meta.arg);
+    if (gsk0 && validGrade(gsk0.grade) > 1) {
+      // Пропускът е много по-долу: не пращаме в 1. клас, а предлагаме тест за ниво за по-долен клас.
+      var tg = validGrade(gsk0.grade) - 1;
+      html += '<section class="card gap-card" style="margin-top:16px"><h2 class="h-small">Започни от тук</h2>' +
+        "<p>Може да ти липсва нещо от по-долните класове. Тестът за ниво ще покаже какво вече знаеш и откъде да продължиш.</p>" +
+        '<div class="row"><a class="btn btn-primary" href="#/placement/go' + qs({ s: gsk0.subject, g: tg }) + '">Тест за ниво: ' + tg + ". клас</a></div></section>";
     }
     if (gap && getSkill(gap)) {
       var gsk = getSkill(gap);
@@ -2910,7 +3106,7 @@ window.KOREN = window.KOREN || {};
         '<p>За „' + esc((getSkill(meta.arg) || {}).title || "") + '“ ти трябва първо „' + esc(gsk.title) + '“' +
         (gsk.grade ? " (" + gsk.grade + ". клас)" : "") + '. Като го научиш, другото ще е по-лесно.</p>' +
         '<div class="row"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(gap) + '">Упражни „' + esc(gsk.title) + '“</a>' +
-        '<a class="btn btn-ghost" href="#/skill/' + encodeURIComponent(gap) + '">Към урока</a></div></section>';
+        '<a class="btn btn-ghost" href="#/skill/' + encodeURIComponent(gap) + '">Урокът за „' + esc(gsk.title) + '“</a></div></section>';
     }
     var again = meta.kind === "practice" ? "#/practice/" + encodeURIComponent(meta.arg) :
       meta.kind === "quiz" ? "#/quiz/" + encodeURIComponent(meta.arg) :
@@ -2919,13 +3115,13 @@ window.KOREN = window.KOREN || {};
     html += '<div class="practice-actions"><button type="button" class="btn ' + (gap ? "btn-secondary" : "btn-primary") + '" data-again>Още веднъж</button>' +
       '<a class="btn btn-secondary" href="' + esc(meta.back) + '">' + (meta.kind === "practice" ? "Към урока" : "Назад") + "</a>" +
       '<a class="btn btn-ghost" href="#/">Начало</a></div>' +
-      (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Скрил си въпроса „Колко си сигурен?“. ' +
+      (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Въпросът „Колко си сигурен(на)?“ е скрит. ' +
         '<button type="button" class="conf-off" data-conf-on>Покажи го пак</button></p>') + "</div>";
     app.innerHTML = html;
     var confOn = app.querySelector("[data-conf-on]");
     if (confOn) confOn.addEventListener("click", function () {
       setUiPref("askConfidence", true);
-      confOn.parentNode.textContent = "Готово — пак ще те питаме колко си сигурен.";
+      confOn.parentNode.textContent = "Готово — пак ще те питаме колко си сигурен(на).";
     });
 
     var cel = "";
@@ -2986,8 +3182,19 @@ window.KOREN = window.KOREN || {};
       '</div><p class="celebrate" aria-live="polite"></p></div>';
 
     html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Доказани умения</h2>' +
-      (raised.length ? '<p class="small muted">Реши 2 от 2 задачи вярно — умението е поне „' + esc(levelName(3)) + '“.</p><ul class="change-list">' + raised.map(li).join("") + "</ul>" :
+      (raised.length ? '<p class="small muted">Всички задачи за умението са верни и без подсказка — умението е поне „' + esc(levelName(3)) + '“.</p><ul class="change-list">' + raised.map(li).join("") + "</ul>" :
         '<p class="muted">Този път не доказа нови умения. Няма проблем — започни от уроците и пробвай пак по-късно.</p>') + "</section>";
+    // Верни, но още не доказани (лесно се налучкват, видени наскоро или „Предполагам“).
+    var UNPROVEN_WHY = { guess: "задачите лесно се налучкват", repeat: "видя задачите наскоро", unsure: "не беше сигурен(на)" };
+    var unproven = (P && Array.isArray(P.unproven) ? P.unproven : []).filter(function (u) { return u && getSkill(u.skillId); });
+    if (res.placementNote || unproven.length) {
+      html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Верни, но още не доказани</h2>' +
+        (res.placementNote ? '<p class="small muted">' + esc(String(res.placementNote).replace("„Сигурен съм“", "„Знам го“")) + "</p>" : "") +
+        (unproven.length ? '<ul class="change-list">' + unproven.map(function (u) {
+          return '<li><span class="ch-title">' + skillLink(u.skillId) + (UNPROVEN_WHY[u.why] ? ' <span class="small muted">(' + esc(UNPROVEN_WHY[u.why]) + ")</span>" : "") +
+            "</span>" + lvlPill(skillState(u.skillId).level) + "</li>";
+        }).join("") + "</ul>" : "") + "</section>";
+    }
     if (inferred.length) {
       html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Умения отдолу</h2><p class="small muted">Ползваш ги в доказаните умения. Затова ги отбелязахме като „' +
         esc(levelName(2)) + '“.</p><ul class="change-list">' + inferred.map(li).join("") + "</ul></section>";
@@ -2999,7 +3206,8 @@ window.KOREN = window.KOREN || {};
     var subjId = meta.arg && meta.arg.s;
     var brId = meta.arg && meta.arg.b;
     // Слаб тест: следващият тест е за по-долния клас, а първото умение за учене е с бутон (доклади 03–04).
-    var pg = meta.arg && validGrade(meta.arg.g);
+    var pg = (meta.arg && validGrade(meta.arg.g)) || 0;
+    var floorG = pg ? Math.max(1, pg - 2) : (studentGrade() ? Math.max(1, studentGrade() - 2) : 1);
     var weak = total && correct / total < 0.5;
     var lowerG = null, startId = null;
     if (weak && subjId && pg) {
@@ -3013,9 +3221,9 @@ window.KOREN = window.KOREN || {};
       for (var fi = 0; fi < failed.length && !startId; fi++) {
         var fid = idsOf([failed[fi]])[0];
         if (!fid || (skillState(fid).level | 0) >= 2) continue;
-        var cand = safe(function () { return eng().isUnlocked(fid); }, false) ? fid : safe(function () { return eng().gapFor(fid); }, null);
+        var cand = safe(function () { return eng().isUnlocked(fid); }, false) ? fid : gapNear(fid, floorG);
         var cg = cand && getSkill(cand) ? getSkill(cand).grade | 0 : 0;
-        if (cand && (!pg || !cg || cg >= pg - 1)) startId = cand;
+        if (cand && (!cg || cg >= floorG)) startId = cand;
       }
     }
     if (startId || lowerG) {
@@ -3423,6 +3631,85 @@ window.KOREN = window.KOREN || {};
     teacher: ["renderTeacherView", "За учители"]
   };
 
+  /* ---------- Р1-В3: профили на едно устройство (братя и сестри) ---------- */
+  // Имената се показват само чрез esc(). До 20 знака; подсказка да не се пише истинско име (Сигурност).
+  var PROFILE_NAME_MAX = 20;
+  var PROFILE_HINT = "Не пиши истинското си име. Напиши прякор или „Профил 1“.";
+  function hasProfiles() { return !!(api("profiles") && api("addProfile") && api("switchProfile")); }
+  function profileName(n) { return String(n || "").replace(/[<>"']/g, "").replace(/\s+/g, " ").trim().slice(0, PROFILE_NAME_MAX); }
+  function profilesCard() {
+    var sec = document.createElement("section");
+    sec.className = "card profiles-card";
+    sec.setAttribute("aria-labelledby", "pf-h");
+    var mode = { edit: null, del: null }, msg = "";
+    function draw(focusSel) {
+      var list = safe(function () { return eng().profiles(); }, []) || [];
+      var html = '<h2 class="h-small" id="pf-h">Профили на това устройство</h2>' +
+        '<p class="small muted">Всеки, който учи на това устройство, може да има свой профил. Нивата, ✦ и напредъкът се пазят отделно.</p>' +
+        '<ul class="list-plain pf-list">' + list.map(function (x) {
+          var nm = esc(x.name);
+          if (mode.edit === x.id) {
+            return '<li class="pf-row"><form class="pf-form" data-pf-rename="' + esc(x.id) + '"><label for="pf-rn">Ново име</label>' +
+              '<input id="pf-rn" type="text" maxlength="' + PROFILE_NAME_MAX + '" autocomplete="off" value="' + nm + '" aria-describedby="pf-rn-hint">' +
+              '<span class="small muted" id="pf-rn-hint">' + esc(PROFILE_HINT) + "</span>" +
+              '<span class="row"><button type="submit" class="btn btn-primary btn-small">Запази</button>' +
+              '<button type="button" class="btn btn-ghost btn-small" data-pf="cancel">Откажи</button></span></form></li>';
+          }
+          if (mode.del === x.id) {
+            return '<li class="pf-row pf-del" role="group" aria-labelledby="pf-dq"><p id="pf-dq"><b>Да изтрия ли профила „' + nm + '“?</b> Целият му напредък ще се изтрие от това устройство. Не може да се върне.</p>' +
+              '<span class="row"><button type="button" class="btn btn-danger btn-small" data-pf="del-yes" data-id="' + esc(x.id) + '">Изтрий профила</button>' +
+              '<button type="button" class="btn btn-ghost btn-small" data-pf="cancel">Откажи</button></span></li>';
+          }
+          return '<li class="pf-row"><span class="pf-name">' + (x.active ? '<span aria-hidden="true">● </span>' : "") + nm +
+            (x.active ? ' <span class="small muted">(сега учиш с него)</span>' : "") + "</span>" +
+            '<span class="row pf-acts">' +
+            (x.active ? "" : '<button type="button" class="btn btn-secondary btn-small" data-pf="switch" data-id="' + esc(x.id) + '">Учи с този профил<span class="sr-only">: ' + nm + "</span></button>") +
+            '<button type="button" class="btn btn-ghost btn-small" data-pf="edit" data-id="' + esc(x.id) + '">Преименувай<span class="sr-only"> ' + nm + "</span></button>" +
+            (list.length > 1 ? '<button type="button" class="btn btn-ghost btn-small" data-pf="del" data-id="' + esc(x.id) + '">Изтрий<span class="sr-only"> ' + nm + "</span></button>" : "") +
+            "</span></li>";
+        }).join("") + "</ul>" +
+        (list.length < 8 ? '<form class="pf-form pf-add" data-pf-add><label for="pf-new">Нов профил</label>' +
+          '<input id="pf-new" type="text" maxlength="' + PROFILE_NAME_MAX + '" autocomplete="off" placeholder="напр. Профил ' + (list.length + 1) + '" aria-describedby="pf-new-hint">' +
+          '<span class="small muted" id="pf-new-hint">' + esc(PROFILE_HINT) + " До " + PROFILE_NAME_MAX + " знака.</span>" +
+          '<span class="row"><button type="submit" class="btn btn-secondary btn-small">Добави профил</button></span></form>' :
+          '<p class="small muted">Може до 8 профила.</p>') +
+        '<p class="small" role="status" aria-live="polite" data-pf-msg>' + esc(msg) + "</p>";
+      sec.innerHTML = html;
+      msg = "";
+      var f = focusSel && sec.querySelector(focusSel); if (f) f.focus();
+    }
+    sec.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-pf]"); if (!b) return;
+      var act = b.getAttribute("data-pf"), id = b.getAttribute("data-id");
+      if (act === "switch") { if (safe(function () { return eng().switchProfile(id); }, false)) location.reload(); return; }
+      if (act === "edit") { mode = { edit: id, del: null }; draw("#pf-rn"); return; }
+      if (act === "del") { mode = { edit: null, del: id }; draw('[data-pf="cancel"]'); return; }
+      if (act === "cancel") { mode = { edit: null, del: null }; draw("#pf-h"); return; }
+      if (act === "del-yes") { if (safe(function () { return eng().deleteProfile(id); }, false)) location.reload(); return; }
+    });
+    sec.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var fm = ev.target;
+      if (fm.hasAttribute("data-pf-add")) {
+        var nm = profileName(fm.querySelector("input").value);
+        var nid = safe(function () { return eng().addProfile(nm); }, null);
+        msg = nid ? "Добавихме профила. Натисни „Учи с този профил“, за да учиш с него." : "Не успяхме да добавим профил.";
+        draw("[data-pf-msg]");
+        return;
+      }
+      var rid = fm.getAttribute("data-pf-rename");
+      if (rid) {
+        var rn = profileName(fm.querySelector("input").value);
+        if (api("renameProfile") && rn) safe(function () { return eng().renameProfile(rid, rn); });
+        mode = { edit: null, del: null }; msg = rn ? "Името е сменено." : "";
+        draw('[data-id="' + rid + '"][data-pf="edit"]');
+      }
+    });
+    draw();
+    var h = sec.querySelector("#pf-h"); if (h) h.setAttribute("tabindex", "-1");
+    return sec;
+  }
+
   function viewMentor(which) {
     var v = MENTOR_VIEWS[which];
     setTitle(v[1]);
@@ -3434,7 +3721,8 @@ window.KOREN = window.KOREN || {};
     }
     app.innerHTML = "";
     // v0.6, 15.4: след теста за напредъка — режим „промяна“ над обичайния изглед.
-    if (which === "progress" && Q.mode === "change") app.appendChild(checkupChangePanel());
+    var chgPanel = which === "progress" && Q.mode === "change" ? checkupChangePanel() : null;
+    if (chgPanel) app.appendChild(chgPanel);
     var el = document.createElement("div");
     el.className = "mentor-root";
     app.appendChild(el);
@@ -3444,6 +3732,13 @@ window.KOREN = window.KOREN || {};
       app.innerHTML = comingSoon(v[1]);
       return;
     }
+    // T06-4: резултатът от теста е веднага след заглавието „Моят напредък“ (h1 → h2), за да се чете след фокуса.
+    var mh1 = chgPanel && el.querySelector("h1");
+    if (mh1) {
+      var after = mh1.nextElementSibling && mh1.nextElementSibling.classList.contains("mn-lead") ? mh1.nextElementSibling : mh1;
+      after.parentNode.insertBefore(chgPanel, after.nextSibling);
+    }
+    if (which === "progress" && hasProfiles()) app.appendChild(profilesCard());
     liftCaptions(el);
     // Менторът прерисува таблиците (напр. при смяна на предмета) — повтаряме.
     if (typeof MutationObserver === "function") {
@@ -3467,6 +3762,10 @@ window.KOREN = window.KOREN || {};
       wrap.parentNode.insertBefore(p, wrap);
       cap.classList.add("sr-only");
       cap.setAttribute("data-lifted", "1");
+      // Една спирка за Tab за цялата карта (не за всяка клетка), с описание. Стрелките я плъзгат.
+      wrap.setAttribute("tabindex", "0");
+      wrap.setAttribute("role", "region");
+      wrap.setAttribute("aria-label", cap.textContent + " Плъзгай със стрелките.");
     });
   }
 
@@ -3512,6 +3811,7 @@ window.KOREN = window.KOREN || {};
   }
   function experienceCard(list) {
     return '<section class="card xp-card"><h2 class="h-small"><span aria-hidden="true">🥽</span> 3D преживяване</h2>' +
+      '<p class="small muted xp-yt">Отваря се в нов раздел. Някои сцени имат видео от YouTube.</p>' +
       list.slice(0, 3).map(function (x) {
         return '<div class="xp-item"><p class="xp-title"><b>' + esc(x.title) + '</b><br><span class="small muted">' + esc(x.appTitle || "") +
           (x.grade ? ", " + esc(x.grade) + ". клас" : "") + "</span></p>" +
@@ -3542,12 +3842,15 @@ window.KOREN = window.KOREN || {};
     if (!hasGame()) { slot.hidden = true; return; }
     slot.hidden = false;
     safe(function () { K.game.renderMini(slot); });
+    var a = slot.querySelector("a");
+    if (a) a.title = "✦ „Успех“ се печели с учене. Не е същото като точките за нивата.";
   }
   function viewAlbum() {
     setTitle("Албум");
     if (!hasGame() || typeof K.game.renderAlbum !== "function") { app.innerHTML = comingSoon("Албум"); return; }
     app.innerHTML = '<h1 class="page-title">Албум</h1>' +
       '<p class="lead">Тук са твоят „Успех“ (✦), постиженията и аватарът. ✦ се печели с учене: нови умения, вярно решени задачи, тестове и изпити.</p>' +
+      '<p class="small muted album-note"><b>✦ и точките – каква е разликата?</b> Точките (на „Начало“ и при уменията) показват колко знаеш: те растат и падат с нивата. ✦ показва колко си се трудил и не намалява.</p>' +
       '<div data-album></div><div data-avatar></div>';
     var ok = safe(function () { K.game.renderAlbum(app.querySelector("[data-album]")); return true; }, false);
     if (typeof K.game.renderAvatar === "function") safe(function () { K.game.renderAvatar(app.querySelector("[data-avatar]"), { editable: true }); });
@@ -3574,9 +3877,10 @@ window.KOREN = window.KOREN || {};
       ranges.push(a === b ? String(a) : a + "–" + b);
       i++;
     }
-    return "Тук са " + plural(p.taskCount, "задача", "задачи") + " от изпита." +
-      (ranges.length ? " Липсват задачи " + ranges.join(", ") + "." : "") +
-      " Задачите с чертежи и със свободен отговор не са включени" + (p.lastTask ? ", вкл. тези след задача " + p.lastTask + ", ако има такива" : "") + "." +
+    var cnt = p.numberCount || p.taskCount;
+    return "Тук са " + plural(cnt, "задача", "задачи") + " от изпита." +
+      (ranges.length ? (ranges.length === 1 && ranges[0].indexOf("–") < 0 ? " Липсва задача " : " Липсват задачи ") + ranges.join(", ") + "." : "") +
+      " Задачите с чертежи и тези, в които се пише цяло решение, не са включени" + "" + "." +
       " Точките са само за задачите тук, не за целия изпит.";
   }
   function examResultLine(p) {
@@ -3623,7 +3927,7 @@ window.KOREN = window.KOREN || {};
       sec("Какви данни излизат от браузъра", "<ul>" +
         "<li><b>Изпращаме</b>: предмета, умението, класа, условието на задачата, верния отговор (за да проверява разсъжденията, без да го казва) и репликите в разговора.</li>" +
         "<li><b>Не изпращаме</b>: име, имейл, напредък, отговори от други задачи и данни за устройството.</li>" +
-        "<li>Преди да излезе, всяка реплика се проверява. Имейл, телефон, ЕГН, име след „казвам се“, адрес и училище се заменят със „[скрито]“.</li>" +
+        "<li>Преди да излезе, всяка реплика се проверява. Често срещаните лични данни (имейл, телефон, ЕГН, име след „казвам се“ или „името ми е“, адрес с „ул.“ и номер на училище) се заменят със „[скрито]“. Проверката не хваща всичко. Затова не пиши име, адрес и училище.</li>" +
         "<li>Искаме от OpenRouter само доставчици, които не пазят и не обучават модели върху разговорите. При европейския модел искаме и нулево запазване на данните.</li>" +
         "<li>Разговорът минава през OpenRouter, компания от САЩ. Подробности има в „Лични данни“.</li>" +
         "<li>„Корен“ не пази разговорите. Когато затвориш ментора, разговорът изчезва.</li></ul>") +
@@ -3675,10 +3979,11 @@ window.KOREN = window.KOREN || {};
         "<li>Ключът за ментора и разговорът с него се пазят само в отворения раздел (sessionStorage). Изтриват се, когато го затвориш.</li></ul>" +
         "<p>Основание: използваш услугата, която си поискал. За тези записи не е нужно съгласие, защото са необходими за работата на страницата.</p>") +
       sec("Статистика за посещенията", "<p>Ако натиснеш „Приемам“, Google Analytics брои посещенията. Google слага бисквитки и получава адреса на страницата, вида на устройството и приблизително местоположение. Не изпращаме име, отговори или напредък.</p>" +
-        "<p>Основание: твоето съгласие. Без него Google не се зарежда. Можеш да го оттеглиш с бутона „Статистика за посещенията“ най-долу на страницата.</p>" +
+        "<p>Основание: твоето съгласие. Без него „Корен“ не зарежда Google Analytics. Можеш да го оттеглиш с бутона „Статистика за посещенията“ най-долу на страницата.</p>" +
+        "<p><b>Внимание:</b> някои 3D преживявания се отварят на друга страница на ОбР и показват видео от YouTube. YouTube (Google) може да получи данни, щом страницата се отвори.</p>" +
         "<p>Google може да обработва данните и извън ЕС. Подробности: " + ext("https://policies.google.com/technologies/partner-sites?hl=bg", "как Google ползва данните") + ".</p>") +
       sec("Менторът с изкуствен интелект", "<p>Менторът не е задължителен. Включва го възрастен със свой ключ за OpenRouter.</p><ul>" +
-        "<li><b>Какво се изпраща</b>: задачата, верният ѝ отговор и репликите в разговора. Без име и без напредък. Имейл, телефон, ЕГН, имена, адреси и училища се скриват преди изпращане.</li>" +
+        "<li><b>Какво се изпраща</b>: задачата, верният ѝ отговор и репликите в разговора. Без име и без напредък. Преди изпращане скриваме често срещаните лични данни: имейл, телефон, ЕГН, име след „казвам се“ или „името ми е“, адрес с „ул.“ и номер на училище. Проверката не хваща всичко, затова не пиши лични данни в разговора.</li>" +
         "<li><b>Към кого</b>: OpenRouter (САЩ) препраща разговора към избрания модел.</li>" +
         "<li><b>Само европейски модел</b> (по подразбиране): моделът е на Mistral (Франция), на сървъри в ЕС, без запазване на разговора след отговора.</li>" +
         "<li><b>Ако възрастният изключи тази настройка</b>: могат да се избират и модели на Anthropic, OpenAI и Google. Те може да обработват разговора в САЩ. Пак искаме само доставчици, които не пазят и не обучават модели върху разговорите.</li>" +
@@ -3700,6 +4005,21 @@ window.KOREN = window.KOREN || {};
       '<p class="small muted">Последна промяна: 5 декември 2026 г. Ако променим тази страница, ще го отбележим тук.</p>';
   }
 
+  // Общият брой точки на целия изпит по официалния ключ (поле officialMaxPoints в data/exams.js).
+  // Ядрото може още да не го подава — тогава го четем от суровите данни.
+  function officialMax(p) {
+    var v = +p.officialMaxPoints;
+    if (!(v > 0)) {
+      var raw = ((K.content && K.content.examPapers) || []).filter(function (x) { return x && x.id === p.id; })[0];
+      v = raw ? +raw.officialMaxPoints : 0;
+    }
+    return v > 0 && isFinite(v) ? v : 0;
+  }
+  function examPtsLine(p, suffix) {
+    var om = officialMax(p);
+    if (p.maxPoints && om && om > p.maxPoints) return fmtPts(p.maxPoints) + " от " + fmtPts(om) + " точки на изпита са тук";
+    return p.maxPoints ? fmtPts(p.maxPoints) + " точки" + (suffix || "") : "";
+  }
   function viewExams() {
     setTitle("Изпити");
     var list = examList();
@@ -3718,7 +4038,7 @@ window.KOREN = window.KOREN || {};
         '<div class="card-grid exam-grid">' + by[ex].map(function (p) {
           return '<article class="card exam-card"><h3><a href="' + examHref(p.id) + '">' + esc(p.subjectName) + ", " + esc(p.year) + "</a></h3>" +
             '<p class="small muted">' + esc(p.session || "") + (p.session ? " · " : "") + plural(p.taskCount, "задача", "задачи") +
-            (p.maxPoints ? " · " + fmtPts(p.maxPoints) + " точки" : "") + "</p>" +
+            (p.maxPoints ? " · " + examPtsLine(p) : "") + "</p>" +
             examResultLine(p) + examSource(p) +
             '<div class="row exam-acts"><a class="btn btn-primary btn-small" href="' + examHref(p.id) + '">Реши изпита<span class="sr-only">: ' + esc(p.title) + "</span></a>" +
             (branchGet(p.branchId) ? '<a class="btn btn-ghost btn-small" href="' + branchHref(p.branchId) + '">Уменията<span class="sr-only"> от ' + esc(p.title) + "</span></a>" : "") +
@@ -3726,7 +4046,7 @@ window.KOREN = window.KOREN || {};
         }).join("") + "</div>" +
         (br ? '<p class="small"><a href="' + branchHref(br.id) + '">Клончето „' + esc(br.title) + "“ →</a></p>" : "") + "</section>";
     });
-    html += '<p class="small muted">Пропуснати са задачите с чертежи, които не могат да се опишат точно с думи, и задачите със свободен отговор. Изпитът не сменя нивата на уменията — за това е „Тест за напредъка“.</p>';
+    html += '<p class="small muted">Пропуснати са задачите с чертежи, които не могат да се опишат точно с думи, и задачите, в които се пише цяло решение. Изпитът не сменя нивата на уменията — за това е „Тест за напредъка“.</p>';
     app.innerHTML = html;
   }
   function viewExam(id) {
@@ -3735,7 +4055,7 @@ window.KOREN = window.KOREN || {};
     setTitle(p.title);
     var html = '<div class="breadcrumbs"><a href="#/exams">Изпити</a> › ' + esc(p.examTitle) + "</div>" +
       '<h1 class="page-title">' + esc(p.title) + "</h1>" +
-      '<section class="card exam-intro"><p>' + plural(p.taskCount, "задача", "задачи") + (p.maxPoints ? " · " + fmtPts(p.maxPoints) + " точки по ключа" : "") +
+      '<section class="card exam-intro"><p>' + plural(p.taskCount, "задача", "задачи") + (p.maxPoints ? " · " + examPtsLine(p, " по ключа") : "") +
       (p.session ? " · " + esc(p.session) : "") + "</p>" +
       '<p class="small exam-partial"><b>Непълен изпит.</b> ' + esc(examPartial(p)) + "</p>" +
       '<p class="small">Решавай спокойно. След всеки отговор виждаш верния отговор от ключа и защо е такъв. Накрая — резултатът спрямо ключа.</p>' +
@@ -3747,10 +4067,19 @@ window.KOREN = window.KOREN || {};
   function viewExamGo(id) {
     var p = examGet(id), fn = api("startExam");
     if (!p || !fn) { setTitle("Няма такъв изпит"); app.innerHTML = '<div class="breadcrumbs"><a href="#/exams">Изпити</a></div>' + notFound("такъв изпит"); return; }
+    var rs = resumeFor("exam");
+    if (rs && rs.meta.arg === p.id) {
+      setTitle("Изпит: " + p.title);
+      rs.meta.paper = p;
+      runSession(rs.session, rs.meta);
+      return;
+    }
     var ses = safe(function () { return fn(p.id); }, null);
     setTitle("Изпит: " + p.title);
     if (!ses || !ses.items || !ses.items.length) { app.innerHTML = '<h1 class="page-title">' + esc(p.title) + '</h1><div class="empty">В този изпит още няма задачи.</div>'; return; }
-    runSession(ses, { kind: "exam", title: "Изпит", subtitle: p.title, back: examHref(p.id), arg: p.id, subject: p.subject, grade: p.grade, paper: p });
+    var emeta = { kind: "exam", title: "Изпит", subtitle: p.title, back: examHref(p.id), arg: p.id, subject: p.subject, grade: p.grade, paper: p };
+    keepActive(ses, emeta);
+    runSession(ses, emeta);
   }
   // Отговорът като текст (HTML от съдържанието минава през inline()).
   function choiceHtml(ex, i) { return esc(LETTERS[i] || String(i + 1)) + ") " + ((ex.choices || [])[i] == null ? "" : String(ex.choices[i])); }
@@ -3775,8 +4104,10 @@ window.KOREN = window.KOREN || {};
     var html = '<div class="practice"><div class="card result-hero pop"><h1 class="page-title">Изпитът е готов</h1>' +
       '<div class="result-score">' + (res.correct | 0) + "/" + (res.total | 0) + "</div>" +
       '<p class="muted">' + esc(p.title) + " · " + fmtPts(res.examPoints) + " от " + fmtPts(res.maxPoints) + " точки за задачите тук" +
+      (officialMax(p) > res.maxPoints ? " (целият изпит е от " + fmtPts(officialMax(p)) + " точки)" : "") +
       (g ? ' · <span class="success-delta">+' + g + " ✦</span>" : "") + "</p>" +
       (res.answered < res.total ? '<p class="small muted">Отговорени: ' + (res.answered | 0) + " от " + (res.total | 0) + ".</p>" : "") +
+      (res.repeat || (session && session.repeat) ? '<p class="small calm">Вече си виждал отговорите на този изпит, затова няма ✦. Резултатът се пази.</p>' : "") +
       '<p class="small exam-partial">' + esc(examPartial(p)) + "</p>" +
       '<p class="small">' + (res.first ? "Това е първото ти решаване на този изпит." : "Най-добър резултат досега: " + (res.best | 0) + " от " + (res.total | 0) + ".") + "</p></div>";
     html += '<section class="card"><h2 class="h-small">Отговорите спрямо официалния ключ</h2><ol class="exam-review">';
@@ -3817,6 +4148,8 @@ window.KOREN = window.KOREN || {};
     var html = '<h1 class="page-title">Тест за напредъка</h1>' +
       '<p class="lead">Провери какво знаеш сега. Избери колко задачи и от кои клончета. Верен отговор качва умението с едно ниво, грешен го сваля с едно.</p>';
     if (!start || !hasBranches()) { app.innerHTML = html + '<div class="empty"><p><b>Тестът се подготвя.</b></p></div>'; return; }
+    var rsc = resumeFor("checkup");
+    if (rsc) { lastCheckupResult = null; runSession(rsc.session, rsc.meta); return; }
     var lastFn = api("checkupLast"), last = lastFn ? safe(function () { return lastFn(); }, null) : null;
     if (last) {
       html += '<section class="card calm-card"><h2 class="h-small">Последният ти тест</h2><p class="small">' + esc(pastDate(last.at)) + " · " +
@@ -3895,7 +4228,9 @@ window.KOREN = window.KOREN || {};
       if (!ses || !ses.items || !ses.items.length) { sum.textContent = "В избраните клончета още няма задачи."; return; }
       lastCheckupResult = null;
       setTitle("Тест за напредъка");
-      runSession(ses, { kind: "checkup", title: "Тест за напредъка", subtitle: plural(ses.items.length, "задача", "задачи"), back: "#/checkup" });
+      var cmeta = { kind: "checkup", title: "Тест за напредъка", subtitle: plural(ses.items.length, "задача", "задачи"), back: "#/checkup" };
+      keepActive(ses, cmeta);
+      runSession(ses, cmeta);
       window.scrollTo(0, 0);
     });
     update();
@@ -3929,7 +4264,11 @@ window.KOREN = window.KOREN || {};
       '<ul class="chg-legend" aria-label="Как се чете"><li class="muted">Как се чете:</li><li><span class="chg-key up" aria-hidden="true">▲ зелено</span> напредък</li>' +
       '<li><span class="chg-key down" aria-hidden="true">▼ оранжево</span> назад</li><li><span class="chg-key same" aria-hidden="true">сиво</span> без промяна</li></ul>' +
       '<p class="small muted">Процентът е като в „Моят напредък“: колко от уменията с урок владееш. Сравнява се със снимката преди теста.</p>';
-    if (!subs.length) html += '<p class="muted">Процентите не се промениха. Нивата се местят с едно при всеки отговор, но „Опитано“ още не носи процент.</p>';
+    // T06-6: грешен отговор на ново умение го прави „Опитано“. Това не е напредък — казваме го отделно.
+    var tried = (ch.changes || []).filter(function (c) { return (c.from | 0) === 0 && (c.to | 0) === 1; }).length;
+    if (tried) html += '<p class="small">' + plural(tried, "ново умение стана", "нови умения станаха") + " „" + esc(levelName(1)) +
+      "“: опита ги, но още не ги знаеш. Не ги броим за напредък.</p>";
+    if (!subs.length) html += '<p class="muted">Процентите не се промениха.' + (tried ? "" : " Нивата се местят с едно при всеки отговор, но „Опитано“ още не носи процент.") + "</p>";
     subs.forEach(function (s) {
       var subj = subjectOf(s.subject) || { name: s.subject, icon: "" };
       var cells = ch.cells.filter(function (c) { return c.subject === s.subject; });
@@ -3962,9 +4301,19 @@ window.KOREN = window.KOREN || {};
 
   /* ================= Старт ================= */
 
+  // Височината на залепената горна лента – за scroll-padding-top (фокусът да не отива под лентата).
+  function trackHeader() {
+    var hd = document.querySelector(".site-header");
+    if (!hd) return;
+    function upd() { document.documentElement.style.setProperty("--header-h", hd.offsetHeight + "px"); }
+    upd();
+    window.addEventListener("resize", upd);
+  }
+
   ui.start = function () {
     if (started) return;
     started = true;
+    safe(trackHeader);
     app = document.getElementById("app");
     safe(applySubjectStyle);
     var e = eng();
