@@ -1105,7 +1105,7 @@ window.KOREN = window.KOREN || {};
   function addActivity(attempts, correct, ms) {
     var k = dateKey(now());
     var a = st().activity[k] = st().activity[k] || { attempts: 0, correct: 0, ms: 0 };
-    a.attempts += attempts; a.correct += correct; a.ms += Math.max(0, Math.min(ms || 0, 30 * 60 * 1000));
+    a.attempts += attempts; a.correct += correct; a.ms += Math.max(0, Math.min(ms || 0, 10 * 60 * 1000)); // най-много 10 мин. на отговор: оставена отворена задача не е учене
   }
 
   /* ------------------------------------------------------------------ */

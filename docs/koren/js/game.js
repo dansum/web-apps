@@ -146,7 +146,9 @@ window.KOREN = window.KOREN || {};
     branchSkills: function (id) { var e = E(); return e && e.branchSkills ? e.branchSkills(id).filter(practicable) : []; },
     branches: function (kind) { var e = E(); return e && e.branches ? e.branches({ kind: kind }).map(function (b) { return b.id; }) : []; },
     skill: function (id) { var e = E(); var s = e && e.getSkill ? e.getSkill(id) : null; return s ? { subject: s.subject, grade: s.grade } : null; },
-    subjects: function () { var e = E(); return e && e.getSubjects ? e.getSubjects().map(function (s) { return s.id; }) : []; }
+    subjects: function () { var e = E(); return e && e.getSubjects ? e.getSubjects().map(function (s) { return s.id; }) : []; },
+    // Минути учене (време за решаване на задачи) – от ядрото.
+    minutes: function () { var e = E(); var t = e && e.totals ? e.totals() : null; return t ? +t.minutes || 0 : 0; }
   };
   function ctx() { return ctxOverride || defaultCtx; }
   function cached(key, fn) {
@@ -170,6 +172,10 @@ window.KOREN = window.KOREN || {};
     var s = st();
     switch (c && c.type) {
       case "tasks": return res(s.counts.tasks >= c.n, s.counts.tasks, c.n);
+      case "hours": {
+        var mins = ctx().minutes ? +ctx().minutes() || 0 : 0;
+        return res(mins >= c.n * 60, Math.floor(mins / 60), c.n);
+      }
       case "levels": {
         var n = 0;
         Object.keys(s.levels).forEach(function (id) {
@@ -868,6 +874,11 @@ window.KOREN = window.KOREN || {};
       // Частите на условието, където и да са във вложените „all“/„any“.
       var parts = {};
       (function walk(c) { if (!c) return; if (c.of) c.of.forEach(walk); else if (!parts[c.type]) parts[c.type] = c; })(g.when);
+      if (parts.hours) {
+        var hr = evalCond(parts.hours);
+        card.appendChild(h("p", { className: "kg-muted", text: "Сега: " + hr.cur + " от " + hr.need + " часа учене." }));
+        card.appendChild(progressBar(hr.cur, hr.need, "Часове: " + hr.cur + " от " + hr.need));
+      }
       if (parts.tasks) {
         var tk = evalCond(parts.tasks);
         card.appendChild(h("p", { className: "kg-muted", text: "Сега: " + tk.cur + " от " + tk.need + " вярно решени задачи." }));
@@ -875,7 +886,7 @@ window.KOREN = window.KOREN || {};
       }
       if (parts.levels) {
         var lvl = evalCond(parts.levels);
-        card.appendChild(h("p", { className: "kg-muted", text: "„Владее“ в " + lvl.cur + " от " + lvl.need + " умения." }));
+        card.appendChild(h("p", { className: "kg-muted", text: "Доказани умения: " + lvl.cur + " от " + lvl.need + "." }));
         card.appendChild(progressBar(lvl.cur, lvl.need, "Умения: " + lvl.cur + " от " + lvl.need));
       }
       if (parts.anyGrade) {

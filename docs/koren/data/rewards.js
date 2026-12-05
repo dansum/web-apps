@@ -178,23 +178,21 @@ window.KOREN = window.KOREN || {};
   var avatarDefault = { skin: "skin.3", face: "face.smile", hair: "hair.short", hairColor: "hairColor.brown", shirt: "shirt.navy",
     hat: "hat.none", glasses: "glasses.none", scarf: "scarf.none", badge: "badge.none", crown: "crown.none", bg: "bg.soft" };
 
-  // Голяма награда. Условията и кой е гостът се уточняват от ОбР.
+  // Голяма награда. Условията са решение на ОбР (05.12.2026): поне 100 часа учене и поне 500 доказани умения.
+  // Кой е гостът се уточнява от ОбР.
   var grand = {
     id: "grand.meeting",
     emoji: "🤝",
     title: "Среща с успял българин",
     summary: "Мотивираща среща, която „Образование без раници“ организира.",
-    need: "Реши вярно 500 задачи в „Корен“ и стигни „Владее“ в 300 умения или във всички умения от един клас (от 5. клас нагоре) по всички предмети.",
+    need: "Учи поне 100 часа в „Корен“ и докажи поне 500 умения (ниво „Владее“ или „Усвоено“).",
     when: { type: "all", of: [
-      { type: "tasks", n: 500 },
-      { type: "any", of: [
-        { type: "levels", level: 3, n: 300 },
-        { type: "anyGrade", level: 3, allSubjects: true, minSkills: 40, minGrade: 5 }
-      ] }
+      { type: "hours", n: 100 },
+      { type: "levels", level: 3, n: 500 }
     ] },
     avatar: "crown.gold",
     showText: "Покажи това на родител или учител. Те могат да пишат на ОбР.",
-    conditionsNote: "Условията и кой е гостът се уточняват от ОбР. Кодът сам по себе си не е достатъчен: ОбР проверява знанията с кратък разговор с ученика и учителя.",
+    conditionsNote: "Броим времето, в което решаваш задачи. Кой е гостът се уточнява от ОбР. Кодът сам по себе си не е достатъчен: ОбР проверява знанията с кратък разговор с ученика и учителя.",
     codeNote: "Кодът е само за проверка от учителя. Приложението не пази лични данни.",
     contactUrl: "https://obr.education/kontakti/",
     contactLabel: "Пиши на ОбР"

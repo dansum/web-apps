@@ -42,7 +42,8 @@ async function loadCourses() {
       if (!r.ok) return;
       const vids = await r.json();
       for (const u of courses[g].units) {
-        for (const sk of u.skills) if (!sk.video && vids[sk.id] && vids[sk.id].youtubeId) sk.video = vids[sk.id];
+        // Видеата на английски не се показват (решение на ОбР, 05.12.2026).
+        for (const sk of u.skills) if (!sk.video && vids[sk.id] && vids[sk.id].youtubeId && vids[sk.id].lang !== 'en') sk.video = vids[sk.id];
       }
     } catch (e) { /* без видеа за този клас */ }
   }));

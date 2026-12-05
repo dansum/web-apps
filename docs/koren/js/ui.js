@@ -496,13 +496,14 @@ window.KOREN = window.KOREN || {};
     [/^\/teacher$/, function () { viewMentor("teacher"); }],
     [/^\/about$/, function () { viewAbout(); }],
     [/^\/about\/ai$/, function () { viewAboutAI(); }],
-    [/^\/about\/data$/, function () { viewAboutData(); }]
+    [/^\/about\/data$/, function () { viewAboutData(); }],
+    [/^\/search$/, function () { viewSearch(); }]
   ];
 
   var NAV_FOR = { "": "home", subjects: "subjects", map: "map", subject: "subjects", skill: "map",
     practice: "map", quiz: "map", challenge: "map", review: "home", retest: "home", placement: "subjects",
     mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher",
-    exams: "exams", exam: "exams", checkup: "checkup", album: "album", about: "about" };
+    exams: "exams", exam: "exams", checkup: "checkup", album: "album", about: "about", search: "search" };
 
   // Умение и упражнение нямат свой раздел в менюто: маркираме раздела, от който е дошъл ученикът
   // (напр. „Начало“ от „План за днес“, „Клончета“, „Ментор“). Помним го и след презареждане (sessionStorage).
@@ -618,6 +619,180 @@ window.KOREN = window.KOREN || {};
   }
 
   function safeDecode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+
+  /* ================= Търсене в целия сайт ================= */
+  // Търси в умения, раздели, предмети, клончета, изпити, 3D преживявания и страници. Всичко е в браузъра.
+  var SEARCH_PAGES = [
+    { t: "Тест за ниво", u: "#/placement", k: "провери какво знаеш тествай ме ниво" },
+    { t: "Тест за напредъка", u: "#/checkup", k: "напредък проверка" },
+    { t: "Моят напредък", u: "#/progress", k: "статистика изтегли напредъка файл пренеси" },
+    { t: "Албум и Голяма награда", u: "#/album", k: "награда успех звезди постижения аватар среща" },
+    { t: "Ментор", u: "#/mentor", k: "план за днес цели ии изкуствен интелект" },
+    { t: "За учители", u: "#/teacher", k: "учител клас табло ученици внеси" },
+    { t: "Мой учебник", u: "#/mybook", k: "учебник глави път" },
+    { t: "Изпити", u: "#/exams", k: "нво дзи матура олимпиада" },
+    { t: "Карта на знанието", u: "#/map", k: "карта дърво умения" },
+    { t: "Клончета", u: "#/branches", k: "клонче" },
+    { t: "Преговор", u: "#/review", k: "повторение преговор" },
+    { t: "За нас", u: "#/about", k: "проект обр образование без раници" },
+    { t: "Как пазим ученика при ИИ", u: "#/about/ai", k: "ии изкуствен интелект безопасност ментор" },
+    { t: "Лични данни", u: "#/about/data", k: "gdpr бисквитки поверителност данни изтрий" }
+  ];
+  function sNorm(s) {
+    return String(s == null ? "" : s).toLowerCase().replace(/ё/g, "е").replace(/<[^>]*>/g, " ")
+      .replace(/[„“"'«».,:;!?()\[\]{}–—\-\/\\]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+  // „5 клас“, „5.“, „5-ти“ → клас 5.
+  function sParse(q) {
+    var words = sNorm(q).split(" ").filter(Boolean), grade = null, terms = [];
+    words.forEach(function (w) {
+      var m = w.match(/^(\d{1,2})(ти|ри|ви|ми)?$/);
+      if (m && +m[1] >= 1 && +m[1] <= 12 && grade == null) { grade = +m[1]; return; }
+      if (/^(клас|кл|класа)$/.test(w)) return;
+      if (w.length >= 2 || /\d/.test(w)) terms.push(w);
+    });
+    return { grade: grade, terms: terms };
+  }
+  // Точки за съвпадение; 0 = не съвпада. Всяка дума от търсенето трябва да се намери.
+  function sScore(terms, title, extra, body) { return sScoreN(terms, " " + sNorm(title) + " ", " " + sNorm(extra) + " ", body || ""); }
+  // T, X и L са вече нормализирани (с интервал отпред и отзад). L е текстът на урока – най-слабо съвпадение.
+  function sScoreN(terms, T, X, L) {
+    var sc = 0;
+    for (var i = 0; i < terms.length; i++) {
+      var w = terms[i], stem = w.length > 5 ? w.slice(0, Math.max(4, w.length - 3)) : null;
+      if (T.indexOf(" " + w) >= 0) sc += 3;
+      else if (T.indexOf(w) >= 0) sc += 2;
+      else if (stem && T.indexOf(" " + stem) >= 0) sc += 2;
+      else if (X.indexOf(" " + w) >= 0 || (stem && X.indexOf(" " + stem) >= 0)) sc += 1;
+      else if (L && (L.indexOf(" " + w) >= 0 || (stem && L.indexOf(" " + stem) >= 0))) sc += 0.5;
+      else return 0;
+    }
+    if (terms.length && T.indexOf(" " + terms.join(" ")) === 0) sc += 2;
+    return sc;
+  }
+  // Нормализираните текстове на уменията се правят веднъж (уроците са дълги).
+  var skillIdx = null;
+  function skillIndex(E, subjName, unitTitle) {
+    if (skillIdx) return skillIdx;
+    skillIdx = (safe(function () { return E.getSkills(); }, []) || []).map(function (s) {
+      var lessonText = (Array.isArray(s.lesson) ? s.lesson : []).map(function (b) { return b && (b.html || b.text || ""); }).join(" ");
+      return { s: s, T: " " + sNorm(s.title) + " ",
+        X: " " + sNorm((subjName[s.subject] || "") + " " + (unitTitle[s.unitId] || "") + " " + (s.summary || "")) + " ",
+        L: " " + sNorm(lessonText) + " " };
+    });
+    return skillIdx;
+  }
+  // Без поле „клас“ (клончета, страници): ако в заглавието има друг клас, а не търсения – не е за него.
+  function otherGrade(title, g) {
+    if (g == null) return false;
+    var nums = (String(title).match(/\d{1,2}/g) || []).map(Number).filter(function (n) { return n >= 1 && n <= 12; });
+    return nums.length > 0 && nums.indexOf(g) < 0;
+  }
+  function searchAll(q) {
+    var P = sParse(q), E = eng(), out = { skills: [], units: [], subjects: [], branches: [], exams: [], xps: [], pages: [] };
+    if (!P.terms.length && P.grade == null) return out;
+    var subjName = {};
+    (safe(function () { return E.getSubjects(); }, []) || []).forEach(function (s) { subjName[s.id] = s.name; });
+    var unitTitle = {};
+    (safe(function () { return E.getUnits(); }, []) || []).forEach(function (u) { unitTitle[u.id] = u.title; });
+    var gOk = function (g) { return P.grade == null || +g === P.grade; };
+    function add(list, item, sc) { if (sc > 0) { item.sc = sc; list.push(item); } }
+    var terms = P.terms;
+    var any = function (title, extra) { return terms.length ? sScore(terms, title, extra) : 1; };
+    skillIndex(E, subjName, unitTitle).forEach(function (r) {
+      var s = r.s;
+      if (!gOk(s.grade)) return;
+      add(out.skills, { id: s.id, title: s.title, subject: s.subject, grade: s.grade, unit: unitTitle[s.unitId] || "" },
+        terms.length ? sScoreN(terms, r.T, r.X, r.L) : 1);
+    });
+    (safe(function () { return E.getUnits(); }, []) || []).forEach(function (u) {
+      if (!gOk(u.grade)) return;
+      add(out.units, { title: u.title, subject: u.subject, grade: u.grade }, any(u.title, subjName[u.subject] || ""));
+    });
+    if (terms.length) {
+      (safe(function () { return E.getSubjects(); }, []) || []).forEach(function (s) { add(out.subjects, { id: s.id, title: s.name }, sScore(terms, s.name, "")); });
+      SEARCH_PAGES.forEach(function (p) { add(out.pages, { title: p.t, url: p.u }, sScore(terms, p.t, p.k)); });
+    }
+    (safe(function () { return E.branches(); }, []) || []).forEach(function (b) {
+      if (otherGrade(b.title, P.grade)) return;
+      // Търсене само по клас („7 клас“): само клончета с този клас в заглавието.
+      if (!terms.length && P.grade != null && !/\d/.test(b.title)) return;
+      add(out.branches, { id: b.id, title: b.title, kind: b.kindTitle || "" }, any(b.title, (b.kindTitle || "") + " " + (b.summary || "")));
+    });
+    (safe(function () { return E.examPapers(); }, []) || []).forEach(function (x) {
+      if (!gOk(x.grade)) return;
+      add(out.exams, { id: x.id, title: x.title, grade: x.grade }, any(x.title, (x.examTitle || "") + " " + (x.subjectName || "") + " " + (x.year || "")));
+    });
+    (safe(function () { return E.experiences(); }, []) || []).forEach(function (x) {
+      if (x.grade && !gOk(x.grade)) return;
+      add(out.xps, { id: x.id, title: x.title, app: x.appTitle || "", grade: x.grade, skill: (x.skills || [])[0] }, any(x.title, (x.summary || "") + " " + (x.appTitle || "")));
+    });
+    Object.keys(out).forEach(function (k) {
+      out[k].sort(function (a, b) { return b.sc - a.sc || (a.grade || 0) - (b.grade || 0) || String(a.title).localeCompare(String(b.title), "bg"); });
+    });
+    return out;
+  }
+  function searchResultsHtml(q) {
+    var R = searchAll(q), total = 0, html = "";
+    Object.keys(R).forEach(function (k) { total += R[k].length; });
+    function sec(title, list, max, row) {
+      if (!list.length) return "";
+      var more = list.length > max ? '<p class="small muted">Още ' + (list.length - max) + " – добави дума или клас, за да стесниш търсенето.</p>" : "";
+      return '<section class="card search-sec"><h2 class="h-small">' + esc(title) + ' <span class="muted">(' + list.length + ")</span></h2>" +
+        '<ul class="search-list">' + list.slice(0, max).map(function (x) { return "<li>" + row(x) + "</li>"; }).join("") + "</ul>" + more + "</section>";
+    }
+    function gr(g) { return g ? g + ". клас" : ""; }
+    function meta(parts) { parts = parts.filter(Boolean); return parts.length ? ' <span class="small muted">' + esc(parts.join(" · ")) + "</span>" : ""; }
+    var sn = function (id) { var s = subjectOf(id); return s ? s.name : ""; };
+    var secs = [];
+    secs.push([R.skills, sec("Умения", R.skills, 40, function (x) {
+      return '<a href="#/skill/' + encodeURIComponent(x.id) + '">' + esc(x.title) + "</a>" + meta([sn(x.subject), gr(x.grade), x.unit]) + " " + lvlPill(skillState(x.id).level);
+    })]);
+    secs.push([R.units, sec("Раздели", R.units, 10, function (x) {
+      return '<a href="#/subject/' + encodeURIComponent(x.subject) + qs({ g: x.grade }) + '">' + esc(x.title) + "</a>" + meta([sn(x.subject), gr(x.grade)]);
+    })]);
+    secs.push([R.subjects, sec("Предмети", R.subjects, 10, function (x) { return '<a href="#/subject/' + encodeURIComponent(x.id) + '">' + esc(x.title) + "</a>"; })]);
+    secs.push([R.exams, sec("Изпити", R.exams, 10, function (x) { return '<a href="#/exam/' + encodeURIComponent(x.id) + '">' + esc(x.title) + "</a>"; })]);
+    secs.push([R.branches, sec("Клончета", R.branches, 10, function (x) { return '<a href="#/branch/' + encodeURIComponent(x.id) + '">' + esc(x.title) + "</a>" + meta([x.kind]); })]);
+    secs.push([R.xps, sec("3D преживявания", R.xps, 10, function (x) {
+      return (x.skill ? '<a href="#/skill/' + encodeURIComponent(x.skill) + '">' : "<span>") + esc(x.title) + (x.skill ? "</a>" : "</span>") + meta([x.app, gr(x.grade)]);
+    })]);
+    secs.push([R.pages, sec("Страници", R.pages, 10, function (x) { return '<a href="' + esc(x.url) + '">' + esc(x.title) + "</a>"; })]);
+    // Първо разделът с най-доброто съвпадение (напр. страница „Албум и Голяма награда“ преди умения, които само споменават думите).
+    secs.forEach(function (x, i) { x.push(i); });
+    secs.sort(function (a, b) { var sa = a[0].length ? a[0][0].sc : 0, sb = b[0].length ? b[0][0].sc : 0; return sb - sa || a[2] - b[2]; });
+    html = secs.map(function (x) { return x[1]; }).join("");
+    return { html: html, total: total };
+  }
+  var SEARCH_EXAMPLES = ["дроби 5 клас", "Ботев", "НВО 7", "фотосинтеза", "Голяма награда"];
+  function viewSearch() {
+    setTitle("Търсене");
+    var q = Q.q || "";
+    app.innerHTML = '<h1 class="page-title">Търсене</h1>' +
+      '<form class="map-search search-form" role="search" data-gsearch><label class="sr-only" for="g-q">Какво търсиш?</label>' +
+      '<input id="g-q" type="search" placeholder="Умение, тема, изпит… напр. „дроби 5 клас“" autocomplete="off" maxlength="100" value="' + esc(q) + '">' +
+      '<button class="btn btn-primary" type="submit">Търси</button></form>' +
+      '<p class="small muted search-tip">Напиши дума и клас, ако искаш: „Ботев 11 клас“. Търсим в умения, раздели, изпити, клончета, 3D и страници.</p>' +
+      '<p class="small" id="g-count" role="status" aria-live="polite"></p><div id="g-res"></div>';
+    var input = app.querySelector("#g-q"), res = app.querySelector("#g-res"), cnt = app.querySelector("#g-count"), timer = null;
+    function run() {
+      var v = input.value.trim().slice(0, 100);
+      try { history.replaceState(null, "", "#/search" + qs({ q: v })); } catch (e) { /* без смяна на адреса */ }
+      if (!v) {
+        cnt.textContent = "";
+        res.innerHTML = '<p class="small muted">Например: ' + SEARCH_EXAMPLES.map(function (x) {
+          return '<a href="#/search' + qs({ q: x }) + '">' + esc(x) + "</a>"; }).join(", ") + ".</p>";
+        return;
+      }
+      var r = searchResultsHtml(v);
+      cnt.textContent = r.total ? "Намерени: " + r.total + "." : "Нищо не намерихме. Пробвай с друга дума или без класа.";
+      res.innerHTML = r.html;
+    }
+    input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(run, 200); });
+    app.querySelector("[data-gsearch]").addEventListener("submit", function (ev) { ev.preventDefault(); clearTimeout(timer); run(); });
+    run();
+    if (!q) input.focus();
+  }
 
   /* ================= Начало ================= */
 
@@ -762,6 +937,10 @@ window.KOREN = window.KOREN || {};
 
     var html = '<section class="hero"><h1>' + esc(greeting()) + " Какво ще научиш днес?</h1>" +
       "<p>Всеки може да научи всичко — стъпка по стъпка. Избери умение от картата или продължи оттам, където спря.</p>" +
+      // Общо търсене: формата води към #/search?q=…
+      '<form class="map-search home-search" role="search" action="#/search" data-hsearch><label class="sr-only" for="home-q">Търси в „Корен“</label>' +
+      '<input id="home-q" type="search" placeholder="Търси умение, тема, изпит…" autocomplete="off" maxlength="100">' +
+      '<button class="btn btn-secondary" type="submit">Търси</button></form>' +
       // Един вид точки: само ✦ „Успех“ (решение на ОбР, 05.12.2026).
       '<p>' + (hasGame() ? '<span class="stat-inline"><b>' + ((safe(function () { return K.game.state().success; }, 0) | 0)) + '</b> ✦ „Успех“</span>' : "") +
       '<span class="stat-inline"><b>' + (t.streakDays | 0) + '</b> ' + ((t.streakDays | 0) === 1 ? "ден" : "дни") + ' поред</span></p>' +
@@ -841,6 +1020,12 @@ window.KOREN = window.KOREN || {};
 
     html += '<h2 class="section-title">Предмети</h2>' + subjectCards();
     app.innerHTML = html;
+    var hs = app.querySelector("[data-hsearch]");
+    if (hs) hs.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var v = (app.querySelector("#home-q").value || "").trim().slice(0, 100);
+      navigate("#/search" + qs({ q: v }));
+    });
     var gsel = app.querySelector("#home-grade");
     if (gsel) gsel.addEventListener("change", function () {
       var gv = validGrade(gsel.value);
