@@ -71,7 +71,7 @@
   function sample(rng, arr, k) { return shuffle(rng, arr).slice(0, k); }
 
   K.registerSubject({ id: "philosophy", name: "Философия", color: "#0A2A66", icon: "🦉" });
-  K.registerSubject({ id: "civics", name: "Гражданско образование", color: "#0B7A60", icon: "🏛️" });
+  K.registerSubject({ id: "civics", name: "Гражданско образование", color: "#0B7A60", icon: "⚖️" });
 
   var G = K.registerGenerator;
 

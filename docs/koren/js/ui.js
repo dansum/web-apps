@@ -964,7 +964,9 @@ window.KOREN = window.KOREN || {};
           return nextItem(n.skillId, n.reason);
         }).join("") + "</div></section>";
     } else if (m.skills) {
-      html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><p class="muted">Всичко в клончето е доказано. Браво! Препитването ще те пита пак с времето.</p></section>';
+      html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><p class="muted">' + (allProven(m)
+        ? "Всичко в клончето е доказано. Браво! Препитването ще те пита пак с времето."
+        : "Избери умение от списъка по-долу.") + "</p></section>";
     }
 
     // Подклончета.
@@ -1014,6 +1016,8 @@ window.KOREN = window.KOREN || {};
     app.innerHTML = html;
   }
 
+  function allProven(m) { var c = (m && m.counts) || []; return !!m && m.skills > 0 && ((c[3] | 0) + (c[4] | 0)) >= m.skills; }
+
   // „Учи“: отваря следващото умение от клончето.
   function viewBranchLearn(id) {
     var b = hasBranches() ? branchGet(id) : null;
@@ -1024,7 +1028,8 @@ window.KOREN = window.KOREN || {};
     setTitle(b.title);
     app.innerHTML = '<div class="breadcrumbs"><a href="#/branches">Клончета</a> › <a href="' + branchHref(b.id) + '">' + esc(b.title) + "</a></div>" +
       '<h1 class="page-title">' + esc(b.title) + '</h1><div class="empty">' +
-      (branchIds(b.id).length ? '<p><b>Всичко в клончето е доказано. Браво!</b></p><p>Препитването ще те пита пак с времето.</p>'
+      (branchIds(b.id).length ? (allProven(branchM(b.id) || {}) ? '<p><b>Всичко в клончето е доказано. Браво!</b></p><p>Препитването ще те пита пак с времето.</p>'
+        : '<p><b>Избери умение от клончето.</b></p>')
         : '<p><b>В това клонче още няма умения.</b></p>') +
       '<p><a class="btn btn-primary" href="' + branchHref(b.id) + '">Към клончето</a></p></div>';
   }
@@ -2256,7 +2261,9 @@ window.KOREN = window.KOREN || {};
       if (!br) return null;
       var bgr = validGrade(q.g), bsc = { branch: br.id };
       // „до N. клас“ само ако в клончето има умения над този клас (иначе е излишно: НВО 7 при 11. клас).
+      // И само ако има умения до този клас (иначе тестът е по-горе: НВО 10 при 4. клас).
       if (bgr && !branchIds(br.id).some(function (id) { var sk = getSkill(id); return sk && sk.grade > bgr; })) bgr = 0;
+      if (bgr && !branchIds(br.id).some(function (id) { var sk = getSkill(id); return sk && sk.grade > 0 && sk.grade <= bgr; })) bgr = 0;
       if (bgr) bsc.grade = bgr;
       return { scope: bsc, label: br.title + (bgr ? ", до " + bgr + ". клас" : ""), subject: br.subject ? subjectOf(br.subject) : null, branch: br };
     }
@@ -2543,7 +2550,9 @@ window.KOREN = window.KOREN || {};
           if (!ok && res && res.expected !== undefined && res.expected !== "") {
             var exp = document.createElement("p"); exp.style.margin = "6px 0 0";
             var b = document.createElement("b"); b.textContent = "Верен отговор: ";
-            exp.appendChild(b); exp.appendChild(document.createTextNode(String(res.expected)));
+            var expS = String(res.expected);
+            // Ключът на изпит може да има степени (<sup>2</sup>): показваме ги, а не етикетите.
+            exp.appendChild(b); exp.appendChild(/<\/?(sup|sub|b|i|u|em|strong)>/i.test(expS) ? inline(expS) : document.createTextNode(expS));
             fb.appendChild(exp);
           }
           if (ex.explanation) {
@@ -2637,7 +2646,8 @@ window.KOREN = window.KOREN || {};
         if (!res.correct) showLearnMore();
         if (res.correct) {
           renderFeedback(true, res, ans, true); markChoices(); toNextButtons(true);
-        } else if (state.attemptNo >= 3) {
+        } else if (state.attemptNo >= 3 || testMode) {
+          // В изпит и в „Тест за напредъка“ няма втори опит и подсказки: веднага верният отговор.
           renderFeedback(false, res, ans, true); markChoices(); toNextButtons(false);
         } else {
           renderFeedback(false, res, ans, false); toRetryButtons();
@@ -3405,7 +3415,7 @@ window.KOREN = window.KOREN || {};
           (x.summary ? '<p class="small">' + esc(x.summary) + "</p>" : "") +
           (x.note ? '<p class="small muted">' + esc(x.note) + "</p>" : "") +
           '<p class="row xp-acts"><a class="btn btn-secondary btn-small" href="' + esc(x.url) + '" target="_blank" rel="noopener" data-xp="' + esc(x.id) + '">' +
-          'Отвори 3D преживяването<span class="sr-only"> „' + esc(x.title) + '“ (нов раздел)</span></a>' +
+          'Отвори 3D преживяването<span class="sr-only"> „' + esc(x.title) + '“' + (x.grade ? ", " + esc(x.grade) + ". клас" : "") + ' (нов раздел)</span></a>' +
           (x.vrUrl && SAFE_HREF.test(x.vrUrl) ? '<a class="btn btn-ghost btn-small" href="' + esc(x.vrUrl) + '" target="_blank" rel="noopener" data-xp="' + esc(x.id) + '">' +
             'С очила Cardboard<span class="sr-only"> (нов раздел)</span></a>' : "") + "</p></div>";
       }).join("") + "</section>";
@@ -3461,7 +3471,7 @@ window.KOREN = window.KOREN || {};
     setTitle("Изпити");
     var list = examList();
     var html = '<h1 class="page-title">Изпити</h1>' +
-      '<p class="lead">Истински задачи от минали НВО и матури. Текстът е дословно от изпита, а отговорите са от официалния ключ на МОН.</p>';
+      '<p class="lead">Истински задачи от минали НВО и матури. Текстът и отговорите са от изпита и ключа му. Където пише „Не е сверено“, още не сме ги сравнили с файла на МОН.</p>';
     if (!list.length) { app.innerHTML = html + '<div class="empty"><p><b>Изпитите се подготвят.</b></p><p><a href="#/branches">Към клончетата</a></p></div>'; return; }
     var groups = [], by = {};
     list.forEach(function (p) {
@@ -3546,7 +3556,7 @@ window.KOREN = window.KOREN || {};
     });
     html += "</ol></section>";
     html += '<section class="card">' + examSource(p) + "</section>";
-    html += '<div class="practice-actions"><a class="btn btn-primary" href="' + examHref(p.id) + '/go">Реши пак</a>' +
+    html += '<div class="practice-actions"><a class="btn btn-primary" href="' + examHref(p.id) + '/go' + qs({ n: Date.now() }) + '">Реши пак</a>' +
       '<a class="btn btn-secondary" href="#/exams">Към изпитите</a>' +
       (p.branchId && branchGet(p.branchId) ? '<a class="btn btn-ghost" href="' + branchHref(p.branchId) + '">Уменията от изпита</a>' : "") + "</div></div>";
     app.innerHTML = html;
@@ -3680,8 +3690,8 @@ window.KOREN = window.KOREN || {};
       '<span class="chg-up-t">▲ ' + plural(ch.up | 0, "умение", "умения") + " нагоре</span> · " +
       '<span class="chg-down-t">▼ ' + plural(ch.down | 0, "умение", "умения") + " надолу</span>" +
       (g ? ' · <span class="success-delta">+' + g + " ✦</span>" : "") + "</p>" +
-      '<ul class="chg-legend" aria-label="Легенда"><li><span class="chg-key up" aria-hidden="true">▲ +5%</span> напредък</li>' +
-      '<li><span class="chg-key down" aria-hidden="true">▼ −5%</span> назад</li><li><span class="chg-key same" aria-hidden="true">40%</span> без промяна</li></ul>' +
+      '<ul class="chg-legend" aria-label="Как се чете"><li class="muted">Как се чете:</li><li><span class="chg-key up" aria-hidden="true">▲ зелено</span> напредък</li>' +
+      '<li><span class="chg-key down" aria-hidden="true">▼ оранжево</span> назад</li><li><span class="chg-key same" aria-hidden="true">сиво</span> без промяна</li></ul>' +
       '<p class="small muted">Процентът е като в „Моят напредък“: колко от уменията с урок владееш. Сравнява се със снимката преди теста.</p>';
     if (!subs.length) html += '<p class="muted">Процентите не се промениха. Нивата се местят с едно при всеки отговор, но „Опитано“ още не носи процент.</p>';
     subs.forEach(function (s) {

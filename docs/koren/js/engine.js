@@ -110,12 +110,12 @@ window.KOREN = window.KOREN || {};
   }
 
   // Нормализиране на текстов отговор: малки букви, без интервали в краищата,
-  // единични интервали, ё → е, без крайна точка/удивителна, кавички махнати.
+  // единични интервали, ё → е, без крайна точка/удивителна/запетая, кавички махнати.
   function normalizeText(s) {
     s = String(s == null ? "" : s);
     if (s.normalize) s = s.normalize("NFC");
     s = s.toLowerCase().replace(/ё/g, "е").replace(/[„“”"«»]/g, "");
-    s = s.replace(/\s+/g, " ").trim().replace(/[.!?;:]+$/, "").trim();
+    s = s.replace(/\s+/g, " ").trim().replace(/[.!?;:,]+$/, "").trim();
     s = s.replace(/\s*([\/:,])\s*/g, "$1");     // „5 / 7“ = „5/7“, „1 :4“ = „1:4“
     return s;
   }
@@ -2240,11 +2240,15 @@ window.KOREN = window.KOREN || {};
     }
     // Първо отключените умения в самото клонче (без такива далеч под класа); после липсващите предпоставки.
     // Умения над класа (opts.grade/класа на клончето) идват последни: първо заключените от класа.
-    var locked = [], low = [], high = [];
+    var locked = [], low = [], high = [], lockedHigh = [];
     for (var i = 0; i < prac.length && out.length < limit; i++) {
       var sid = prac[i];
       if (seen[sid] || levelOf(sid) >= 3) continue;
-      if (!isUnlocked(sid)) { if (locked.length < limit && !(G && gOf(sid) > G)) locked.push(sid); continue; }
+      if (!isUnlocked(sid)) {
+        if (G && gOf(sid) > G) { if (lockedHigh.length < limit) lockedHigh.push(sid); }
+        else if (locked.length < limit) locked.push(sid);
+        continue;
+      }
       if (levelOf(sid) === 0 && tooLow(sid, G)) { low.push(sid); wantTest = true; continue; }
       if (levelOf(sid) === 0 && G && gOf(sid) > G) { high.push(sid); continue; }
       push(sid, levelOf(sid) > 0 ? "Продължи започнатото" : "Следва в клончето", levelOf(sid) > 0 ? "continue" : "new");
@@ -2258,6 +2262,16 @@ window.KOREN = window.KOREN || {};
     });
     if (wantTest) pushTest();
     high.forEach(function (sid) { push(sid, "Напред: от " + gOf(sid) + ". клас", "ahead"); });
+    // Клонче изцяло над класа: първо липсващото за заключените умения (иначе ученикът няма откъде да почне).
+    if (!out.length) lockedHigh.forEach(function (sid) {
+      if (out.length >= limit) return;
+      var m = firstMissing(sid, 0, {});
+      if (!m) return;
+      if (tooLow(m, G)) { pushTest(); return; }
+      push(m, "Нужно за „" + ((getSkill(sid) || {}).title || sid) + "“ (" + gOf(sid) + ". клас)", "ahead");
+    });
+    // Има недоказани умения, но нищо не е предложено: поне тест.
+    if (!out.length && prac.some(function (sid) { return levelOf(sid) < 3; })) pushTest();
     // Умения далеч под класа се предлагат само ако няма тест (напр. клонче без клас и без „Твоят клас“).
     if (!wantTest) low.forEach(function (sid) { push(sid, "Преговор от " + gOf(sid) + ". клас", "review"); });
     return out;
@@ -2693,7 +2707,8 @@ window.KOREN = window.KOREN || {};
       if (!plainText(p.title)) E("exams", id, "липсва title");
       var s = p.source;
       if (!isObj(s) || !plainText(s.publisher) || !plainText(s.title)) E("exams", id, "липсва източник: source {publisher, title}");
-      if (!paperDoc(p)) E("exams", id, "липсва https адрес на документа (source.url, source.page или url)");
+      // Връзка се показва само към mon.bg (paperDoc); копие на друг сайт е позволено като източник, но без връзка.
+      if (!paperDoc(p) && !(isObj(s) && (okUrl(s.url, false) || okUrl(s.page, false))) && !okUrl(p.url, false)) E("exams", id, "липсва https адрес на документа (source.url, source.page или url)");
       ["url", "mirrorUrl", "keyUrl", "mirror"].forEach(function (f) { if (p[f] != null && p[f] !== "" && !okUrl(p[f], false)) E("exams", id, f + " трябва да е https:// адрес"); });
       if (isObj(s)) ["url", "page"].forEach(function (f) { if (s[f] != null && !okUrl(s[f], false)) E("exams", id, "source." + f + " трябва да е https:// адрес или null"); });
       if (typeof p.verified !== "boolean") W("exams", id, "липсва verified (true/false)");

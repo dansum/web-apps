@@ -47,13 +47,6 @@
         "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:chislata-21-100/x1bc2c8037123d550:sbor-desetitsi-edinitsi/v/place-value-introduction"
       },
       {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Изваждане на 1 или 10",
-        "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:chislata-21-100/x1bc2c8037123d550:sbor-desetitsi-edinitsi/e/subtract-with-in-100-level-1"
-      },
-      {
         "type": "article",
         "src": "wikipedia-bg",
         "lang": "bg",
@@ -75,13 +68,6 @@
         "lang": "bg",
         "title": "Сравняване на двуцифрени числа",
         "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:chislata-21-100/x1bc2c8037123d550:sravnyavane-do-100/e/comparing_whole_numbers"
-      },
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Inequality (mathematics)",
-        "url": "https://en.wikipedia.org/wiki/Inequality_(mathematics)"
       }
     ],
     "math.numbers.to-1000": [
@@ -107,13 +93,6 @@
         "lang": "bg",
         "title": "Закръгляване до най-близката десетица или стотица",
         "url": "https://bg.khanacademy.org/math/3-klas/x8c7171a75bb1b91a:za-naprednali/x8c7171a75bb1b91a:zakruglyavane-chisla-do-1000/e/rounding-to-the-nearest-ten-or-hundred"
-      },
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Rounding",
-        "url": "https://en.wikipedia.org/wiki/Rounding"
       }
     ],
     "math.arith.add-sub-20": [
@@ -162,44 +141,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%8A%D0%B1%D0%B8%D1%80%D0%B0%D0%BD%D0%B5"
       }
     ],
-    "math.arith.multiplication-table": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Намиране на правила и закономерности при числа",
-        "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:umnozhenie-i-delenie/x1bc2c8037123d550:tablitsa-umnozhenie-delenie/v/practice-finding-patterns-in-numbers"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Математически модели",
-        "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:umnozhenie-i-delenie/x1bc2c8037123d550:tablitsa-umnozhenie-delenie/e/patterns"
-      },
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Multiplication table",
-        "url": "https://en.wikipedia.org/wiki/Multiplication_table"
-      }
-    ],
     "math.arith.division": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Намиране на правила и закономерности при числа",
-        "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:umnozhenie-i-delenie/x1bc2c8037123d550:tablitsa-umnozhenie-delenie/v/practice-finding-patterns-in-numbers"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Математически модели",
-        "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:umnozhenie-i-delenie/x1bc2c8037123d550:tablitsa-umnozhenie-delenie/e/patterns"
-      },
       {
         "type": "article",
         "src": "wikipedia-bg",
@@ -245,13 +187,6 @@
         "lang": "bg",
         "title": "Съставяне на изрази със скоби",
         "url": "https://bg.khanacademy.org/math/4-klas-nvo/x9df98299153b4245:umnozhenie-delenie-mnogocifreni-chisla/x9df98299153b4245:red-deistvia-presmyatane-chislov-izraz/e/creating-expressions-with-parenthesis"
-      },
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Order of operations",
-        "url": "https://en.wikipedia.org/wiki/Order_of_operations"
       }
     ],
     "math.multidigit.place-value": [
@@ -392,13 +327,6 @@
         "lang": "bg",
         "title": "Разпознаване на фигури - 1",
         "url": "https://bg.khanacademy.org/math/1-klas/x72f40319dc44926e:chislata-11-20/x72f40319dc44926e:razpoznavane-geometrichni-figuri/e/naming-shapes"
-      },
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Shape",
-        "url": "https://en.wikipedia.org/wiki/Shape"
       }
     ],
     "math.geometry.perimeter": [
@@ -931,13 +859,6 @@
     ],
     "math.equations.expressions": [
       {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Ред на действията (пример)",
-        "url": "https://bg.khanacademy.org/math/7-klas/x8cb206e4b6d66278:tseli-izrazi/x8cb206e4b6d66278:chislena-stoinost-na-izraz-1-promenliva/v/order-of-operations-1"
-      },
-      {
         "type": "exercise",
         "src": "khan-bg",
         "lang": "bg",
@@ -1046,38 +967,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%92%D0%B5%D1%80%D0%BE%D1%8F%D1%82%D0%BD%D0%BE%D1%81%D1%82"
       }
     ],
-    "math.g1.numbers-to-5": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Измерване на дължина: златна статуя",
-        "url": "https://bg.khanacademy.org/math/1-klas/x72f40319dc44926e:chislata-0-5/x72f40319dc44926e:sravnyavane-orientirane/v/basic-measurement"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Сравняване на размери",
-        "url": "https://bg.khanacademy.org/math/1-klas/x72f40319dc44926e:chislata-0-5/x72f40319dc44926e:sravnyavane-orientirane/e/which-has-more-"
-      }
-    ],
-    "math.g1.compare-to-5": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Знак за равенство",
-        "url": "https://bg.khanacademy.org/math/1-klas/x72f40319dc44926e:chislata-11-20/x72f40319dc44926e:poveche-po-malko/v/equal-sign"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Знак за равенство",
-        "url": "https://bg.khanacademy.org/math/1-klas/x72f40319dc44926e:chislata-11-20/x72f40319dc44926e:poveche-po-malko/e/meaning-of-equal-sign-1"
-      }
-    ],
     "math.g1.add-sub-5": [
       {
         "type": "video",
@@ -1161,20 +1050,6 @@
       }
     ],
     "math.g1.segment-cm": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Подреждане по дължина",
-        "url": "https://bg.khanacademy.org/math/1-klas/x72f40319dc44926e:chislata-11-20/x72f40319dc44926e:otsechka-merni-edinitsi/v/order-by-length"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Подреди по дължина",
-        "url": "https://bg.khanacademy.org/math/1-klas/x72f40319dc44926e:chislata-11-20/x72f40319dc44926e:otsechka-merni-edinitsi/e/order-by-length"
-      },
       {
         "type": "article",
         "src": "wikipedia-bg",
@@ -1350,15 +1225,6 @@
         "lang": "bg",
         "title": "Направи връзка между събиране и изваждане",
         "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:deystvia-do-100-bez-prem/x1bc2c8037123d550:namirane-neizvestno-sabiraemo/e/relate-addition-and-subtraction"
-      }
-    ],
-    "math.g2.two-step-problems": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Word problem (mathematics education)",
-        "url": "https://en.wikipedia.org/wiki/Word_problem_(mathematics_education)"
       }
     ],
     "math.g2.triangle-types": [
@@ -1913,13 +1779,6 @@
         "lang": "bg",
         "title": "Деление, използващо местоположението на цифрите",
         "url": "https://bg.khanacademy.org/math/4-klas/xba816fbbe89aee0b:umnozhenie-delenie-nad-1000/xba816fbbe89aee0b:delenie-s-litse/v/division-using-understanding-of-place-value"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Раздели като използваш местоположението на цифрите",
-        "url": "https://bg.khanacademy.org/math/4-klas/xba816fbbe89aee0b:umnozhenie-delenie-nad-1000/xba816fbbe89aee0b:delenie-s-litse/e/division-using-place-value-understanding"
       }
     ],
     "math.g5.primes": [
@@ -2286,13 +2145,6 @@
         "lang": "bg",
         "title": "Работен пример: Свойства на степените",
         "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:stepenuvane/x8f4872fe3845cd98:stepenuvane-na-ratsionalni-chisla/v/exponent-properties-4"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Предизвикателство за определяне на знаците на изрази",
-        "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:stepenuvane/x8f4872fe3845cd98:stepenuvane-na-ratsionalni-chisla/e/multiply-and-divide-rational-numbers"
       }
     ],
     "math.g6.power-expressions": [
@@ -2508,20 +2360,6 @@
     ],
     "math.g6.pyramid-cone": [
       {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Лице на повърхнина с помощта на развивка: правоъгълeн паралелепипед",
-        "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:geometrichni-tela/x8f4872fe3845cd98:litse-prizma-piramida/v/surface-area-from-net"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Основни свойства и елементи на правоъгълен паралелепипед и куб",
-        "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:geometrichni-tela/x8f4872fe3845cd98:litse-prizma-piramida/e/basic-properties-and-elements-of-rectangular-prisms-and-cubes"
-      },
-      {
         "type": "article",
         "src": "wikipedia-bg",
         "lang": "bg",
@@ -2530,20 +2368,6 @@
       }
     ],
     "math.g6.sphere": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Обем и лице на повърхнина на цилиндър",
-        "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:geometrichni-tela/x8f4872fe3845cd98:litse-obem-valchesti-tela/v/cylinder-volume-and-surface-area"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Обем на цилиндър",
-        "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:geometrichni-tela/x8f4872fe3845cd98:litse-obem-valchesti-tela/e/volumes-of-cones--cylinders--and-spheres"
-      },
       {
         "type": "article",
         "src": "wikipedia-bg",
@@ -2628,38 +2452,6 @@
         "lang": "bg",
         "title": "Формули за съкратено умножение",
         "url": "https://bg.wikipedia.org/wiki/%D0%A4%D0%BE%D1%80%D0%BC%D1%83%D0%BB%D0%B8_%D0%B7%D0%B0_%D1%81%D1%8A%D0%BA%D1%80%D0%B0%D1%82%D0%B5%D0%BD%D0%BE_%D1%83%D0%BC%D0%BD%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5"
-      }
-    ],
-    "math.g7.factoring": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Въведение към делители и делимост",
-        "url": "https://bg.khanacademy.org/math/7-klas/x8cb206e4b6d66278:razlagane-mnogochleni-mnozhiteli/x8cb206e4b6d66278:razlagane-mnogochleni-na-mnozhiteli/v/factors-and-divisibility-in-algebra"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Делители и делимост",
-        "url": "https://bg.khanacademy.org/math/7-klas/x8cb206e4b6d66278:razlagane-mnogochleni-mnozhiteli/x8cb206e4b6d66278:razlagane-mnogochleni-na-mnozhiteli/e/factors-and-divisibility"
-      }
-    ],
-    "math.g7.expression-value": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Ред на действията (пример)",
-        "url": "https://bg.khanacademy.org/math/7-klas/x8cb206e4b6d66278:tseli-izrazi/x8cb206e4b6d66278:chislena-stoinost-na-izraz-1-promenliva/v/order-of-operations-1"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Разбиране за стойността на израза",
-        "url": "https://bg.khanacademy.org/math/7-klas/x8cb206e4b6d66278:tseli-izrazi/x8cb206e4b6d66278:chislena-stoinost-na-izraz-1-promenliva/e/expression-value-intuition"
       }
     ],
     "math.g7.equivalent-equations": [
@@ -3005,20 +2797,6 @@
     ],
     "math.g7.pie-charts": [
       {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Тълкуване на хистограма",
-        "url": "https://bg.khanacademy.org/math/7-klas-nvo/x912058447d68de3d:elementi-veroyatnosti-statistika/x912058447d68de3d:razchitane-danni-diagrami-grafiki/v/interpreting-histograms"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Разчитане на хистограми",
-        "url": "https://bg.khanacademy.org/math/7-klas-nvo/x912058447d68de3d:elementi-veroyatnosti-statistika/x912058447d68de3d:razchitane-danni-diagrami-grafiki/e/reading-histograms"
-      },
-      {
         "type": "article",
         "src": "wikipedia-en",
         "lang": "en",
@@ -3186,15 +2964,6 @@
         "url": "https://bg.khanacademy.org/math/8-klas/x5903b96cf58cdc2a:vektori/x5903b96cf58cdc2a:umnozhenie-vektor-chislo/v/combined-vector-operations-example"
       }
     ],
-    "math.g8.triangles-segments-ratio": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Еднаквост и подобност – основен пример",
-        "url": "https://bg.khanacademy.org/math/9-klas/xee41df55c1c831f0:podobni-triagalnitsi/xee41df55c1c831f0:proportsionalni-otsechki/v/sat-math-s6-easier"
-      }
-    ],
     "math.g8.triangles-midline": [
       {
         "type": "article",
@@ -3272,20 +3041,6 @@
     ],
     "math.g8.sqrt-concept": [
       {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Какво са рационални и ирационални числа",
-        "url": "https://bg.khanacademy.org/math/8-klas/x5903b96cf58cdc2a:kvadraten-koren/x5903b96cf58cdc2a:irats-chisla-kv-koren/v/introduction-to-rational-and-irrational-numbers"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Класифициране на числа: рационални и ирационални",
-        "url": "https://bg.khanacademy.org/math/8-klas/x5903b96cf58cdc2a:kvadraten-koren/x5903b96cf58cdc2a:irats-chisla-kv-koren/e/recognizing-rational-and-irrational-numbers"
-      },
-      {
         "type": "article",
         "src": "wikipedia-bg",
         "lang": "bg",
@@ -3307,22 +3062,6 @@
         "lang": "bg",
         "title": "Приблизително изчисляване на квадратни корени",
         "url": "https://bg.khanacademy.org/math/8-klas/x5903b96cf58cdc2a:kvadraten-koren/x5903b96cf58cdc2a:sravnyavane-kv-koreni/e/square_roots_2"
-      }
-    ],
-    "math.g8.sqrt-approx": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Какво са рационални и ирационални числа",
-        "url": "https://bg.khanacademy.org/math/8-klas/x5903b96cf58cdc2a:kvadraten-koren/x5903b96cf58cdc2a:irats-chisla-kv-koren/v/introduction-to-rational-and-irrational-numbers"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Класифициране на числа: рационални и ирационални",
-        "url": "https://bg.khanacademy.org/math/8-klas/x5903b96cf58cdc2a:kvadraten-koren/x5903b96cf58cdc2a:irats-chisla-kv-koren/e/recognizing-rational-and-irrational-numbers"
       }
     ],
     "math.g8.sqrt-operations": [
@@ -3682,22 +3421,6 @@
         "url": "https://bg.khanacademy.org/math/8-klas/x5903b96cf58cdc2a:ratsionalni-izrazi/x5903b96cf58cdc2a:deystvia-ratsionalni-drobi-2/e/nested-fractions"
       }
     ],
-    "math.g8.rational-expr-transform": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Анализиране представянето на многочлени",
-        "url": "https://bg.khanacademy.org/math/7-klas-nvo/x912058447d68de3d:tazhdestveni-izrazi/x912058447d68de3d:tazhdestva/v/analyzing-polynomial-manipulations"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Тъждества с многочлени",
-        "url": "https://bg.khanacademy.org/math/7-klas-nvo/x912058447d68de3d:tazhdestveni-izrazi/x912058447d68de3d:tazhdestva/e/polynomial-identities"
-      }
-    ],
     "math.g8.rational-expr-fractional-eq": [
       {
         "type": "video",
@@ -3754,20 +3477,6 @@
       }
     ],
     "math.g8.inscribed-incircle": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Разстояние между точка и права",
-        "url": "https://bg.khanacademy.org/math/8-klas/x5903b96cf58cdc2a:vpisani-opisani-mnogoagalnitsi/x5903b96cf58cdc2a:vpisana-v-trig-okr/v/point-line-distance-and-angle-bisectors"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Прилагане на свойствата на вписана и описана окръжност",
-        "url": "https://bg.khanacademy.org/math/8-klas/x5903b96cf58cdc2a:vpisani-opisani-mnogoagalnitsi/x5903b96cf58cdc2a:vpisana-v-trig-okr/e/problems-applying-the-properties-of-incircles-and-circumcircles"
-      },
       {
         "type": "article",
         "src": "wikipedia-bg",
@@ -4015,20 +3724,6 @@
       }
     ],
     "math.g9.functions-quadratic-basic": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Какво е вид с отделен точен квадрат (\"параболичен\" вид)",
-        "url": "https://bg.khanacademy.org/math/9-klas/xee41df55c1c831f0:grafika-na-funktsiya/xee41df55c1c831f0:grafika-na-kvadratna-funktsiya-parabolichen-vid/v/vertex-form-intro"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Загрявка: построяване на графиката на квадратна функция във вида с отделен точен квадрат (",
-        "url": "https://bg.khanacademy.org/math/9-klas/xee41df55c1c831f0:grafika-na-funktsiya/xee41df55c1c831f0:grafika-na-kvadratna-funktsiya-parabolichen-vid/e/graphing-quadratics-in-vertex-form-warmup"
-      },
       {
         "type": "article",
         "src": "wikipedia-bg",
@@ -4343,41 +4038,11 @@
     ],
     "math.g9.inequalities-quadratic": [
       {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Квадратни неравенства: графичен подход",
-        "url": "https://bg.khanacademy.org/math/9-klas/xee41df55c1c831f0:ratsionalni-neravenstva/xee41df55c1c831f0:metod-na-intervalite/v/quadratic-inequalities-visual-explanation"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Определяне на нулите на многочлени (разложен вид)",
-        "url": "https://bg.khanacademy.org/math/9-klas/xee41df55c1c831f0:ratsionalni-neravenstva/xee41df55c1c831f0:metod-na-intervalite/e/using-zeros-to-graph-polynomials"
-      },
-      {
         "type": "article",
         "src": "wikipedia-en",
         "lang": "en",
         "title": "Inequality (mathematics)",
         "url": "https://en.wikipedia.org/wiki/Inequality_(mathematics)"
-      }
-    ],
-    "math.g9.inequalities-interval-method": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Квадратни неравенства: графичен подход",
-        "url": "https://bg.khanacademy.org/math/9-klas/xee41df55c1c831f0:ratsionalni-neravenstva/xee41df55c1c831f0:metod-na-intervalite/v/quadratic-inequalities-visual-explanation"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Определяне на нулите на многочлени (разложен вид)",
-        "url": "https://bg.khanacademy.org/math/9-klas/xee41df55c1c831f0:ratsionalni-neravenstva/xee41df55c1c831f0:metod-na-intervalite/e/using-zeros-to-graph-polynomials"
       }
     ],
     "math.g9.inequalities-fractional": [
@@ -4576,20 +4241,6 @@
     ],
     "math.g10.irrational-expressions": [
       {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Дефиниционно множество на ирационална функция",
-        "url": "https://bg.khanacademy.org/math/10-klas/x3076d29e95acc119:iratsionalni-izrazi-iratsionalni-uravnenia/x3076d29e95acc119:iratsionalni-izrazi/v/domain-of-a-radical-function"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Дефиниционно множество на сложни частично определени функции",
-        "url": "https://bg.khanacademy.org/math/10-klas/x3076d29e95acc119:iratsionalni-izrazi-iratsionalni-uravnenia/x3076d29e95acc119:iratsionalni-izrazi/e/determine-the-domain-of-advanced-piecewise-functions"
-      },
-      {
         "type": "article",
         "src": "wikipedia-bg",
         "lang": "bg",
@@ -4763,20 +4414,6 @@
       }
     ],
     "math.g10.statistics-population-sample": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Срочна застраховка \"Живот\"",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:otsenyavane-neizvesten-dyal/v/term-life-insurance-and-death-probability"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Математическо очакване с емпирични вероятности",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:otsenyavane-neizvesten-dyal/e/expected-value-with-empirical-probabilities"
-      },
       {
         "type": "article",
         "src": "wikipedia-en",
@@ -4953,13 +4590,6 @@
       }
     ],
     "math.g10.stereometry-pyramid": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Лице на повърхнина с помощта на развивка: триъгълна призма",
-        "url": "https://bg.khanacademy.org/math/10-klas/x3076d29e95acc119:elementi-ot-steriometriyata/x3076d29e95acc119:litse-povarhnina-prizma-piramida-pregovor/v/finding-surface-area-using-net"
-      },
       {
         "type": "exercise",
         "src": "khan-bg",
@@ -5157,13 +4787,6 @@
       }
     ],
     "math.g11.plane-figures-trapezoid": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Лице на триъгълник с тригонометрия: задача от АМИП (2003 AIME II задача 11)",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:reshavane-geom-zadachi-s-trigonometriya/v/2003-aime-ii-problem-11-avi"
-      },
       {
         "type": "article",
         "src": "wikipedia-bg",
@@ -5481,20 +5104,6 @@
     ],
     "math.g12.statistics-dispersion": [
       {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Идентифициране на извадка и генерална съвкупност",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:harakteristiki-razseivane/v/identifying-a-sample-and-population"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Идентифициране на генерална съвкупност и извадка",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:harakteristiki-razseivane/e/identifying-population-sample"
-      },
-      {
         "type": "article",
         "src": "wikipedia-bg",
         "lang": "bg",
@@ -5516,22 +5125,6 @@
         "lang": "bg",
         "title": "Експериментална вероятност",
         "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:veroyatnost-statisticheska-chestota-440/e/finding-probability"
-      }
-    ],
-    "math.g12.statistics-sampling": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Срочна застраховка \"Живот\"",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:otsenyavane-neizvesten-dyal/v/term-life-insurance-and-death-probability"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Математическо очакване с емпирични вероятности",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:otsenyavane-neizvesten-dyal/e/expected-value-with-empirical-probabilities"
       }
     ],
     "math.g12.equations-modulus": [
@@ -5746,22 +5339,6 @@
         "url": "https://en.wikipedia.org/wiki/AM%E2%80%93GM_inequality"
       }
     ],
-    "math.g12.extremal-algebra": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Квадратни неравенства: графичен подход",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:grafichni-modeli-pri-reshavane-na-ekstremalni-zadachi/v/quadratic-inequalities-visual-explanation"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Текстови задачи за тълкуване на графики",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:grafichni-modeli-pri-reshavane-na-ekstremalni-zadachi/e/interpret-features-func-2"
-      }
-    ],
     "math.g12.extremal-planimetry": [
       {
         "type": "video",
@@ -5776,22 +5353,6 @@
         "lang": "bg",
         "title": "Оптимизация",
         "url": "https://bg.khanacademy.org/math/12-klas-profil-modul-3/xb61bd9e6d5c1f4a1:dopalnitelni-materiali/xb61bd9e6d5c1f4a1:ekstremalni-zadachi-v-ravninata-i-prostranstvoto/e/optimization"
-      }
-    ],
-    "math.g12.extremal-practical": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Квадратни неравенства: графичен подход",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:grafichni-modeli-pri-reshavane-na-ekstremalni-zadachi/v/quadratic-inequalities-visual-explanation"
-      },
-      {
-        "type": "exercise",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Текстови задачи за тълкуване на графики",
-        "url": "https://bg.khanacademy.org/math/12-klas-oop-pregovor/xa9c6fe3516de76ef:12-klas-oop/xa9c6fe3516de76ef:grafichni-modeli-pri-reshavane-na-ekstremalni-zadachi/e/interpret-features-func-2"
       }
     ],
     "math.g12.extremal-graphical": [
@@ -5817,15 +5378,6 @@
         "lang": "bg",
         "title": "Вещество",
         "url": "https://bg.wikipedia.org/wiki/%D0%92%D0%B5%D1%89%D0%B5%D1%81%D1%82%D0%B2%D0%BE"
-      }
-    ],
-    "nature.g3.materials": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Material",
-        "url": "https://en.wikipedia.org/wiki/Material"
       }
     ],
     "nature.g3.states": [
@@ -5898,15 +5450,6 @@
         "lang": "bg",
         "title": "Местообитание",
         "url": "https://bg.wikipedia.org/wiki/%D0%9C%D0%B5%D1%81%D1%82%D0%BE%D0%BE%D0%B1%D0%B8%D1%82%D0%B0%D0%BD%D0%B8%D0%B5"
-      }
-    ],
-    "nature.g3.animal-movement": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Animal locomotion",
-        "url": "https://en.wikipedia.org/wiki/Animal_locomotion"
       }
     ],
     "nature.g3.food-chains": [
@@ -10427,15 +9970,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%94%D0%B8%D0%B0%D0%B3%D1%80%D0%B0%D0%BC%D0%B0"
       }
     ],
-    "history.g9.digital-sources": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Електронна библиотека",
-        "url": "https://bg.wikipedia.org/wiki/%D0%95%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%BE%D0%BD%D0%BD%D0%B0_%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0"
-      }
-    ],
     "history.g10.peace-1919": [
       {
         "type": "article",
@@ -10598,15 +10132,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%98%D0%B7%D1%80%D0%B5%D1%87%D0%B5%D0%BD%D0%B8%D0%B5"
       }
     ],
-    "bulgarian.g1.capital-letter": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Letter case",
-        "url": "https://en.wikipedia.org/wiki/Letter_case"
-      }
-    ],
     "bulgarian.g1.end-marks": [
       {
         "type": "article",
@@ -10623,15 +10148,6 @@
         "lang": "bg",
         "title": "Етикет",
         "url": "https://bg.wikipedia.org/wiki/%D0%95%D1%82%D0%B8%D0%BA%D0%B5%D1%82"
-      }
-    ],
-    "bulgarian.g1.short-text": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Reading comprehension",
-        "url": "https://en.wikipedia.org/wiki/Reading_comprehension"
       }
     ],
     "bulgarian.g1.fairy-tale": [
@@ -10686,15 +10202,6 @@
         "lang": "bg",
         "title": "Палатализация",
         "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B0%D0%BB%D0%B0%D1%82%D0%B0%D0%BB%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F"
-      }
-    ],
-    "bulgarian.g2.hyphenation": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Syllabification",
-        "url": "https://en.wikipedia.org/wiki/Syllabification"
       }
     ],
     "bulgarian.g2.word-meaning": [
@@ -10830,15 +10337,6 @@
         "lang": "bg",
         "title": "Представка",
         "url": "https://bg.wikipedia.org/wiki/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0"
-      }
-    ],
-    "bulgarian.g3.compound-words": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Compound (linguistics)",
-        "url": "https://en.wikipedia.org/wiki/Compound_(linguistics)"
       }
     ],
     "bulgarian.g3.vowel-spelling": [
@@ -11046,15 +10544,6 @@
         "lang": "bg",
         "title": "Заглавие",
         "url": "https://bg.wikipedia.org/wiki/%D0%97%D0%B0%D0%B3%D0%BB%D0%B0%D0%B2%D0%B8%D0%B5"
-      }
-    ],
-    "bulgarian.g4.editing": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Editing",
-        "url": "https://en.wikipedia.org/wiki/Editing"
       }
     ],
     "bulgarian.g4.online": [
@@ -11471,15 +10960,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9B%D0%B8%D1%82%D0%B5%D1%80%D0%B0%D1%82%D1%83%D1%80%D0%B5%D0%BD_%D0%B3%D0%B5%D1%80%D0%BE%D0%B9"
       }
     ],
-    "bulgarian.g6.landscape": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Landscape",
-        "url": "https://en.wikipedia.org/wiki/Landscape"
-      }
-    ],
     "bulgarian.g6.travelogue": [
       {
         "type": "article",
@@ -11883,15 +11363,6 @@
         "lang": "bg",
         "title": "Троп",
         "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%BE%D0%BF"
-      }
-    ],
-    "bulgarian.g8.retelling": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Plot (narrative)",
-        "url": "https://en.wikipedia.org/wiki/Plot_(narrative)"
       }
     ],
     "bulgarian.g8.myth": [
@@ -13676,15 +13147,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%88%D0%B5%D1%85%D0%BE%D0%B4%D0%BD%D0%B0_%D0%BF%D1%8A%D1%82%D0%B5%D0%BA%D0%B0"
       }
     ],
-    "homeland.g1.danger": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "112 (emergency telephone number)",
-        "url": "https://en.wikipedia.org/wiki/112_(emergency_telephone_number)"
-      }
-    ],
     "homeland.g1.rules": [
       {
         "type": "article",
@@ -13890,15 +13352,6 @@
         "lang": "bg",
         "title": "Хигиена",
         "url": "https://bg.wikipedia.org/wiki/%D0%A5%D0%B8%D0%B3%D0%B8%D0%B5%D0%BD%D0%B0"
-      }
-    ],
-    "world.g1.home-safety": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Home safety",
-        "url": "https://en.wikipedia.org/wiki/Home_safety"
       }
     ],
     "world.g1.family-holidays": [
@@ -14108,15 +13561,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9A%D0%B0%D1%80%D1%82%D0%B0"
       }
     ],
-    "society.g3.directions": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Cardinal direction",
-        "url": "https://en.wikipedia.org/wiki/Cardinal_direction"
-      }
-    ],
     "society.g3.borders": [
       {
         "type": "article",
@@ -14250,15 +13694,6 @@
         "lang": "bg",
         "title": "Век",
         "url": "https://bg.wikipedia.org/wiki/%D0%92%D0%B5%D0%BA"
-      }
-    ],
-    "society.g4.sources": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Historical source",
-        "url": "https://en.wikipedia.org/wiki/Historical_source"
       }
     ],
     "society.g4.thracians": [
@@ -14468,15 +13903,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9E%D0%B1%D1%89%D0%B8%D0%BD%D0%B0"
       }
     ],
-    "society.g4.safety": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "112 (emergency telephone number)",
-        "url": "https://en.wikipedia.org/wiki/112_(emergency_telephone_number)"
-      }
-    ],
     "society.g4.eu": [
       {
         "type": "article",
@@ -14628,24 +14054,6 @@
         "lang": "bg",
         "title": "Авторско право",
         "url": "https://bg.wikipedia.org/wiki/%D0%90%D0%B2%D1%82%D0%BE%D1%80%D1%81%D0%BA%D0%BE_%D0%BF%D1%80%D0%B0%D0%B2%D0%BE"
-      }
-    ],
-    "it.g4.help": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Cyberbullying",
-        "url": "https://en.wikipedia.org/wiki/Cyberbullying"
-      }
-    ],
-    "it.g4.conditions": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Conditional (computer programming)",
-        "url": "https://en.wikipedia.org/wiki/Conditional_(computer_programming)"
       }
     ],
     "it.g4.repeat-until": [
@@ -15449,15 +14857,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9F%D1%80%D0%BE%D1%84%D0%B5%D1%81%D0%B8%D1%8F"
       }
     ],
-    "tech.g2.properties": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Material",
-        "url": "https://en.wikipedia.org/wiki/Material"
-      }
-    ],
     "tech.g2.plan": [
       {
         "type": "article",
@@ -15728,15 +15127,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A8%D0%B5%D0%B2%D0%BD%D0%B0_%D0%BC%D0%B0%D1%88%D0%B8%D0%BD%D0%B0"
       }
     ],
-    "tech.g5.joints": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Винт",
-        "url": "https://bg.wikipedia.org/wiki/%D0%92%D0%B8%D0%BD%D1%82"
-      }
-    ],
     "tech.g5.wood": [
       {
         "type": "article",
@@ -15852,15 +15242,6 @@
         "lang": "bg",
         "title": "Ламарина",
         "url": "https://bg.wikipedia.org/wiki/%D0%9B%D0%B0%D0%BC%D0%B0%D1%80%D0%B8%D0%BD%D0%B0"
-      }
-    ],
-    "tech.g6.tech-card": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Process engineering",
-        "url": "https://en.wikipedia.org/wiki/Process_engineering"
       }
     ],
     "tech.g6.combined": [
@@ -15996,15 +15377,6 @@
         "lang": "bg",
         "title": "Струг",
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%82%D1%80%D1%83%D0%B3"
-      }
-    ],
-    "tech.g7.finishing": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Sandpaper",
-        "url": "https://en.wikipedia.org/wiki/Sandpaper"
       }
     ],
     "tech.g7.cooking": [
@@ -16286,15 +15658,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A0%D0%BE%D0%B1%D0%BE%D1%82"
       }
     ],
-    "tech.g9.efficiency": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Efficient energy use",
-        "url": "https://en.wikipedia.org/wiki/Efficient_energy_use"
-      }
-    ],
     "tech.g9.marketing": [
       {
         "type": "article",
@@ -16374,15 +15737,6 @@
         "lang": "bg",
         "title": "Безработица",
         "url": "https://bg.wikipedia.org/wiki/%D0%91%D0%B5%D0%B7%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%B8%D1%86%D0%B0"
-      }
-    ],
-    "tech.g10.tech-choice": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "European Union energy label",
-        "url": "https://en.wikipedia.org/wiki/European_Union_energy_label"
       }
     ],
     "tech.g10.own-business": [
@@ -17060,15 +16414,6 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9C%D1%83%D0%B7%D0%B8%D0%BA%D0%B0"
       }
     ],
-    "music.g1.genres": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "March (music)",
-        "url": "https://en.wikipedia.org/wiki/March_(music)"
-      }
-    ],
     "music.g1.kids-instruments": [
       {
         "type": "article",
@@ -17148,15 +16493,6 @@
         "lang": "bg",
         "title": "Петолиние",
         "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%82%D0%BE%D0%BB%D0%B8%D0%BD%D0%B8%D0%B5"
-      }
-    ],
-    "music.g3.durations": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Note value",
-        "url": "https://en.wikipedia.org/wiki/Note_value"
       }
     ],
     "music.g3.meter": [
@@ -17519,15 +16855,6 @@
         "url": "https://en.wikipedia.org/wiki/Gesamtkunstwerk"
       }
     ],
-    "art.g1.primary-colors": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Primary color",
-        "url": "https://en.wikipedia.org/wiki/Primary_color"
-      }
-    ],
     "art.g1.lines-shapes": [
       {
         "type": "article",
@@ -17562,24 +16889,6 @@
         "lang": "bg",
         "title": "Сурвачка",
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%83%D1%80%D0%B2%D0%B0%D1%87%D0%BA%D0%B0"
-      }
-    ],
-    "art.g2.mixing": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Color mixing",
-        "url": "https://en.wikipedia.org/wiki/Color_mixing"
-      }
-    ],
-    "art.g2.warm-cold": [
-      {
-        "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Color temperature",
-        "url": "https://en.wikipedia.org/wiki/Color_temperature"
       }
     ],
     "art.g2.light-dark": [
@@ -17859,15 +17168,6 @@
         "lang": "bg",
         "title": "Импресионизъм",
         "url": "https://bg.wikipedia.org/wiki/%D0%98%D0%BC%D0%BF%D1%80%D0%B5%D1%81%D0%B8%D0%BE%D0%BD%D0%B8%D0%B7%D1%8A%D0%BC"
-      }
-    ],
-    "art.g7.works": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Мона Лиза",
-        "url": "https://bg.wikipedia.org/wiki/%D0%9C%D0%BE%D0%BD%D0%B0_%D0%9B%D0%B8%D0%B7%D0%B0"
       }
     ],
     "art.g8.avant-garde": [

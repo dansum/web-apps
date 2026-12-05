@@ -44,7 +44,7 @@
     return { type: "choice", prompt: prompt, choices: sh, answer: sh.indexOf(String(correct)), hints: hints, explanation: explanation };
   }
 
-  K.registerSubject({ id: "society", name: "Човекът и обществото", color: "#0A2A66", icon: "👥" });
+  K.registerSubject({ id: "society", name: "Човекът и обществото", color: "#0A2A66", icon: "🤝" });
 
   /* ---------- раздели: по клас и тема ---------- */
   var UNITS = [

@@ -45,7 +45,7 @@
     return { type: "choice", prompt: prompt, choices: sh, answer: sh.indexOf(String(correct)), hints: hints, explanation: explanation };
   }
 
-  K.registerSubject({ id: "world", name: "Околен свят", color: "#0B7A60", icon: "🌻" });
+  K.registerSubject({ id: "world", name: "Околен свят", color: "#0B7A60", icon: "🌳" });
   K.registerSubject({ id: "homeland", name: "Родинознание", color: "#C76A00", icon: "🏡" });
 
   /* ---------- раздели ---------- */

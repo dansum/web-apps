@@ -192,8 +192,9 @@ window.KOREN = window.KOREN || {};
       case "anyGrade": {
         var best = null, min = c.minSkills || 1;
         var groupsList = [];
-        if (c.allSubjects) for (var g = 1; g <= 12; g++) groupsList.push({ f: { grade: g }, label: g + ". клас" });
-        else ctx().subjects().forEach(function (sub) { for (var g2 = 1; g2 <= 12; g2++) groupsList.push({ f: { subject: sub, grade: g2 }, label: g2 + ". клас", sub: sub }); });
+        var g0 = Math.max(1, Math.min(12, c.minGrade | 0 || 1));
+        if (c.allSubjects) for (var g = g0; g <= 12; g++) groupsList.push({ f: { grade: g }, label: g + ". клас" });
+        else ctx().subjects().forEach(function (sub) { for (var g2 = g0; g2 <= 12; g2++) groupsList.push({ f: { subject: sub, grade: g2 }, label: g2 + ". клас", sub: sub }); });
         groupsList.forEach(function (G) {
           var list = listSkills(G.f);
           if (list.length < min) return;

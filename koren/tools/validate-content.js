@@ -485,7 +485,8 @@ var extraSummary = null;
     var ses = E.startExam(p.id, { seed: 3 });
     if (!ses || ses.items.length !== p.taskCount) err("ядро", "startExam(" + p.id + ") не дава всички задачи");
     if (!p.source || !p.source.publisher || !p.source.title) err("exams.js › " + p.id, "липсва официален източник");
-    if (!p.doc) err("exams.js › " + p.id, "липсва адрес на документа");
+    // Връзка към документа се показва само към mon.bg; изпит, сверен с копие, е без връзка, но трябва да е „Не е сверено“.
+    if (!p.doc && p.verified !== false) wrn("exams.js › " + p.id, "няма връзка към mon.bg (сверен с копие)");
     if (JSON.stringify(p).indexOf("mirrors") >= 0) err("ядро", "examPapers показва mirrors за " + p.id);
     var b = E.branch(p.branchId);
     if (b && /огледал|сверено с две/i.test(b.note || "")) err("ядро", "клончето " + p.branchId + " показва бележка за сверка на ученика");
