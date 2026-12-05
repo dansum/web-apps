@@ -1199,6 +1199,15 @@
         "url": "https://bg.khanacademy.org/math/1-klas/x72f40319dc44926e:desetitsi-do-100/x72f40319dc44926e:broene-desetitsi/e/counting-tens"
       }
     ],
+    "math.g1.add-sub-20-simple": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Събиране",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%8A%D0%B1%D0%B8%D1%80%D0%B0%D0%BD%D0%B5"
+      }
+    ],
     "math.g1.rectangle": [
       {
         "type": "exercise",
@@ -1206,6 +1215,15 @@
         "lang": "bg",
         "title": "Разпознаване на фигури - 1",
         "url": "https://bg.khanacademy.org/math/1-klas/x72f40319dc44926e:chislata-11-20/x72f40319dc44926e:razpoznavane-geometrichni-figuri/e/naming-shapes"
+      }
+    ],
+    "math.g1.terms": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Събиране",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%8A%D0%B1%D0%B8%D1%80%D0%B0%D0%BD%D0%B5"
       }
     ],
     "math.g1.more-less": [
@@ -1334,6 +1352,15 @@
         "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:deystvia-do-100-bez-prem/x1bc2c8037123d550:namirane-neizvestno-sabiraemo/e/relate-addition-and-subtraction"
       }
     ],
+    "math.g2.two-step-problems": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Word problem (mathematics education)",
+        "url": "https://en.wikipedia.org/wiki/Word_problem_(mathematics_education)"
+      }
+    ],
     "math.g2.triangle-types": [
       {
         "type": "video",
@@ -1419,6 +1446,15 @@
         "lang": "bg",
         "title": "Намиране на неизвестно в равенства с умножение с едноцифрени числа",
         "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:umnozhenie-i-delenie/x1bc2c8037123d550:namirane-neizvesten-mnozhitel/e/finding-missing-factors--1-digit-multiplication-"
+      }
+    ],
+    "math.g2.times-more": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Умножение",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A3%D0%BC%D0%BD%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5"
       }
     ],
     "math.g2.time-units": [
@@ -1980,6 +2016,15 @@
         "url": "https://bg.khanacademy.org/math/5-klas/x840ca9d7401a4089:desetichni-drobi-unit/x840ca9d7401a4089:zakr-i-otsenka-na-rezultat/e/rounding_numbers"
       }
     ],
+    "math.g5.decimal-expressions": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Дроб (математика)",
+        "url": "https://bg.wikipedia.org/wiki/%D0%94%D1%80%D0%BE%D0%B1_(%D0%BC%D0%B0%D1%82%D0%B5%D0%BC%D0%B0%D1%82%D0%B8%D0%BA%D0%B0)"
+      }
+    ],
     "math.g5.fraction-decimal": [
       {
         "type": "video",
@@ -2122,6 +2167,15 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%B0%D0%BF%D0%B5%D1%86"
       }
     ],
+    "math.g5.find-side": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Площ",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%BB%D0%BE%D1%89"
+      }
+    ],
     "math.g5.box": [
       {
         "type": "video",
@@ -2214,6 +2268,15 @@
         "lang": "bg",
         "title": "Симетрия",
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D0%B8%D0%BC%D0%B5%D1%82%D1%80%D0%B8%D1%8F"
+      }
+    ],
+    "math.g6.logic": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Inequality (mathematics)",
+        "url": "https://en.wikipedia.org/wiki/Inequality_(mathematics)"
       }
     ],
     "math.g6.power-rational": [
@@ -3166,6 +3229,24 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%B0%D0%BF%D0%B5%D1%86"
       }
     ],
+    "math.g8.triangles-trapezoid-midline": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Трапец",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%B0%D0%BF%D0%B5%D1%86"
+      }
+    ],
+    "math.g8.triangles-proofs": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Necessity and sufficiency",
+        "url": "https://en.wikipedia.org/wiki/Necessity_and_sufficiency"
+      }
+    ],
     "math.g8.sqrt-irrational": [
       {
         "type": "video",
@@ -3377,6 +3458,15 @@
         "lang": "en",
         "title": "Quartic function",
         "url": "https://en.wikipedia.org/wiki/Quartic_function"
+      }
+    ],
+    "math.g8.quadratic-higher-degree": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Algebraic equation",
+        "url": "https://en.wikipedia.org/wiki/Algebraic_equation"
       }
     ],
     "math.g8.quadratic-word-problems": [
@@ -3892,6 +3982,15 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A4%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D1%8F"
       }
     ],
+    "math.g9.functions-graph-point": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Графика на функция",
+        "url": "https://bg.wikipedia.org/wiki/%D0%93%D1%80%D0%B0%D1%84%D0%B8%D0%BA%D0%B0_%D0%BD%D0%B0_%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D1%8F"
+      }
+    ],
     "math.g9.functions-linear": [
       {
         "type": "video",
@@ -4231,6 +4330,15 @@
         "lang": "bg",
         "title": "Системи от неравенства",
         "url": "https://bg.khanacademy.org/math/9-klas/xee41df55c1c831f0:ratsionalni-neravenstva/xee41df55c1c831f0:sistemi-lineini-neravenstva-s-edno-neizvestno/e/compound_inequalities"
+      }
+    ],
+    "math.g9.inequalities-product": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Inequality (mathematics)",
+        "url": "https://en.wikipedia.org/wiki/Inequality_(mathematics)"
       }
     ],
     "math.g9.inequalities-quadratic": [
@@ -4755,6 +4863,15 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9A%D0%BE%D1%81%D0%B8%D0%BD%D1%83%D1%81%D0%BE%D0%B2%D0%B0_%D1%82%D0%B5%D0%BE%D1%80%D0%B5%D0%BC%D0%B0"
       }
     ],
+    "math.g10.triangle-solving-medians-bisectors": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Ъглополовяща",
+        "url": "https://bg.wikipedia.org/wiki/%D0%AA%D0%B3%D0%BB%D0%BE%D0%BF%D0%BE%D0%BB%D0%BE%D0%B2%D1%8F%D1%89%D0%B0"
+      }
+    ],
     "math.g10.triangle-solving-area": [
       {
         "type": "video",
@@ -4799,6 +4916,15 @@
         "lang": "bg",
         "title": "Стереометрия",
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%82%D0%B5%D1%80%D0%B5%D0%BE%D0%BC%D0%B5%D1%82%D1%80%D0%B8%D1%8F"
+      }
+    ],
+    "math.g10.stereometry-angles": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Двустенен ъгъл",
+        "url": "https://bg.wikipedia.org/wiki/%D0%94%D0%B2%D1%83%D1%81%D1%82%D0%B5%D0%BD%D0%B5%D0%BD_%D1%8A%D0%B3%D1%8A%D0%BB"
       }
     ],
     "math.g10.stereometry-projection": [
@@ -4934,6 +5060,15 @@
         "url": "https://bg.khanacademy.org/math/11-klas-bg-obshtoobr/x08468fe00892ce7f:stepen/x08468fe00892ce7f:preobrazuvane-iracionalni-izrazi/e/equivalent-forms-of-expressions-with-variable-exponents"
       }
     ],
+    "math.g11.powers-logs-power-graphs": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Кубичен корен",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9A%D1%83%D0%B1%D0%B8%D1%87%D0%B5%D0%BD_%D0%BA%D0%BE%D1%80%D0%B5%D0%BD"
+      }
+    ],
     "math.g11.powers-logs-rational-exponent": [
       {
         "type": "video",
@@ -5035,6 +5170,15 @@
         "lang": "bg",
         "title": "Трапец",
         "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%B0%D0%BF%D0%B5%D1%86"
+      }
+    ],
+    "math.g11.plane-figures-quadrilateral": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Четириъгълник",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A7%D0%B5%D1%82%D0%B8%D1%80%D0%B8%D1%8A%D0%B3%D1%8A%D0%BB%D0%BD%D0%B8%D0%BA"
       }
     ],
     "math.g11.plane-figures-regular-polygon": [
@@ -5171,6 +5315,15 @@
         "title": "Намиране на стойностите на тригонометрични функции чрез формулите за функциите от сбор на ",
         "url": "https://bg.khanacademy.org/math/11-klas-bg-obshtoobr/x08468fe00892ce7f:trigonometria/x08468fe00892ce7f:formuli-sbor-razlika-ugli-udvoen-ugul/e/applying-angle-addition-formulas"
       },
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Тригонометрични тъждества",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%B8%D0%B3%D0%BE%D0%BD%D0%BE%D0%BC%D0%B5%D1%82%D1%80%D0%B8%D1%87%D0%BD%D0%B8_%D1%82%D1%8A%D0%B6%D0%B4%D0%B5%D1%81%D1%82%D0%B2%D0%B0"
+      }
+    ],
+    "math.g11.trig-sum-to-product": [
       {
         "type": "article",
         "src": "wikipedia-bg",
@@ -5532,6 +5685,33 @@
         "lang": "bg",
         "title": "Абсолютна стойност",
         "url": "https://bg.wikipedia.org/wiki/%D0%90%D0%B1%D1%81%D0%BE%D0%BB%D1%8E%D1%82%D0%BD%D0%B0_%D1%81%D1%82%D0%BE%D0%B9%D0%BD%D0%BE%D1%81%D1%82"
+      }
+    ],
+    "math.g12.inequalities-irrational": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Коренуване",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9A%D0%BE%D1%80%D0%B5%D0%BD%D1%83%D0%B2%D0%B0%D0%BD%D0%B5"
+      }
+    ],
+    "math.g12.inequalities-exponential": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Показателна функция",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%BE%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D0%B5%D0%BB%D0%BD%D0%B0_%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D1%8F"
+      }
+    ],
+    "math.g12.inequalities-logarithmic": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Логаритъм",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9B%D0%BE%D0%B3%D0%B0%D1%80%D0%B8%D1%82%D1%8A%D0%BC"
       }
     ],
     "math.g12.extremal-linear-quadratic": [
@@ -10445,6 +10625,15 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%95%D1%82%D0%B8%D0%BA%D0%B5%D1%82"
       }
     ],
+    "bulgarian.g1.short-text": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Reading comprehension",
+        "url": "https://en.wikipedia.org/wiki/Reading_comprehension"
+      }
+    ],
     "bulgarian.g1.fairy-tale": [
       {
         "type": "article",
@@ -10470,6 +10659,15 @@
         "lang": "bg",
         "title": "Стихотворение",
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%82%D0%B8%D1%85%D0%BE%D1%82%D0%B2%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5"
+      }
+    ],
+    "bulgarian.g1.title-author": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Заглавие",
+        "url": "https://bg.wikipedia.org/wiki/%D0%97%D0%B0%D0%B3%D0%BB%D0%B0%D0%B2%D0%B8%D0%B5"
       }
     ],
     "bulgarian.g2.voiced-voiceless": [
@@ -10877,6 +11075,15 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9E%D0%BB%D0%B8%D1%86%D0%B5%D1%82%D0%B2%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5"
       }
     ],
+    "bulgarian.g4.compare-works": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Сравнително литературознание",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%80%D0%B0%D0%B2%D0%BD%D0%B8%D1%82%D0%B5%D0%BB%D0%BD%D0%BE_%D0%BB%D0%B8%D1%82%D0%B5%D1%80%D0%B0%D1%82%D1%83%D1%80%D0%BE%D0%B7%D0%BD%D0%B0%D0%BD%D0%B8%D0%B5"
+      }
+    ],
     "bulgarian.g4.homeland-identity": [
       {
         "type": "article",
@@ -10893,6 +11100,15 @@
         "lang": "bg",
         "title": "Енциклопедия",
         "url": "https://bg.wikipedia.org/wiki/%D0%95%D0%BD%D1%86%D0%B8%D0%BA%D0%BB%D0%BE%D0%BF%D0%B5%D0%B4%D0%B8%D1%8F"
+      }
+    ],
+    "bulgarian.reading.main-idea": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Theme (narrative)",
+        "url": "https://en.wikipedia.org/wiki/Theme_(narrative)"
       }
     ],
     "bulgarian.reading.fact-opinion": [
@@ -11417,6 +11633,15 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%91%D1%8A%D0%BB%D0%B3%D0%B0%D1%80%D1%81%D0%BA%D0%B0_%D0%BB%D0%B8%D1%82%D0%B5%D1%80%D0%B0%D1%82%D1%83%D1%80%D0%B0"
       }
     ],
+    "bulgarian.g7.problem-position": [
+      {
+        "type": "article",
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Теза",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A2%D0%B5%D0%B7%D0%B0"
+      }
+    ],
     "bulgarian.literature.homeland": [
       {
         "type": "article",
@@ -11658,6 +11883,15 @@
         "lang": "bg",
         "title": "Троп",
         "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%BE%D0%BF"
+      }
+    ],
+    "bulgarian.g8.retelling": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Plot (narrative)",
+        "url": "https://en.wikipedia.org/wiki/Plot_(narrative)"
       }
     ],
     "bulgarian.g8.myth": [
@@ -14621,6 +14855,15 @@
         "url": "https://en.wikipedia.org/wiki/Word_processor"
       }
     ],
+    "it.g6.find-replace": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Text editor",
+        "url": "https://en.wikipedia.org/wiki/Text_editor"
+      }
+    ],
     "it.g6.print": [
       {
         "type": "article",
@@ -15555,6 +15798,15 @@
         "lang": "bg",
         "title": "Бюджет",
         "url": "https://bg.wikipedia.org/wiki/%D0%91%D1%8E%D0%B4%D0%B6%D0%B5%D1%82"
+      }
+    ],
+    "tech.g6.sections": [
+      {
+        "type": "article",
+        "src": "wikipedia-en",
+        "lang": "en",
+        "title": "Multiview orthographic projection",
+        "url": "https://en.wikipedia.org/wiki/Multiview_orthographic_projection"
       }
     ],
     "tech.g6.quality": [
