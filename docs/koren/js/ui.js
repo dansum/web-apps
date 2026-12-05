@@ -421,6 +421,8 @@ window.KOREN = window.KOREN || {};
             var prevT = n.previousSibling ? String(n.previousSibling.textContent || "") : "";
             var nextT = n.nextSibling ? String(n.nextSibling.textContent || "") : "";
             sr.textContent = /^\s*\d*\s*[+−–-]\s*$/.test(el.textContent) ? " със заряд " :
+              /^\s*0\s*$/.test(el.textContent) && /(^|[^A-Za-zА-я])[npe]$/.test(prevT) ? " със заряд " : // n⁰: неутрон
+              /^\s*[A-Za-zА-я]+\s*$/.test(el.textContent) ? " горен индекс " : // Xᴰ: алел, не степен
               /\d[spdf]$/.test(prevT) ? " електрони: " :
               /^\s*\d+\s*$/.test(el.textContent) && /^[A-Z]/.test(nextT) && !/[\wА-я)]$/.test(prevT) ? " масово число " : " на степен ";
             dst.appendChild(sr);
@@ -634,11 +636,11 @@ window.KOREN = window.KOREN || {};
     { id: "homeland", name: "Родинознание" },
     { id: "nature", name: "Човекът и природата" },
     { id: "society", name: "Човекът и обществото" },
-    { id: "physics", name: "Физика" },
-    { id: "chemistry", name: "Химия" },
-    { id: "biology", name: "Биология" },
-    { id: "history", name: "История" },
-    { id: "geography", name: "География" },
+    { id: "physics", name: "Физика и астрономия" },
+    { id: "chemistry", name: "Химия и опазване на околната среда" },
+    { id: "biology", name: "Биология и здравно образование" },
+    { id: "history", name: "История и цивилизации" },
+    { id: "geography", name: "География и икономика" },
     { id: "philosophy", name: "Философия" },
     { id: "civics", name: "Гражданско образование" },
     { id: "it", name: "Компютърно моделиране и ИТ" },
@@ -1665,6 +1667,7 @@ window.KOREN = window.KOREN || {};
   /* ----- Страница на предмета ----- */
 
   function viewSubjectRoute(id) {
+    if (id === "world") id = "homeland"; // T09-10: „Околен свят“ е слят в „Родинознание“; старите връзки работят
     var subj = subjectOf(id);
     if (!subj) { setTitle("Няма такъв предмет"); app.innerHTML = notFound("такъв предмет"); return; }
     viewSubject(subj);
@@ -2553,7 +2556,7 @@ window.KOREN = window.KOREN || {};
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
           : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
             (meta.kind === "exam" && meta.paper ? " Изпитът тук е непълен: без задачите с чертежи и без тези, в които се пише цяло решение." : "") +
-            (meta.kind === "placement" && askConfidence() ? " Ако си сигурен(на), натисни „Знам го“: така доказваш и умения със задачи с 2–3 избора." : "")) + "</p>" : "")) +
+            (meta.kind === "placement" && askConfidence() ? " Ако знаеш отговора със сигурност, натисни „Знам го“: така доказваш и умения със задачи с 2–3 избора." : "")) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         (resumedNote ? '<p class="calm-note resume-note" role="note">Продължаваш оттам, докъдето стигна. ' +
           '<button type="button" class="link-btn" data-restart>Започни отначало</button></p>' : "") +
@@ -2627,7 +2630,7 @@ window.KOREN = window.KOREN || {};
       }
       if (askConfidence() && !testMode) {
         html += '<div class="confidence" role="group" aria-labelledby="' + qid + '-conf"><div class="conf-head">' +
-          '<span id="' + qid + '-conf">Колко си сигурен(на)? <span class="muted">(по желание)</span></span>' +
+          '<span id="' + qid + '-conf">Колко е сигурен отговорът ти? <span class="muted">(по желание)</span></span>' +
           '<button type="button" class="conf-off" data-act="conf-off">Не питай</button></div><div class="conf-opts">' +
           CONF.map(function (c) { return '<button type="button" class="conf-btn" data-conf="' + c[0] + '" aria-pressed="false">' + esc(c[1]) + "</button>"; }).join("") +
           "</div></div>";
@@ -3024,6 +3027,9 @@ window.KOREN = window.KOREN || {};
 
       setTimeout(function () {
         var first = card.querySelector(".answer-input input") || card.querySelector(".choice input");
+        // T06-15: екранният четец да чуе „Продължаваш оттам, докъдето стигна“ заедно с първото поле.
+        var rn = app.querySelector(".resume-note");
+        if (rn && first) { rn.id = rn.id || "resume-note"; first.setAttribute("aria-describedby", ((first.getAttribute("aria-describedby") || "") + " " + rn.id).trim()); }
         if (first && !firstRender) first.focus({ preventScroll: true });
       }, 30);
       return card;
@@ -3133,13 +3139,13 @@ window.KOREN = window.KOREN || {};
     html += '<div class="practice-actions"><button type="button" class="btn ' + (gap ? "btn-secondary" : "btn-primary") + '" data-again>Още веднъж</button>' +
       '<a class="btn btn-secondary" href="' + esc(meta.back) + '">' + (meta.kind === "practice" ? "Към урока" : "Назад") + "</a>" +
       '<a class="btn btn-ghost" href="#/">Начало</a></div>' +
-      (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Въпросът „Колко си сигурен(на)?“ е скрит. ' +
+      (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Въпросът „Колко е сигурен отговорът ти?“ е скрит. ' +
         '<button type="button" class="conf-off" data-conf-on>Покажи го пак</button></p>') + "</div>";
     app.innerHTML = html;
     var confOn = app.querySelector("[data-conf-on]");
     if (confOn) confOn.addEventListener("click", function () {
       setUiPref("askConfidence", true);
-      confOn.parentNode.textContent = "Готово — пак ще те питаме колко си сигурен(на).";
+      confOn.parentNode.textContent = "Готово — пак ще питаме колко е сигурен отговорът ти.";
     });
 
     var cel = "";
@@ -3203,7 +3209,7 @@ window.KOREN = window.KOREN || {};
       (raised.length ? '<p class="small muted">Всички задачи за умението са верни и без подсказка — умението е поне „' + esc(levelName(3)) + '“.</p><ul class="change-list">' + raised.map(li).join("") + "</ul>" :
         '<p class="muted">Този път не доказа нови умения. Няма проблем — започни от уроците и пробвай пак по-късно.</p>') + "</section>";
     // Верни, но още не доказани (лесно се налучкват, видени наскоро или „Предполагам“).
-    var UNPROVEN_WHY = { guess: "задачите лесно се налучкват", repeat: "видя задачите наскоро", unsure: "не беше сигурен(на)" };
+    var UNPROVEN_WHY = { guess: "задачите лесно се налучкват", repeat: "видя задачите наскоро", unsure: "отговорът не беше сигурен" };
     var unproven = (P && Array.isArray(P.unproven) ? P.unproven : []).filter(function (u) { return u && getSkill(u.skillId); });
     if (res.placementNote || unproven.length) {
       html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Верни, но още не доказани</h2>' +
@@ -3696,7 +3702,7 @@ window.KOREN = window.KOREN || {};
           '<span class="small muted" id="pf-new-hint">' + esc(PROFILE_HINT) + " До " + PROFILE_NAME_MAX + " знака.</span>" +
           '<span class="row"><button type="submit" class="btn btn-secondary btn-small">Добави профил</button></span></form>' :
           '<p class="small muted">Може до 8 профила.</p>') +
-        '<p class="small" role="status" aria-live="polite" data-pf-msg>' + esc(msg) + "</p>";
+        '<p class="small" role="status" aria-live="polite" tabindex="-1" data-pf-msg>' + esc(msg) + "</p>";
       sec.innerHTML = html;
       msg = "";
       var f = focusSel && sec.querySelector(focusSel); if (f) f.focus();
@@ -3704,7 +3710,13 @@ window.KOREN = window.KOREN || {};
     sec.addEventListener("click", function (ev) {
       var b = ev.target.closest("[data-pf]"); if (!b) return;
       var act = b.getAttribute("data-pf"), id = b.getAttribute("data-id");
-      if (act === "switch") { if (safe(function () { return eng().switchProfile(id); }, false)) location.reload(); return; }
+      if (act === "switch") {
+        if (safe(function () { return eng().switchProfile(id); }, false)) {
+          safe(function () { sessionStorage.setItem("koren.pfmsg", "Профилът е сменен. Сега учиш с този профил."); });
+          location.reload();
+        }
+        return;
+      }
       if (act === "edit") { mode = { edit: id, del: null }; draw("#pf-rn"); return; }
       if (act === "del") { mode = { edit: null, del: id }; draw('[data-pf="cancel"]'); return; }
       if (act === "cancel") { mode = { edit: null, del: null }; draw("#pf-h"); return; }
@@ -3728,7 +3740,10 @@ window.KOREN = window.KOREN || {};
         draw('[data-id="' + rid + '"][data-pf="edit"]');
       }
     });
-    draw();
+    // T06-13: след смяна на профил (презареждане) казваме го и слагаме фокуса при профилите.
+    var pend = safe(function () { var v = sessionStorage.getItem("koren.pfmsg"); sessionStorage.removeItem("koren.pfmsg"); return v; }, null);
+    if (pend) { msg = pend; draw(); setTimeout(function () { var m = sec.querySelector("[data-pf-msg]"); if (m) { m.scrollIntoView({ block: "center" }); m.focus(); } }, 60); }
+    else draw();
     var h = sec.querySelector("#pf-h"); if (h) h.setAttribute("tabindex", "-1");
     return sec;
   }

@@ -129,7 +129,7 @@
   /* години за годишнини (навършване), само събития от Възраждането насам */
   var EV_LATE = EV_AD.filter(function (e) { return e[0] >= 1762; });
 
-  K.registerSubject({ id: "history", name: "История", color: "#8D6E63", icon: "🏛️" });
+  K.registerSubject({ id: "history", name: "История и цивилизации", color: "#8D6E63", icon: "🏛️" });
 
 
   /* =================== ГЕНЕРАТОРИ =================== */

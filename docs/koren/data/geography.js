@@ -62,7 +62,7 @@
     return { type: "choice", prompt: prompt, choices: sh, answer: sh.indexOf(String(correct)), hints: hints, explanation: explanation };
   }
 
-  K.registerSubject({ id: "geography", name: "География", color: "#EF6C00", icon: "🌍" });
+  K.registerSubject({ id: "geography", name: "География и икономика", color: "#EF6C00", icon: "🌍" });
 
 
   /* =================== ГЕНЕРАТОРИ =================== */

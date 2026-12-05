@@ -189,7 +189,7 @@
     return Object.keys(a).map(function (e) { return e + ": " + a[e] + " = " + b[e]; }).join("; ");
   }
 
-  K.registerSubject({ id: "chemistry", name: "Химия", color: "#6A1B9A", icon: "⚗️" });
+  K.registerSubject({ id: "chemistry", name: "Химия и опазване на околната среда", color: "#6A1B9A", icon: "⚗️" });
 
   /* Раздели по клас и тема. Старите четири id остават (7. клас), за да не се губи нищо. */
   K.registerUnits([

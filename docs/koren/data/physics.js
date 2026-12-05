@@ -63,7 +63,7 @@
     return { type: "choice", prompt: prompt, choices: choices, answer: answer, hints: hints, explanation: explanation };
   }
 
-  K.registerSubject({ id: "physics", name: "Физика", color: "#1565C0", icon: "⚡" });
+  K.registerSubject({ id: "physics", name: "Физика и астрономия", color: "#1565C0", icon: "⚡" });
 
 
   /* =================== ГЕНЕРАТОРИ =================== */
