@@ -1,0 +1,97 @@
+/* Корен — Сократов ментор с ИИ (v0.6). Собственик: агент „Сократов ментор“.
+   Само CSS променливи от css/style.css (палитрата на ОбР). Първо за телефон. */
+
+.tutor {
+  margin: 14px 0 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--sky);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 14px 14px;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font);
+  color: var(--text);
+}
+.tutor-head { display: flex; align-items: center; gap: 8px; }
+.tutor-title { margin: 0; font-size: 1.05rem; color: var(--navy); flex: 1; min-width: 0; }
+.tutor-title:focus { outline: none; }
+.tutor-close {
+  flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--card); color: var(--navy);
+  font: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer;
+}
+.tutor-close:hover { background: var(--navy-soft); }
+.tutor-privacy { margin: 6px 0 10px; font-size: .88rem; color: var(--text-2); }
+.tutor-text { margin: 0 0 10px; font-size: .95rem; }
+
+/* ключ */
+.tutor-label { display: block; font-weight: 700; color: var(--navy); margin-bottom: 4px; font-size: .95rem; }
+.tutor-keyrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.tutor input[type="password"], .tutor-input, .tutor select {
+  width: 100%; min-width: 0; font: inherit; font-size: 16px; color: var(--text);
+  background: var(--card); border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+  padding: 9px 11px;
+}
+.tutor input[type="password"]:focus, .tutor-input:focus, .tutor select:focus { border-color: var(--navy); }
+.tutor-link { display: inline-block; margin-top: 8px; font-size: .95rem; color: var(--link); }
+
+/* бутони */
+.tutor-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 8px 16px; border-radius: 999px;
+  border: 2px solid var(--btn); background: var(--btn); color: var(--white);
+  font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer;
+}
+.tutor-btn:hover { background: var(--btn-dark); border-color: var(--btn-dark); }
+.tutor-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.tutor-btn-ghost { background: var(--card); color: var(--btn); }
+.tutor-btn-ghost:hover { background: var(--green-soft); color: var(--btn-dark); }
+
+/* разговор */
+.tutor-log {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 340px; overflow-y: auto; overscroll-behavior: contain;
+  padding: 2px 2px 6px;
+}
+.tutor-msg { max-width: 92%; padding: 8px 12px; border-radius: var(--radius); min-width: 0; }
+.tutor-msg.is-mentor { align-self: flex-start; background: var(--sky-soft); border-top-left-radius: 4px; }
+.tutor-msg.is-user { align-self: flex-end; background: var(--green-soft); border-top-right-radius: 4px; }
+.tutor-who { display: block; font-size: .78rem; font-weight: 700; color: var(--navy); }
+.tutor-say { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tutor-msg.is-wait .tutor-say { color: var(--text-2); font-style: italic; }
+.tutor-hidden { margin: 6px 0 0; font-size: .88rem; font-weight: 700; color: var(--orange-text); }
+
+.tutor-status { min-height: 0; margin: 6px 0; font-size: .92rem; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tutor-status:empty { display: none; }
+.tutor-status.is-err { color: var(--red); }
+.tutor-retry { min-height: 36px; padding: 4px 12px; }
+
+.tutor-form { margin-top: 8px; }
+.tutor-input { resize: vertical; min-height: 64px; line-height: 1.4; display: block; }
+.tutor-input:disabled { background: var(--bg); }
+.tutor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.tutor-left { font-size: .85rem; color: var(--text-2); }
+
+.tutor-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+}
+.tutor-model { display: flex; align-items: center; gap: 8px; flex: 1 1 200px; min-width: 0; font-size: .9rem; color: var(--text-2); }
+.tutor-model select { padding: 6px 8px; flex: 1; }
+.tutor-forget {
+  background: none; border: 0; padding: 8px 0; min-height: 40px;
+  font: inherit; font-size: .9rem; color: var(--link); text-decoration: underline; cursor: pointer;
+}
+.tutor-forget:hover { color: var(--link-dark); }
+
+.tutor-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (min-width: 700px) {
+  .tutor { padding: 14px 18px 16px; }
+  .tutor-msg { max-width: 80%; }
+}

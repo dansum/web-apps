@@ -71,7 +71,8 @@
       "grade": 3,
       "url": "../chp/#/s/3.2.2",
       "skills": [
-        "nature.g3.organism-groups"
+        "nature.g3.organism-groups",
+        "nature.g3.animal-movement"
       ]
     },
     {
@@ -785,7 +786,8 @@
       "grade": 6,
       "url": "../chp/#/s/6.2.6",
       "skills": [
-        "nature.g6.combustion"
+        "nature.g6.combustion",
+        "nature.g6.reaction-speed-heat"
       ]
     },
     {
@@ -1333,6 +1335,7 @@
     "nature.g3.clean-water-air",
     "nature.g3.living-nonliving",
     "nature.g3.organism-groups",
+    "nature.g3.animal-movement",
     "nature.g3.plant-needs",
     "nature.g3.food-chains",
     "nature.g3.animal-food",
@@ -1429,6 +1432,7 @@
     "nature.g6.hydrogen",
     "nature.g6.iron",
     "nature.g6.combustion",
+    "nature.g6.reaction-speed-heat",
     "nature.g6.environment",
     "nature.g6.transport",
     "nature.g6.irritability-movement",
@@ -1510,6 +1514,7 @@
     "nature.g3.clean-water-air",
     "nature.g3.living-nonliving",
     "nature.g3.organism-groups",
+    "nature.g3.animal-movement",
     "nature.g3.plant-needs",
     "nature.g3.food-chains",
     "nature.g3.animal-food",
@@ -1606,6 +1611,7 @@
     "nature.g6.hydrogen",
     "nature.g6.iron",
     "nature.g6.combustion",
+    "nature.g6.reaction-speed-heat",
     "nature.g6.environment",
     "nature.g6.transport",
     "nature.g6.irritability-movement",
