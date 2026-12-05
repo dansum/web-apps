@@ -2945,9 +2945,9 @@ window.KOREN = window.KOREN || {};
   // Кан Академия (бг) → Кан Академия (en) → Уикипедия (бг) → Уикипедия (en) → друг източник.
   function resourcesFor(skillId, limit) {
     var list = xx().res[skillId] || [];
-    // T07-2: за 1.–2. клас без Уикипедия – статиите там са писани за възрастни.
+    // T07-2, T07-12: за 1.–4. клас без Уикипедия – статиите там са писани за възрастни.
     var sk = getSkill(skillId);
-    if (sk && +sk.grade > 0 && +sk.grade <= 2) list = list.filter(function (r) { return !/^wikipedia/.test(r.src); });
+    if (sk && +sk.grade > 0 && +sk.grade <= 4) list = list.filter(function (r) { return !/^wikipedia/.test(r.src); });
     return clone(limit > 0 ? list.slice(0, limit) : list);
   }
 

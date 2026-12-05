@@ -1520,7 +1520,9 @@ window.KOREN = window.KOREN || {};
           h("span", { class: "mn-why" }, p.why)));
         return;
       }
-      var done = lp != null && lp >= today;
+      // T04-10: „✓ днес“ само след упражнение (practicedAt), не след задача в тест.
+      var pa = toMs(st.practicedAt);
+      var done = pa != null && pa >= today;
       if (done) doneN++;
       if (s) subjSet[s.subject] = 1;
       ul.appendChild(h("li", null,
