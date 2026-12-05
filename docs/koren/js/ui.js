@@ -1237,7 +1237,7 @@ window.KOREN = window.KOREN || {};
       var hasReady = m.total > 0;
       return '<section class="lane" style="--c:' + subjColorCss(s.id, s.color) + '" aria-label="' + esc(s.name + ", " + grade + " клас") + '">' +
         '<div class="lane-head"><span class="lane-stripe" aria-hidden="true"></span><h2><a href="#/subject/' + encodeURIComponent(s.id) + qs({ g: grade }) + '">' +
-        (s.icon ? '<span aria-hidden="true">' + esc(s.icon) + "</span> " : "") + esc(s.name) + "</a></h3>" + (hasReady ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
+        (s.icon ? '<span aria-hidden="true">' + esc(s.icon) + "</span> " : "") + esc(s.name) + "</a></h2>" + (hasReady ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
         '<div class="lane-sub"><span class="small muted">' + esc(countLine(list, cache)) + "</span>" +
         (hasReady ? testLink(s.id, grade, null, "Тествай ме") : "") + "</div>" +
         unitBlocks(list, cache) + "</section>";
@@ -1254,7 +1254,7 @@ window.KOREN = window.KOREN || {};
       var list = groups[g], m = readyMastery(list, cache);
       return '<section class="lane wide" style="--c:' + subjColorCss(subjectId) + '" aria-label="' + esc(s.name + ", " + g + " клас") + '">' +
         '<div class="lane-head"><span class="lane-stripe" aria-hidden="true"></span><h2><a href="#/subject/' + encodeURIComponent(subjectId) + qs({ g: g }) + '">' +
-        (g ? g + " клас" : "Без клас") + "</a></h3>" + (m.total ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
+        (g ? g + " клас" : "Без клас") + "</a></h2>" + (m.total ? '<span class="lane-pct">' + Math.round(m.percent) + "%</span>" : "") + "</div>" +
         '<div class="lane-sub"><span class="small muted">' + esc(countLine(list, cache)) + "</span>" +
         (m.total && g ? testLink(subjectId, g, null, "Тествай ме") : "") + "</div>" +
         unitBlocks(list, cache) + "</section>";

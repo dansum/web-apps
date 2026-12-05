@@ -400,15 +400,21 @@ window.KOREN = window.KOREN || {};
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     var min = rule("experienceMinSec", 60) * 1000;
     Object.keys(xpPending).forEach(function (id) {
-      var p = xpPending[id]; delete xpPending[id];
+      var p = xpPending[id];
+      if (!p.away) return;                       // още не е излизал от страницата
+      delete xpPending[id];
       if (now() - p.t >= min) onEvent("experience-opened", { id: id, app: p.app, done: true });
     });
   }
+  function markAway() { Object.keys(xpPending).forEach(function (id) { xpPending[id].away = true; }); }
   function watchReturn() {
     if (xpWatching || typeof document === "undefined" || !document.addEventListener) return;
     xpWatching = true;
-    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") settleExperiences(); });
-    if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("focus", settleExperiences);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") markAway(); else settleExperiences(); });
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("blur", markAway);
+      window.addEventListener("focus", settleExperiences);
+    }
   }
 
   /* ---------------- Постижения и Голяма награда ---------------- */

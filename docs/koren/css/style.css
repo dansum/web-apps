@@ -717,13 +717,13 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .lane { --c: var(--navy); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px 14px; box-shadow: var(--shadow); position: relative; min-width: 0; }
 .lane-head { display: flex; align-items: center; gap: 8px; }
 .lane-stripe { width: 6px; align-self: stretch; min-height: 24px; border-radius: 3px; background: var(--c); flex-shrink: 0; }
-.lane-head h3 { margin: 0; flex: 1; min-width: 0; font-size: 1.1rem; }
-.lane-head h3 a { color: var(--navy); text-decoration: none; }
-.lane-head h3 a:hover { text-decoration: underline; }
+.lane-head h2, .lane-head h3 { margin: 0; flex: 1; min-width: 0; font-size: 1.1rem; }
+.lane-head h2 a, .lane-head h3 a { color: var(--navy); text-decoration: none; }
+.lane-head h2 a:hover, .lane-head h3 a:hover { text-decoration: underline; }
 .lane-pct { font-weight: 700; color: var(--navy); }
 .lane-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin: 4px 0 6px 14px; }
 .kunit + .kunit { margin-top: 8px; }
-.kunit-title { margin: 6px 0 6px; font-size: .85rem; color: var(--text-2); font-weight: 700; text-transform: none; }
+.kunit-title { margin: 6px 0 6px; font-size: .85rem; line-height: 1.3; color: var(--text-2); font-weight: 700; text-transform: none; }
 .kcards { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
 .lane.wide .kcards, .lanes:not(.cols) .kcards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
 .kcard {
