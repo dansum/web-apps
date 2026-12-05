@@ -868,3 +868,39 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .place-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; max-width: 520px; margin-left: auto; margin-right: auto; }
 .place-stats .stat { min-width: 0; padding: 10px 6px; }
 .retest-card { margin-bottom: 18px; }
+
+/* ===== v0.5: Клончета ===== */
+.bfilters .map-search { flex: 1 1 260px; }
+.bfilters .map-search input { width: 100%; }
+.bgroup { margin-top: 22px; }
+.bgroup-h { font-size: 1.25rem; margin: 0 0 2px; }
+.bgroup-note { margin: 0 0 10px; }
+.bgrid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.bcard { --c: var(--navy); display: flex; flex-direction: column; gap: 8px; border-top: 5px solid var(--c); min-width: 0; }
+.bcard.is-child { border-top-style: dashed; background: var(--bg); }
+.bcard-top { display: flex; align-items: flex-start; gap: 8px; }
+.bcard-top h3 { margin: 0; font-size: 1.05rem; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bcard-top h3 a { color: var(--navy); text-decoration: none; }
+.bcard-top h3 a:hover { text-decoration: underline; }
+.bcard-ic { font-size: 1.3rem; line-height: 1; }
+.bcard-sum, .bcard-meta { margin: 0; overflow-wrap: anywhere; }
+.bcard-acts { margin-top: auto; flex-wrap: wrap; gap: 6px; }
+.bcard-link { margin: 0; }
+.ext-link { color: var(--link); font-weight: 700; overflow-wrap: anywhere; }
+.bkind-tag { margin: -4px 0 8px; }
+.bnote { margin: 4px 0 0; overflow-wrap: anywhere; }
+.bstd-link { margin: 4px 0; }
+.bstd-link .btn { white-space: normal; text-align: left; }
+.bsubj { --c: var(--navy); margin-top: 12px; border-left: 5px solid var(--c); }
+.bsubj summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; font-weight: 700; color: var(--navy); }
+.bsubj summary .sdot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+.bsubj summary .bsubj-name { flex: 1; min-width: 0; }
+.bgrade { margin-top: 12px; }
+.bgrade-h { font-size: 1rem; margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.bgrade-h a { font-weight: 400; color: var(--link); }
+.blink-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.blink-list a { color: var(--link); font-weight: 700; }
+.blinks { margin-top: 16px; }
+.map-branches { margin: -6px 0 12px; }
+.map-branches a { color: var(--link); font-weight: 700; }
+.bkinds .muted { font-weight: 400; }

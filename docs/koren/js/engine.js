@@ -1992,15 +1992,18 @@ window.KOREN = window.KOREN || {};
       }
       return null;
     }
+    // Първо отключените умения в самото клонче; чак ако няма такива — липсващите предпоставки.
+    var locked = [];
     for (var i = 0; i < prac.length && out.length < limit; i++) {
       var sid = prac[i];
       if (seen[sid] || levelOf(sid) >= 3) continue;
       if (isUnlocked(sid)) push(sid, levelOf(sid) > 0 ? "Продължи започнатото" : "Следва в клончето", levelOf(sid) > 0 ? "continue" : "new");
-      else {
-        var m = firstMissing(sid, 0, {});
-        if (m) push(m, "Нужно за „" + ((getSkill(sid) || {}).title || sid) + "“", "prereq");
-      }
+      else if (locked.length < limit) locked.push(sid);
     }
+    locked.forEach(function (sid) {
+      var m = firstMissing(sid, 0, {});
+      if (m) push(m, "Нужно за „" + ((getSkill(sid) || {}).title || sid) + "“", "prereq");
+    });
     return out;
   }
 

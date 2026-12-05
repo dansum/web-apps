@@ -435,6 +435,9 @@ window.KOREN = window.KOREN || {};
   var routes = [
     [/^\/?$/, viewHome],
     [/^\/subjects$/, viewSubjects],
+    [/^\/branches$/, function () { viewBranches(); }],
+    [/^\/branch\/([^/]+)$/, function (m) { viewBranch(m[1]); }],
+    [/^\/branch\/([^/]+)\/learn$/, function (m) { viewBranchLearn(m[1]); }],
     [/^\/map$/, function () { viewMap(); }],
     [/^\/subject\/([^/]+)$/, function (m) { viewSubjectRoute(m[1]); }],
     [/^\/skill\/([^/]+)$/, function (m) { viewSkill(m[1]); }],
@@ -454,7 +457,7 @@ window.KOREN = window.KOREN || {};
 
   var NAV_FOR = { "": "home", subjects: "subjects", map: "map", subject: "subjects", skill: "map",
     practice: "map", quiz: "map", challenge: "map", review: "home", retest: "home", placement: "subjects",
-    mybook: "subjects", progress: "progress", mentor: "mentor", teacher: "teacher" };
+    mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher" };
 
   // Адрес: #/път?ключ=стойност. Q държи параметрите на текущия маршрут.
   var Q = {};
@@ -742,6 +745,266 @@ window.KOREN = window.KOREN || {};
         '<a href="#/map">Виж връзките на картата</a>.</p>' : "");
   }
 
+  /* ================= Клончета (v0.5) ================= */
+  // Клонче = част от дървото: предмет, клас, пакет знание, изпит, тема, учебник, стандарт.
+  // Данните идват от ядрото (branches, branchSkills, branchMastery, branchNext). Без тях разделът казва „скоро“.
+
+  var BRANCH_KIND_FALLBACK = [
+    { id: "all", title: "Цялото дърво" }, { id: "subject", title: "Предмети" }, { id: "grade", title: "Класове" },
+    { id: "package", title: "Пакети знание" }, { id: "exam", title: "Подготовка за изпити" }, { id: "theme", title: "Междупредметни теми" },
+    { id: "textbook", title: "Учебници" }, { id: "standard", title: "Стандарти на МОН" }
+  ];
+  var BRANCH_KIND_NOTE = {
+    package: "Голяма тема в един предмет, през класовете.",
+    exam: "Уменията по предметите и класовете на изпита.",
+    theme: "Една тема, събрана от няколко предмета.",
+    textbook: "Уменията по реда на учебник. „Мой учебник“ подреждаш ти.",
+    standard: "Очакваните резултати по Наредба № 5 на МОН."
+  };
+  function branchKinds() { var k = eng() && eng().BRANCH_KINDS; return Array.isArray(k) && k.length ? k : BRANCH_KIND_FALLBACK; }
+  function hasBranches() { return !!(api("branches") && api("branchSkills") && api("branchMastery")); }
+  function branchList(f) { var fn = api("branches"); return fn ? (safe(function () { return fn(f || {}); }, []) || []) : []; }
+  function branchGet(id) { var fn = api("branch"); return fn ? safe(function () { return fn(id); }, null) : null; }
+  function branchIds(id) { var fn = api("branchSkills"); return fn ? (safe(function () { return fn(id); }, []) || []) : []; }
+  function branchM(id) {
+    var fn = api("branchMastery"), r = fn ? safe(function () { return fn(id); }, null) : null;
+    if (!r || !Array.isArray(r.counts)) return null;
+    r.subjects = r.subjects || []; r.grades = r.grades || [];
+    return r;
+  }
+  function branchHref(id) { return "#/branch/" + encodeURIComponent(id); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function gradeSpan(gs) {
+    if (!gs.length) return "";
+    var a = gs[0], b = gs[gs.length - 1];
+    return a === b ? a + ". клас" : a + ".–" + b + ". клас";
+  }
+  // Безопасна външна връзка (само https).
+  function extLink(link, cls) {
+    if (!link || typeof link.url !== "string" || !/^https:\/\/[^\s"'<>]+$/.test(link.url)) return "";
+    return '<a class="' + (cls || "ext-link") + '" href="' + esc(link.url) + '" target="_blank" rel="noopener">' + esc(link.label || "Документът") +
+      ' <span aria-hidden="true">↗</span><span class="sr-only"> (отваря се в нов раздел)</span></a>';
+  }
+  function branchColor(b, m) {
+    if (b.subject) return subjColorCss(b.subject);
+    if (m && m.subjects && m.subjects.length === 1) return subjColorCss(m.subjects[0].subject);
+    return "var(--navy)";
+  }
+  function branchMeta(m, b) {
+    var parts = [plural(m.total, "умение", "умения")];
+    if (m.subjects.length > 1) parts.push(plural(m.subjects.length, "предмет", "предмета"));
+    else if (m.subjects.length === 1 && !(b && b.kind === "subject")) { var s = subjectOf(m.subjects[0].subject); if (s) parts.push(s.name); }
+    var gs = m.grades.map(function (g) { return g.grade; });
+    if (gs.length && !(b && b.kind === "grade")) parts.push(gradeSpan(gs));
+    if (m.planned) parts.push(m.planned + " скоро");
+    return parts.join(" · ");
+  }
+  function branchActs(b, m, small) {
+    var sz = small ? " btn-small" : "";
+    var h = "";
+    if (m.skills) {
+      h += '<a class="btn btn-primary' + sz + '" href="' + branchHref(b.id) + '/learn">Учи</a>' +
+        '<a class="btn btn-secondary' + sz + '" href="#/placement/go' + qs({ b: b.id }) + '">Тествай ме</a>';
+    }
+    if (small) h += '<a class="btn btn-ghost' + sz + '" href="' + branchHref(b.id) + '">Отвори<span class="sr-only"> „' + esc(b.title) + '“</span></a>';
+    return h;
+  }
+  function branchCard(b, m, child) {
+    var pct = Math.round(m.percent || 0);
+    return '<article class="card bcard' + (child ? " is-child" : "") + '" style="--c:' + branchColor(b, m) + '" data-bq="' + esc((b.title + " " + (b.summary || "") + " " + b.id).toLowerCase()) + '">' +
+      '<div class="bcard-top">' + (b.icon ? '<span class="bcard-ic" aria-hidden="true">' + esc(b.icon) + "</span>" : "") +
+      '<h3><a href="' + branchHref(b.id) + '">' + esc(b.title) + "</a></h3>" +
+      (m.skills ? '<span class="unit-pct">' + pct + '%<span class="sr-only"> напредък</span></span>' : '<span class="gp-soon">скоро</span>') + "</div>" +
+      (b.summary ? '<p class="bcard-sum small">' + esc(b.summary) + "</p>" : "") +
+      '<p class="bcard-meta small muted">' + esc(branchMeta(m, b)) + "</p>" +
+      (m.skills ? stackedBar(m) : "") +
+      '<div class="row bcard-acts">' + branchActs(b, m, true) + "</div>" +
+      (b.link ? '<p class="small bcard-link">' + extLink(b.link) + "</p>" : "") +
+      "</article>";
+  }
+
+  function viewBranches() {
+    setTitle("Клончета");
+    var html = '<h1 class="page-title">Клончета</h1>' +
+      '<p class="lead">Клончето е част от дървото на знанието: предмет, клас, голяма тема, подготовка за изпит или учебник. Учи по клонче или се тествай.</p>';
+    if (!hasBranches()) { app.innerHTML = html + '<div class="empty"><p><b>Клончетата се подготвят.</b></p><p><a href="#/map">Към картата на знанието</a></p></div>'; return; }
+    var subj = subjectOf(Q.s);
+    var all = branchList(subj ? { subject: subj.id } : {});
+    var kinds = branchKinds();
+    var have = {};
+    all.forEach(function (b) { have[b.kind] = (have[b.kind] || 0) + 1; });
+    var k = Q.k && have[Q.k] ? Q.k : "";
+    html += '<div class="kfilters card bfilters">' +
+      '<div class="kf-row"><form class="map-search" role="search" data-bsearch><label class="sr-only" for="b-q">Търси клонче</label>' +
+      '<input id="b-q" type="search" placeholder="Търси клонче…" autocomplete="off" value="' + esc(Q.q || "") + '"></form>' +
+      (subj ? '<span class="small">Само за <b>' + esc(subj.name) + '</b> · <a href="#/branches">всички</a></span>' : "") + "</div>" +
+      '<div class="kf-row"><span class="kf-label" id="bk-l">Вид</span><div class="grade-chips bkinds" role="group" aria-labelledby="bk-l">' +
+      '<button type="button" data-k="" aria-pressed="' + (k ? "false" : "true") + '">Всички</button>' +
+      kinds.filter(function (x) { return have[x.id]; }).map(function (x) {
+        return '<button type="button" data-k="' + esc(x.id) + '" aria-pressed="' + (k === x.id ? "true" : "false") + '">' + esc(x.title) + ' <span class="muted">' + have[x.id] + "</span></button>";
+      }).join("") + "</div></div></div>";
+    html += '<p class="small muted" data-bmsg role="status" aria-live="polite"></p>';
+    var byId = {};
+    all.forEach(function (b) { byId[b.id] = b; });
+    kinds.forEach(function (kd) {
+      var list = all.filter(function (b) { return b.kind === kd.id; });
+      if (!list.length) return;
+      // Под-клончетата — веднага след родителя.
+      var top = list.filter(function (b) { return !b.parent || !byId[b.parent]; }), ordered = [];
+      top.forEach(function (b) {
+        ordered.push({ b: b, child: false });
+        list.filter(function (c) { return c.parent === b.id; }).forEach(function (c) { ordered.push({ b: c, child: true }); });
+      });
+      html += '<section class="bgroup" data-kind="' + esc(kd.id) + '"' + (k && k !== kd.id ? " hidden" : "") + ' aria-labelledby="bg-' + esc(kd.id) + '">' +
+        '<h2 id="bg-' + esc(kd.id) + '" class="bgroup-h">' + esc(kd.title) + ' <span class="muted small">' + list.length + "</span></h2>" +
+        (BRANCH_KIND_NOTE[kd.id] ? '<p class="small muted bgroup-note">' + esc(BRANCH_KIND_NOTE[kd.id]) + "</p>" : "") +
+        '<div class="card-grid bgrid">' + ordered.map(function (o) {
+          var m = branchM(o.b.id) || { percent: 0, counts: [0, 0, 0, 0, 0], skills: 0, total: 0, planned: 0, subjects: [], grades: [] };
+          return branchCard(o.b, m, o.child);
+        }).join("") + "</div></section>";
+    });
+    if (!all.length) html += '<div class="empty">Още няма клончета' + (subj ? " за този предмет" : "") + ".</div>";
+    if (!have.textbook) html += '<p class="small muted">Учебници: можеш да подредиш свой — <a href="#/mybook">Мой учебник</a>.</p>';
+    app.innerHTML = html;
+
+    var input = app.querySelector("#b-q"), msg = app.querySelector("[data-bmsg]");
+    function apply() {
+      var q = normQ(input.value), shown = 0;
+      app.querySelectorAll(".bgroup").forEach(function (sec) {
+        var kindOk = !k || sec.getAttribute("data-kind") === k, n = 0;
+        sec.querySelectorAll(".bcard").forEach(function (c) {
+          var hit = !q || q.split(" ").every(function (w) { return c.getAttribute("data-bq").indexOf(w) >= 0; });
+          c.hidden = !hit; if (hit) n++;
+        });
+        sec.hidden = !kindOk || !n;
+        if (!sec.hidden) shown += n;
+      });
+      msg.textContent = q ? (shown ? "Намерени: " + shown : "Няма клонче с „" + input.value.trim() + "“.") : "";
+      replaceHash("#/branches" + qs({ s: subj ? subj.id : "", k: k, q: input.value.trim() }));
+    }
+    input.addEventListener("input", apply);
+    app.querySelector("[data-bsearch]").addEventListener("submit", function (ev) { ev.preventDefault(); apply(); });
+    app.querySelector(".bkinds").addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-k]"); if (!b) return;
+      k = b.getAttribute("data-k");
+      app.querySelectorAll(".bkinds [data-k]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      apply();
+    });
+    if (Q.q) apply();
+  }
+  function normQ(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+
+  function viewBranch(id) {
+    var b = hasBranches() ? branchGet(id) : null;
+    if (!b) { setTitle("Няма такова клонче"); app.innerHTML = '<div class="breadcrumbs"><a href="#/branches">Клончета</a></div>' + notFound("такова клонче"); return; }
+    setTitle(b.title);
+    var m = branchM(b.id) || { percent: 0, counts: [0, 0, 0, 0, 0], skills: 0, total: 0, planned: 0, subjects: [], grades: [] };
+    var ids = branchIds(b.id);
+    var parent = b.parent ? branchGet(b.parent) : null;
+    var html = '<div class="breadcrumbs"><a href="#/branches">Клончета</a> › ' +
+      (parent ? '<a href="' + branchHref(parent.id) + '">' + esc(parent.title) + "</a> › " : "") + esc(b.title) + "</div>";
+    html += '<h1 class="page-title">' + (b.icon ? '<span aria-hidden="true">' + esc(b.icon) + "</span> " : "") + esc(b.title) + "</h1>";
+    html += '<p class="bkind-tag small"><span class="lvl lvl-test">' + esc(b.kindTitle || "") + "</span>" + (b.mine ? " Твой учебник." : "") + "</p>";
+    if (b.summary) html += '<p class="lead">' + esc(b.summary) + "</p>";
+    if (b.link) html += '<p class="bstd-link">' + extLink(b.link, "btn btn-ghost btn-small") + "</p>";
+    if (b.note) html += '<p class="small muted bnote">Бележка: ' + esc(b.note) + "</p>";
+
+    var c = branchColor(b, m);
+    html += '<section class="card course-card" style="--c:' + c + '"><div style="min-width:0">' +
+      (m.skills ? masteryBlock(m, "от клончето (уменията с урок)") : '<p class="muted">Уменията тук още се подготвят.</p>') + "</div>" +
+      '<p class="small muted" style="margin:8px 0 0">' + esc(branchMeta(m, b)) + "</p>" +
+      '<div class="row course-acts">' + branchActs(b, m, false) +
+      (b.kind === "subject" && b.subject ? '<a class="btn btn-ghost" href="#/subject/' + encodeURIComponent(b.subject) + '">Към предмета</a>' : "") +
+      (b.kind === "grade" ? '<a class="btn btn-ghost" href="#/map' + qs({ g: b.grade }) + '">Виж на картата</a>' : "") +
+      (b.kind === "subject" ? '<a class="btn btn-ghost" href="#/branches' + qs({ s: b.subject }) + '">Клончета по предмета</a>' : "") +
+      (b.mine && b.custom ? '<a class="btn btn-ghost" href="#/mybook/' + encodeURIComponent(b.custom) + '">Промени</a>' : "") +
+      "</div>" +
+      (m.skills ? '<p class="small muted" style="margin:10px 0 0">„Тествай ме“ доказва наведнъж уменията, които вече знаеш. Грешките в него не свалят нивото.</p>' : "") + "</section>";
+
+    // Следващи стъпки.
+    var nf = api("branchNext"), next = nf ? (safe(function () { return nf(b.id, 3); }, []) || []) : [];
+    if (next.length) {
+      html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><div class="next-list">' +
+        next.map(function (n) { return nextItem(n.skillId, n.reason); }).join("") + "</div></section>";
+    } else if (m.skills) {
+      html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><p class="muted">Доказал си всичко в клончето. Браво! Препитването ще те пита пак с времето.</p></section>';
+    }
+
+    // Под-клончета.
+    var kids = (b.children || []).map(branchGet).filter(Boolean);
+    if (kids.length) {
+      html += '<section><h2 class="h-small">Под-клончета</h2><div class="card-grid bgrid">' + kids.map(function (k) {
+        return branchCard(k, branchM(k.id) || { percent: 0, counts: [0, 0, 0, 0, 0], skills: 0, total: 0, planned: 0, subjects: [], grades: [] }, false);
+      }).join("") + "</div></section>";
+    }
+
+    // Уменията: учебник — по главите; иначе по предмет и клас.
+    if (b.kind === "textbook" && (b.textbook || b.custom)) {
+      var p = safe(function () { return eng().getPath(b.custom || b.textbook); }, null);
+      if (p && p.chapters) {
+        html += '<h2 class="h-small" style="margin-top:20px">Глави</h2>' + p.chapters.filter(function (ch) { return (ch.skills || []).some(getSkill); })
+          .map(function (ch, i) { return chapterCard(ch, i, p.subject, p.grade); }).join("");
+      }
+    } else if (ids.length) {
+      html += '<h2 class="h-small" style="margin-top:20px">Уменията по предмет и клас</h2>';
+      var bySubj = {}, order = [];
+      ids.forEach(function (sid) {
+        var s = getSkill(sid); if (!s) return;
+        if (!bySubj[s.subject]) { bySubj[s.subject] = {}; order.push(s.subject); }
+        (bySubj[s.subject][s.grade] = bySubj[s.subject][s.grade] || []).push(sid);
+      });
+      var sm = {};
+      (m.subjects || []).forEach(function (x) { sm[x.subject] = x; });
+      var subjOrder = (m.subjects || []).map(function (x) { return x.subject; }).filter(function (x) { return bySubj[x]; });
+      order.forEach(function (x) { if (subjOrder.indexOf(x) < 0) subjOrder.push(x); });
+      var openAll = subjOrder.length === 1 || ids.length <= 120;
+      html += subjOrder.map(function (sid) {
+        var s = subjectOf(sid) || { id: sid, name: sid }, info = sm[sid] || { percent: 0, total: 0, skills: 0 };
+        var gs = Object.keys(bySubj[sid]).map(Number).sort(function (a, b2) { return a - b2; });
+        return '<details class="card bsubj" style="--c:' + subjColorCss(sid) + '"' + (openAll ? " open" : "") + ">" +
+          '<summary><span class="sdot" aria-hidden="true"></span><span class="bsubj-name">' + esc((s.icon ? s.icon + " " : "") + s.name) + "</span>" +
+          '<span class="small muted">' + plural(info.total, "умение", "умения") + "</span>" +
+          (info.skills ? '<span class="unit-pct">' + Math.round(info.percent) + "%</span>" : "") + "</summary>" +
+          gs.map(function (g) {
+            return '<div class="bgrade"><h3 class="bgrade-h">' + g + ". клас " +
+              (b.kind !== "subject" && b.kind !== "grade" ? '<a class="small" href="#/subject/' + encodeURIComponent(sid) + qs({ g: g }) + '">към предмета</a>' : "") + "</h3>" +
+              '<div class="unit-skills">' + bySubj[sid][g].map(skillChip).join("") + "</div></div>";
+          }).join("") + "</details>";
+      }).join("");
+    } else {
+      html += '<div class="empty">В това клонче още няма умения.</div>';
+    }
+    app.innerHTML = html;
+  }
+
+  // „Учи“: отваря следващото умение от клончето.
+  function viewBranchLearn(id) {
+    var b = hasBranches() ? branchGet(id) : null;
+    if (!b) { setTitle("Няма такова клонче"); app.innerHTML = notFound("такова клонче"); return; }
+    var nf = api("branchNext"), next = nf ? (safe(function () { return nf(b.id, 1); }, []) || []) : [];
+    if (next.length && getSkill(next[0].skillId)) { location.replace("#/skill/" + encodeURIComponent(next[0].skillId)); return; }
+    setTitle(b.title);
+    app.innerHTML = '<div class="breadcrumbs"><a href="#/branches">Клончета</a> › <a href="' + branchHref(b.id) + '">' + esc(b.title) + "</a></div>" +
+      '<h1 class="page-title">' + esc(b.title) + '</h1><div class="empty"><p><b>Тук няма какво ново да учиш сега.</b></p>' +
+      '<p>Или си доказал всичко, или уменията още се подготвят.</p><p><a class="btn btn-primary" href="' + branchHref(b.id) + '">Към клончето</a></p></div>';
+  }
+
+  // Връзки към клончетата: от страницата на предмет (и от картата при избран предмет).
+  function branchLinks(subjectId) {
+    if (!hasBranches()) return "";
+    var list = branchList({ subject: subjectId }).filter(function (b) { return b.kind !== "subject"; });
+    var html = '<section class="card blinks"><h2 class="h-small">Клончета</h2>' +
+      '<p class="small muted">Учи по голяма тема, за изпит или по учебник.</p>';
+    if (list.length) {
+      html += '<ul class="blink-list">' + list.slice(0, 12).map(function (b) {
+        return '<li><a href="' + branchHref(b.id) + '">' + (b.icon ? '<span aria-hidden="true">' + esc(b.icon) + "</span> " : "") + esc(b.title) +
+          '</a> <span class="small muted">' + esc(b.kindTitle || "") + "</span></li>";
+      }).join("") + "</ul>";
+    }
+    html += '<p class="small" style="margin:8px 0 0"><a href="#/branches' + qs({ s: subjectId }) + '">Всички клончета по предмета' + (list.length > 12 ? " (" + list.length + ")" : "") + " →</a></p></section>";
+    return html;
+  }
+
   /* ================= Карта на знанието (v0.3: по класове) ================= */
   // Оста е класът. Филтър по клас и по предмет. По подразбиране — класът на ученика.
   // Всички класове + всички предмети → компактна матрица (точка = умение).
@@ -949,7 +1212,8 @@ window.KOREN = window.KOREN || {};
     var all = getSkillsF({});
 
     var html = '<h1 class="page-title">Карта на знанието</h1>' +
-      '<p class="lead">Всички умения по класове, по учебната програма на МОН. Бледите със „скоро“ още се подготвят.</p>';
+      '<p class="lead">Всички умения по класове, по учебната програма на МОН. Бледите със „скоро“ още се подготвят.</p>' +
+      (hasBranches() ? '<p class="small map-branches">Учи по части от картата: <a href="#/branches" data-map-branches>клончета</a> – предмети, класове, теми, изпити.</p>' : "");
     html += '<div class="kfilters card">' +
       '<div class="kf-row"><span class="kf-label">Клас</span><div data-gchips>' + gradeChips(allGs, g) + "</div></div>" +
       '<div class="kf-row"><span class="kf-label">Предмет</span><div data-schips>' + subjChips(s) + "</div></div>" +
@@ -991,6 +1255,11 @@ window.KOREN = window.KOREN || {};
       // Тест за ниво за целия клас иска предмет — без предмет водим към избора.
       var tl = app.querySelector("[data-kmap-summary] a");
       if (tl && !s) tl.setAttribute("href", "#/placement" + qs({ g: g }));
+      var bl = app.querySelector("[data-map-branches]");
+      if (bl) {
+        bl.setAttribute("href", subj ? "#/branches" + qs({ s: s }) : g !== "all" ? branchHref("grade." + g) : "#/branches");
+        bl.textContent = subj ? "клончета по „" + subj.name + "“" : g !== "all" ? "клончето „" + g + ". клас“" : "клончета";
+      }
       if (!list.length) {
         box.innerHTML = '<div class="empty">' + (all.length ? "Тук още няма умения. Избери друг клас или предмет." : "Още няма умения за показване.") + "</div>";
         return;
@@ -1275,7 +1544,8 @@ window.KOREN = window.KOREN || {};
     html += '<section class="card course-card" style="--c:' + c + '"><div style="min-width:0">' + masteryBlock(m, "от курса (уменията с урок)") + "</div>" +
       '<div class="row course-acts">' + testLink(subj.id, null, null, "Тествай ме по целия предмет", "btn-primary") +
       '<a class="btn btn-secondary" href="#/challenge/' + encodeURIComponent(subj.id) + '">Предизвикателство за курса</a></div>' +
-      '<p class="small muted" style="margin:10px 0 0">Тестът за ниво доказва наведнъж уменията, които вече знаеш. Грешките в него не свалят нивото.</p></section>';
+      '<p class="small muted" style="margin:10px 0 0">Тестът за ниво доказва наведнъж уменията, които вече знаеш. Грешките в него не свалят нивото.</p>' +
+      (hasBranches() ? '<p class="small map-branches" style="margin:8px 0 0">Учи по голяма тема или за изпит: <a href="#/branches' + qs({ s: subj.id }) + '">клончета по предмета</a>.</p>' : "") + "</section>";
 
     if (!gs.length) { app.innerHTML = html + '<div class="empty">Уменията по този предмет се подготвят.</div>'; return; }
 
@@ -1319,6 +1589,7 @@ window.KOREN = window.KOREN || {};
       (active.chapters || []).forEach(function (ch) { (ch.skills || []).forEach(function (id) { inPath[id] = 1; }); });
     }
     html += crossSection(subj.id, g, inPath);
+    html += branchLinks(subj.id);
     html += '<details class="card tree-box"><summary>Дърво на уменията за ' + g + " клас</summary>" +
       '<p class="small muted">Стрелката води от това, което трябва да знаеш, към това, което то отключва. Пунктирът е връзка с друг предмет.</p>' +
       mapShell("Дърво на уменията: " + subj.name + ", " + g + " клас", "Влачи, за да местиш · колелце или щипване за мащаб") + "</details>";
@@ -1853,6 +2124,12 @@ window.KOREN = window.KOREN || {};
         (st.correct | 0) + "</b><br>Точки: <b>" + (st.points | 0) + "</b>" +
         (nr && (st.level | 0) >= 3 ? "<br>Следващо препитване: <b>" + esc(nr) + "</b>" : "") + "</p></div>";
     }
+    var inBr = hasBranches() ? branchList({ skillId: id }).filter(function (b) { return b.kind !== "all" && b.kind !== "grade" && b.kind !== "subject"; }) : [];
+    if (inBr.length) {
+      html += '<div class="card side-card"><h3>В клончетата</h3><ul class="link-list">' + inBr.slice(0, 6).map(function (b) {
+        return '<li><a href="' + branchHref(b.id) + '">' + esc(b.title) + '</a> <span class="small muted">' + esc(b.kindTitle || "") + "</span></li>";
+      }).join("") + "</ul></div>";
+    }
     html += "</aside></div>";
     app.innerHTML = html;
 
@@ -1886,6 +2163,11 @@ window.KOREN = window.KOREN || {};
 
   // Обхват на тест за ниво: {subject, grade?, unitId?} от адреса (s, g, u).
   function placementScope(q) {
+    if (q && q.b) {
+      var br = hasBranches() ? branchGet(q.b) : null;
+      if (!br) return null;
+      return { scope: { branch: br.id }, label: br.title, subject: br.subject ? subjectOf(br.subject) : null, branch: br };
+    }
     var subj = subjectOf(q && q.s);
     if (!subj) return null;
     var scope = { subject: subj.id }, label = subj.name;
@@ -1934,14 +2216,14 @@ window.KOREN = window.KOREN || {};
       session = safe(function () { return rf(10); });
     } else if (kind === "placement") {
       var ps = placementScope(arg || {});
-      if (!ps) { setTitle(title); app.innerHTML = notFound("такъв предмет"); return; }
-      subtitle = ps.label; back = "#/placement" + qs({ s: arg.s, g: arg.g, u: arg.u });
+      if (!ps) { setTitle(title); app.innerHTML = notFound(arg && arg.b ? "такова клонче" : "такъв предмет"); return; }
+      subtitle = ps.label; back = ps.branch ? branchHref(ps.branch.id) : "#/placement" + qs({ s: arg.s, g: arg.g, u: arg.u });
       var pf = api("startPlacement");
       if (!pf) {
         setTitle(title + ": " + subtitle);
         app.innerHTML = '<h1 class="page-title">' + esc(title) + '</h1><div class="empty"><p><b>Тестът за ниво се подготвя.</b></p>' +
           '<p>Скоро ще можеш да покажеш какво знаеш и да докажеш много умения наведнъж.</p>' +
-          '<p><a class="btn btn-primary" href="#/subject/' + encodeURIComponent(ps.subject.id) + '">Към ' + esc(ps.subject.name) + "</a></p></div>";
+          (ps.subject ? '<p><a class="btn btn-primary" href="#/subject/' + encodeURIComponent(ps.subject.id) + '">Към ' + esc(ps.subject.name) + "</a></p>" : "") + "</div>";
         return;
       }
       session = safe(function () { return pf(ps.scope); });
@@ -2472,7 +2754,12 @@ window.KOREN = window.KOREN || {};
         '<div class="unit-skills">' + unlocked.map(skillChip).join("") + "</div></section>";
     }
     var subjId = meta.arg && meta.arg.s;
-    html += '<div class="practice-actions">' +
+    var brId = meta.arg && meta.arg.b;
+    if (brId) html += '<div class="practice-actions">' +
+      '<a class="btn btn-primary" href="' + branchHref(brId) + '">Към клончето</a>' +
+      '<a class="btn btn-secondary" href="#/placement/go' + qs({ b: brId }) + '">Нов тест</a>' +
+      '<a class="btn btn-ghost" href="#/branches">Клончета</a></div></div>';
+    else html += '<div class="practice-actions">' +
       (subjId ? '<a class="btn btn-primary" href="#/subject/' + encodeURIComponent(subjId) + qs({ g: meta.arg.g }) + '">Към предмета</a>' : "") +
       '<a class="btn btn-secondary" href="#/placement' + qs({ s: subjId }) + '">Нов тест</a>' +
       '<a class="btn btn-ghost" href="#/map' + qs({ g: meta.arg && meta.arg.g, s: subjId }) + '">Виж на картата</a></div></div>';
