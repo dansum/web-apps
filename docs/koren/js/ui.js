@@ -2494,6 +2494,13 @@ window.KOREN = window.KOREN || {};
       holdToasts(true);
       app.innerHTML = shell();
       resumedNote = false;
+      // „← Назад“ към същия адрес (тест за напредъка): забравяме сесията и показваме страницата наново.
+      var bl = app.querySelector(".practice > .breadcrumbs a");
+      if (bl && bl.getAttribute("href") === location.hash) bl.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var ff0 = api("forgetSession"); if (ff0) safe(function () { return ff0(); });
+        render();
+      });
       var rb = app.querySelector("[data-restart]");
       if (rb) rb.addEventListener("click", function () {
         var ff = api("forgetSession"); if (ff) safe(function () { return ff(); });
