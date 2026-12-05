@@ -2191,6 +2191,15 @@ window.KOREN = window.KOREN || {};
     }
     return JSON.stringify(o);
   }
+  // Ниво без доказателство (вероятно писано на ръка): „Запознат“ и нагоре, не е изведено от теста за ниво и
+  // няма опити, или няма нито един верен отговор, или верните са повече от опитите, или (T05-3) има опити, но
+  // историята на отговорите е празна – ядрото записва всеки опит в историята.
+  function isUnbacked(s) {
+    if (!isObj(s) || !(+s.level >= 2) || s.inferred === true) return false;
+    var att = +s.attempts || 0, cor = +s.correct || 0;
+    if (!(att > 0) || !(cor > 0) || cor > att) return true;
+    return !Array.isArray(s.history) || !s.history.some(function (h) { return isObj(h) && typeof h.correct === "boolean"; });
+  }
   // Доклад 8, т. 2: строга проверка на файла с напредък. Друг JSON („Мой учебник“, произволен обект) → ok: false.
   // checkProgressFile(json|obj) → {ok, reason?, skills, points, attempts, empty}
   function checkProgressFile(json) {
@@ -2209,7 +2218,7 @@ window.KOREN = window.KOREN || {};
       if (!/^[a-z][a-z0-9-]*\.[a-z0-9.-]+$/.test(ids[i]) || !isObj(s) || typeof s.level !== "number") return bad;
       attempts += +s.attempts || 0;
       // Тестер 07, т. 1: ниво без нито един опит и без „Тествай ме“ – вероятно е писано на ръка.
-      if (s.level >= 2 && !(+s.attempts > 0) && !s.inferred) unbacked++;
+      if (isUnbacked(s)) unbacked++;
     }
     var days = Object.keys(obj.activity);
     for (var j = 0; j < days.length; j++) if (!/^\d{4}-\d{2}-\d{2}$/.test(days[j]) || !isObj(obj.activity[days[j]])) return bad;
@@ -3136,7 +3145,7 @@ window.KOREN = window.KOREN || {};
     storage: storage,
     on: on,
     exportProgress: exportProgress, importProgress: importProgress, resetProgress: resetProgress,
-    checkProgressFile: checkProgressFile, hasProgress: hasProgress,
+    checkProgressFile: checkProgressFile, hasProgress: hasProgress, isUnbacked: isUnbacked,
     // Помощни (ползват се от валидатора и тестовете)
     validateExercise: validateExercise, validateGraph: validateGraph, checkHtml: checkHtml,
     normalizeText: normalizeText, parseNumber: parseNumber, splitUnit: splitUnit, unitMatches: unitMatches, makeRng: makeRng,

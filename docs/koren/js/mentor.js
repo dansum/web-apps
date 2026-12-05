@@ -2453,7 +2453,8 @@ window.KOREN = window.KOREN || {};
       var att = Math.floor(num0(x.attempts)), cor = Math.min(att, Math.floor(num0(x.correct)));
       var lp = typeof x.lastPracticed === "number" && isFinite(x.lastPracticed) ? x.lastPracticed : null;
       var nr = typeof x.nextReview === "number" && isFinite(x.nextReview) ? x.nextReview : null;
-      var inf = x.inferred === true, unb = lv >= 2 && !(att > 0) && !inf;
+      var inf = x.inferred === true;
+      var unb = e && typeof e.isUnbacked === "function" ? !!safe(function () { return e.isUnbacked(x); }, false) : lv >= 2 && !(att > 0) && !inf;
       if (unb) unbacked++;
       if (lp && lp > lastAt) lastAt = lp;
       (Array.isArray(x.history) ? x.history.slice(-50) : []).forEach(function (hh) {
