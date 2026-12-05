@@ -2259,6 +2259,7 @@ window.KOREN = window.KOREN || {};
         '<div class="breadcrumbs"><a href="' + esc(meta.back) + '">← Назад</a></div>' +
         '<h1 class="page-title" style="font-size:1.5rem">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + "</h1>" +
         (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind]) + "</p>" : "") +
+        (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         '<div class="practice-top"><div class="bar thick" role="progressbar" aria-label="Напредък в сесията" aria-valuemin="0" aria-valuemax="' + total +
         '" aria-valuenow="' + cur + '"><span style="width:' + pct + '%"></span></div><span class="small muted"><b>' + Math.min(cur + 1, total) + "</b> от " + total + "</span></div>" +
         '<div class="session-dots" aria-hidden="true">' + dots + "</div>" +

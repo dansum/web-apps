@@ -1764,9 +1764,38 @@ window.KOREN = window.KOREN || {};
   /* ------------------------------------------------------------------ */
 
   function exportProgress() { return JSON.stringify(st()); }
+  // Доклад 8, т. 2: строга проверка на файла с напредък. Друг JSON („Мой учебник“, произволен обект) → ok: false.
+  // checkProgressFile(json|obj) → {ok, reason?, skills, points, attempts, empty}
+  function checkProgressFile(json) {
+    var obj = json;
+    if (typeof json === "string") { try { obj = JSON.parse(json); } catch (e) { return { ok: false, reason: "Файлът не е валиден JSON." }; } }
+    var bad = { ok: false, reason: "Това не е файл с напредък от „Корен“." };
+    if (!isObj(obj) || obj.version !== 1 || typeof obj.format === "string" || "chapters" in obj) return bad;
+    // skills е задължително; activity и points — по избор (записи от v0.2 ги нямат), но с верен тип.
+    if (!isObj(obj.skills)) return bad;
+    if (obj.activity != null && !isObj(obj.activity)) return bad;
+    if (obj.points != null && !(typeof obj.points === "number" && isFinite(obj.points))) return bad;
+    obj = { skills: obj.skills, activity: obj.activity || {}, points: obj.points || 0 };
+    var ids = Object.keys(obj.skills), attempts = 0;
+    for (var i = 0; i < ids.length; i++) {
+      var s = obj.skills[ids[i]];
+      if (!/^[a-z][a-z0-9-]*\.[a-z0-9.-]+$/.test(ids[i]) || !isObj(s) || typeof s.level !== "number") return bad;
+      attempts += +s.attempts || 0;
+    }
+    var days = Object.keys(obj.activity);
+    for (var j = 0; j < days.length; j++) if (!/^\d{4}-\d{2}-\d{2}$/.test(days[j]) || !isObj(obj.activity[days[j]])) return bad;
+    return { ok: true, skills: ids.length, points: Math.max(0, Math.round(obj.points)), attempts: attempts,
+      empty: !ids.length && !days.length && !(obj.points > 0) };
+  }
+  // Има ли сегашният напредък нещо за губене?
+  function hasProgress() {
+    var S = st();
+    return Object.keys(S.skills).length > 0 || Object.keys(S.activity).length > 0 || S.points > 0;
+  }
   function importProgress(json) {
     var obj = json;
     if (typeof json === "string") { try { obj = JSON.parse(json); } catch (e) { return false; } }
+    if (!checkProgressFile(obj).ok) return false;
     var clean = sanitizeState(obj);
     if (!clean) return false;
     state = clean; save();
@@ -2192,6 +2221,7 @@ window.KOREN = window.KOREN || {};
     storage: storage,
     on: on,
     exportProgress: exportProgress, importProgress: importProgress, resetProgress: resetProgress,
+    checkProgressFile: checkProgressFile, hasProgress: hasProgress,
     // Помощни (ползват се от валидатора и тестовете)
     validateExercise: validateExercise, validateGraph: validateGraph, checkHtml: checkHtml,
     normalizeText: normalizeText, parseNumber: parseNumber, splitUnit: splitUnit, unitMatches: unitMatches, makeRng: makeRng,

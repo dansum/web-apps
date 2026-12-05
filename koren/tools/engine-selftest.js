@@ -126,7 +126,9 @@ eq(E.getSkillState("math.a.one").level, 1, "<70% → Опитано");
 eq(res.score, 50, "score 50");
 res = answerAll(E, E.startPractice("math.a.one", 6), function (i) { return i < 5; }); // 83%
 eq(E.getSkillState("math.a.one").level, 2, "≥70% → Запознат");
-eq(res.changes, [{ skillId: "math.a.one", oldLevel: 1, newLevel: 2, pointsDelta: 50 }], "changes при ново ниво");
+// Доклад 8, т. 4: math.a.one има точно 6 статични задачи и няма генератор — повтор до 24 ч е без точки, но нивото расте.
+eq(res.changes, [{ skillId: "math.a.one", oldLevel: 1, newLevel: 2, pointsDelta: 0 }], "changes при ново ниво (повтор до 24 ч — без точки)");
+ok(res.noPoints === true && /вече си решавал/.test(res.repeatNote) && res.points === 0, "повтор на същите 6 задачи до 24 ч: без точки и с бележка");
 ok(!E.isUnlocked("math.b.three"), "math.b.three още е заключено (math.a.two не е Запознат)");
 ok(E.isUnlocked("math.a.two"), "math.a.two се отключи");
 res = answerAll(E, E.startPractice("math.a.one", 6), "wrong");
@@ -910,6 +912,32 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   var t1 = Date.now();
   cs.E.branches().forEach(function (b) { cs.E.branchMastery(b.id); });
   ok(Date.now() - t1 < 1500, "клончета: 70 клончета × 1000 умения се смятат бързо (" + (Date.now() - t1) + " ms)");
+})();
+
+// 25. Доклад 8: повтор без точки (24 ч), генератор → с точки, доказано умение е отключено.
+(function () {
+  var c8 = makeCtx(fakeStorage(false)), E8 = c8.E, now8 = Date.UTC(2026, 11, 5, 9, 0, 0);
+  E8._setNow(function () { return now8; });
+  E8.init();
+  var r1 = answerAll(E8, E8.startPractice("math.a.solo", 7, { seed: 1 }), "right");
+  ok(r1.points > 0 && !r1.noPoints, "първо упражнение: с точки");
+  var s2 = E8.startPractice("math.a.solo", 7, { seed: 2 });
+  ok(s2.noPoints === true && s2.repeatNote, "повтор до 24 ч: сесията е без точки");
+  var p0 = E8.totals().points, r2 = answerAll(E8, s2, "right");
+  eq(E8.totals().points, p0, "повтор до 24 ч: точките не растат");
+  eq(r2.points, 0, "повтор до 24 ч: result.points = 0");
+  now8 += 25 * 3600 * 1000;
+  ok(!E8.startPractice("math.a.solo", 7).noPoints, "след 24 ч — пак с точки");
+  answerAll(E8, E8.startPractice("math.b.three", 7, { seed: 3 }), "right");
+  ok(!E8.startPractice("math.b.three", 7).noPoints, "умение с генератор: повторът е с точки");
+  // доказано в тест за ниво, а предпоставката сгрешена → пак е отключено
+  var pl = E8.startPlacement({ subject: "math", grade: 5 }, { seed: 4 });
+  answerAll(E8, pl, function (i) { return pl.items[i].skillId !== "math.a.one"; });
+  ok(E8.getSkillState("math.a.two").level >= 3 && E8.getSkillState("math.a.one").level < 2, "тест за ниво: math.a.two доказано, math.a.one не");
+  ok(E8.isUnlocked("math.a.two"), "доказано умение е отключено, дори предпоставката да е под „Запознат“");
+  // practicedAt оцелява след износ/внос
+  var j = E8.exportProgress(); E8.importProgress(j);
+  ok(typeof E8.getSkillState("math.a.solo").practicedAt === "number", "practicedAt се пази при внос");
 })();
 
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
