@@ -171,7 +171,7 @@ if (!load("js/engine.js")) { report(); }
 
 // Ред на зареждане както в index.html; останалите файлове след тях по азбучен ред.
 var known = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "geography.js",
-  "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js", "textbooks.js"];
+  "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js", "textbooks.js", "branches.js"];
 var dataFiles = fs.existsSync(DATA) ? fs.readdirSync(DATA).filter(function (f) { return /\.js$/.test(f); }) : [];
 dataFiles.sort(function (a, b) {
   var ia = known.indexOf(a), ib = known.indexOf(b);
@@ -187,6 +187,16 @@ var genOrigin = {}, curFile = null;
     if (genOrigin[name] && genOrigin[name] !== curFile) err("data/" + curFile, "генераторът „" + name + "“ вече е регистриран от " + genOrigin[name] + " и ще го подмени. Сложете префикс на предмета в името");
     else if (genOrigin[name]) err("data/" + curFile, "генераторът „" + name + "“ е регистриран два пъти");
     genOrigin[name] = curFile;
+    return reg.apply(this, arguments);
+  };
+})();
+// Клончета (v0.5): от кой файл идва всяко клонче.
+var branchOrigin = {};
+(function () {
+  var reg = win.KOREN.registerBranch;
+  if (typeof reg !== "function") return;
+  win.KOREN.registerBranch = function (b) {
+    if (b && typeof b.id === "string" && !branchOrigin[b.id]) branchOrigin[b.id] = curFile;
     return reg.apply(this, arguments);
   };
 })();
@@ -427,6 +437,38 @@ var tbIds = {};
   });
 });
 
+// ---- 3в. Клончета (data/branches.js, раздел 14) ----
+var branchSummary = null;
+(function () {
+  if (typeof E.validateBranches !== "function") return err("ядро", "липсва engine.validateBranches");
+  function bw(id) { return (branchOrigin[id] || "branches.js") + " › " + id; }
+  var vb = E.validateBranches();
+  vb.errors.forEach(function (e) { err(bw(e.id), e.msg); });
+  vb.warnings.forEach(function (e) { wrn(bw(e.id), e.msg); });
+  var raw = C.branches || [];
+  raw.forEach(function (b) {
+    if (!b || typeof b.id !== "string") return;
+    if (b.kind === "exam" && !b.note) wrn(bw(b.id), "изпит без note (напр. „по учебните програми; изпитните програми на МОН не са сверени – за проверка“)");
+    if (b.kind === "standard" && b.link && typeof b.link.url === "string" && !/^https:\/\/mon\.bg\//.test(b.link.url)) wrn(bw(b.id), "връзката към стандарта не е към mon.bg — проверете адреса");
+  });
+  // Ядрото върху всяко клонче: умения, процент, тест за ниво, следващо умение.
+  var byKind = {};
+  E.branches().forEach(function (b) {
+    byKind[b.kind] = (byKind[b.kind] || 0) + 1;
+    var ids = E.branchSkills(b.id), m = E.branchMastery(b.id);
+    if (!m || m.total !== ids.length) err("ядро", "branchMastery(" + b.id + ") не брои уменията на клончето");
+    if (ids.some(function (id) { return !skillIds[id]; })) err("ядро", "branchSkills(" + b.id + ") връща несъществуващо умение");
+    if (!b.auto && !ids.length) return;
+    var hasReady = ids.some(function (id) { return E.isPracticable(id); });
+    var pl = E.startPlacement({ branch: b.id }, { seed: 5 });
+    if (hasReady && !pl.items.length) err("ядро", "тестът за ниво за клончето " + b.id + " е празен");
+    if (pl.items.some(function (it) { return ids.indexOf(it.skillId) < 0 || !E.isPracticable(it.skillId); })) err("ядро", "тестът за ниво за клончето " + b.id + " има умение извън клончето или planned");
+    if (hasReady && !E.branchNext(b.id, 1).length) err("ядро", "branchNext(" + b.id + ") не дава умение при нулев напредък");
+  });
+  ["all", "grade", "subject"].forEach(function (k) { if (!byKind[k]) err("ядро", "няма автоматични клончета от вид „" + k + "“"); });
+  branchSummary = byKind;
+})();
+
 // ---- 4. Цикли ----
 var color = {}, stack = [];
 function dfs(id) {
@@ -605,6 +647,9 @@ function report() {
     });
   }
   console.log("Раздели: " + Object.keys(unitIds).length);
+  if (typeof branchSummary !== "undefined" && branchSummary) {
+    console.log("Клончета: " + (E.BRANCH_KINDS || []).map(function (k) { return k.title + " " + (branchSummary[k.id] || 0); }).join(" · "));
+  }
   if (typeof cross !== "undefined") {
     var cs = Object.keys(cross).filter(function (k) { return !FILTER || inFilter(k); }).sort();
     if (cs.length) {

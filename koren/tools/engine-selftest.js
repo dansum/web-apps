@@ -537,7 +537,7 @@ var pBad = E3.getSkillState("math.a.one").pKnown;
 ok(typeof pBad === "number" && pBad >= 0 && pBad <= 1, "pKnown при повредена история е число 0..1 (" + pBad + ")");
 eq(E3.calibration(null).total, 0, "calibration при повредена история");
 eq(E3.getSkillState("math.a.one").history, [{ t: 0, kind: "", correct: true, hint: false }, { t: 0, kind: "", correct: false, hint: false }], "импортът чисти историята до познатите полета");
-eq(E3.version, "0.3", "версия на ядрото");
+eq(E3.version, "0.5", "версия на ядрото");
 
 // 16. v0.3: planned умения, класове, проценти
 function makeCtx3() {
@@ -808,6 +808,103 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   } finally {
     fs.rmSync(fx, { recursive: true, force: true });
   }
+})();
+
+// 24. v0.5: клончета — автоматични (all, subj.*, grade.*, tb.*, „Мой учебник“), записани, умения, процент, тест за ниво, учене.
+(function () {
+  var cb = makeCtx(fakeStorage(false)), K = cb.K, Eb = cb.E;
+  K.registerTextbook({ id: "tb.math.5.test", subject: "math", grade: 5, title: "Учебник 5", publisher: "Изд.", year: 2026, note: "тест",
+    chapters: [{ title: "Гл. 1", skills: ["math.a.two", "math.a.one"] }] });
+  K.registerBranch({ id: "pkg.math.alg", kind: "package", title: "Алгебра", summary: "s", select: { subjects: ["math"], grades: [5, 6] } });
+  K.registerBranch({ id: "exam.x", kind: "exam", title: "Изпит", summary: "s", skills: ["math.a.solo"], select: { idPrefix: ["physics."] } });
+  K.registerBranch({ id: "exam.x.sub", kind: "exam", parent: "exam.x", title: "Под", summary: "s", select: { units: ["math.b"] } });
+  K.registerBranch({ id: "theme.empty-parent", kind: "theme", title: "Група", summary: "s" });
+  K.registerBranch({ id: "theme.kid", kind: "theme", parent: "theme.empty-parent", title: "Дете", summary: "s", skills: ["math.a.one"] });
+  K.registerBranch({ id: "theme.multi", kind: "theme", title: "Две правила", summary: "s", select: [{ subjects: ["physics"] }, { grades: 4 }] });
+  K.registerBranch({ id: "std.math", kind: "standard", title: "ДОС", summary: "s", select: { subjects: ["math"] }, link: { url: "https://mon.bg/x.pdf#page=3", label: "Наредба" } });
+  K.registerBranch({ id: "subj.math", kind: "subject", title: "Чуждо", summary: "s", select: { subjects: ["math"] } });   // запазено id → пропуска се
+  K.registerBranch({ id: "pkg.bad", kind: "package", title: "Празно", summary: "s", select: {} });                        // празно правило → нищо
+  K.registerBranch({ id: "theme.loop-a", kind: "theme", parent: "theme.loop-b", title: "A", summary: "s", skills: ["math.a.one"] });
+  K.registerBranch({ id: "theme.loop-b", kind: "theme", parent: "theme.loop-a", title: "B", summary: "s", skills: ["math.a.one"] });
+  Eb.init();
+  var ids = Eb.branches().map(function (b) { return b.id; });
+  ok(ids[0] === "all" && ids.indexOf("subj.math") > 0 && ids.indexOf("subj.physics") > 0 && ids.indexOf("grade.4") > 0 && ids.indexOf("grade.7") > 0, "клончета: all, subj.*, grade.* се правят сами");
+  eq(Eb.branches({ kind: "grade" }).map(function (b) { return b.id; }), ["grade.4", "grade.5", "grade.6", "grade.7"], "клончета: класове само с умения, по ред");
+  ok(ids.indexOf("tb.math.5.test") > 0 && Eb.branch("tb.math.5.test").kind === "textbook", "клончета: учебникът е клонче tb.*");
+  eq(Eb.branchSkills("tb.math.5.test"), ["math.a.two", "math.a.one"], "клончета: учебникът пази реда на главите");
+  eq(Eb.branchSkills("all").length, 5, "клончета: all има всички умения");
+  eq(Eb.branchSkills("subj.physics"), ["physics.m.speed"], "клончета: предмет");
+  eq(Eb.branch("subj.math").title, "Математика", "клончета: запазено id не подменя автоматичното клонче");
+  eq(Eb.branchSkills("grade.5").sort(), ["math.a.one", "math.a.two"], "клончета: клас");
+  eq(Eb.branchSkills("pkg.math.alg"), ["math.a.one", "math.a.two", "math.b.three"], "клончета: select по предмет и обхват на класове, ред клас → програма");
+  eq(Eb.branchSkills("exam.x"), ["math.a.solo", "physics.m.speed"], "клончета: skills ∪ select (idPrefix)");
+  eq(Eb.branchSkills("exam.x.sub"), ["math.b.three"], "клончета: select по раздел");
+  eq(Eb.branch("exam.x").children, ["exam.x.sub"], "клончета: под-клончета");
+  eq(Eb.branches({ parent: "exam.x" }).map(function (b) { return b.id; }), ["exam.x.sub"], "клончета: филтър по parent");
+  eq(Eb.branchSkills("theme.empty-parent"), ["math.a.one"], "клончета: родител без умения = обединение на децата");
+  eq(Eb.branchSkills("theme.multi"), ["math.a.solo", "physics.m.speed"], "клончета: масив от правила = обединение");
+  eq(Eb.branchSkills("pkg.bad"), [], "клончета: празно правило не хваща нищо");
+  ok(Eb.branch("theme.loop-a").parent === null || Eb.branch("theme.loop-b").parent === null, "клончета: цикъл в parent се прекъсва");
+  eq(Eb.branch("std.math").link.url, "https://mon.bg/x.pdf#page=3", "клончета: връзка към стандарта");
+  eq(Eb.branchSkills("няма"), [], "клончета: непознато id → []");
+  ok(Eb.branch("няма") === null && Eb.branchMastery("няма") === null, "клончета: непознато id → null");
+  eq(K.branch("pkg.math.alg").title, "Алгебра", "клончета: KOREN.branch");
+  ok(K.branches({ kind: "exam" }).length === 2, "клончета: KOREN.branches({kind})");
+  eq(Eb.branches({ subject: "physics" }).map(function (b) { return b.id; }), ["subj.physics", "exam.x", "theme.multi"], "клончета: филтър по предмет (без all и класове)");
+  var vb = Eb.validateBranches(), msgs = vb.errors.map(function (e) { return e.id + ": " + e.msg; }).join(" | ");
+  ok(/subj\.math: id „subj\.math“ е запазено/.test(msgs) && /pkg\.bad: select е празен/.test(msgs) && /цикъл в parent/.test(msgs), "клончета: validateBranches хваща запазено id, празно правило, цикъл");
+  ok(!vb.errors.some(function (e) { return /^(pkg\.math\.alg|exam\.x|std\.math|theme\.multi)$/.test(e.id); }), "клончета: верните клончета нямат грешки" + " " + msgs);
+
+  // Процент като при предмет; planned не се брои.
+  var m0 = Eb.branchMastery("pkg.math.alg");
+  ok(m0.percent === 0 && m0.skills === 3 && m0.total === 3 && m0.subjects.length === 1 && m0.grades.length === 2, "клончета: branchMastery в началото");
+  answerAll(Eb, Eb.startPractice("math.a.one", 7, { seed: 9 }), "right");
+  var m1 = Eb.branchMastery("pkg.math.alg");
+  eq(m1.percent, Math.round(100 * 80 / 300), "клончета: branchMastery след „Владее“ на едно от три");
+  eq(m1.grades[0], { grade: 5, percent: 40, skills: 2, planned: 0, total: 2 }, "клончета: напредък по клас в клончето");
+
+  // Учене по клонче: следващото умение.
+  var nx = Eb.branchNext("pkg.math.alg", 3);
+  eq(nx[0].skillId, "math.a.two", "клончета: branchNext — следващото отключено недоказано");
+  ok(nx.every(function (x) { return x.branchId === "pkg.math.alg"; }), "клончета: branchNext връща branchId");
+  var nxp = Eb.branchNext("subj.physics", 1);
+  eq(nxp[0] && nxp[0].skillId, "math.a.two", "клончета: заключено → липсващата предпоставка (извън клончето)");
+
+  // Тест за ниво по клонче.
+  var pl = Eb.startPlacement({ branch: "exam.x" }, { seed: 11 });
+  ok(pl.kind === "placement" && pl.branchId === "exam.x" && pl.items.length === 4, "клончета: startPlacement({branch}) — по 2 задачи на умение");
+  ok(pl.items.every(function (it) { return ["math.a.solo", "physics.m.speed"].indexOf(it.skillId) >= 0; }), "клончета: тестът е само от клончето");
+  var pr = answerAll(Eb, pl, "right");
+  ok(Eb.getSkillState("math.a.solo").level >= 3 && Eb.getSkillState("physics.m.speed").level >= 3, "клончета: тестът доказва уменията");
+  ok(Eb.getSkillState("math.b.three").level === 0, "клончета: предпоставка от друг предмет не се отбелязва");
+  ok(Array.isArray(pr.unlocked), "клончета: резултатът има unlocked");
+  eq(Eb.startPlacement({ branch: "pkg.bad" }).items.length, 0, "клончета: празно клонче → празен тест");
+
+  // „Мой учебник“ е клонче tb.my.*.
+  var sp = Eb.saveCustomPath({ subject: "math", grade: 6, title: "Моят ред", chapters: [{ title: "А", skills: ["math.b.three", "math.a.one"] }] });
+  var myId = "tb.my." + sp.path.id.replace(/^custom:/, "");
+  var my = Eb.branch(myId);
+  ok(my && my.kind === "textbook" && my.mine === true && my.title === "Моят ред", "клончета: „Мой учебник“ е клонче");
+  eq(Eb.branchSkills(myId), ["math.b.three", "math.a.one"], "клончета: „Мой учебник“ пази реда");
+  ok(Eb.branches({ kind: "textbook" }).some(function (b) { return b.id === myId; }), "клончета: „Мой учебник“ е сред учебниците");
+  Eb.deleteCustomPath(sp.path.id);
+  ok(Eb.branch(myId) === null, "клончета: изтрит „Мой учебник“ изчезва");
+
+  // Без registerBranch в регистъра (стар registry.js) ядрото пак дава функцията.
+  var cx = { localStorage: fakeStorage(false), console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
+  cx.window = cx; vm.createContext(cx);
+  vm.runInContext("window.KOREN = { content: { subjects: [], units: [], skills: [], generators: {} } };", cx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/engine.js"), "utf8"), cx, { filename: "engine.js" });
+  ok(typeof cx.KOREN.registerBranch === "function" && typeof cx.KOREN.branches === "function", "клончета: engine.js дава registerBranch и без registry.js");
+
+  // Скорост: клончета върху ~1000 умения.
+  var cs = makeCtx(fakeStorage(false)), Ks = cs.K;
+  var big = []; for (var i = 0; i < 1000; i++) big.push({ id: "math.big.s" + i, subject: "math", unitId: "math.a", grade: 1 + (i % 12), title: "S" + i, prereqs: i ? ["math.big.s" + (i - 1)] : [], exercises: [] , planned: true, summary: "x" });
+  Ks.registerSkills(big);
+  for (var j = 0; j < 40; j++) Ks.registerBranch({ id: "pkg.math.p" + j, kind: "package", title: "P" + j, summary: "s", select: { subjects: ["math"], grades: [1 + (j % 12), 12] } });
+  var t1 = Date.now();
+  cs.E.branches().forEach(function (b) { cs.E.branchMastery(b.id); });
+  ok(Date.now() - t1 < 1500, "клончета: 70 клончета × 1000 умения се смятат бързо (" + (Date.now() - t1) + " ms)");
 })();
 
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
