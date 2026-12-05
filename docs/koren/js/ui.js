@@ -7,6 +7,11 @@ window.KOREN = window.KOREN || {};
 
   var ui = K.ui = K.ui || {};
   var app;            // <div id="app">
+  var tutorSlotNow = null;   // v0.6: мястото на панела „Ментор (ИИ)“ в текущата задача
+  function closeTutor() {
+    if (tutorSlotNow && K.tutor && typeof K.tutor.close === "function") safe(function () { K.tutor.close(tutorSlotNow); });
+    tutorSlotNow = null;
+  }
   var started = false;
   var firstRender = true;
   var mapCleanup = null;  // функция за махане на слушатели на картата
@@ -411,6 +416,16 @@ window.KOREN = window.KOREN || {};
   }
   ui.sanitize = sanitize;
   function inline(html) { return sanitize(html, INLINE_TAGS); }
+  // Условие на задача: като inline, но и с таблици (изпитите); таблицата се плъзга сама на тесен екран.
+  function promptFrag(html) {
+    if (!/<table/i.test(String(html || ""))) return inline(html);
+    var f = sanitize(html, LESSON_TAGS);
+    Array.prototype.slice.call(f.querySelectorAll("table")).forEach(function (t) {
+      var w = document.createElement("div"); w.className = "table-wrap";
+      t.parentNode.insertBefore(w, t); w.appendChild(t);
+    });
+    return f;
+  }
 
   // Попълва <... data-slot="x"> с фрагменти.
   function fill(root, slots) {
@@ -450,6 +465,11 @@ window.KOREN = window.KOREN || {};
     [/^\/placement\/go$/, function () { viewSession("placement", Q); }],
     [/^\/mybook$/, function () { viewMyBooks(); }],
     [/^\/mybook\/([^/]+)$/, function (m) { viewMyBookEdit(m[1]); }],
+    [/^\/exams$/, function () { viewExams(); }],
+    [/^\/exam\/([^/]+)$/, function (m) { viewExam(m[1]); }],
+    [/^\/exam\/([^/]+)\/go$/, function (m) { viewExamGo(m[1]); }],
+    [/^\/checkup$/, function () { viewCheckup(); }],
+    [/^\/album$/, function () { viewAlbum(); }],
     [/^\/progress$/, function () { viewMentor("progress"); }],
     [/^\/mentor$/, function () { viewMentor("mentor"); }],
     [/^\/teacher$/, function () { viewMentor("teacher"); }]
@@ -457,7 +477,8 @@ window.KOREN = window.KOREN || {};
 
   var NAV_FOR = { "": "home", subjects: "subjects", map: "map", subject: "subjects", skill: "map",
     practice: "map", quiz: "map", challenge: "map", review: "home", retest: "home", placement: "subjects",
-    mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher" };
+    mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher",
+    exams: "exams", exam: "exams", checkup: "checkup", album: "album" };
 
   // Адрес: #/път?ключ=стойност. Q държи параметрите на текущия маршрут.
   var Q = {};
@@ -510,6 +531,7 @@ window.KOREN = window.KOREN || {};
     var rawHash = location.hash || "";
     if (rawHash && rawHash.indexOf("#/") !== 0 && !firstRender) return; // напр. #main — не е маршрут
     var restoreY = historyEntry();
+    closeTutor();
     if (mapCleanup) { mapCleanup(); mapCleanup = null; }
     hideTooltip();
     var path = currentPath();
@@ -820,9 +842,11 @@ window.KOREN = window.KOREN || {};
     var sz = small ? " btn-small" : "";
     var h = "";
     if (m.skills) {
-      h += '<a class="btn btn-primary' + sz + '" href="' + branchHref(b.id) + '/learn">Учи</a>' +
-        '<a class="btn btn-secondary' + sz + '" href="#/placement/go' + qs({ b: b.id, g: b.kind === "grade" ? "" : (studentGrade() || "") }) + '">Тествай ме</a>';
+      h += '<a class="btn btn-primary' + sz + '" href="' + branchHref(b.id) + '/learn">Учи</a>';
+      if (!(small && b.paperId)) h += '<a class="btn btn-secondary' + sz + '" href="#/placement/go' + qs({ b: b.id, g: b.kind === "grade" ? "" : (studentGrade() || "") }) + '">Тествай ме</a>';
     }
+    // Клонче на истински изпит (16.1): решаване на самия изпит.
+    if (b.paperId && api("startExam")) h += '<a class="btn btn-secondary' + sz + '" href="' + examHref(b.paperId) + '">Реши изпита</a>';
     // Заглавието на картата вече води към клончето; „Отвори“ остава само ако няма „Учи“ (иначе пада на нов ред).
     if (small && !m.skills) h += '<a class="btn btn-ghost' + sz + '" href="' + branchHref(b.id) + '">Отвори<span class="sr-only"> „' + esc(b.title) + '“</span></a>';
     return h;
@@ -950,7 +974,9 @@ window.KOREN = window.KOREN || {};
           return nextItem(n.skillId, n.reason);
         }).join("") + "</div></section>";
     } else if (m.skills) {
-      html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><p class="muted">Всичко в клончето е доказано. Браво! Препитването ще те пита пак с времето.</p></section>';
+      html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><p class="muted">' + (allProven(m)
+        ? "Всичко в клончето е доказано. Браво! Препитването ще те пита пак с времето."
+        : "Избери умение от списъка по-долу.") + "</p></section>";
     }
 
     // Подклончета.
@@ -1000,6 +1026,8 @@ window.KOREN = window.KOREN || {};
     app.innerHTML = html;
   }
 
+  function allProven(m) { var c = (m && m.counts) || []; return !!m && m.skills > 0 && ((c[3] | 0) + (c[4] | 0)) >= m.skills; }
+
   // „Учи“: отваря следващото умение от клончето.
   function viewBranchLearn(id) {
     var b = hasBranches() ? branchGet(id) : null;
@@ -1010,7 +1038,8 @@ window.KOREN = window.KOREN || {};
     setTitle(b.title);
     app.innerHTML = '<div class="breadcrumbs"><a href="#/branches">Клончета</a> › <a href="' + branchHref(b.id) + '">' + esc(b.title) + "</a></div>" +
       '<h1 class="page-title">' + esc(b.title) + '</h1><div class="empty">' +
-      (branchIds(b.id).length ? '<p><b>Всичко в клончето е доказано. Браво!</b></p><p>Препитването ще те пита пак с времето.</p>'
+      (branchIds(b.id).length ? (allProven(branchM(b.id) || {}) ? '<p><b>Всичко в клончето е доказано. Браво!</b></p><p>Препитването ще те пита пак с времето.</p>'
+        : '<p><b>Избери умение от клончето.</b></p>')
         : '<p><b>В това клонче още няма умения.</b></p>') +
       '<p><a class="btn btn-primary" href="' + branchHref(b.id) + '">Към клончето</a></p></div>';
   }
@@ -2160,6 +2189,11 @@ window.KOREN = window.KOREN || {};
         (unit ? '<a class="btn btn-ghost" href="#/quiz/' + encodeURIComponent(unit.id) + '">Тест на раздела</a>' : "") + "</div>";
       if (src) html += '<p class="src-line small muted">Източник: ' + esc(src) + "</p>";
     }
+    // v0.6: 3D преживяване (15.3) и „Научи повече“ (15.2).
+    var xps = experiencesOf(id);
+    if (xps.length) html += experienceCard(xps);
+    var more = resourcesOf(id, 3);
+    if (more.length) html += '<section class="card learn-more-card"><h2 class="h-small">Научи повече</h2>' + resourceList(more) + "</section>";
     html += "</div><aside>";
 
     function otherTag(id) {
@@ -2200,6 +2234,7 @@ window.KOREN = window.KOREN || {};
     var slots = {};
     (sk.lesson || []).forEach(function (b, i) { slots["b" + i] = sanitize(b.html); });
     fill(app, slots);
+    bindExperiences(app);
   }
 
   /* ================= Сесии: упражнение, тест, предизвикателство, преговор ================= */
@@ -2218,11 +2253,15 @@ window.KOREN = window.KOREN || {};
   function askConfidence() { return uiPrefs().askConfidence !== false; }
 
   var KIND_TITLE = { practice: "Упражнение", quiz: "Тест на раздела", challenge: "Предизвикателство за курса", review: "Преговор",
-    placement: "Тест за ниво", retest: "Препитване" };
+    placement: "Тест за ниво", retest: "Препитване", exam: "Изпит", checkup: "Тест за напредъка" };
+  // Тестове без подсказки и без въпрос за увереността (v0.6). Менторът (ИИ) се показва след отговора.
+  var TEST_KINDS = { exam: 1, checkup: 1 };
   // Спокойна бележка над задачите (какво става при грешка).
   var KIND_NOTE = {
     placement: "Покажи какво вече знаеш. По 2 задачи на умение. Грешките тук не свалят нивото.",
-    retest: "Проверяваме дали още помниш. Грешен отговор сваля умението с едно ниво — после лесно го връщаш с упражнение."
+    retest: "Проверяваме дали още помниш. Грешен отговор сваля умението с едно ниво — после лесно го връщаш с упражнение.",
+    exam: "Задачите и ключът са от изпита. Таблици и картинки понякога са описани с думи. Изпитът не сменя нивата на уменията.",
+    checkup: "Верен отговор качва умението с едно ниво, грешен го сваля с едно. Тук няма подсказки."
   };
 
   // Обхват на тест за ниво: {subject, grade?, unitId?} от адреса (s, g, u).
@@ -2232,7 +2271,9 @@ window.KOREN = window.KOREN || {};
       if (!br) return null;
       var bgr = validGrade(q.g), bsc = { branch: br.id };
       // „до N. клас“ само ако в клончето има умения над този клас (иначе е излишно: НВО 7 при 11. клас).
+      // И само ако има умения до този клас (иначе тестът е по-горе: НВО 10 при 4. клас).
       if (bgr && !branchIds(br.id).some(function (id) { var sk = getSkill(id); return sk && sk.grade > bgr; })) bgr = 0;
+      if (bgr && !branchIds(br.id).some(function (id) { var sk = getSkill(id); return sk && sk.grade > 0 && sk.grade <= bgr; })) bgr = 0;
       if (bgr) bsc.grade = bgr;
       return { scope: bsc, label: br.title + (bgr ? ", до " + bgr + ". клас" : ""), subject: br.subject ? subjectOf(br.subject) : null, branch: br };
     }
@@ -2328,7 +2369,8 @@ window.KOREN = window.KOREN || {};
         '<h1 class="page-title" style="font-size:1.5rem">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + "</h1>" +
         (meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
-          : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind]) + "</p>" : "")) +
+          : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
+            (meta.kind === "exam" && meta.paper && meta.paper.verified === false ? " Този изпит още не е сверен с файла на МОН." : "")) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         '<div class="practice-top"><div class="bar thick" role="progressbar" aria-label="Напредък в сесията" aria-valuemin="0" aria-valuemax="' + total +
         '" aria-valuenow="' + cur + '"><span style="width:' + pct + '%"></span></div><span class="small muted"><b>' + Math.min(cur + 1, total) + "</b> от " + total + "</span></div>" +
@@ -2337,6 +2379,7 @@ window.KOREN = window.KOREN || {};
     }
 
     function showQuestion() {
+      closeTutor();
       if (cur >= session.items.length) return finish();
       app.innerHTML = shell();
       var holder = app.querySelector('[data-slot="q"]');
@@ -2346,16 +2389,18 @@ window.KOREN = window.KOREN || {};
     function questionCard(item) {
       var ex = item.exercise || {};
       var sk = safe(function () { return e.getSkill(item.skillId); });
-      var state = { hintsShown: 0, checked: false, attemptNo: 0, start: Date.now(), graded: false, confidence: 0 };
+      var state = { hintsShown: 0, checked: false, attemptNo: 0, start: Date.now(), graded: false, confidence: 0, success: 0 };
       var hints = ex.hints || [];
       var qid = "q" + cur;
+      var testMode = !!TEST_KINDS[meta.kind];
 
       var card = document.createElement("form");
       card.className = "card question-card pop";
       card.setAttribute("novalidate", "");
       card.setAttribute("aria-labelledby", qid + "-prompt");
       var html = "";
-      if (sk && meta.kind !== "practice") html += '<div class="question-skill">' + esc(sk.title) + "</div>";
+      if (meta.kind === "exam") html += '<div class="question-skill">Задача ' + esc(item.n || cur + 1) + (item.points ? " · " + esc(fmtPts(item.points)) + " " + (item.points === 1 ? "точка" : "точки") : "") + "</div>";
+      else if (sk && meta.kind !== "practice") html += '<div class="question-skill">' + esc(sk.title) + "</div>";
       html += '<div class="prompt" id="' + qid + '-prompt" data-slot="prompt"></div>';
 
       if (ex.type === "choice" || ex.type === "multi") {
@@ -2376,7 +2421,7 @@ window.KOREN = window.KOREN || {};
           (isNum && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>" +
           '<p class="input-note" id="' + qid + '-note" aria-live="polite" hidden></p>';
       }
-      if (askConfidence()) {
+      if (askConfidence() && !testMode) {
         html += '<div class="confidence" role="group" aria-labelledby="' + qid + '-conf"><div class="conf-head">' +
           '<span id="' + qid + '-conf">Колко си сигурен? <span class="muted">(по желание)</span></span>' +
           '<button type="button" class="conf-off" data-act="conf-off">Не питай</button></div><div class="conf-opts">' +
@@ -2387,17 +2432,61 @@ window.KOREN = window.KOREN || {};
       html += '<div class="feedback" role="status" aria-live="polite"></div>';
       html += '<div class="practice-actions">' +
         '<button type="submit" class="btn btn-primary" data-act="check">Провери</button>' +
-        (hints.length ? '<button type="button" class="btn btn-ghost" data-act="hint">Подсказка (' + hints.length + ")</button>" : "") +
+        (hints.length && !testMode ? '<button type="button" class="btn btn-ghost" data-act="hint">Подсказка (' + hints.length + ")</button>" : "") +
         '<span class="spacer"></span><button type="button" class="btn btn-ghost btn-small" data-act="skip">Не знам</button></div>';
+      // v0.6: „Попитай ментора (ИИ)“ (15.1) и „Научи повече“ (15.2) — под задачата.
+      html += '<div class="help-row" data-slot="help"></div><div class="tutor-slot" data-slot="tutor"></div>' +
+        '<section class="learn-more" data-slot="more" hidden aria-label="Научи повече"></section>';
       card.innerHTML = html;
 
-      var slots = { prompt: inline(ex.prompt) };
+      var slots = { prompt: promptFrag(ex.prompt) };
       (ex.choices || []).forEach(function (c, i) { slots["c" + i] = inline(c); });
       fill(card, slots);
 
       var fb = card.querySelector(".feedback");
       var hintBox = card.querySelector(".hints");
       var actions = card.querySelector(".practice-actions");
+      var helpRow = card.querySelector('[data-slot="help"]');
+      var tutorSlot = card.querySelector('[data-slot="tutor"]');
+      var moreBox = card.querySelector('[data-slot="more"]');
+      tutorSlotNow = tutorSlot;
+
+      // Ментор с ИИ: в упражнението — винаги; в тест — едва след като отговорът е оценен.
+      function updateHelp() {
+        if (!K.tutor || typeof K.tutor.open !== "function") return;
+        if (testMode && !state.graded) { helpRow.textContent = ""; return; }
+        if (helpRow.querySelector('[data-act="tutor"]')) return;
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "btn btn-ghost btn-small tutor-btn-open"; b.setAttribute("data-act", "tutor");
+        b.setAttribute("aria-expanded", "false");
+        b.innerHTML = '<span aria-hidden="true">💬</span> Попитай ментора (ИИ)';
+        helpRow.appendChild(b);
+      }
+      function tutorSkill() {
+        if (sk) return sk;
+        // Задача от изпит без умение: само предметът и класът на изпита.
+        return { id: item.skillId || (session.paperId || "exam"), title: meta.subtitle || meta.title, subject: meta.subject || "", grade: meta.grade || null };
+      }
+      function openTutor(btn) {
+        var ans = null;
+        try { ans = readAnswer(); } catch (e2) { ans = null; }
+        var r = safe(function () {
+          return K.tutor.open(tutorSlot, { skill: tutorSkill(), exercise: ex, studentAnswer: ans, onClose: function () {
+            btn.setAttribute("aria-expanded", "false");
+            if (document.body.contains(btn)) btn.focus();
+          } });
+        }, null);
+        if (r) btn.setAttribute("aria-expanded", "true");
+      }
+      // „Научи повече“: при грешка, „Не знам“ или втора подсказка. Връзките се отварят в нов раздел.
+      function showLearnMore() {
+        if (!moreBox.hidden || !item.skillId) return;
+        var list = resourcesOf(item.skillId, 3);
+        if (!list.length) return;
+        moreBox.innerHTML = '<h3 class="h-small">Научи повече</h3>' + resourceList(list);
+        moreBox.hidden = false;
+      }
+      updateHelp();
 
       function readAnswer() {
         if (ex.type === "choice") {
@@ -2433,6 +2522,7 @@ window.KOREN = window.KOREN || {};
           if (left <= 0) hb.disabled = true;
           hb.textContent = left > 0 ? "Още подсказка (" + left + ")" : "Няма още подсказки";
         }
+        if (state.hintsShown >= 2) showLearnMore();
       }
 
       function mentorMessage(ans) {
@@ -2447,6 +2537,12 @@ window.KOREN = window.KOREN || {};
         fb.textContent = "";
         var t = document.createElement("div"); t.className = "fb-title";
         t.textContent = ok ? pick(["Вярно! Браво!", "Точно така!", "Отлично!", "Супер, вярно е!"]) : (final ? (ans === null ? "Няма проблем. Ето как се решава:" : "Не е вярно.") : "Още не е вярно.");
+        if (ok && state.success > 0) {
+          var sp = document.createElement("span"); sp.className = "success-delta";
+          sp.textContent = " +" + state.success + " ✦";
+          sp.setAttribute("aria-label", "Успех: плюс " + state.success);
+          t.appendChild(sp);
+        }
         fb.appendChild(t);
         if (!ok && !final) {
           var msg = mentorMessage(ans);
@@ -2465,7 +2561,9 @@ window.KOREN = window.KOREN || {};
           if (!ok && res && res.expected !== undefined && res.expected !== "") {
             var exp = document.createElement("p"); exp.style.margin = "6px 0 0";
             var b = document.createElement("b"); b.textContent = "Верен отговор: ";
-            exp.appendChild(b); exp.appendChild(document.createTextNode(String(res.expected)));
+            var expS = String(res.expected);
+            // Ключът на изпит може да има степени (<sup>2</sup>): показваме ги, а не етикетите.
+            exp.appendChild(b); exp.appendChild(/<\/?(sup|sub|b|i|u|em|strong)>/i.test(expS) ? inline(expS) : document.createTextNode(expS));
             fb.appendChild(exp);
           }
           if (ex.explanation) {
@@ -2543,6 +2641,7 @@ window.KOREN = window.KOREN || {};
           res = safe(function () { return e.submitAnswer(session, ans, opts); }, null) ||
             safe(function () { return e.checkAnswer(ex, ans); }, { correct: false, expected: "" });
           if (res.invalid) { state.graded = false; state.attemptNo--; session.index = cur; showInvalid(res); return; }
+          state.success = res.game && res.game.success > 0 ? res.game.success : 0;
           rememberConfidence(nAns);
           lockConfidence();
           marks[cur] = res.correct ? (usedHint ? "hint" : "ok") : "bad";
@@ -2554,9 +2653,12 @@ window.KOREN = window.KOREN || {};
         if (dots[cur]) dots[cur].className = marks[cur];
 
         var firstConf = state.attemptNo === 1 ? state.confidence : 0;
+        updateHelp();
+        if (!res.correct) showLearnMore();
         if (res.correct) {
           renderFeedback(true, res, ans, true); markChoices(); toNextButtons(true);
-        } else if (state.attemptNo >= 3) {
+        } else if (state.attemptNo >= 3 || testMode) {
+          // В изпит и в „Тест за напредъка“ няма втори опит и подсказки: веднага верният отговор.
           renderFeedback(false, res, ans, true); markChoices(); toNextButtons(false);
         } else {
           renderFeedback(false, res, ans, false); toRetryButtons();
@@ -2630,6 +2732,8 @@ window.KOREN = window.KOREN || {};
         }
         var res = safe(function () { return e.checkAnswer(ex, ex.type === "multi" ? [] : ""); }, { correct: false, expected: "" });
         renderFeedback(false, res, null, true); markChoices(); toNextButtons(false);
+        updateHelp();
+        showLearnMore();
       }
 
       card.addEventListener("submit", function (ev) { ev.preventDefault(); if (!state.checked) check(); else goNext(); });
@@ -2653,6 +2757,7 @@ window.KOREN = window.KOREN || {};
           });
           return;
         }
+        if (act === "tutor") { openTutor(b); return; }
         if (act === "hint") showHint();
         else if (act === "skip" || act === "solution") giveUp();
         else if (act === "next") goNext();
@@ -2693,6 +2798,8 @@ window.KOREN = window.KOREN || {};
       var hinted = typeof res.hinted === "number" ? res.hinted :
         (session.answers || []).filter(function (a) { return a && a.usedHint && a.correct; }).length;
       if (meta.kind === "placement") showPlacementResult(res, meta, session);
+      else if (meta.kind === "exam") showExamResult(res, meta, session);
+      else if (meta.kind === "checkup") { lastCheckupResult = res; navigate("#/progress?mode=change"); }
       else showResult(res, meta, hinted, session);
     }
 
@@ -3228,8 +3335,14 @@ window.KOREN = window.KOREN || {};
     var v = MENTOR_VIEWS[which];
     setTitle(v[1]);
     var fn = K.mentor && K.mentor[v[0]];
-    if (typeof fn !== "function") { app.innerHTML = comingSoon(v[1]); return; }
+    if (typeof fn !== "function") {
+      app.innerHTML = comingSoon(v[1]);
+      if (which === "progress" && Q.mode === "change") app.insertBefore(checkupChangePanel(), app.firstChild);
+      return;
+    }
     app.innerHTML = "";
+    // v0.6, 15.4: след теста за напредъка — режим „промяна“ над обичайния изглед.
+    if (which === "progress" && Q.mode === "change") app.appendChild(checkupChangePanel());
     var el = document.createElement("div");
     el.className = "mentor-root";
     app.appendChild(el);
@@ -3263,6 +3376,353 @@ window.KOREN = window.KOREN || {};
       cap.classList.add("sr-only");
       cap.setAttribute("data-lifted", "1");
     });
+  }
+
+  /* ================= v0.6: изпити, тест за напредъка, албум, видеа и 3D ================= */
+
+  // Минала дата: „днес, 14:05“, „вчера“, „3 декември“.
+  function pastDate(t) {
+    var d = new Date(t);
+    if (isNaN(d.getTime())) return "";
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var day = new Date(d.getTime()); day.setHours(0, 0, 0, 0);
+    var diff = Math.round((today - day) / 864e5);
+    var hm = (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+    if (diff <= 0) return "днес, " + hm;
+    if (diff === 1) return "вчера, " + hm;
+    var M = ["януари", "февруари", "март", "април", "май", "юни", "юли", "август", "септември", "октомври", "ноември", "декември"];
+    return d.getDate() + " " + M[d.getMonth()] + (d.getFullYear() !== today.getFullYear() ? " " + d.getFullYear() : "");
+  }
+  function fmtPts(x) { return String(Math.round((+x || 0) * 100) / 100).replace(".", ","); }
+  function fmtDelta(d) {
+    var a = Math.abs(d), t = a >= 10 || a === Math.round(a) ? String(Math.round(a)) : String(a).replace(".", ",");
+    return (d > 0 ? "+" : d < 0 ? "−" : "") + t + "%";
+  }
+  var SAFE_HREF = /^(https:\/\/[^\s"'<>]+|\.\.\/(chp|history)\/[^\s"'<>]*)$/;
+
+  /* ---------- Видеа и статии (15.2) ---------- */
+  function resourcesOf(skillId, limit) {
+    var fn = api("resourcesFor");
+    return fn ? (safe(function () { return fn(skillId, limit); }, []) || []).filter(function (r) { return r && SAFE_HREF.test(r.url || ""); }) : [];
+  }
+  function resourceList(list) {
+    return '<ul class="res-list">' + list.map(function (r) {
+      return '<li><a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer"><span class="res-type">' + esc(r.typeTitle || "Връзка") + "</span> " +
+        esc(r.title) + ' <span aria-hidden="true">↗</span><span class="sr-only"> (отваря се в нов раздел)</span></a>' +
+        ' <span class="small muted">' + esc(r.srcTitle || "") + "</span></li>";
+    }).join("") + "</ul>";
+  }
+
+  /* ---------- 3D преживявания (15.3) ---------- */
+  function experiencesOf(skillId) {
+    var fn = api("experiencesFor");
+    return fn ? (safe(function () { return fn(skillId); }, []) || []).filter(function (x) { return x && SAFE_HREF.test(x.url || ""); }) : [];
+  }
+  function experienceCard(list) {
+    return '<section class="card xp-card"><h2 class="h-small"><span aria-hidden="true">🥽</span> 3D преживяване</h2>' +
+      list.slice(0, 3).map(function (x) {
+        return '<div class="xp-item"><p class="xp-title"><b>' + esc(x.title) + '</b><br><span class="small muted">' + esc(x.appTitle || "") +
+          (x.grade ? ", " + esc(x.grade) + ". клас" : "") + "</span></p>" +
+          (x.summary ? '<p class="small">' + esc(x.summary) + "</p>" : "") +
+          (x.note ? '<p class="small muted">' + esc(x.note) + "</p>" : "") +
+          '<p class="row xp-acts"><a class="btn btn-secondary btn-small" href="' + esc(x.url) + '" target="_blank" rel="noopener" data-xp="' + esc(x.id) + '">' +
+          'Отвори 3D преживяването<span class="sr-only"> „' + esc(x.title) + '“' + (x.grade ? ", " + esc(x.grade) + ". клас" : "") + ' (нов раздел)</span></a>' +
+          (x.vrUrl && SAFE_HREF.test(x.vrUrl) ? '<a class="btn btn-ghost btn-small" href="' + esc(x.vrUrl) + '" target="_blank" rel="noopener" data-xp="' + esc(x.id) + '">' +
+            'С очила Cardboard<span class="sr-only"> (нов раздел)</span></a>' : "") + "</p></div>";
+      }).join("") + "</section>";
+  }
+  // Отварянето на преживяване праща „experience-opened“ към играта (връзката си се отваря в нов раздел).
+  function bindExperiences(root) {
+    root.querySelectorAll("[data-xp]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        var fn = api("openExperience");
+        if (fn) safe(function () { fn(a.getAttribute("data-xp")); });
+        setTimeout(refreshMini, 0);
+      });
+    });
+  }
+
+  /* ---------- Игра (16.2): аватар в горната лента, албум ---------- */
+  function hasGame() { return !!(K.game && typeof K.game.renderMini === "function"); }
+  function refreshMini() {
+    var slot = document.getElementById("game-mini");
+    if (!slot) return;
+    if (!hasGame()) { slot.hidden = true; return; }
+    slot.hidden = false;
+    safe(function () { K.game.renderMini(slot); });
+  }
+  function viewAlbum() {
+    setTitle("Албум");
+    if (!hasGame() || typeof K.game.renderAlbum !== "function") { app.innerHTML = comingSoon("Албум"); return; }
+    app.innerHTML = '<h1 class="page-title">Албум</h1>' +
+      '<p class="lead">Тук са твоят „Успех“ (✦), постиженията и аватарът. ✦ се печели с учене: нови умения, вярно решени задачи, тестове и изпити.</p>' +
+      '<div data-album></div><div data-avatar></div>';
+    var ok = safe(function () { K.game.renderAlbum(app.querySelector("[data-album]")); return true; }, false);
+    if (typeof K.game.renderAvatar === "function") safe(function () { K.game.renderAvatar(app.querySelector("[data-avatar]"), { editable: true }); });
+    if (!ok) app.querySelector("[data-album]").innerHTML = '<div class="empty">Албумът не успя да се зареди.</div>';
+  }
+
+  /* ---------- Истински изпити (16.1) ---------- */
+  function examList() { var fn = api("examPapers"); return fn ? (safe(function () { return fn({}); }, []) || []) : []; }
+  function examGet(id) { var fn = api("examPaper"); return fn ? safe(function () { return fn(id); }, null) : null; }
+  function examHref(id) { return "#/exam/" + encodeURIComponent(id); }
+  function examSource(p) {
+    var s = p.source || {};
+    return '<p class="small src-line"><b>Източник:</b> ' + esc(s.publisher || "МОН") + (s.title ? ", „" + esc(s.title) + "“" : "") + ".</p>" +
+      (p.notice ? '<p class="small exam-notice">' + esc(p.notice) + "</p>" : "") +
+      (p.doc ? '<p class="small">' + extLink(p.doc) + "</p>" : "");
+  }
+  function examResultLine(p) {
+    var r = p.result;
+    if (!r || !r.times) return "";
+    return '<p class="small exam-best"><span aria-hidden="true">📜</span> Най-добър резултат: <b>' + (r.best | 0) + " от " + (r.total | 0) + "</b> верни" +
+      (r.maxPoints ? " · " + fmtPts(r.bestPoints) + " от " + fmtPts(r.maxPoints) + " точки" : "") + "</p>";
+  }
+  function viewExams() {
+    setTitle("Изпити");
+    var list = examList();
+    var html = '<h1 class="page-title">Изпити</h1>' +
+      '<p class="lead">Истински задачи от минали НВО и матури. Текстът и отговорите са от изпита и ключа му. Където пише „Не е сверено“, още не сме ги сравнили с файла на МОН.</p>';
+    if (!list.length) { app.innerHTML = html + '<div class="empty"><p><b>Изпитите се подготвят.</b></p><p><a href="#/branches">Към клончетата</a></p></div>'; return; }
+    var groups = [], by = {};
+    list.forEach(function (p) {
+      if (!by[p.exam]) { by[p.exam] = []; groups.push(p.exam); }
+      by[p.exam].push(p);
+    });
+    groups.forEach(function (ex) {
+      var br = branchGet("exam.real." + ex), first = by[ex][0];
+      html += '<section class="exam-group" aria-labelledby="eg-' + esc(ex) + '"><h2 class="h-small" id="eg-' + esc(ex) + '">' +
+        (br && br.icon ? '<span aria-hidden="true">' + esc(br.icon) + "</span> " : "") + esc(first.examTitle) + "</h2>" +
+        '<div class="card-grid exam-grid">' + by[ex].map(function (p) {
+          return '<article class="card exam-card"><h3><a href="' + examHref(p.id) + '">' + esc(p.subjectName) + ", " + esc(p.year) + "</a></h3>" +
+            '<p class="small muted">' + esc(p.session || "") + (p.session ? " · " : "") + plural(p.taskCount, "задача", "задачи") +
+            (p.maxPoints ? " · " + fmtPts(p.maxPoints) + " точки" : "") + "</p>" +
+            examResultLine(p) + examSource(p) +
+            '<div class="row exam-acts"><a class="btn btn-primary btn-small" href="' + examHref(p.id) + '">Реши изпита<span class="sr-only">: ' + esc(p.title) + "</span></a>" +
+            (branchGet(p.branchId) ? '<a class="btn btn-ghost btn-small" href="' + branchHref(p.branchId) + '">Уменията<span class="sr-only"> от ' + esc(p.title) + "</span></a>" : "") +
+            "</div></article>";
+        }).join("") + "</div>" +
+        (br ? '<p class="small"><a href="' + branchHref(br.id) + '">Клончето „' + esc(br.title) + "“ →</a></p>" : "") + "</section>";
+    });
+    html += '<p class="small muted">Пропуснати са задачите с чертежи, които не могат да се опишат точно с думи, и задачите със свободен отговор. Изпитът не сменя нивата на уменията — за това е „Тест за напредъка“.</p>';
+    app.innerHTML = html;
+  }
+  function viewExam(id) {
+    var p = examGet(id);
+    if (!p) { setTitle("Няма такъв изпит"); app.innerHTML = '<div class="breadcrumbs"><a href="#/exams">Изпити</a></div>' + notFound("такъв изпит"); return; }
+    setTitle(p.title);
+    var html = '<div class="breadcrumbs"><a href="#/exams">Изпити</a> › ' + esc(p.examTitle) + "</div>" +
+      '<h1 class="page-title">' + esc(p.title) + "</h1>" +
+      '<section class="card exam-intro"><p>' + plural(p.taskCount, "задача", "задачи") + (p.maxPoints ? " · " + fmtPts(p.maxPoints) + " точки по ключа" : "") +
+      (p.session ? " · " + esc(p.session) : "") + "</p>" +
+      '<p class="small">Решавай спокойно. След всеки отговор виждаш верния отговор от ключа и защо е такъв. Накрая — резултатът спрямо официалния ключ.</p>' +
+      examResultLine(p) + examSource(p) +
+      '<div class="row"><a class="btn btn-primary" href="' + examHref(p.id) + '/go">' + (p.result && p.result.times ? "Реши пак" : "Започни изпита") + "</a>" +
+      (branchGet(p.branchId) ? '<a class="btn btn-ghost" href="' + branchHref(p.branchId) + '">Уменията от изпита</a>' : "") + "</div></section>";
+    app.innerHTML = html;
+  }
+  function viewExamGo(id) {
+    var p = examGet(id), fn = api("startExam");
+    if (!p || !fn) { setTitle("Няма такъв изпит"); app.innerHTML = '<div class="breadcrumbs"><a href="#/exams">Изпити</a></div>' + notFound("такъв изпит"); return; }
+    var ses = safe(function () { return fn(p.id); }, null);
+    setTitle("Изпит: " + p.title);
+    if (!ses || !ses.items || !ses.items.length) { app.innerHTML = '<h1 class="page-title">' + esc(p.title) + '</h1><div class="empty">В този изпит още няма задачи.</div>'; return; }
+    runSession(ses, { kind: "exam", title: "Изпит", subtitle: p.title, back: examHref(p.id), arg: p.id, subject: p.subject, grade: p.grade, paper: p });
+  }
+  // Отговорът като текст (HTML от съдържанието минава през inline()).
+  function choiceHtml(ex, i) { return esc(LETTERS[i] || String(i + 1)) + ") " + ((ex.choices || [])[i] == null ? "" : String(ex.choices[i])); }
+  function givenHtml(ex, ua) {
+    if (ua == null || ua === "" || ua === -1 || (Array.isArray(ua) && !ua.length)) return "—";
+    if (ex.type === "choice") { var i = typeof ua === "number" ? ua : parseInt(ua, 10); return isNaN(i) || i < 0 ? "—" : choiceHtml(ex, i); }
+    if (ex.type === "multi") return (Array.isArray(ua) ? ua : [ua]).map(function (i) { return choiceHtml(ex, +i); }).join("; ");
+    return esc(String(ua));
+  }
+  function keyHtml(ex, expected) {
+    if (ex.type === "choice") return choiceHtml(ex, ex.answer);
+    if (ex.type === "multi") return (ex.answer || []).map(function (i) { return choiceHtml(ex, i); }).join("; ");
+    return esc(expected || "");
+  }
+  function showExamResult(res, meta, session) {
+    res = res || {};
+    var p = meta.paper || examGet(session.paperId) || { title: meta.subtitle, source: {}, id: session.paperId };
+    setTitle("Резултат: " + p.title);
+    var tasks = Array.isArray(res.tasks) ? res.tasks : [];
+    var g = res.game && res.game.success > 0 ? res.game.success : 0;
+    var html = '<div class="practice"><div class="card result-hero pop"><h1 class="page-title">Изпитът е готов</h1>' +
+      '<div class="result-score">' + (res.correct | 0) + "/" + (res.total | 0) + "</div>" +
+      '<p class="muted">' + esc(p.title) + " · " + fmtPts(res.examPoints) + " от " + fmtPts(res.maxPoints) + " точки по ключа" +
+      (g ? ' · <span class="success-delta">+' + g + " ✦</span>" : "") + "</p>" +
+      (res.answered < res.total ? '<p class="small muted">Отговорени: ' + (res.answered | 0) + " от " + (res.total | 0) + ".</p>" : "") +
+      '<p class="small">' + (res.first ? "Това е първото ти решаване на този изпит." : "Най-добър резултат досега: " + (res.best | 0) + " от " + (res.total | 0) + ".") + "</p></div>";
+    html += '<section class="card"><h2 class="h-small">Отговорите спрямо официалния ключ</h2><ol class="exam-review">';
+    tasks.forEach(function (t, i) {
+      var it = session.items[i] || {}, a = session.answers[i];
+      var mark = t.correct ? '<span class="er-ok">✓ Вярно</span>' : t.answered ? '<span class="er-bad">✗ Грешно</span>' : '<span class="er-skip">Без отговор</span>';
+      html += '<li class="er-item ' + (t.correct ? "is-ok" : "is-bad") + '"><p class="er-head"><b>Задача ' + esc(t.n) + "</b> · " + mark + ' · <span class="small">' +
+        fmtPts(t.correct ? t.points : 0) + " от " + fmtPts(t.points) + " т.</span></p>" +
+        '<p class="small er-line"><span class="muted">Твоят отговор:</span> <span data-slot="ea' + i + '"></span></p>' +
+        '<p class="small er-line"><span class="muted">Ключ:</span> <span data-slot="ek' + i + '"></span></p>' +
+        (!t.correct && t.skillId && getSkill(t.skillId) ? '<p class="small er-line">Упражни: ' + skillLink(t.skillId) + "</p>" : "") + "</li>";
+      it.ua = a ? a.userAnswer : null;
+    });
+    html += "</ol></section>";
+    html += '<section class="card">' + examSource(p) + "</section>";
+    html += '<div class="practice-actions"><a class="btn btn-primary" href="' + examHref(p.id) + '/go' + qs({ n: Date.now() }) + '">Реши пак</a>' +
+      '<a class="btn btn-secondary" href="#/exams">Към изпитите</a>' +
+      (p.branchId && branchGet(p.branchId) ? '<a class="btn btn-ghost" href="' + branchHref(p.branchId) + '">Уменията от изпита</a>' : "") + "</div></div>";
+    app.innerHTML = html;
+    var slots = {};
+    tasks.forEach(function (t, i) {
+      var it = session.items[i] || {}, ex = it.exercise || {};
+      slots["ea" + i] = inline(givenHtml(ex, it.ua));
+      slots["ek" + i] = inline(keyHtml(ex, t.expected));
+    });
+    fill(app, slots);
+    refreshMini();
+    var h1 = app.querySelector("h1"); if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }
+  }
+
+  /* ---------- Тест за напредъка (15.4) ---------- */
+  var lastCheckupResult = null;
+  var CHECKUP_SIZES = [10, 20, 30, 50];
+  function checkupPrefs() { var p = uiPrefs().checkup; return p && typeof p === "object" && !Array.isArray(p) ? p : {}; }
+  function viewCheckup() {
+    setTitle("Тест за напредъка");
+    var start = api("startCheckup");
+    var html = '<h1 class="page-title">Тест за напредъка</h1>' +
+      '<p class="lead">Провери какво знаеш сега. Избери колко задачи и от кои клончета. Верен отговор качва умението с едно ниво, грешен го сваля с едно.</p>';
+    if (!start || !hasBranches()) { app.innerHTML = html + '<div class="empty"><p><b>Тестът се подготвя.</b></p></div>'; return; }
+    var lastFn = api("checkupLast"), last = lastFn ? safe(function () { return lastFn(); }, null) : null;
+    if (last) {
+      html += '<section class="card calm-card"><h2 class="h-small">Последният ти тест</h2><p class="small">' + esc(pastDate(last.at)) + " · " +
+        (last.correct | 0) + " от " + (last.answered | 0) + " верни · " +
+        '<span class="chg-up-t">▲ ' + plural(last.up | 0, "умение", "умения") + "</span> · " + '<span class="chg-down-t">▼ ' + plural(last.down | 0, "умение", "умения") + "</span></p>" +
+        '<p><a class="btn btn-ghost btn-small" href="#/progress?mode=change">Виж промяната в „Моят напредък“</a></p></section>';
+    }
+    var pr = checkupPrefs();
+    var n = parseInt(pr.n, 10) || 20;
+    var custom = CHECKUP_SIZES.indexOf(n) < 0;
+    var chosen = {};
+    (Array.isArray(pr.b) ? pr.b : []).forEach(function (id) { if (typeof id === "string" && branchGet(id)) chosen[id] = 1; });
+    if (!Object.keys(chosen).length && studentGrade() && branchGet("grade." + studentGrade())) chosen["grade." + studentGrade()] = 1;
+    html += '<form class="card checkup-form" data-checkup novalidate>' +
+      '<fieldset class="ck-n"><legend>Колко задачи?</legend><div class="grade-chips">' +
+      CHECKUP_SIZES.map(function (k) {
+        return '<label class="ck-chip"><input type="radio" name="ckn" value="' + k + '"' + (!custom && n === k ? " checked" : "") + "> " + k + "</label>";
+      }).join("") +
+      '<label class="ck-chip"><input type="radio" name="ckn" value="own"' + (custom ? " checked" : "") + '> Свой брой</label>' +
+      '<label class="ck-own"><span class="sr-only">Свой брой задачи (от 1 до 100)</span><input type="number" min="1" max="100" step="1" inputmode="numeric" name="ckown" value="' +
+      (custom ? n : 15) + '"' + (custom ? "" : " disabled") + "></label></div></fieldset>" +
+      '<fieldset class="ck-b"><legend>От кои клончета?</legend><p class="small muted">Избери едно или няколко. Задачите са случайни, по една на умение.</p>';
+    var all = branchList({}), byKind = {};
+    all.forEach(function (b) { (byKind[b.kind] = byKind[b.kind] || []).push(b); });
+    branchKinds().forEach(function (kd) {
+      var list = (byKind[kd.id] || []).filter(function (b) { var m = branchM(b.id); return m && m.skills > 0; });
+      if (!list.length) return;
+      var anyChosen = list.some(function (b) { return chosen[b.id]; });
+      html += '<details class="ck-group"' + (anyChosen || kd.id === "subject" || kd.id === "grade" ? " open" : "") + "><summary>" + esc(kd.title) +
+        ' <span class="small muted">' + list.length + "</span></summary><div class=\"ck-list\">" +
+        list.map(function (b) {
+          var m = branchM(b.id);
+          return '<label class="ck-item' + (b.parent ? " is-child" : "") + '"><input type="checkbox" name="ckb" value="' + esc(b.id) + '"' + (chosen[b.id] ? " checked" : "") + ">" +
+            '<span class="ck-t">' + (b.icon ? '<span aria-hidden="true">' + esc(b.icon) + "</span> " : "") + esc(b.title) + "</span>" +
+            ' <span class="small muted">' + plural(m.skills, "умение", "умения") + "</span></label>";
+        }).join("") + "</div></details>";
+    });
+    html += "</fieldset>" +
+      '<p class="ck-sum" role="status" aria-live="polite"></p>' +
+      '<div class="practice-actions"><button type="submit" class="btn btn-primary" data-ck-go>Започни теста</button>' +
+      '<button type="button" class="btn btn-ghost btn-small" data-ck-clear>Изчисти избора</button></div></form>';
+    app.innerHTML = html;
+    var form = app.querySelector("[data-checkup]"), sum = form.querySelector(".ck-sum"), go = form.querySelector("[data-ck-go]");
+    var own = form.querySelector('[name="ckown"]');
+    function readN() {
+      var r = form.querySelector('[name="ckn"]:checked');
+      if (!r) return 20;
+      if (r.value !== "own") return parseInt(r.value, 10);
+      var v = parseInt(own.value, 10);
+      return v >= 1 ? Math.min(100, v) : 0;
+    }
+    function readB() { var out = []; form.querySelectorAll('[name="ckb"]:checked').forEach(function (c) { out.push(c.value); }); return out; }
+    function update() {
+      var r = form.querySelector('[name="ckn"]:checked');
+      own.disabled = !(r && r.value === "own");
+      var bs = readB(), k = readN();
+      var scopeFn = api("checkupScope"), skills = bs.length && scopeFn ? (safe(function () { return scopeFn(bs); }, []) || []).length : 0;
+      go.disabled = !bs.length || !k || !skills;
+      if (!bs.length) sum.textContent = "Избери поне едно клонче.";
+      else if (!k) sum.textContent = "Напиши брой задачи от 1 до 100.";
+      else sum.textContent = "Избрани: " + plural(bs.length, "клонче", "клончета") + " · " + plural(skills, "умение", "умения") + ". " +
+        (skills < k ? "Уменията са по-малко — тестът ще е с " + plural(skills, "задача", "задачи") + "." : "Тестът е с " + plural(k, "задача", "задачи") + ".");
+    }
+    form.addEventListener("change", update);
+    form.addEventListener("input", function (ev) { if (ev.target === own) update(); });
+    form.querySelector("[data-ck-clear]").addEventListener("click", function () {
+      form.querySelectorAll('[name="ckb"]').forEach(function (c) { c.checked = false; });
+      update();
+    });
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var bs = readB(), k = readN();
+      if (!bs.length || !k) { update(); return; }
+      setUiPref("checkup", { n: k, b: bs.slice(0, 60) });
+      var ses = safe(function () { return start({ n: k, branches: bs }); }, null);
+      if (!ses || !ses.items || !ses.items.length) { sum.textContent = "В избраните клончета още няма задачи."; return; }
+      lastCheckupResult = null;
+      setTitle("Тест за напредъка");
+      runSession(ses, { kind: "checkup", title: "Тест за напредъка", subtitle: plural(ses.items.length, "задача", "задачи"), back: "#/checkup" });
+      window.scrollTo(0, 0);
+    });
+    update();
+  }
+
+  // „Моят напредък“ в режим „промяна“ (15.4): зелено ▲ — напред, оранжево ▼ — назад. Не само цвят: стрелка и число.
+  function changeCell(c, label) {
+    var cls = c.dir > 0 ? "up" : c.dir < 0 ? "down" : "same";
+    var aria = label + ": " + c.after + "%" + (c.dir > 0 ? ", напредък " + fmtDelta(c.delta) : c.dir < 0 ? ", назад " + fmtDelta(c.delta) : ", без промяна");
+    return '<div class="chg-cell ' + cls + '" role="listitem" aria-label="' + esc(aria) + '"><b aria-hidden="true">' + esc(label) + "</b>" +
+      '<span class="chg-pct" aria-hidden="true">' + c.after + "%</span>" +
+      (c.dir ? '<span class="chg-d" aria-hidden="true">' + (c.dir > 0 ? "▲ " : "▼ ") + fmtDelta(c.delta) + "</span>" : "") + "</div>";
+  }
+  function checkupChangePanel() {
+    var fn = api("checkupChange"), ch = fn ? safe(function () { return fn(); }, null) : null;
+    var box = document.createElement("section");
+    box.className = "card chg-card";
+    box.setAttribute("aria-labelledby", "chg-h");
+    if (!ch) {
+      box.innerHTML = '<h2 class="h-small" id="chg-h">Промяна след теста</h2><p class="muted">Още нямаш тест за напредъка.</p>' +
+        '<p><a class="btn btn-primary btn-small" href="#/checkup">Направи тест</a></p>';
+      return box;
+    }
+    var g = lastCheckupResult && lastCheckupResult.game && lastCheckupResult.game.success > 0 ? lastCheckupResult.game.success : 0;
+    var subs = ch.subjects.filter(function (s) { return s.dir !== 0; });
+    var html = '<h2 class="h-small" id="chg-h">Промяна след теста за напредъка</h2>' +
+      '<p class="small">' + esc(pastDate(ch.at)) + " · <b>" + (ch.correct | 0) + " от " + (ch.answered | 0) + "</b> верни · " +
+      '<span class="chg-up-t">▲ ' + plural(ch.up | 0, "умение", "умения") + " нагоре</span> · " +
+      '<span class="chg-down-t">▼ ' + plural(ch.down | 0, "умение", "умения") + " надолу</span>" +
+      (g ? ' · <span class="success-delta">+' + g + " ✦</span>" : "") + "</p>" +
+      '<ul class="chg-legend" aria-label="Как се чете"><li class="muted">Как се чете:</li><li><span class="chg-key up" aria-hidden="true">▲ зелено</span> напредък</li>' +
+      '<li><span class="chg-key down" aria-hidden="true">▼ оранжево</span> назад</li><li><span class="chg-key same" aria-hidden="true">сиво</span> без промяна</li></ul>' +
+      '<p class="small muted">Процентът е като в „Моят напредък“: колко от уменията с урок владееш. Сравнява се със снимката преди теста.</p>';
+    if (!subs.length) html += '<p class="muted">Процентите не се промениха. Нивата се местят с едно при всеки отговор, но „Опитано“ още не носи процент.</p>';
+    subs.forEach(function (s) {
+      var subj = subjectOf(s.subject) || { name: s.subject, icon: "" };
+      var cells = ch.cells.filter(function (c) { return c.subject === s.subject; });
+      html += '<div class="chg-row" style="--c:' + subjColorCss(s.subject) + '"><h3 class="chg-subj">' + esc((subj.icon ? subj.icon + " " : "") + subj.name) + "</h3>" +
+        '<div class="chg-cells" role="list">' + changeCell(s, "Общо") + cells.map(function (c) { return changeCell(c, c.grade + " кл."); }).join("") + "</div></div>";
+    });
+    var moved = (ch.changes || []).filter(function (c) { return c.from !== c.to && getSkill(c.skillId) && (levelPoints(c.from) !== levelPoints(c.to)); });
+    if (moved.length) {
+      html += '<details class="chg-skills"><summary>Уменията, които се промениха (' + moved.length + ")</summary><ul class=\"change-list\">" +
+        moved.map(function (c) {
+          var up = c.to > c.from;
+          return '<li><span class="ch-title">' + skillLink(c.skillId) + "</span>" + lvlPill(c.from) +
+            '<span class="arrow ' + (up ? "chg-up-t" : "chg-down-t") + '" aria-label="' + (up ? "качва се на" : "слиза на") + '">' + (up ? "▲" : "▼") + "</span>" + lvlPill(c.to) + "</li>";
+        }).join("") + "</ul></details>";
+    }
+    html += '<div class="row chg-acts"><a class="btn btn-primary btn-small" href="#/checkup">Нов тест</a><a class="btn btn-ghost btn-small" href="#/progress">Обичаен изглед</a></div>';
+    box.innerHTML = html;
+    return box;
   }
 
   /* ================= Статистика за посещенията ================= */
@@ -3312,7 +3772,11 @@ window.KOREN = window.KOREN || {};
     if (e && typeof e.on === "function") {
       // При внос/нулиране на напредъка (извън сесия) — опресни екрана.
       safe(function () { e.on("reset", render); });
+      // Игра: аватарът и „✦“ в горната лента следват напредъка (играта смята при същото събитие).
+      safe(function () { e.on("progress", function () { setTimeout(refreshMini, 0); }); });
     }
+    if (hasGame() && typeof K.game.config === "function") safe(function () { K.game.config({ albumHref: "#/album" }); });
+    refreshMini();
     render();
   };
   ui.render = render;

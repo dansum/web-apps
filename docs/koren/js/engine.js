@@ -25,6 +25,20 @@ window.KOREN = window.KOREN || {};
   }
   K.branches = function (f) { return K.engine && K.engine.branches ? K.engine.branches(f) : []; };
   K.branch = function (id) { return K.engine && K.engine.branch ? K.engine.branch(id) : null; };
+  // v0.6: истински изпити (data/exams.js, 16.1), връзки към видеа и статии (data/resources.js, 15.2),
+  // 3D преживявания (data/experiences.js, 15.3). Файловете с данни се зареждат след engine.js.
+  if (typeof K.registerExamPaper !== "function") {
+    K.registerExamPaper = function (p) { (K.content.examPapers = K.content.examPapers || []).push(p); };
+  }
+  if (typeof K.registerResources !== "function") {
+    K.registerResources = function (map) { (K.content.resources = K.content.resources || []).push(map); };
+  }
+  if (typeof K.registerExperiences !== "function") {
+    K.registerExperiences = function (list) {
+      var a = K.content.experiences = K.content.experiences || [];
+      (Array.isArray(list) ? list : [list]).forEach(function (x) { a.push(x); });
+    };
+  }
 
   var STORAGE_KEY = "koren.v1";
   var DAY = 24 * 60 * 60 * 1000;
@@ -96,12 +110,12 @@ window.KOREN = window.KOREN || {};
   }
 
   // Нормализиране на текстов отговор: малки букви, без интервали в краищата,
-  // единични интервали, ё → е, без крайна точка/удивителна, кавички махнати.
+  // единични интервали, ё → е, без крайна точка/удивителна/запетая, кавички махнати.
   function normalizeText(s) {
     s = String(s == null ? "" : s);
     if (s.normalize) s = s.normalize("NFC");
     s = s.toLowerCase().replace(/ё/g, "е").replace(/[„“”"«»]/g, "");
-    s = s.replace(/\s+/g, " ").trim().replace(/[.!?;:]+$/, "").trim();
+    s = s.replace(/\s+/g, " ").trim().replace(/[.!?;:,]+$/, "").trim();
     s = s.replace(/\s*([\/:,])\s*/g, "$1");     // „5 / 7“ = „5/7“, „1 :4“ = „1:4“
     return s;
   }
@@ -294,7 +308,8 @@ window.KOREN = window.KOREN || {};
   var state = null;         // целият напредък
 
   function emptyState() {
-    return { version: 1, created: now(), skills: {}, activity: {}, points: 0, ext: {}, drops: [], paths: { custom: {}, active: {}, grade: {} } };
+    return { version: 1, created: now(), skills: {}, activity: {}, points: 0, ext: {}, drops: [], paths: { custom: {}, active: {}, grade: {} },
+      checkup: { last: null, seen: [] }, exams: {} };
   }
 
   function detectStorage() {
@@ -370,7 +385,51 @@ window.KOREN = window.KOREN || {};
         if (/^[a-z][a-z0-9-]*$/.test(k) && g >= 1 && g <= 12 && g % 1 === 0) st.paths.grade[k] = g;
       });
     }
+    st.checkup = cleanCheckup(obj.checkup);
+    st.exams = cleanExams(obj.exams);
     return st;
+  }
+
+  // v0.6: тест за напредъка — последната снимка (преди теста) и промените от него; seen — ключове на
+  // вече решавани задачи (без точки за повторение).
+  var CHECKUP_SEEN_MAX = 3000, CHECKUP_SNAPSHOT_MAX = 6000;
+  var ANY_SKILL_RE = /^[a-z][a-z0-9-]*\.[a-z0-9.-]+$/;
+  function lvlOk(x) { return x === 0 || x === 1 || x === 2 || x === 3 || x === 4; }
+  function cleanCheckup(c) {
+    var out = { last: null, seen: [] };
+    if (!isObj(c)) return out;
+    if (Array.isArray(c.seen)) out.seen = c.seen.filter(function (x) { return typeof x === "string" && /^[a-z0-9]{1,12}$/.test(x); }).slice(-CHECKUP_SEEN_MAX);
+    var L = c.last;
+    if (isObj(L) && typeof L.at === "number" && isObj(L.before) && Array.isArray(L.changes)) {
+      var before = {}, n = 0;
+      Object.keys(L.before).forEach(function (id) {
+        if (n >= CHECKUP_SNAPSHOT_MAX || !ANY_SKILL_RE.test(id) || id.length > 120 || !lvlOk(L.before[id]) || !L.before[id]) return;
+        before[id] = L.before[id]; n++;
+      });
+      var toInt = function (x) { x = Math.floor(+x); return isFinite(x) && x >= 0 ? Math.min(x, 100000) : 0; };
+      out.last = {
+        at: L.at, before: before,
+        branches: (Array.isArray(L.branches) ? L.branches : []).filter(function (x) { return typeof x === "string" && x.length < 120; }).slice(0, 60),
+        requested: toInt(L.requested), total: toInt(L.total), answered: toInt(L.answered), correct: toInt(L.correct), up: toInt(L.up), down: toInt(L.down),
+        changes: L.changes.filter(function (x) {
+          return isObj(x) && typeof x.skillId === "string" && ANY_SKILL_RE.test(x.skillId) && lvlOk(x.from) && lvlOk(x.to);
+        }).slice(0, 500).map(function (x) { return { skillId: x.skillId, from: x.from, to: x.to }; })
+      };
+    }
+    return out;
+  }
+  // v0.6: решени истински изпити → {paperId: {best, bestPoints, total, maxPoints, last, lastPoints, at, times}}
+  function cleanExams(o) {
+    var out = {};
+    if (!isObj(o)) return out;
+    Object.keys(o).slice(0, 300).forEach(function (id) {
+      var x = o[id];
+      if (!/^paper\.[a-z0-9.-]{1,100}$/.test(id) || !isObj(x)) return;
+      var num = function (v) { v = +v; return isFinite(v) && v >= 0 ? Math.min(v, 100000) : 0; };
+      out[id] = { best: num(x.best), bestPoints: num(x.bestPoints), total: num(x.total), maxPoints: num(x.maxPoints),
+        last: num(x.last), lastPoints: num(x.lastPoints), at: typeof x.at === "number" ? x.at : 0, times: Math.floor(num(x.times)) };
+    });
+    return out;
   }
 
   // Път (учебник/мой учебник): само познатите полета, с ограничения на размера.
@@ -514,7 +573,7 @@ window.KOREN = window.KOREN || {};
     return 1e6 + ((u && typeof u.order === "number") ? u.order : 0) * 1000;
   }
 
-  var ALLOWED_TAGS = { p: 1, b: 1, i: 1, em: 1, strong: 1, ul: 1, ol: 1, li: 1, br: 1, sub: 1, sup: 1, code: 1, table: 1, tr: 1, td: 1, th: 1, thead: 1, tbody: 1 };
+  var ALLOWED_TAGS = { p: 1, b: 1, u: 1, i: 1, em: 1, strong: 1, ul: 1, ol: 1, li: 1, br: 1, sub: 1, sup: 1, code: 1, table: 1, tr: 1, td: 1, th: 1, thead: 1, tbody: 1 };
 
   // Проверка на HTML фрагмент: само разрешени тагове, без атрибути on*, без javascript:.
   function checkHtml(html) {
@@ -1199,11 +1258,36 @@ window.KOREN = window.KOREN || {};
     var conf = validConfidence(opts.confidence);
     var rec = { skillId: item.skillId, correct: res.correct, usedHint: hinted, timeMs: timeMs, userAnswer: ua, empty: isEmptyAnswer(ua) };
     if (conf) rec.confidence = conf;
+    var noPts = !!(session.noPoints || (session.provenAtStart && session.provenAtStart[item.skillId]));
+    // v0.6, 16.1: истински изпит — записва се само отговорът и активността. Нивата на уменията не се пипат.
+    if (session.kind === "exam") {
+      rec.n = item.n;
+      session.answers.push(rec);
+      session.index++;
+      addActivity(1, res.correct ? 1 : 0, timeMs);
+      save();
+      var evx = { correct: res.correct, session: session.id, exam: session.paperId };
+      if (item.skillId) evx.skillId = item.skillId;
+      emit("progress", evx);
+      var gx = res.correct ? gameEvent("task-correct", { skillId: item.skillId || session.paperId, key: exKey(item.exercise), usedHint: hinted, noPoints: false }) : null;
+      return {
+        correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
+        explanation: item.exercise.explanation || "", pointsDelta: 0, done: session.index >= session.items.length,
+        guessing: guessingSignal(session), game: gx
+      };
+    }
+    // v0.6, 15.4: тест за напредъка — без точки за задача, решавана в предишен тест.
+    if (session.kind === "checkup") {
+      var hk = shortHash(item.skillId + "|" + exKey(item.exercise)), C = checkupState();
+      if (C.seen.indexOf(hk) >= 0) noPts = true;
+      else { C.seen.push(hk); if (C.seen.length > CHECKUP_SEEN_MAX) C.seen = C.seen.slice(-CHECKUP_SEEN_MAX); }
+      rec.noPoints = noPts;
+    }
     session.answers.push(rec);
     session.index++;
 
     var s = skillState(item.skillId, true);
-    var pts = session.noPoints || (session.provenAtStart && session.provenAtStart[item.skillId]) ? 0 : POINTS_CORRECT;
+    var pts = noPts ? 0 : POINTS_CORRECT;
     s.attempts++;
     if (res.correct) { s.correct++; s.points += pts; st().points += pts; }
     s.lastPracticed = now();
@@ -1214,15 +1298,39 @@ window.KOREN = window.KOREN || {};
     s.history.push(h);
     if (s.history.length > HISTORY_MAX) s.history = s.history.slice(-HISTORY_MAX);
     addActivity(1, res.correct ? 1 : 0, timeMs);
+    if (session.kind === "checkup" && res.correct) session.points = (session.points || 0) + pts;
     save();
     emit("progress", { skillId: item.skillId, correct: res.correct, session: session.id });
+    // Игра (16.2): „Успех“ за вярно решена задача. Повторенията играта сама не брои.
+    var g = res.correct ? gameEvent("task-correct", { skillId: item.skillId, key: exKey(item.exercise), usedHint: hinted, noPoints: noPts }) : null;
     return {
       correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
       explanation: item.exercise.explanation || "",
       pointsDelta: res.correct ? pts : 0,
       done: session.index >= session.items.length,
-      guessing: guessingSignal(session)
+      guessing: guessingSignal(session),
+      game: g
     };
+  }
+
+  // Събитие към играта (KOREN.game, js/game.js). Без игра — нищо. Грешка в играта не спира ядрото.
+  var gameOn = true;
+  function gameEvent(type, data) {
+    var G = K.game;
+    if (!gameOn || !G || typeof G.onEvent !== "function") return null;
+    try { return G.onEvent(type, data); } catch (e) { warn("Грешка в играта (" + type + "): " + e.message); return null; }
+  }
+  // Кратък стабилен ключ (djb2, base36) — за „вече решавана задача“ без да пазим текста.
+  function shortHash(str) {
+    var h = 5381; str = String(str);
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function checkupState() {
+    var S = st();
+    if (!isObj(S.checkup)) S.checkup = { last: null, seen: [] };
+    if (!Array.isArray(S.checkup.seen)) S.checkup.seen = [];
+    return S.checkup;
   }
 
   /* ------------------------------------------------------------------ */
@@ -1316,6 +1424,8 @@ window.KOREN = window.KOREN || {};
     if (!session) return null;
     if (session.finished && session.result) return session.result;
     var kind = session.kind;
+    if (kind === "exam") return finishExam(session);
+    if (kind === "checkup") return finishCheckup(session);
     var mixed = !!MIXED_KINDS[kind], placement = kind === "placement";
     var per = {}, order = [], need = {};
     (session.items || []).forEach(function (it) { need[it.skillId] = (need[it.skillId] || 0) + 1; });
@@ -1782,7 +1892,14 @@ window.KOREN = window.KOREN || {};
   /* Експорт / импорт / нулиране, хранилище за други модули              */
   /* ------------------------------------------------------------------ */
 
-  function exportProgress() { return JSON.stringify(st()); }
+  // Износ: целият напредък + играта (дял game, ако js/game.js е зареден).
+  function exportProgress() {
+    var o = st();
+    if (K.game && typeof K.game.exportState === "function") {
+      try { o = clone(o); o.game = K.game.exportState(); } catch (e) { o = st(); }
+    }
+    return JSON.stringify(o);
+  }
   // Доклад 8, т. 2: строга проверка на файла с напредък. Друг JSON („Мой учебник“, произволен обект) → ok: false.
   // checkProgressFile(json|obj) → {ok, reason?, skills, points, attempts, empty}
   function checkProgressFile(json) {
@@ -1818,6 +1935,10 @@ window.KOREN = window.KOREN || {};
     var clean = sanitizeState(obj);
     if (!clean) return false;
     state = clean; save();
+    // Дял game: внася се в играта. Ако го няма — играта остава, само се синхронизира с нивата (game.js слуша „imported“).
+    if (isObj(obj.game) && K.game && typeof K.game.importState === "function") {
+      try { K.game.importState(obj.game); } catch (e) { warn("Играта не се внесе: " + e.message); }
+    }
     emit("progress", { imported: true });
     return true;
   }
@@ -1872,7 +1993,7 @@ window.KOREN = window.KOREN || {};
   var bix = null;   // { sig, list:[...], byId:{}, ids:{ id → [skillId] } }
   function branchSig() {
     var c = content();
-    return signature() + "/" + (c.branches || []).length + "/" + (c.textbooks || []).length;
+    return signature() + "/" + (c.branches || []).length + "/" + (c.textbooks || []).length + "/" + (c.examPapers || []).length;
   }
   function rawBranches() { return (content().branches || []); }
 
@@ -1956,6 +2077,14 @@ window.KOREN = window.KOREN || {};
       };
       if (isObj(raw.link) && typeof raw.link.url === "string" && /^https:\/\/[^\s"'<>]+$/.test(raw.link.url)) {
         b.link = { url: raw.link.url, label: typeof raw.link.label === "string" && raw.link.label.trim() ? raw.link.label.trim() : "Документът" };
+      }
+      // Клонче на истински изпит: за ученика — официалният източник, не бележките за сверка (16.1).
+      var pid = b.kind === "exam" ? paperOfBranch(b.id) : null;
+      if (pid) {
+        var pp = xx().paperById[pid], ps = isObj(pp.source) ? pp.source : {};
+        b.paperId = pid;
+        b.note = "Източник: " + (plainText(ps.publisher, 200) || "МОН") + (plainText(ps.title, 400) ? ", „" + plainText(ps.title, 400) + "“." : ".") +
+          (pp.verified === true ? "" : " " + UNVERIFIED_NOTE);
       }
       if (!add(b, null)) return;
       var set = {};
@@ -2111,11 +2240,15 @@ window.KOREN = window.KOREN || {};
     }
     // Първо отключените умения в самото клонче (без такива далеч под класа); после липсващите предпоставки.
     // Умения над класа (opts.grade/класа на клончето) идват последни: първо заключените от класа.
-    var locked = [], low = [], high = [];
+    var locked = [], low = [], high = [], lockedHigh = [];
     for (var i = 0; i < prac.length && out.length < limit; i++) {
       var sid = prac[i];
       if (seen[sid] || levelOf(sid) >= 3) continue;
-      if (!isUnlocked(sid)) { if (locked.length < limit && !(G && gOf(sid) > G)) locked.push(sid); continue; }
+      if (!isUnlocked(sid)) {
+        if (G && gOf(sid) > G) { if (lockedHigh.length < limit) lockedHigh.push(sid); }
+        else if (locked.length < limit) locked.push(sid);
+        continue;
+      }
       if (levelOf(sid) === 0 && tooLow(sid, G)) { low.push(sid); wantTest = true; continue; }
       if (levelOf(sid) === 0 && G && gOf(sid) > G) { high.push(sid); continue; }
       push(sid, levelOf(sid) > 0 ? "Продължи започнатото" : "Следва в клончето", levelOf(sid) > 0 ? "continue" : "new");
@@ -2129,6 +2262,16 @@ window.KOREN = window.KOREN || {};
     });
     if (wantTest) pushTest();
     high.forEach(function (sid) { push(sid, "Напред: от " + gOf(sid) + ". клас", "ahead"); });
+    // Клонче изцяло над класа: първо липсващото за заключените умения (иначе ученикът няма откъде да почне).
+    if (!out.length) lockedHigh.forEach(function (sid) {
+      if (out.length >= limit) return;
+      var m = firstMissing(sid, 0, {});
+      if (!m) return;
+      if (tooLow(m, G)) { pushTest(); return; }
+      push(m, "Нужно за „" + ((getSkill(sid) || {}).title || sid) + "“ (" + gOf(sid) + ". клас)", "ahead");
+    });
+    // Има недоказани умения, но нищо не е предложено: поне тест.
+    if (!out.length && prac.some(function (sid) { return levelOf(sid) < 3; })) pushTest();
     // Умения далеч под класа се предлагат само ако няма тест (напр. клонче без клас и без „Твоят клас“).
     if (!wantTest) low.forEach(function (sid) { push(sid, "Преговор от " + gOf(sid) + ". клас", "review"); });
     return out;
@@ -2227,6 +2370,400 @@ window.KOREN = window.KOREN || {};
   }
 
   /* ------------------------------------------------------------------ */
+  /* v0.6: истински изпити, видеа и статии, 3D преживявания, тест за    */
+  /* напредъка (спецификация, раздели 15 и 16)                          */
+  /* ------------------------------------------------------------------ */
+
+  var EXAM_TITLES = { nvo4: "НВО 4. клас", nvo7: "НВО 7. клас", nvo10: "НВО 10. клас", dzi: "ДЗИ (матура)", olymp: "Олимпиада" };
+  var EXAM_ORDER = ["nvo4", "nvo7", "nvo10", "dzi", "olymp"];
+  var RES_SRC_RANK = { "khan-bg": 0, "khan-en": 1, "wikipedia-bg": 2, "wikipedia-en": 3, "other": 4 };
+  var RES_SRC_TITLE = { "khan-bg": "Кан Академия", "khan-en": "Khan Academy (на английски)", "wikipedia-bg": "Уикипедия",
+    "wikipedia-en": "Wikipedia (на английски)", "other": "Друг източник" };
+  var RES_TYPES = { video: "Видео", article: "Статия", exercise: "Упражнение" };
+  var XP_APPS = { chp: "Човекът и природата в 3D", history: "История в 3D" };
+  var UNVERIFIED_NOTE = "Не е сверено с официалния файл на МОН.";
+  var HTTPS_RE = /^https:\/\/[^\s"'<>]+$/;
+  var REL_APP_RE = /^\.\.\/(chp|history)\/[^\s"'<>]*$/;
+  // Адрес за връзка: https или относителен към ../chp/ и ../history/ (15.5). Друго → "".
+  function okUrl(u, allowRel) {
+    if (typeof u !== "string") return "";
+    if (HTTPS_RE.test(u)) return u;
+    if (allowRel !== false && REL_APP_RE.test(u)) return u;
+    return "";
+  }
+  function plainText(s, max) { return typeof s === "string" ? s.replace(/[\u0000-\u001f]/g, " ").replace(/<[^>]*>/g, "").trim().slice(0, max || 300) : ""; }
+
+  var xix = null;   // { sig, papers:[...], paperById:{}, res:{skillId → [...]}, xps:[...], xpById:{}, xpBySkill:{} }
+  function extraSig() {
+    var c = content();
+    return signature() + "|" + (c.examPapers || []).length + "|" + (c.resources || []).length + "|" + (c.experiences || []).length;
+  }
+  function buildExtras() {
+    var c = content(), I = ix();
+    var papers = [], paperById = {};
+    (c.examPapers || []).forEach(function (p) {
+      if (!isObj(p) || typeof p.id !== "string" || paperById[p.id] || !Array.isArray(p.tasks)) return;
+      paperById[p.id] = p; papers.push(p);
+    });
+    papers.sort(function (a, b) {
+      var ea = EXAM_ORDER.indexOf(a.exam), eb = EXAM_ORDER.indexOf(b.exam);
+      return (ea < 0 ? 99 : ea) - (eb < 0 ? 99 : eb) || subjRank(a.subject) - subjRank(b.subject) || (+b.year || 0) - (+a.year || 0) || (a.id < b.id ? -1 : 1);
+    });
+    var res = {};
+    (c.resources || []).forEach(function (map) {
+      if (!isObj(map)) return;
+      Object.keys(map).forEach(function (sid) {
+        if (!Array.isArray(map[sid])) return;
+        var list = res[sid] = res[sid] || [];
+        map[sid].forEach(function (r, i) {
+          if (!isObj(r)) return;
+          var url = okUrl(r.url), title = plainText(r.title, 160);
+          if (!url || !title || list.some(function (x) { return x.url === url; })) return;
+          var src = RES_SRC_RANK.hasOwnProperty(r.src) ? r.src : "other";
+          list.push({ type: RES_TYPES[r.type] ? r.type : "article", src: src, lang: r.lang === "en" ? "en" : "bg", title: title, url: url,
+            typeTitle: RES_TYPES[r.type] || "Статия", srcTitle: RES_SRC_TITLE[src], _i: list.length + i / 1000 });
+        });
+      });
+    });
+    Object.keys(res).forEach(function (sid) {
+      res[sid].sort(function (a, b) { return RES_SRC_RANK[a.src] - RES_SRC_RANK[b.src] || a._i - b._i; });
+      res[sid].forEach(function (x) { delete x._i; });
+    });
+    var xps = [], xpById = {}, xpBySkill = {};
+    (c.experiences || []).forEach(function (x) {
+      if (!isObj(x) || typeof x.id !== "string" || xpById[x.id]) return;
+      var url = okUrl(x.url);
+      if (!url) return;
+      var o = { id: x.id, title: plainText(x.title, 160) || x.id, summary: plainText(x.summary, 400), app: XP_APPS[x.app] ? x.app : "other",
+        appTitle: XP_APPS[x.app] || "3D преживяване", grade: +x.grade || null, url: url, vrUrl: okUrl(x.vrUrl) || null,
+        note: plainText(x.note, 300), skills: (Array.isArray(x.skills) ? x.skills : []).filter(function (s) { return typeof s === "string" && I.skills[s]; }) };
+      xpById[o.id] = o; xps.push(o);
+      o.skills.forEach(function (s) { (xpBySkill[s] = xpBySkill[s] || []).push(o); });
+    });
+    xix = { sig: extraSig(), papers: papers, paperById: paperById, res: res, xps: xps, xpById: xpById, xpBySkill: xpBySkill };
+    return xix;
+  }
+  function xx() { if (!xix || xix.sig !== extraSig()) buildExtras(); return xix; }
+
+  /* ---------- Истински изпити (16.1) ---------- */
+  // Документът за ученика: официалният адрес, после страницата на МОН, после копието (огледалото).
+  function paperDoc(p) {
+    var s = isObj(p.source) ? p.source : {};
+    var MON = /^https:\/\/(www\.)?mon\.bg\//;
+    if (okUrl(s.url, false) && MON.test(s.url)) return { url: s.url, label: "Изпитът (PDF)", official: true };
+    if (okUrl(s.page, false) && MON.test(s.page)) return { url: s.page, label: "Изпитите на сайта на МОН", official: true };
+    // Към ученика водим само към сайта на МОН. Копията (огледалата) са само за сверка от учители.
+    var u = okUrl(p.url, false);
+    if (!u || !MON.test(u)) return null;
+    return { url: u, label: "Изпитът (PDF)", official: true };
+  }
+  function paperBranchId(p) { return "exam.real." + p.exam + "." + p.subject + "." + p.year; }
+  function taskPoints(t) { var v = +t.points; return isFinite(v) && v > 0 ? v : 1; }
+  function usableTask(t) { return isObj(t) && isObj(t.exercise) && !validateExercise(t.exercise).length; }
+  // Публичен вид: без огледалата (mirrors) и без бележките за сверка (note) — те са за учители и строители.
+  function pubPaper(p, withTasks) {
+    var s = isObj(p.source) ? p.source : {}, subj = getSubject(p.subject);
+    var tasks = p.tasks.filter(usableTask);
+    var o = {
+      id: p.id, exam: p.exam, examTitle: EXAM_TITLES[p.exam] || String(p.exam || ""), subject: p.subject, subjectName: subj ? subj.name : p.subject,
+      grade: +p.grade || null, year: +p.year || null, session: plainText(p.session, 200), title: plainText(p.title, 300) || p.id,
+      source: { publisher: plainText(s.publisher, 200), title: plainText(s.title, 400) },
+      doc: paperDoc(p), verified: p.verified === true, notice: p.verified === true ? "" : UNVERIFIED_NOTE,
+      taskCount: tasks.length, maxPoints: tasks.reduce(function (a, t) { return a + taskPoints(t); }, 0),
+      branchId: paperBranchId(p), result: st().exams[p.id] ? clone(st().exams[p.id]) : null
+    };
+    if (withTasks) o.tasks = tasks.map(function (t) {
+      return { n: String(t.n), skillId: typeof t.skill === "string" && getSkill(t.skill) ? t.skill : null, points: taskPoints(t), exercise: clone(t.exercise) };
+    });
+    return o;
+  }
+  // examPapers({exam?, subject?, grade?}) → [публичен изпит] по реда: изпит → предмет → най-новата година първа.
+  function examPapers(f) {
+    f = f || {};
+    return xx().papers.filter(function (p) {
+      return (!f.exam || p.exam === f.exam) && (!f.subject || p.subject === f.subject) && (!f.grade || +p.grade === +f.grade);
+    }).map(function (p) { return pubPaper(p, false); });
+  }
+  function examPaper(id) { var p = xx().paperById[id]; return p ? pubPaper(p, true) : null; }
+  function paperOfBranch(branchId) {
+    var m = /^exam\.real\.([a-z0-9]+)\.([a-z0-9-]+)\.(\d{4})$/.exec(String(branchId || ""));
+    if (!m) return null;
+    var p = xx().paperById["paper." + m[1] + "." + m[2] + "." + m[3]];
+    return p ? p.id : null;
+  }
+  // Сесия „изпит“: задачите дословно и по реда в изпита, с официалния отговор. Нивата не се пипат.
+  function startExam(paperId, opts) {
+    var p = xx().paperById[paperId];
+    if (!p) { warn("startExam: непознат изпит " + paperId); return null; }
+    var seed = (opts && opts.seed) || freshSeed();
+    var items = p.tasks.filter(usableTask).map(function (t) {
+      var ex = clone(t.exercise);
+      ex._source = "exam";
+      return { skillId: typeof t.skill === "string" && getSkill(t.skill) ? t.skill : null, exercise: ex, n: String(t.n), points: taskPoints(t) };
+    });
+    return newSession("exam", { paperId: p.id, exam: p.exam, title: plainText(p.title, 300) }, items, seed);
+  }
+  function finishExam(session) {
+    var tasks = session.items.map(function (it, i) {
+      var a = session.answers[i];
+      return { n: it.n, skillId: it.skillId, points: it.points, answered: !!a, correct: !!(a && a.correct), empty: a ? !!a.empty : true,
+        usedHint: !!(a && a.usedHint), expected: checkAnswer(it.exercise, null).expected };
+    });
+    var correct = tasks.filter(function (t) { return t.correct; }).length, total = session.items.length;
+    var pts = tasks.reduce(function (a, t) { return a + (t.correct ? t.points : 0); }, 0);
+    var maxPts = tasks.reduce(function (a, t) { return a + t.points; }, 0);
+    var reported = session.answers.reduce(function (a, x) { return a + (x.timeMs || 0); }, 0);
+    if (!reported && session.answers.length) addActivity(0, 0, now() - session.startedAt);
+    var E0 = st().exams[session.paperId], first = !E0;
+    var rec = E0 || { best: 0, bestPoints: 0, total: total, maxPoints: maxPts, last: 0, lastPoints: 0, at: 0, times: 0 };
+    rec.best = Math.max(rec.best, correct); rec.bestPoints = Math.max(rec.bestPoints, pts);
+    rec.total = total; rec.maxPoints = maxPts; rec.last = correct; rec.lastPoints = pts; rec.at = now(); rec.times = (rec.times || 0) + 1;
+    st().exams[session.paperId] = rec;
+    session.finished = true;
+    session.result = {
+      kind: "exam", paperId: session.paperId, score: total ? Math.round(100 * correct / total) : 0,
+      correct: correct, total: total, answered: session.answers.length,
+      examPoints: Math.round(pts * 100) / 100, maxPoints: Math.round(maxPts * 100) / 100, first: first, best: rec.best,
+      tasks: tasks, points: 0, changes: [], attempted: [], unlocked: []
+    };
+    save();
+    emit("progress", { session: session.id, finished: true, exam: session.paperId });
+    if (session.answers.length) {
+      session.result.game = gameEvent("exam-paper-done", { paperId: session.paperId, correct: correct, total: total, exam: session.exam });
+    }
+    return session.result;
+  }
+
+  /* ---------- Видеа и статии (15.2) ---------- */
+  // resourcesFor(skillId, limit?) → [{type, typeTitle, src, srcTitle, lang, title, url}] по реда на предпочитане:
+  // Кан Академия (бг) → Кан Академия (en) → Уикипедия (бг) → Уикипедия (en) → друг източник.
+  function resourcesFor(skillId, limit) {
+    var list = xx().res[skillId] || [];
+    return clone(limit > 0 ? list.slice(0, limit) : list);
+  }
+
+  /* ---------- 3D преживявания (15.3) ---------- */
+  function experiences(f) {
+    f = f || {};
+    return clone(xx().xps.filter(function (x) { return !f.app || x.app === f.app; }));
+  }
+  function experience(id) { var x = xx().xpById[id]; return x ? clone(x) : null; }
+  // experiencesFor(skillId) → преживяванията на умението; първо тези от същия клас.
+  function experiencesFor(skillId) {
+    var sk = getSkill(skillId), g = sk ? +sk.grade || 0 : 0;
+    var list = (xx().xpBySkill[skillId] || []).slice();
+    list.sort(function (a, b) { return Math.abs((a.grade || g) - g) - Math.abs((b.grade || g) - g); });
+    return clone(list);
+  }
+  // openExperience(id) → {url, vrUrl, game} — UI го вика при отваряне; играта получава „experience-opened“.
+  function openExperience(id, opts) {
+    var x = xx().xpById[id];
+    if (!x) return null;
+    var g = gameEvent("experience-opened", { id: x.id, app: x.app });
+    return { id: x.id, url: opts && opts.vr && x.vrUrl ? x.vrUrl : x.url, vrUrl: x.vrUrl, game: g };
+  }
+
+  /* ---------- Тест за напредъка (15.4) ---------- */
+  var CHECKUP = { sizes: [10, 20, 30, 50], max: 100, min: 1 };
+  function levelsSnapshot() {
+    var out = {}, S = st().skills;
+    Object.keys(S).forEach(function (id) { if (S[id] && S[id].level > 0) out[id] = S[id].level; });
+    return out;
+  }
+  // checkupScope(branchIds) → [skillId] — уменията с упражнения от всички избрани клончета (обединение).
+  function checkupScope(brs) {
+    var seen = {}, out = [];
+    arr(brs).forEach(function (b) {
+      branchSkills(b).forEach(function (id) { if (!seen[id] && isPracticable(id)) { seen[id] = 1; out.push(id); } });
+    });
+    return out;
+  }
+  // startCheckup({n, branches:[id…]}) → сесия {kind:"checkup"}: случайни умения от клончетата, по една задача на умение,
+  // докато станат n. Пази снимка на нивата преди теста (session.snapshot).
+  function startCheckup(o, opts) {
+    o = o || {};
+    var seed = (opts && opts.seed) || freshSeed(), rng = makeRng(seed);
+    var n = Math.floor(+o.n);
+    if (!(n >= CHECKUP.min)) n = 20;
+    n = Math.min(n, CHECKUP.max);
+    var brs = arr(o.branches).filter(function (b) { return typeof b === "string" && findBranch(b); });
+    var ids = shuffle(checkupScope(brs), rng), used = {}, items = [];
+    for (var i = 0; i < ids.length && items.length < n; i++) items = items.concat(pickExercises(ids[i], 1, rng, used));
+    return newSession("checkup", { branches: brs, requested: n, snapshot: levelsSnapshot(), points: 0 }, items, seed);
+  }
+  // Верен отговор (без подсказка): +1 ниво („Не е започнато“ и „Опитано“ → „Запознат“). Грешен: −1 ниво (не под „Опитано“).
+  // Верен с подсказка: без промяна. Енергийни точки — само за задачи, нерешавани в предишен тест; без точки за ново ниво.
+  function finishCheckup(session) {
+    var changes = [], attempted = [], up = 0, down = 0, seen = {};
+    session.answers.forEach(function (a) {
+      var id = a.skillId;
+      if (seen[id]) return;
+      seen[id] = 1;
+      var s = skillState(id, true), old = s.level, lv;
+      if (a.correct && !a.usedHint) lv = old <= 1 ? 2 : Math.min(4, old + 1);
+      else if (!a.correct) lv = old <= 1 ? 1 : old - 1;
+      else lv = Math.max(old, 1);
+      s.level = lv; s.inferred = false;
+      if (lv > old && lv >= 2) {
+        if (lv >= 3) { setRetest(s, old >= 3 ? (s.retestStep || 0) + 1 : 0); s.streak = (s.streak || 0) + 1; }
+        else scheduleSuccess(s);
+      } else if (lv < old) {
+        if (lv >= 3) setRetest(s, 0);
+        else {
+          if (old >= 3) clearRetest(s);
+          s.streak = 0;
+          s.nextReview = lv >= 2 ? dayStart(now() + INTERVALS[0] * DAY) : null;
+        }
+        logDrop(id, old, lv, "checkup");
+      }
+      if (lv === old) return;
+      if (old === 0 && lv === 1) { attempted.push(id); return; }
+      changes.push({ skillId: id, oldLevel: old, newLevel: lv, pointsDelta: 0 });
+      if (lv > old) up++; else down++;
+    });
+    var correct = session.answers.filter(function (a) { return a.correct; }).length;
+    var reported = session.answers.reduce(function (a, x) { return a + (x.timeMs || 0); }, 0);
+    if (!reported && session.answers.length) addActivity(0, 0, now() - session.startedAt);
+    var last = {
+      at: now(), branches: (session.branches || []).slice(0, 60), requested: session.requested || session.items.length,
+      total: session.items.length, answered: session.answers.length, correct: correct, up: up, down: down,
+      before: session.snapshot || {},
+      changes: changes.map(function (c) { return { skillId: c.skillId, from: c.oldLevel, to: c.newLevel }; })
+        .concat(attempted.map(function (id) { return { skillId: id, from: 0, to: 1 }; }))
+    };
+    if (session.answers.length) checkupState().last = last;
+    session.finished = true;
+    session.result = {
+      kind: "checkup", score: session.items.length ? Math.round(100 * correct / session.items.length) : 0,
+      correct: correct, total: session.items.length, answered: session.answers.length,
+      points: session.points || 0, changes: changes, attempted: attempted, unlocked: [], up: up, down: down
+    };
+    save();
+    changes.forEach(function (c) { if (c.newLevel > c.oldLevel) emit("levelup", c); });
+    emit("progress", { session: session.id, finished: true, checkup: true });
+    if (session.answers.length) {
+      session.result.game = gameEvent("checkup-done", { total: session.answers.length, correct: correct, up: up, down: down });
+    }
+    return session.result;
+  }
+  // checkupLast() → последният тест: {at, branches, requested, total, answered, correct, up, down, changes:[{skillId, from, to}]}
+  function checkupLast() {
+    var L = checkupState().last;
+    if (!L) return null;
+    var o = clone(L); delete o.before;
+    return o;
+  }
+  function pctOf(pts, n) { return n ? 100 * pts / (n * LEVELS[LEVELS.length - 1].points) : 0; }
+  function round1(x) { return Math.round(x * 10) / 10; }
+  // checkupChange() → промяната от последния тест спрямо снимката преди него (за „Моят напредък“ в режим „промяна“):
+  // {at, …checkupLast, subjects:[{subject, before, after, delta, dir}], cells:[{subject, grade, skills, before, after, delta, dir}]}
+  // before/after — процент (като при предмета: точки по нивата), delta — разлика с един знак след запетаята, dir — 1, −1 или 0.
+  function checkupChange() {
+    var L = checkupState().last;
+    if (!L) return null;
+    var before = L.before || {}, after = {};
+    Object.keys(before).forEach(function (id) { after[id] = before[id]; });
+    L.changes.forEach(function (c) { after[c.skillId] = c.to; });
+    var I = ix(), cells = {}, subs = {};
+    Object.keys(I.skills).forEach(function (id) {
+      if (!isPracticable(id)) return;
+      var s = I.skills[id], key = s.subject + "|" + s.grade;
+      var b = LEVELS[before[id] || 0].points, a = LEVELS[after[id] || 0].points;
+      var c = cells[key] || (cells[key] = { subject: s.subject, grade: s.grade, skills: 0, b: 0, a: 0, up: 0, down: 0 });
+      var t = subs[s.subject] || (subs[s.subject] = { subject: s.subject, skills: 0, b: 0, a: 0, up: 0, down: 0 });
+      c.skills++; c.b += b; c.a += a; t.skills++; t.b += b; t.a += a;
+      if (a !== b) { var u = a > b ? "up" : "down"; c[u]++; t[u]++; }
+    });
+    function fin(x) {
+      var b = pctOf(x.b, x.skills), a = pctOf(x.a, x.skills), d = round1(a - b);
+      var o = { subject: x.subject, skills: x.skills, before: Math.round(b), after: Math.round(a), delta: d, dir: d > 0 ? 1 : d < 0 ? -1 : 0, up: x.up, down: x.down };
+      if (x.grade != null) o.grade = x.grade;
+      return o;
+    }
+    var out = checkupLast();
+    out.subjects = Object.keys(subs).sort(function (a, b) { return subjRank(a) - subjRank(b) || (a < b ? -1 : 1); }).map(function (k) { return fin(subs[k]); });
+    out.cells = Object.keys(cells).map(function (k) { return fin(cells[k]); })
+      .sort(function (a, b) { return subjRank(a.subject) - subjRank(b.subject) || (a.subject < b.subject ? -1 : 1) || (a.grade || 0) - (b.grade || 0); });
+    return out;
+  }
+
+  /* ---------- Проверка на данните от v0.6 (за init и валидатора) ---------- */
+  // validateExtras() → {errors:[{where, id, msg}], warnings:[…]}; where: "exams" | "resources" | "experiences"
+  function validateExtras() {
+    var errors = [], warnings = [], I = ix(), c = content();
+    function E(w, id, m) { errors.push({ where: w, id: id, msg: m }); }
+    function W(w, id, m) { warnings.push({ where: w, id: id, msg: m }); }
+    // Изпити
+    var seenP = {};
+    (c.examPapers || []).forEach(function (p, i) {
+      var id = isObj(p) && typeof p.id === "string" ? p.id : "изпит " + (i + 1);
+      if (!isObj(p)) return E("exams", id, "изпитът трябва да е обект");
+      if (!/^paper\.[a-z0-9]+\.[a-z0-9-]+\.\d{4}$/.test(p.id || "")) E("exams", id, "id трябва да е paper.<изпит>.<предмет>.<година>");
+      if (seenP[p.id]) E("exams", id, "повтарящо се id");
+      seenP[p.id] = 1;
+      if (!EXAM_TITLES[p.exam]) E("exams", id, "непознат exam „" + p.exam + "“ (позволени: " + EXAM_ORDER.join(", ") + ")");
+      if (!I.subjects[p.subject]) E("exams", id, "непознат предмет „" + p.subject + "“");
+      if (!(+p.year >= 2000 && +p.year <= 2100)) E("exams", id, "липсва година");
+      if (!plainText(p.title)) E("exams", id, "липсва title");
+      var s = p.source;
+      if (!isObj(s) || !plainText(s.publisher) || !plainText(s.title)) E("exams", id, "липсва източник: source {publisher, title}");
+      // Връзка се показва само към mon.bg (paperDoc); копие на друг сайт е позволено като източник, но без връзка.
+      if (!paperDoc(p) && !(isObj(s) && (okUrl(s.url, false) || okUrl(s.page, false))) && !okUrl(p.url, false)) E("exams", id, "липсва https адрес на документа (source.url, source.page или url)");
+      ["url", "mirrorUrl", "keyUrl", "mirror"].forEach(function (f) { if (p[f] != null && p[f] !== "" && !okUrl(p[f], false)) E("exams", id, f + " трябва да е https:// адрес"); });
+      if (isObj(s)) ["url", "page"].forEach(function (f) { if (s[f] != null && !okUrl(s[f], false)) E("exams", id, "source." + f + " трябва да е https:// адрес или null"); });
+      if (typeof p.verified !== "boolean") W("exams", id, "липсва verified (true/false)");
+      if (!Array.isArray(p.tasks) || !p.tasks.length) return E("exams", id, "няма задачи");
+      var ns = {};
+      p.tasks.forEach(function (t, j) {
+        var tw = "зад. " + (isObj(t) && t.n != null ? t.n : j + 1);
+        if (!isObj(t)) return E("exams", id, tw + ": задачата трябва да е обект");
+        if (t.n == null || String(t.n) === "") E("exams", id, tw + ": липсва номер n");
+        else if (ns[String(t.n)]) E("exams", id, tw + ": повтарящ се номер");
+        ns[String(t.n)] = 1;
+        if (t.skill != null && (typeof t.skill !== "string" || !I.skills[t.skill])) E("exams", id, tw + ": несъществуващо умение „" + t.skill + "“");
+        if (t.points != null && !(+t.points > 0)) E("exams", id, tw + ": points трябва да е положително число");
+        var ve = validateExercise(t.exercise);
+        if (ve.length) return E("exams", id, tw + ": " + ve.join("; "));
+        var ex = t.exercise, ua = ex.type === "text" ? [].concat(ex.answer)[0] : ex.type === "number" ? String([].concat(ex.answer)[0]).replace(".", ",") : ex.answer;
+        if (!checkAnswer(ex, ua).correct) E("exams", id, tw + ": официалният отговор не минава проверката");
+      });
+      if (!findBranch(paperBranchId(p))) W("exams", id, "няма клонче " + paperBranchId(p));
+    });
+    // Видеа и статии
+    (c.resources || []).forEach(function (map) {
+      if (!isObj(map)) return E("resources", "", "registerResources иска обект {skillId: [връзки]}");
+      Object.keys(map).forEach(function (sid) {
+        if (!I.skills[sid]) E("resources", sid, "несъществуващо умение");
+        if (!Array.isArray(map[sid])) return E("resources", sid, "връзките трябва да са масив");
+        map[sid].forEach(function (r, j) {
+          var w = "връзка " + (j + 1);
+          if (!isObj(r)) return E("resources", sid, w + ": трябва да е обект");
+          if (!okUrl(r.url)) E("resources", sid, w + ": адресът трябва да е https или относителен към ../chp/ или ../history/");
+          if (!plainText(r.title)) E("resources", sid, w + ": липсва title");
+          if (!RES_TYPES[r.type]) E("resources", sid, w + ": type трябва да е video, article или exercise");
+          if (!RES_SRC_RANK.hasOwnProperty(r.src)) E("resources", sid, w + ": src трябва да е khan-bg, khan-en, wikipedia-bg, wikipedia-en или other");
+          if (r.lang !== "bg" && r.lang !== "en") W("resources", sid, w + ": lang трябва да е bg или en");
+        });
+      });
+    });
+    // 3D преживявания
+    var seenX = {};
+    (c.experiences || []).forEach(function (x, i) {
+      var id = isObj(x) && typeof x.id === "string" ? x.id : "преживяване " + (i + 1);
+      if (!isObj(x)) return E("experiences", id, "трябва да е обект");
+      if (seenX[x.id]) E("experiences", id, "повтарящо се id");
+      seenX[x.id] = 1;
+      if (!plainText(x.title)) E("experiences", id, "липсва title");
+      if (!XP_APPS[x.app]) E("experiences", id, "app трябва да е chp или history");
+      if (!okUrl(x.url)) E("experiences", id, "url трябва да е https или относителен към ../chp/ или ../history/");
+      if (x.vrUrl != null && !okUrl(x.vrUrl)) E("experiences", id, "vrUrl трябва да е https или относителен към ../chp/ или ../history/");
+      if (!Array.isArray(x.skills) || !x.skills.length) E("experiences", id, "няма skills");
+      else x.skills.forEach(function (s) { if (!I.skills[s]) E("experiences", id, "несъществуващо умение „" + s + "“"); });
+    });
+    return { errors: errors, warnings: warnings };
+  }
+
+  /* ------------------------------------------------------------------ */
   /* init                                                                */
   /* ------------------------------------------------------------------ */
 
@@ -2238,13 +2775,15 @@ window.KOREN = window.KOREN || {};
     v.warnings.forEach(function (e) { warn(e); });
     var vb = validateBranches();
     vb.errors.forEach(function (e) { warn("Клонче " + e.id + ": " + e.msg); });
+    var vx = validateExtras();
+    vx.errors.forEach(function (e) { warn(e.where + " " + e.id + ": " + e.msg); });
     applyDecay();
     K.engine._initialized = true;
     return { errors: v.errors, warnings: v.warnings, persistent: !memoryOnly };
   }
 
   K.engine = {
-    version: "0.5",
+    version: "0.6",
     LEVELS: LEVELS,
     INTERVALS: INTERVALS,
     RETEST_INTERVALS: RETEST_INTERVALS,
@@ -2271,6 +2810,13 @@ window.KOREN = window.KOREN || {};
     BRANCH_KINDS: BRANCH_KINDS.map(function (k) { return { id: k.id, title: k.title, auto: !!k.auto }; }),
     branches: branches, branch: branch, branchSkills: branchSkills, branchMastery: branchMastery, branchNext: branchNext,
     validateBranches: validateBranches,
+    // v0.6: изпити (16.1), видеа и статии (15.2), 3D преживявания (15.3), тест за напредъка (15.4)
+    EXAM_TITLES: clone(EXAM_TITLES), CHECKUP: clone(CHECKUP),
+    examPapers: examPapers, examPaper: examPaper, startExam: startExam, paperOfBranch: paperOfBranch,
+    resourcesFor: resourcesFor,
+    experiences: experiences, experience: experience, experiencesFor: experiencesFor, openExperience: openExperience,
+    startCheckup: startCheckup, checkupScope: checkupScope, checkupLast: checkupLast, checkupChange: checkupChange,
+    validateExtras: validateExtras,
     totals: totals, activity: activity,
     guessingSignal: guessingSignal, calibration: calibration,
     storage: storage,
@@ -2283,6 +2829,7 @@ window.KOREN = window.KOREN || {};
     isPersistent: function () { return !memoryOnly; },
     // Само за тестове: подмяна на часовника (fn → ms) и пренареждане на хранилището.
     _setNow: function (fn) { nowFn = typeof fn === "function" ? fn : function () { return Date.now(); }; },
-    _reload: function () { state = null; idx = null; bix = null; load(); }
+    _reload: function () { state = null; idx = null; bix = null; xix = null; load(); },
+    _game: function (on) { gameOn = on !== false; }
   };
 })(window.KOREN);

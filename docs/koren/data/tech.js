@@ -72,7 +72,7 @@
     return { type: "choice", prompt: prompt, choices: sh, answer: sh.indexOf(String(correct)), hints: hints, explanation: explanation };
   }
 
-  K.registerSubject({ id: "tech", name: "Технологии и предприемачество", color: "#C76A00", icon: "🔧" });
+  K.registerSubject({ id: "tech", name: "Технологии и предприемачество", color: "#C76A00", icon: "🛠️" });
 
   /* =================== КАТАЛОГ =================== */
   var D20 = "Наредба 5, прил. 20", NOTE = "клас по памет — за проверка";

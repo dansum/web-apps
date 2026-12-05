@@ -184,14 +184,17 @@ window.KOREN = window.KOREN || {};
     emoji: "🤝",
     title: "Среща с успял българин",
     summary: "Мотивираща среща, която „Образование без раници“ организира.",
-    need: "Стигни „Владее“ в 300 умения или във всички умения от един клас по всички предмети.",
-    when: { type: "any", of: [
-      { type: "levels", level: 3, n: 300 },
-      { type: "anyGrade", level: 3, allSubjects: true, minSkills: 40 }
+    need: "Реши вярно 500 задачи в „Корен“ и стигни „Владее“ в 300 умения или във всички умения от един клас (от 5. клас нагоре) по всички предмети.",
+    when: { type: "all", of: [
+      { type: "tasks", n: 500 },
+      { type: "any", of: [
+        { type: "levels", level: 3, n: 300 },
+        { type: "anyGrade", level: 3, allSubjects: true, minSkills: 40, minGrade: 5 }
+      ] }
     ] },
     avatar: "crown.gold",
     showText: "Покажи това на родител или учител. Те могат да пишат на ОбР.",
-    conditionsNote: "Условията и кой е гостът се уточняват от ОбР.",
+    conditionsNote: "Условията и кой е гостът се уточняват от ОбР. Кодът сам по себе си не е достатъчен: ОбР проверява знанията с кратък разговор с ученика и учителя.",
     codeNote: "Кодът е само за проверка от учителя. Приложението не пази лични данни.",
     contactUrl: "https://obr.education/kontakti/",
     contactLabel: "Пиши на ОбР"

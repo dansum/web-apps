@@ -192,8 +192,9 @@ window.KOREN = window.KOREN || {};
       case "anyGrade": {
         var best = null, min = c.minSkills || 1;
         var groupsList = [];
-        if (c.allSubjects) for (var g = 1; g <= 12; g++) groupsList.push({ f: { grade: g }, label: g + ". клас" });
-        else ctx().subjects().forEach(function (sub) { for (var g2 = 1; g2 <= 12; g2++) groupsList.push({ f: { subject: sub, grade: g2 }, label: g2 + ". клас", sub: sub }); });
+        var g0 = Math.max(1, Math.min(12, c.minGrade | 0 || 1));
+        if (c.allSubjects) for (var g = g0; g <= 12; g++) groupsList.push({ f: { grade: g }, label: g + ". клас" });
+        else ctx().subjects().forEach(function (sub) { for (var g2 = g0; g2 <= 12; g2++) groupsList.push({ f: { subject: sub, grade: g2 }, label: g2 + ". клас", sub: sub }); });
         groupsList.forEach(function (G) {
           var list = listSkills(G.f);
           if (list.length < min) return;
@@ -786,12 +787,23 @@ window.KOREN = window.KOREN || {};
       card.appendChild(h("p", { className: "kg-muted", text: g.codeNote }));
     } else {
       card.appendChild(h("p", { text: "Как: " + g.need }));
-      var lvl = evalCond(g.when.of ? g.when.of[0] : g.when);
-      card.appendChild(h("p", { className: "kg-muted", text: "Сега: „Владее“ в " + lvl.cur + " от " + lvl.need + " умения." }));
-      card.appendChild(progressBar(lvl.cur, lvl.need, "Голяма награда: " + lvl.cur + " от " + lvl.need + " умения"));
-      if (g.when.of && g.when.of[1]) {
-        var gr = evalCond(g.when.of[1]);
-        if (gr.need) card.appendChild(h("p", { className: "kg-muted", text: "Цял клас по всички предмети – " + gr.note + ": " + gr.cur + " от " + gr.need + " умения." }));
+      // Частите на условието, където и да са във вложените „all“/„any“.
+      var parts = {};
+      (function walk(c) { if (!c) return; if (c.of) c.of.forEach(walk); else if (!parts[c.type]) parts[c.type] = c; })(g.when);
+      if (parts.tasks) {
+        var tk = evalCond(parts.tasks);
+        card.appendChild(h("p", { className: "kg-muted", text: "Сега: " + tk.cur + " от " + tk.need + " вярно решени задачи." }));
+        card.appendChild(progressBar(tk.cur, tk.need, "Задачи: " + tk.cur + " от " + tk.need));
+      }
+      if (parts.levels) {
+        var lvl = evalCond(parts.levels);
+        card.appendChild(h("p", { className: "kg-muted", text: "„Владее“ в " + lvl.cur + " от " + lvl.need + " умения." }));
+        card.appendChild(progressBar(lvl.cur, lvl.need, "Умения: " + lvl.cur + " от " + lvl.need));
+      }
+      if (parts.anyGrade) {
+        var gr = evalCond(parts.anyGrade);
+        if (gr.need) card.appendChild(h("p", { className: "kg-muted", text: (parts.levels ? "Или цял клас" : "Цял клас") + " по всички предмети" +
+          (gr.note ? " (" + gr.note + ")" : "") + ": " + gr.cur + " от " + gr.need + " умения." }));
       }
     }
     card.appendChild(h("p", { className: "kg-note", text: g.conditionsNote }));
