@@ -680,7 +680,8 @@ window.KOREN = window.KOREN || {};
 
     var acc = t.attempts ? pct(t.correct, t.attempts) + "%" : "—";
     wrap.appendChild(h("div", { class: "mn-stats" },
-      stat(t.points || 0, t.points === 1 ? "точка" : "точки"),
+      (typeof window !== "undefined" && window.KOREN && KOREN.game && typeof KOREN.game.state === "function"
+        ? stat(safe(function () { return KOREN.game.state().success | 0; }, 0), "✦ „Успех“") : null),
       stat(t.streakDays || 0, (t.streakDays === 1 ? "ден" : "дни") + " поред"),
       stat(acc, "точност"),
       stat(t.correct || 0, t.correct === 1 ? "вярно решена задача" : "вярно решени задачи"),   // T05-5: „решени“ са само верните
@@ -741,7 +742,7 @@ window.KOREN = window.KOREN || {};
   function coursesCard(subs, d) {
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-subj" },
       h("h2", { id: "mn-h-subj", text: "Ниво на курса" }),
-      h("p", { class: "mn-muted", style: { marginTop: "-.3em" } }, "Всяко умение носи точки: Запознат 50, Владее 80, Усвоено 100. Процентът е колко от всички точки в курса имаш."));
+      h("p", { class: "mn-muted", style: { marginTop: "-.3em" } }, "Процентът показва колко от курса знаеш. „Запознат“ се брои за половин умение, „Владее“ – за 80 %, „Усвоено“ – за цяло."));
     // v0.4: 17 предмета. Всеки предмет е сгъваем ред; отворени са само започнатите.
     card.appendChild(h("p", { class: "mn-muted", style: { marginTop: "-.3em", fontSize: ".9rem" } }, "Натисни предмет, за да видиш класовете и нивата в него."));
     var grid = h("div", { class: "mn-grid mn-courses" });
@@ -989,7 +990,7 @@ window.KOREN = window.KOREN || {};
   function deleteCard(rootEl) {
     var card = h("section", { class: "mn-card mn-danger", "aria-labelledby": "mn-h-del" },
       h("h2", { id: "mn-h-del", text: "Изтрий моите данни" }),
-      h("p", { class: "mn-muted", text: "Изтрива нивата, точките, активността, целите, дневника и избора ти за анонимна статистика (въпросът за нея ще се появи отново) от този браузър. Не може да се върне. Ако искаш копие, първо изтегли напредъка." }),
+      h("p", { class: "mn-muted", text: "Изтрива нивата, ✦ „Успех“, активността, целите, дневника и избора ти за анонимна статистика (въпросът за нея ще се появи отново) от този браузър. Не може да се върне. Ако искаш копие, първо изтегли напредъка." }),
       profileCount() > 1 ? h("p", { class: "mn-muted", text: "На това устройство има няколко профила. Трие се само напредъкът на текущия профил. Другите профили остават." }) : null);
     var panel = h("div", { class: "mn-confirm", id: "mn-del-confirm", role: "group", "aria-labelledby": "mn-del-q", hidden: true });
     var open = h("button", { type: "button", class: "mn-btn mn-del-ghost", "aria-expanded": "false", "aria-controls": "mn-del-confirm", id: "mn-del-open" }, "Изтрий моите данни");
@@ -1213,7 +1214,7 @@ window.KOREN = window.KOREN || {};
         pending = obj; msg.textContent = "";
         var yes = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-imp-yes" }, "Да, замени");
         var no = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Отказ");
-        panel.appendChild(h("p", null, h("b", null, "Файлът е наред: "), plural(nSkills, "умение", "умения") + ", " + pts + " точки. " +
+        panel.appendChild(h("p", null, h("b", null, "Файлът е наред: "), plural(nSkills, "умение", "умения") + ". " +
           "Внасянето ще замени сегашния напредък на това устройство. Продължаваш ли?"));
         if (chk && chk.unbacked > 0) {
           panel.appendChild(h("p", { class: "mn-warn", role: "alert" }, h("b", null, "Внимание: "),
@@ -2368,7 +2369,6 @@ window.KOREN = window.KOREN || {};
     if (hinted > 0) parts.push((hinted === 1 ? "1 задача е решена с подсказка — за нивото тя се брои като грешна."
       : hinted + " задачи са решени с подсказка — за нивото те се броят като грешни.") + " Следващия път опитай първо без подсказка.");
     var pts = typeof result.points === "number" ? result.points : ups.reduce(function (a, c) { return a + (c.pointsDelta || 0); }, 0);
-    if (pts > 0) parts.push("+" + pts + " точки.");
     if (ups.length) {
       var st = state(ups[0].skillId), nr = toMs(st.nextReview);
       if (nr && nr > Date.now()) { var days = Math.max(1, Math.round((nr - Date.now()) / DAY)); parts.push("Ще ти напомним за преговор след " + plural(days, "ден", "дни") + "."); }
@@ -2754,7 +2754,7 @@ window.KOREN = window.KOREN || {};
         h("button", { type: "button", class: "mn-btn mn-ghost mn-small", onclick: function () { teacherSel.subject = s.id; teacherSel.unit = ""; M.renderTeacherView(el); } }, "Подробно")));
     });
     help.appendChild(ul);
-    help.appendChild(h("p", { class: "mn-muted", style: { fontSize: ".88rem" } }, "Процентът е нивото по предмета в " + gradeLabel(ov.grade) + ": Запознат 50, Владее 80, Усвоено 100 точки на умение. Броят се само уменията с урок. „Подробно“ отваря уменията и групите за работа."));
+    help.appendChild(h("p", { class: "mn-muted", style: { fontSize: ".88rem" } }, "Процентът е нивото по предмета в " + gradeLabel(ov.grade) + ": „Запознат“ се брои за половин умение, „Владее“ – за 80 %, „Усвоено“ – за цяло. Броят се само уменията с урок. „Подробно“ отваря уменията и групите за работа."));
     grid.appendChild(help);
     var rk = h("section", { class: "mn-card", "aria-labelledby": "mn-h-risk" }, h("h2", { id: "mn-h-risk", text: "Нужна е подкрепа (" + ov.risk.length + ")" }));
     var ul2 = h("ul", { class: "mn-list" });

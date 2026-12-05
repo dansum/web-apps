@@ -252,6 +252,13 @@ window.KOREN = window.KOREN || {};
     return d.getDate() + " " + M[d.getMonth()] + (d.getFullYear() !== today.getFullYear() ? " " + d.getFullYear() : "");
   }
 
+  // Класът е „по памет“ (не е сверен с учебната програма) – по бележката към източника.
+  function gradeApprox(sk) {
+    var src = sk && sk.source;
+    if (!src || typeof src !== "object") return false;
+    return /по памет/i.test(String(src.note || "") + " " + String(src.doc || ""));
+  }
+
   /* ----- Препитване ----- */
   function dueRetest() {
     var f = api("dueForRetest");
@@ -624,7 +631,6 @@ window.KOREN = window.KOREN || {};
   var PLANNED = [
     { id: "math", name: "Математика" },
     { id: "bulgarian", name: "Български език и литература" },
-    { id: "world", name: "Околен свят" },
     { id: "homeland", name: "Родинознание" },
     { id: "nature", name: "Човекът и природата" },
     { id: "society", name: "Човекът и обществото" },
@@ -754,7 +760,8 @@ window.KOREN = window.KOREN || {};
 
     var html = '<section class="hero"><h1>' + esc(greeting()) + " Какво ще научиш днес?</h1>" +
       "<p>Всеки може да научи всичко — стъпка по стъпка. Избери умение от картата или продължи оттам, където спря.</p>" +
-      '<p><span class="stat-inline"><b>' + (t.points | 0) + '</b> точки</span>' +
+      // Един вид точки: само ✦ „Успех“ (решение на ОбР, 05.12.2026).
+      '<p>' + (hasGame() ? '<span class="stat-inline"><b>' + ((safe(function () { return K.game.state().success; }, 0) | 0)) + '</b> ✦ „Успех“</span>' : "") +
       '<span class="stat-inline"><b>' + (t.streakDays | 0) + '</b> ' + ((t.streakDays | 0) === 1 ? "ден" : "дни") + ' поред</span></p>' +
       // Изборът на клас е горе, в началото: от него зависят планът и картата.
       '<div class="field grade-field hero-grade"><label for="home-grade">Твоят клас</label>' + gradeSelect("home-grade", studentGrade(), "Не казвам") +
@@ -2247,6 +2254,8 @@ window.KOREN = window.KOREN || {};
     html += '<div class="lesson-head"><h1 class="page-title" style="margin:0">' + esc(sk.title) + "</h1>" +
       (prac ? lvlPill(st.level, locked) : '<span class="lvl lvl-planned">Скоро</span>') +
       (sk.grade ? '<span class="pill">' + esc(sk.grade) + " клас</span>" : "") + "</div>";
+    // T09-5: ученикът вижда, когато класът на умението още не е сверен с учебната програма.
+    if (sk.grade && gradeApprox(sk)) html += '<p class="small muted grade-approx">Класът е ориентировъчен: още не е сверен с учебната програма на МОН.</p>';
     if (sk.summary && prac) html += '<p class="lead">' + esc(sk.summary) + "</p>";
     // Ученикът вижда само източника. Работните бележки (напр. „клас по памет — за проверка“) са в „За учители“.
     var src = sourceText(sk.source);
@@ -3061,7 +3070,7 @@ window.KOREN = window.KOREN || {};
       '<div class="result-score">' + correct + "/" + total + "</div>" +
       '<p class="muted">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + " · " +
       (hinted ? correct + "/" + total + " верни · " + hinted + " с подсказка" : pct + "% верни") +
-      (res.points ? ' · <span class="points-delta">+' + (res.points | 0) + " точки</span>" : "") + "</p>" +
+      "</p>" +
       '<p class="celebrate" aria-live="polite"></p>' +
       (res.repeatNote && !(session && session.repeatNote) ? '<p class="calm-note" role="note">' + esc(res.repeatNote) + "</p>" : "") + "</div>";
 
@@ -3071,7 +3080,7 @@ window.KOREN = window.KOREN || {};
         var sk = safe(function () { return e.getSkill(c.skillId); });
         return '<li><span class="ch-title">' + (sk ? skillLink(c.skillId) : esc(c.skillId)) + "</span>" +
           lvlPill(c.oldLevel) + '<span class="arrow" aria-label="става">→</span>' + lvlPill(c.newLevel) +
-          (c.pointsDelta ? '<span class="points-delta">+' + (c.pointsDelta | 0) + " т.</span>" : "") + "</li>";
+          "</li>";
       }).join("") + "</ul>";
     } else {
       var note = (K.mentor && typeof K.mentor.levelChangesNote === "function") ? safe(function () { return K.mentor.levelChangesNote(res); }, "") : "";
@@ -3857,14 +3866,14 @@ window.KOREN = window.KOREN || {};
     slot.hidden = false;
     safe(function () { K.game.renderMini(slot); });
     var a = slot.querySelector("a");
-    if (a) a.title = "✦ „Успех“ се печели с учене. Не е същото като точките за нивата.";
+    if (a) a.title = "✦ „Успех“ се печели с учене.";
   }
   function viewAlbum() {
     setTitle("Албум");
     if (!hasGame() || typeof K.game.renderAlbum !== "function") { app.innerHTML = comingSoon("Албум"); return; }
     app.innerHTML = '<h1 class="page-title">Албум</h1>' +
       '<p class="lead">Тук са твоят „Успех“ (✦), постиженията и аватарът. ✦ се печели с учене: нови умения, вярно решени задачи, тестове и изпити.</p>' +
-      '<p class="small muted album-note"><b>✦ и точките – каква е разликата?</b> Точките (на „Начало“ и при уменията) показват колко знаеш: те растат и падат с нивата. ✦ показва колко си се трудил и не намалява.</p>' +
+      '<p class="small muted album-note">✦ показва колко си се трудил и не намалява. Колко знаеш, показват нивата на уменията и процентът по предмета.</p>' +
       '<div data-album></div><div data-avatar></div>';
     var ok = safe(function () { K.game.renderAlbum(app.querySelector("[data-album]")); return true; }, false);
     if (typeof K.game.renderAvatar === "function") safe(function () { K.game.renderAvatar(app.querySelector("[data-avatar]"), { editable: true }); });
@@ -3987,7 +3996,7 @@ window.KOREN = window.KOREN || {};
         "<li>Можеш по всяко време да изтеглиш или изтриеш данните си.</li></ul>") +
       sec("Кой отговаря за данните", "<p>Администратор на данните е сдружение „Образование без раници“ (ОбР). Въпроси и искания за лични данни изпращай през " + ext("https://obr.education/kontakti/", "страницата за контакт на ОбР") + ". Отговаряме до един месец.</p>") +
       sec("Какво се пази в браузъра", "<p>Тези данни са само на твоето устройство (localStorage). Ние не ги виждаме.</p><ul>" +
-        "<li>Нивата на уменията, точките, отговорите по задачи, целите и дневника.</li>" +
+        "<li>Нивата на уменията, ✦ „Успех“, отговорите по задачи, целите и дневника.</li>" +
         "<li>Избраният клас, модел за ментора и дали менторът ползва само европейски модел.</li>" +
         "<li>Изборът ти за статистиката.</li>" +
         "<li>Ключът за ментора и разговорът с него се пазят само в отворения раздел (sessionStorage). Изтриват се, когато го затвориш.</li></ul>" +

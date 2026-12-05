@@ -18,7 +18,7 @@ var FILTER = (process.argv[2] || "").replace(/\.js$/, "").toLowerCase();
 var FILE_SUBJECTS = {
   "math.js": ["math"], "math-hs.js": ["math"], "nature.js": ["nature"], "physics.js": ["physics"], "chemistry.js": ["chemistry"],
   "biology.js": ["biology"], "history.js": ["history"], "bulgarian.js": ["bulgarian"], "bulgarian-hs.js": ["bulgarian"], "geography.js": ["geography"],
-  "world.js": ["world", "homeland"], "society.js": ["society"], "it.js": ["it"], "tech.js": ["tech"],
+  "world.js": ["homeland"], "society.js": ["society"], "it.js": ["it"], "tech.js": ["tech"],
   "philosophy.js": ["philosophy", "civics"], "arts.js": ["music", "art"]
 };
 // Втори файл на предмета (8.–12. клас): НЕ вика registerSubject — предметът идва от основния файл.
@@ -36,7 +36,14 @@ var SPEC_SUBJECTS = {
   music: { name: "Музика" }, art: { name: "Изобразително изкуство" }
 };
 // Ред в таблиците (както в интерфейса) и кратки имена.
-var ORDER = ["math", "bulgarian", "world", "homeland", "nature", "society", "physics", "chemistry", "biology", "history", "geography", "philosophy", "civics", "it", "tech", "music", "art"];
+// Стари id-та, запазени при сливане на предмети (иначе учениците губят напредъка си):
+// „Околен свят“ (world.*) е слят в „Родинознание“.
+var LEGACY_PREFIX = { homeland: ["world"] };
+function prefixOk(id, subject) {
+  var p = String(id).split(".")[0];
+  return p === subject || (LEGACY_PREFIX[subject] || []).indexOf(p) >= 0;
+}
+var ORDER = ["math", "bulgarian", "homeland", "nature", "society", "physics", "chemistry", "biology", "history", "geography", "philosophy", "civics", "it", "tech", "music", "art"];
 var SHORT = { math: "Математика", nature: "Чов. и природа", physics: "Физика", chemistry: "Химия", biology: "Биология", history: "История", bulgarian: "БЕЛ", geography: "География",
   world: "Околен свят", homeland: "Родинознание", society: "Чов. и общество", it: "КМ и ИТ", tech: "Технологии", philosophy: "Философия", civics: "Гражданско",
   music: "Музика", art: "Изобр. изкуство" };
@@ -267,7 +274,7 @@ C.units.forEach(function (u) {
   if (unitIds[u.id]) err(w, "повтарящ се раздел");
   unitIds[u.id] = u;
   if (!subjIds[u.subject]) err(w, "непознат предмет „" + u.subject + "“");
-  if (u.id.split(".")[0] !== u.subject) err(w, "id трябва да започва с предмета „" + u.subject + ".“");
+  if (!prefixOk(u.id, u.subject)) err(w, "id трябва да започва с предмета „" + u.subject + ".“");
   if (!u.title) err(w, "липсва title");
   if (!(u.grade >= 1 && u.grade <= 12)) err(w, "grade трябва да е 1–12");
   if (typeof u.order !== "number") wrn(w, "липсва числово order");
@@ -290,7 +297,7 @@ C.skills.forEach(function (s) {
   if (!s || !s.id) return;
   var w = where(s.id);
   if (!ID_RE.test(s.id)) err(w, "id не е във формат <предмет>.<раздел>.<име> (латиница, малки букви, тирета)");
-  if (s.id.split(".")[0] !== s.subject) err(w, "id не започва с предмета „" + s.subject + "“");
+  if (!prefixOk(s.id, s.subject)) err(w, "id не започва с предмета „" + s.subject + "“");
   if (!subjIds[s.subject]) err(w, "непознат предмет „" + s.subject + "“");
   var u = unitIds[s.unitId];
   if (!u) err(w, "несъществуващ unitId „" + s.unitId + "“");
