@@ -1530,7 +1530,9 @@ window.KOREN = window.KOREN || {};
     touchActive(session);
     emit("progress", { skillId: item.skillId, correct: res.correct, session: session.id });
     // Игра (16.2): „Успех“ за вярно решена задача. Повторенията играта сама не брои.
-    var g = res.correct ? gameEvent("task-correct", { skillId: item.skillId, key: exKey(item.exercise), usedHint: hinted, noPoints: noPts }) : null;
+    // T05-4: грешен или празен отговор показва верния → играта помни задачата и после не дава ✦ за нея.
+    var g = res.correct ? gameEvent("task-correct", { skillId: item.skillId, key: exKey(item.exercise), usedHint: hinted, noPoints: noPts })
+      : gameEvent("task-revealed", { skillId: item.skillId, key: exKey(item.exercise) });
     return {
       correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
       explanation: item.exercise.explanation || "",
@@ -2735,11 +2737,25 @@ window.KOREN = window.KOREN || {};
   var UNVERIFIED_NOTE = "Текстът е от едно копие на изпита. Не е сверен с второ копие и с файла на МОН.";
   var VERIFIED_NOTE = "Текстът е сверен с две копия на изпита, но още не и с файла на сайта на МОН.";
   // Номерата на липсващите задачи (между 1 и последната тук). Изпитът може да има и задачи след нея.
+  // Липсващи задачи: номера (5, 6) и подточки с буква (T01-3: има 25А и 25В → липсва „25Б“).
+  var SUB_LETTERS = { cyr: "АБВГДЕЖЗИ", lat: "ABCDEFGHI" };
   function taskGaps(tasks) {
-    var have = {}, max = 0;
-    tasks.forEach(function (t) { var m = /^(\d+)/.exec(String(t.n)); if (m) { var k = +m[1]; have[k] = 1; if (k > max) max = k; } });
+    var have = {}, max = 0, subs = {};
+    tasks.forEach(function (t) {
+      var m = /^(\d+)\s*([А-ИA-I])?\)?$/i.exec(String(t.n).trim());
+      if (!m) { var m0 = /^(\d+)/.exec(String(t.n)); if (m0) { have[+m0[1]] = 1; max = Math.max(max, +m0[1]); } return; }
+      var k = +m[1]; have[k] = 1; if (k > max) max = k;
+      if (m[2]) (subs[k] = subs[k] || []).push(m[2].toUpperCase());
+    });
     var gaps = [];
-    for (var i = 1; i <= max; i++) if (!have[i]) gaps.push(i);
+    for (var i = 1; i <= max; i++) {
+      if (!have[i]) { gaps.push(i); continue; }
+      var L = subs[i];
+      if (!L) continue;
+      var abc = SUB_LETTERS.cyr.indexOf(L[0]) >= 0 ? SUB_LETTERS.cyr : SUB_LETTERS.lat;
+      var top = Math.max.apply(null, L.map(function (x) { return abc.indexOf(x); }));
+      for (var j = 0; j < top; j++) if (L.indexOf(abc.charAt(j)) < 0) gaps.push(i + abc.charAt(j));
+    }
     return { gaps: gaps, last: max };
   }
   var HTTPS_RE = /^https:\/\/[^\s"'<>]+$/;

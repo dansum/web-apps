@@ -1386,5 +1386,20 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(JSON.parse(Ex.exportProfile("p1")).skills["math.a.one"].attempts > 0 && Object.keys(JSON.parse(Ex.exportProfile(p2)).skills).length === 0 && Ex.exportProfile("p9") === null, "T07-1: напредъкът на всеки профил за таблото");
 })();
 
+// ---- Рояк 2, T04-2: съветите след грешен отговор пасват на задачата ----
+(function () {
+  console.log("Рояк 2: съвети на совата");
+  var x = makeCtx(fakeStorage(false)); x.E.init();
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/mentor.js"), "utf8"), x.ctx, { filename: "js/mentor.js" });
+  var M = x.K.mentor;
+  function msgs(p, a, u) { var r = []; for (var i = 0; i < 4; i++) r.push(M.onWrongAnswer({ type: "number", prompt: p, answer: a }, u, 1, { subject: "math" }).message); return r.join(" "); }
+  var m1 = msgs("Пресметни: (−15) : 3 − 1", -6, "6");
+  ok(/знак/.test(m1) && !/нагоре или надолу/.test(m1), "T04-2: грешка в знака → „провери знака“");
+  var m2 = msgs("Пресметни: (−12) : 3 − (−5)", 1, "-9");
+  ok(!/ключовите думи|заместиш/.test(m2), "T04-2: израз без неизвестно – без „ключови думи“ и „замести“");
+  var m3 = msgs("Реши уравнението: x + 18 = 2x + 21", -3, "100");
+  ok(!/по-близо/.test(m3) && /x|знака/.test(m3), "T04-2: уравнение – съвет за уравнението, без „по-близо“");
+})();
+
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);

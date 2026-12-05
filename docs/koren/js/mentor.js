@@ -481,7 +481,7 @@ window.KOREN = window.KOREN || {};
       "--mn-warn-soft:#FFF3CD;--mn-warn-ink:#664D03;--mn-warn-line:#E0A800;--mn-rev-soft:#E3F2FD;--mn-rev-ink:#0D47A1;--mn-done-soft:#FFF8E1;--mn-done-ink:#6D4C00;" +
       "--mn-up:#1B5E20;--mn-down:#B71C1C;--mn-focus:#0B7BB0;--mn-shadow:rgba(0,0,0,.04)}",
     ".mn-wrap{color:var(--mn-ink);font:inherit;line-height:1.45;max-width:1100px;margin:0 auto;overflow-wrap:anywhere}",
-    ".mn-wrap h1.mn-title{margin:.2em 0 .4em}.mn-wrap h3{font-size:1.1rem;margin:0 0 .6em;color:var(--mn-head)}",
+    ".mn-wrap h1.mn-title{margin:.2em 0 .4em}.mn-wrap h2{font-size:1.1rem;margin:0 0 .6em;color:var(--mn-head)}",
     ".mn-lead{color:var(--mn-muted);margin:0 0 1rem}",
     ".mn-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}",
     ".mn-card{background:var(--mn-card);border:1px solid var(--mn-line);border-radius:var(--radius,14px);padding:16px;margin:0 0 14px;box-shadow:0 1px 2px var(--mn-shadow);min-width:0}",
@@ -507,8 +507,8 @@ window.KOREN = window.KOREN || {};
     ".mn-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}",
     ".mn-tab{border:1px solid var(--mn-line);background:var(--mn-card);border-radius:20px;padding:8px 12px;min-height:44px;cursor:pointer;font:inherit;color:inherit}",
     ".mn-tab[aria-pressed=true]{background:var(--mn-accent);border-color:var(--mn-accent);color:var(--mn-on-accent)}",
-    ".mn-unit{margin:0 0 14px}.mn-unit h4{margin:0;font-size:.95rem;color:var(--mn-head);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}",
-    ".mn-unit h4 .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}.mn-unit h4 small{color:var(--mn-muted);font-weight:400}",
+    ".mn-unit{margin:0 0 14px}.mn-unit h3{margin:0;font-size:.95rem;color:var(--mn-head);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}",
+    ".mn-unit h3 .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}.mn-unit h3 small{color:var(--mn-muted);font-weight:400}",
     ".mn-chips{display:flex;flex-wrap:wrap;gap:6px}",
     ".mn-chip{display:inline-block;border-radius:8px;padding:5px 9px;font-size:.85rem;text-decoration:none;border:1px solid var(--mn-line)}",
     ".mn-chip:focus-visible,.mn-btn:focus-visible,.mn-tab:focus-visible,.mn-switch input:focus-visible{outline:3px solid var(--mn-focus);outline-offset:2px}",
@@ -683,7 +683,8 @@ window.KOREN = window.KOREN || {};
       stat(t.points || 0, "точки"),
       stat(t.streakDays || 0, (t.streakDays === 1 ? "ден" : "дни") + " поред"),
       stat(acc, "точност"),
-      stat(t.attempts || 0, "решени задачи"),
+      stat(t.correct || 0, "вярно решени задачи"),   // T05-5: „решени“ са само верните
+      stat(t.attempts || 0, t.attempts === 1 ? "опит" : "опита"),
       stat(t.activeDays || 0, "активни дни"),
       stat(Math.round(t.minutes || 0), "минути учене")));
 
@@ -739,7 +740,7 @@ window.KOREN = window.KOREN || {};
 
   function coursesCard(subs, d) {
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-subj" },
-      h("h3", { id: "mn-h-subj", text: "Ниво на курса" }),
+      h("h2", { id: "mn-h-subj", text: "Ниво на курса" }),
       h("p", { class: "mn-muted", style: { marginTop: "-.3em" } }, "Всяко умение носи точки: Запознат 50, Владее 80, Усвоено 100. Процентът е колко от всички точки в курса имаш."));
     // v0.4: 17 предмета. Всеки предмет е сгъваем ред; отворени са само започнатите.
     card.appendChild(h("p", { class: "mn-muted", style: { marginTop: "-.3em", fontSize: ".9rem" } }, "Натисни предмет, за да видиш класовете и нивата в него."));
@@ -814,7 +815,7 @@ window.KOREN = window.KOREN || {};
   }
   function provenCard(compact) {
     var ps = M.provenSummary();
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-proven" }, h("h3", { id: "mn-h-proven", text: "Доказани умения" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-proven" }, h("h2", { id: "mn-h-proven", text: "Доказани умения" }));
     card.appendChild(h("p", { class: "mn-muted", style: { marginTop: "-.3em" } },
       "Умение е доказано, когато е на ниво „Владее“ или „Усвоено“. С времето те питаме отново, за да не се забрави. Верен отговор — следващото препитване е по-късно. Грешен — умението слиза с едно ниво."));
     var row = h("div", { class: "mn-stats" },
@@ -837,7 +838,7 @@ window.KOREN = window.KOREN || {};
     if (up.length && !ps.due.length) card.appendChild(h("p", { class: "mn-muted" }, "Скоро: " + up.map(function (x) { return "„" + skillTitle(x.skillId) + "“ " + inDaysText(x.next); }).join(", ") + "."));
     // загубени нива — честно и без срам
     if (ps.lost.length) {
-      card.appendChild(h("h3", { text: "Загубени нива", style: { marginTop: "14px" } }));
+      card.appendChild(h("h2", { text: "Загубени нива", style: { marginTop: "14px" } }));
       var ul = h("ul", { class: "mn-list" });
       ps.lost.slice(0, 8).forEach(function (x) {
         ul.appendChild(h("li", null,
@@ -852,7 +853,7 @@ window.KOREN = window.KOREN || {};
       card.appendChild(h("p", { class: "mn-muted", style: { fontSize: ".88rem" } }, "Да забравиш малко е нормално. Важното е да си спомниш отново — така паметта става по-здрава."));
     }
     if (ps.history.length) {
-      card.appendChild(h("h3", { text: "Последни препитвания", style: { marginTop: "14px" } }));
+      card.appendChild(h("h2", { text: "Последни препитвания", style: { marginTop: "14px" } }));
       var ul2 = h("ul", { class: "mn-list" });
       ps.history.slice(0, 6).forEach(function (r) {
         ul2.appendChild(h("li", null, h("b", null, bgDate(r.date)),
@@ -866,7 +867,7 @@ window.KOREN = window.KOREN || {};
   }
 
   function weekCard(subs, d) {
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-week" }, h("h3", { id: "mn-h-week", text: "Какво се промени тази седмица" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-week" }, h("h2", { id: "mn-h-week", text: "Какво се промени тази седмица" }));
     var ws = dateKey(mondayOf(new Date()));
     var act = safe(function () { return E().activity(7); }, []) || [], tasks = 0, good = 0;
     act.forEach(function (a) { if (a.date >= ws) { tasks += a.attempts || 0; good += a.correct || 0; } });
@@ -933,7 +934,7 @@ window.KOREN = window.KOREN || {};
   function calibrationCard() {
     var c = calibrationData(null), v = calibrationVerdict(c), ask = M.wantsConfidence();
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-cal" },
-      h("h3", { id: "mn-h-cal", text: "Знаеш ли кога знаеш?" }),
+      h("h2", { id: "mn-h-cal", text: "Знаеш ли кога знаеш?" }),
       h("p", { class: "mn-muted" }, "Преди отговор можеш да кажеш колко си сигурен(на). Тук виждаш колко често си прав(а) при всеки избор."));
     if (!c.total) {
       card.appendChild(h("p", null, ask
@@ -987,7 +988,7 @@ window.KOREN = window.KOREN || {};
 
   function deleteCard(rootEl) {
     var card = h("section", { class: "mn-card mn-danger", "aria-labelledby": "mn-h-del" },
-      h("h3", { id: "mn-h-del", text: "Изтрий моите данни" }),
+      h("h2", { id: "mn-h-del", text: "Изтрий моите данни" }),
       h("p", { class: "mn-muted", text: "Изтрива нивата, точките, активността, целите, дневника и избора ти за анонимна статистика (въпросът за нея ще се появи отново) от този браузър. Не може да се върне. Ако искаш копие, първо изтегли напредъка." }),
       profileCount() > 1 ? h("p", { class: "mn-muted", text: "На това устройство има няколко профила. Трие се само напредъкът на текущия профил. Другите профили остават." }) : null);
     var panel = h("div", { class: "mn-confirm", id: "mn-del-confirm", role: "group", "aria-labelledby": "mn-del-q", hidden: true });
@@ -1038,7 +1039,7 @@ window.KOREN = window.KOREN || {};
     ["пн", "", "ср", "", "пт", "", "нд"].forEach(function (x) { days.appendChild(h("span", null, x)); });
     var t = totals();
     return h("section", { class: "mn-card", "aria-labelledby": "mn-h-act" },
-      h("h3", { id: "mn-h-act", text: "Активност — 8 седмици" }),
+      h("h2", { id: "mn-h-act", text: "Активност — 8 седмици" }),
       h("div", { class: "mn-cal-wrap" }, days, cal),
       h("div", { class: "mn-legend", "aria-hidden": "true" }, "по-малко ",
         [0, 1, 2, 3, 4].map(function (k) { return h("i", { style: { background: "var(--mn-cal" + k + ")" } }); }), " повече"),
@@ -1066,14 +1067,14 @@ window.KOREN = window.KOREN || {};
   function subjIcon(sk) { var su = sk && subjectById(sk.subject); return su && su.icon ? h("span", { "aria-hidden": "true", title: su.name }, su.icon) : null; }
   function strengthsCard() {
     var ins = skillInsights();
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-str" }, h("h3", { id: "mn-h-str", text: "Силни страни" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-str" }, h("h2", { id: "mn-h-str", text: "Силни страни" }));
     var ul = h("ul", { class: "mn-list" });
     ins.strong.slice(0, 5).forEach(function (x) {
       ul.appendChild(h("li", null, h("span", { class: "mn-tag mn-l" + x.st.level }, levelName(x.st.level)), subjIcon(x.s), h("span", null, plain(x.s.title))));
     });
     if (!ins.strong.length) ul.appendChild(h("li", { class: "mn-muted" }, "Още няма умения на ниво „Владее“. Едно упражнение без грешка те води дотам."));
     card.appendChild(ul);
-    card.appendChild(h("h3", { text: "Нужда от внимание", style: { marginTop: "14px" } }));
+    card.appendChild(h("h2", { text: "Нужда от внимание", style: { marginTop: "14px" } }));
     var ul2 = h("ul", { class: "mn-list" });
     ins.weak.slice(0, 6).forEach(function (x) {
       ul2.appendChild(h("li", null, subjIcon(x.s), h("span", null, plain(x.s.title)),
@@ -1086,7 +1087,7 @@ window.KOREN = window.KOREN || {};
   }
 
   function skillGridCard(subs) {
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-grid" }, h("h3", { id: "mn-h-grid", text: "Раздели и умения" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-grid" }, h("h2", { id: "mn-h-grid", text: "Раздели и умения" }));
     if (!subs.length) { card.appendChild(h("p", { class: "mn-muted", text: "Няма предмети." })); return card; }
     if (!progressSubject || !subjectById(progressSubject)) {
       // по подразбиране: предметът с най-много активност
@@ -1142,7 +1143,7 @@ window.KOREN = window.KOREN || {};
         var g1 = gs.length ? Math.min.apply(null, gs) : (+u.grade || 0), g2 = gs.length ? Math.max.apply(null, gs) : g1;
         var um = masteryOf(list.filter(practicable), curLevel), plannedN = list.length - pr;
         body.appendChild(h("div", { class: "mn-unit" },
-          h("h4", null, h("span", null, plain(u.title)), g1 && progressGrade === "all" ? h("small", null, (g1 === g2 ? g1 : g1 + "–" + g2) + " клас") : null,
+          h("h3", null, h("span", null, plain(u.title)), g1 && progressGrade === "all" ? h("small", null, (g1 === g2 ? g1 : g1 + "–" + g2) + " клас") : null,
             plannedN ? h("small", null, plannedN === list.length ? "предстои" : plannedN + " предстоят") : null,
             h("span", { class: "mn-pct" }, pr ? (um.percent || 0) + "%" : "скоро")),
           pr ? h("div", { class: "mn-bar mn-thin", role: "img", "aria-label": "Раздел „" + plain(u.title) + "“: " + (um.percent || 0) + "%. " +
@@ -1250,7 +1251,7 @@ window.KOREN = window.KOREN || {};
       r.readAsText(f);
     } }, "Внеси");
     return h("section", { class: "mn-card", "aria-labelledby": "mn-h-exp" },
-      h("h3", { id: "mn-h-exp", text: "Пренеси напредъка си" }),
+      h("h2", { id: "mn-h-exp", text: "Пренеси напредъка си" }),
       h("p", { class: "mn-muted", text: "Напредъкът се пази само в този браузър. Изтегли го като файл, за да го пазиш или да продължиш на друго устройство." }),
       h("div", { class: "mn-row" }, h("div", null, exp), h("label", { for: "mn-import" }, "Файл за внасяне", file), h("div", null, imp)),
       panel, msg);
@@ -1435,7 +1436,7 @@ window.KOREN = window.KOREN || {};
     return per;
   }
   function weekBySubjectCard(d) {
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-wsub" }, h("h3", { id: "mn-h-wsub", text: "Седмицата по предмети" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-wsub" }, h("h2", { id: "mn-h-wsub", text: "Седмицата по предмети" }));
     var per = weekStats(), ul = h("ul", { class: "mn-list" }), any = false;
     subjects().forEach(function (s) {
       var p = per[s.id], wc = weekChange(d, s.id);
@@ -1466,7 +1467,7 @@ window.KOREN = window.KOREN || {};
       msg.textContent = box.checked ? "Включено. Ще те питам при следващото упражнение." : "Изключено.";
     });
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-conf" },
-      h("h3", { id: "mn-h-conf", text: "Колко си сигурен?" }),
+      h("h2", { id: "mn-h-conf", text: "Колко си сигурен?" }),
       h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Знам го“, „Мисля, че знам“ или „Предполагам“. Изборът е по желание. Така се учиш да усещаш какво знаеш."),
       h("label", { class: "mn-switch", for: "mn-conf-on" }, box, "Питай ме преди всеки отговор"),
       msg);
@@ -1477,7 +1478,7 @@ window.KOREN = window.KOREN || {};
   var PLAN_TAG = { placement: ["mn-path", "Тест за ниво"], retest: ["mn-retest", "Препитване"], path: ["mn-path", "По пътя"], review: ["mn-rev", "Преговор"], "continue": ["mn-new", "Продължи"], "new": ["mn-new", "Ново"] };
   function planCard() {
     var plan = M.todayPlan(5), today = startOfDay(new Date()).getTime();
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-plan" }, h("h3", { id: "mn-h-plan", text: "План за днес" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-plan" }, h("h2", { id: "mn-h-plan", text: "План за днес" }));
     if (!plan.length) {
       card.appendChild(h("p", { class: "mn-muted", text: "Няма какво да се предложи — изглежда съдържанието още се зарежда." }));
       return card;
@@ -1532,7 +1533,7 @@ window.KOREN = window.KOREN || {};
     var newLv = d.levelups.filter(function (x) { return x.date >= wsKey; }).length;
     var subj = g.subject ? subjectById(g.subject) : null;
 
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-goal" }, h("h3", { id: "mn-h-goal", text: "Цели за седмицата" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-goal" }, h("h2", { id: "mn-h-goal", text: "Цели за седмицата" }));
     if (g.set) {
       card.appendChild(goalBar("Упражнени умения" + (subj ? " (" + subj.name + ")" : ""), doneSkills, g.skills, ""));
       card.appendChild(goalBar("Минути учене", doneMin, g.minutes, " мин"));
@@ -1577,7 +1578,7 @@ window.KOREN = window.KOREN || {};
       d.weeks.slice(-4).reverse().forEach(function (w) {
         ul.appendChild(h("li", null, "Седмица от " + bgDate(w.week) + ": " + w.skillsDone + "/" + w.skillsTarget + " умения" + (w.skillsDone >= w.skillsTarget ? " ✓" : "")));
       });
-      card.appendChild(h("h3", { text: "Минали седмици", style: { marginTop: "12px" } }));
+      card.appendChild(h("h2", { text: "Минали седмици", style: { marginTop: "12px" } }));
       card.appendChild(ul);
     }
     return card;
@@ -1662,7 +1663,7 @@ window.KOREN = window.KOREN || {};
   function tipsCard() {
     var b = behavior();
     var chosen = TIPS.filter(function (t) { return safe(function () { return t.when(b); }, false); }).slice(0, 3);
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-tips" }, h("h3", { id: "mn-h-tips", text: "Съвети за учене — според това как учиш" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-tips" }, h("h2", { id: "mn-h-tips", text: "Съвети за учене — според това как учиш" }));
     chosen.forEach(function (t) {
       card.appendChild(h("div", { class: "mn-tip" }, h("p", null, h("b", null, t.title)),
         h("p", null, typeof t.text === "function" ? t.text(b) : t.text),
@@ -1674,7 +1675,7 @@ window.KOREN = window.KOREN || {};
   var JQ = [["learned", "Какво научих?"], ["hard", "Какво ме затрудни?"], ["next", "Какво ще пробвам следващия път?"]];
   function journalCard(rootEl) {
     var d = loadData();
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-jr" }, h("h3", { id: "mn-h-jr", text: "Дневник на ученето" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-jr" }, h("h2", { id: "mn-h-jr", text: "Дневник на ученето" }));
     card.appendChild(h("p", { class: "mn-muted", text: "Кратко, с твои думи. Остава само в този браузър." }));
     // последно упражнявано умение (за контекст)
     var last = null, lastMs = 0;
@@ -1705,7 +1706,7 @@ window.KOREN = window.KOREN || {};
     card.appendChild(form); card.appendChild(msg);
     var entries = d.journal.slice(-8).reverse();
     if (entries.length) {
-      card.appendChild(h("h3", { text: "Последни записи", style: { marginTop: "12px" } }));
+      card.appendChild(h("h2", { text: "Последни записи", style: { marginTop: "12px" } }));
       entries.forEach(function (en) {
         var dt = new Date(en.date);
         var box = h("div", { class: "mn-entry" }, h("small", null, (isNaN(dt) ? "" : pad(dt.getDate()) + "." + pad(dt.getMonth() + 1) + "." + dt.getFullYear()) + (en.skillId ? " · " + skillTitle(en.skillId) : "")));
@@ -1819,9 +1820,11 @@ window.KOREN = window.KOREN || {};
       .filter(function (x) { return typeof x === "number" && isFinite(x); });
   }
   /* Текст при нечислов отговор в числово поле (ядрото дава invalid: true). Не е опит и не издава отговора. */
+  // T07-6: „(за дроб — със запетая или точка)“ само когато отговорът не е цяло число (в 1. клас дроби няма).
+  function fracNote(ex) { var a = numAnswers(ex || {}); return a.length && a.every(function (x) { return Math.round(x) === x; }) ? "" : " (за дроб — със запетая или точка)"; }
   M.invalidNumberMessage = function (ex) {
     var unit = ex && ex.unit ? (isMeasure(ex.unit) ? " Мерната единица (" : " Думата („") + plain(ex.unit) + (isMeasure(ex.unit) ? ")" : "“)") + " е до полето — не е нужно да я пишеш." : "";
-    return "Тук отговорът е число. Напиши го с цифри (за дроб — със запетая или точка)." + unit + " Това не се брои за опит.";
+    return "Тук отговорът е число. Напиши го с цифри" + fracNote(ex) + "." + unit + " Това не се брои за опит.";
   };
   M.invalidAnswerNote = M.invalidNumberMessage;   // името, което търси ui.js
   var EXPR_Q = ["Провери реда на действията: първо скобите, после умножение и деление, накрая събиране и изваждане. Кое направи първо?",
@@ -1834,7 +1837,7 @@ window.KOREN = window.KOREN || {};
     var nearAny = function (v) { return all.some(function (x) { return near(v, x, tol); }); };
     var raw = String(ua == null ? "" : ua).trim();
     if (raw === "") return { kind: "empty", q: "Полето е празно. Какво число според теб е отговорът? Дори предположение помага." };
-    if (isNaN(u)) return { kind: "format", q: "Напиши само число (за дроб — със запетая или точка). Кое число описва отговора?" };
+    if (isNaN(u)) return { kind: "format", q: "Напиши само число" + fracNote(ex) + ". Кое число описва отговора?" };
     if (isNaN(a)) return { kind: "number", q: "Провери сметката стъпка по стъпка. Коя стъпка е най-несигурна?" };
     if (/[a-zа-яё]/i.test(raw)) {
       var unitTxt = ex.unit ? " Мерната единица (" + plain(ex.unit) + ") вече е написана до полето." : "";
@@ -2527,7 +2530,7 @@ window.KOREN = window.KOREN || {};
   function unbackedWhy(n) { return plural(n, "ниво", "нива") + " без решени задачи (файлът може да е променен)"; }
 
   function rosterCard(el) {
-    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-roster" }, h("h3", { id: "mn-h-roster", text: "Внеси напредъка на учениците" }));
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-roster" }, h("h2", { id: "mn-h-roster", text: "Внеси напредъка на учениците" }));
     card.appendChild(h("p", { class: "mn-muted", text: "Всеки ученик изтегля файла си от „Моят напредък“ → „Изтегли напредъка“ и ти го дава. Избери един или много файлове." }));
     card.appendChild(h("p", { class: "mn-muted", text: "Файловете се четат само в този браузър. Нищо не се изпраща. Данните изчезват, когато затвориш или презаредиш страницата. Името на ученика е името на файла – можеш да ползваш номер или инициали." }));
     var file = h("input", { type: "file", accept: ".json,application/json", multiple: true, id: "mn-roster-file", style: { maxWidth: "100%" } });
@@ -2740,7 +2743,7 @@ window.KOREN = window.KOREN || {};
     var ov = M.classOverview(teacherSel.grade);
     if (!ov.subjects.length) { wrap.appendChild(h("p", { class: "mn-muted", text: "В този клас още няма умения с урок." })); return ov; }
     var grid = h("div", { class: "mn-grid" });
-    var help = h("section", { class: "mn-card", "aria-labelledby": "mn-h-need" }, h("h3", { id: "mn-h-need", text: "Къде класът има нужда от помощ" }));
+    var help = h("section", { class: "mn-card", "aria-labelledby": "mn-h-need" }, h("h2", { id: "mn-h-need", text: "Къде класът има нужда от помощ" }));
     var ul = h("ul", { class: "mn-list" });
     ov.weakest.slice(0, 3).forEach(function (s) {
       ul.appendChild(h("li", null, h("span", { "aria-hidden": "true" }, s.icon || ""), h("b", null, s.name),
@@ -2750,15 +2753,15 @@ window.KOREN = window.KOREN || {};
     help.appendChild(ul);
     help.appendChild(h("p", { class: "mn-muted", style: { fontSize: ".88rem" } }, "Процентът е нивото по предмета в " + gradeLabel(ov.grade) + ": Запознат 50, Владее 80, Усвоено 100 точки на умение. Броят се само уменията с урок. „Подробно“ отваря уменията и групите за работа."));
     grid.appendChild(help);
-    var rk = h("section", { class: "mn-card", "aria-labelledby": "mn-h-risk" }, h("h3", { id: "mn-h-risk", text: "Ученици в риск (" + ov.risk.length + ")" }));
+    var rk = h("section", { class: "mn-card", "aria-labelledby": "mn-h-risk" }, h("h2", { id: "mn-h-risk", text: "Нужна е подкрепа (" + ov.risk.length + ")" }));
     var ul2 = h("ul", { class: "mn-list" });
     ov.risk.forEach(function (r) { ul2.appendChild(h("li", null, h("b", null, r.name), h("span", { class: "mn-why mn-risk" }, r.why.join(" · ")))); });
-    if (!ov.risk.length) ul2.appendChild(h("li", { class: "mn-muted" }, "Няма ученици в риск."));
+    if (!ov.risk.length) ul2.appendChild(h("li", { class: "mn-muted" }, "Засега никой няма нужда от допълнителна подкрепа."));
     rk.appendChild(ul2);
     grid.appendChild(rk);
     wrap.appendChild(grid);
 
-    var heat = h("section", { class: "mn-card", "aria-labelledby": "mn-h-heat" }, h("h3", { id: "mn-h-heat", text: "Карта: ученици × предмети, " + gradeLabel(ov.grade) }));
+    var heat = h("section", { class: "mn-card", "aria-labelledby": "mn-h-heat" }, h("h2", { id: "mn-h-heat", text: "Карта: ученици × предмети, " + gradeLabel(ov.grade) }));
     var lg = h("div", { class: "mn-legend", "aria-hidden": "true" });
     [["mn-l4", "80–100%"], ["mn-l3", "55–79%"], ["mn-l2", "30–54%"], ["mn-l1", "1–29%"], ["mn-l0", "0%"]].forEach(function (x) { lg.appendChild(h("span", null, h("i", { class: x[0] }), x[1])); });
     heat.appendChild(lg);
@@ -2858,7 +2861,7 @@ window.KOREN = window.KOREN || {};
   function reviewCard() {
     var nAll = reviewRows(false).length, nCheck = reviewRows(true).length;
     var card = h("section", { class: "mn-card mn-review", "aria-labelledby": "mn-h-review" },
-      h("h3", { id: "mn-h-review", text: "Проверка на класа" }),
+      h("h2", { id: "mn-h-review", text: "Проверка на класа" }),
       h("p", { class: "mn-muted", style: { marginTop: "-.3em" } },
         "При " + plural(nCheck, "умение", "умения") + " класът е по памет и чака проверка от учител. " +
         "Изтегли таблицата и попълни колоните „Верен клас?“ и „Коментар“. Файлът се отваря в Excel."));
@@ -2961,7 +2964,7 @@ window.KOREN = window.KOREN || {};
 
     // препоръка + рискове + групи
     var grid = h("div", { class: "mn-grid" });
-    var rec = h("section", { class: "mn-card", "aria-labelledby": "mn-h-rec" }, h("h3", { id: "mn-h-rec", text: "Следващ урок за класа" }));
+    var rec = h("section", { class: "mn-card", "aria-labelledby": "mn-h-rec" }, h("h2", { id: "mn-h-rec", text: "Следващ урок за класа" }));
     if (an.recs.length) {
       an.recs.forEach(function (x, i) {
         rec.appendChild(h("p", null, h("b", null, (i === 0 ? "Препоръка: " : "Алтернатива: ") + plain(x.skill.title)),
@@ -2974,14 +2977,14 @@ window.KOREN = window.KOREN || {};
     } else rec.appendChild(h("p", { class: "mn-muted", text: "Класът владее всички избрани умения." }));
     grid.appendChild(rec);
 
-    var rk = h("section", { class: "mn-card", "aria-labelledby": "mn-h-risk" }, h("h3", { id: "mn-h-risk", text: "Ученици в риск (" + an.risk.length + ")" }));
+    var rk = h("section", { class: "mn-card", "aria-labelledby": "mn-h-risk" }, h("h2", { id: "mn-h-risk", text: "Нужна е подкрепа (" + an.risk.length + ")" }));
     var ul = h("ul", { class: "mn-list" });
     an.risk.forEach(function (r) { ul.appendChild(h("li", null, h("b", null, r.name), h("span", { class: "mn-why mn-risk" }, r.why.join(" · ")))); });
-    if (!an.risk.length) ul.appendChild(h("li", { class: "mn-muted" }, "Няма ученици в риск."));
+    if (!an.risk.length) ul.appendChild(h("li", { class: "mn-muted" }, "Засега никой няма нужда от допълнителна подкрепа."));
     rk.appendChild(ul);
     grid.appendChild(rk);
 
-    var gr = h("section", { class: "mn-card", "aria-labelledby": "mn-h-grp" }, h("h3", { id: "mn-h-grp", text: "Групи за работа" }));
+    var gr = h("section", { class: "mn-card", "aria-labelledby": "mn-h-grp" }, h("h2", { id: "mn-h-grp", text: "Групи за работа" }));
     gr.appendChild(h("p", { class: "mn-muted", text: "Ученици, които се затрудняват с едно и също умение. Подходящо за 10-минутен мини-урок." }));
     an.groups.forEach(function (g) {
       gr.appendChild(h("div", { class: "mn-entry" }, h("b", null, plain(g.skill.title) + " (" + g.names.length + ")"), h("p", null, g.names.join(", "))));
@@ -2991,7 +2994,7 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(grid);
 
     // топлинна карта
-    var heat = h("section", { class: "mn-card", "aria-labelledby": "mn-h-heat" }, h("h3", { id: "mn-h-heat", text: "Карта: ученици × умения" }));
+    var heat = h("section", { class: "mn-card", "aria-labelledby": "mn-h-heat" }, h("h2", { id: "mn-h-heat", text: "Карта: ученици × умения" }));
     if (cut) heat.appendChild(h("p", { class: "mn-muted", text: "Показани са първите " + MAXC + " умения. Избери раздел, за да видиш останалите." }));
     heat.appendChild(legend());
     var table = h("table", { class: "mn-heat" });

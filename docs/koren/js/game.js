@@ -10,6 +10,7 @@
  *           "checkup-done" {total, correct, up?, down?, changes?}
  *           "exam-paper-done" {paperId, correct, total, exam?}
  *           "experience-opened" {id, app?}
+ *           "task-revealed" {skillId, key}  (верният отговор е показан – после задачата не дава ✦)
  *           "streak"       {date?}  (ден с учене)
  *   state() · achievements() · rules() · exportState() · importState(obj|json) · reset()
  *   setDailyCap(n|null) · setAvatar(part, id) · avatarSVG(avatar?, opts?)
@@ -68,7 +69,8 @@ window.KOREN = window.KOREN || {};
       counts: { tasks: 0, bestCheckupUp: 0 },
       days: {}, bestStreak: 0, unlocked: {}, grand: null,
       avatar: clone(catalog().avatarDefault || {}),
-      settings: { dailyCap: null }, log: []
+      // T05-6: по подразбиране таван 200 ✦ на ден; възрастен може да го смени в албума.
+      settings: { dailyCap: rule("dailyCapDefault", 200), capSet: false }, log: []
     };
   }
   function partIds(cat) { var p = catalog().avatarParts[cat]; return p ? p.items.map(function (x) { return x.id; }) : []; }
@@ -107,7 +109,8 @@ window.KOREN = window.KOREN || {};
     if (isObj(o.avatar)) Object.keys(S.avatar).forEach(function (cat) {
       if (partIds(cat).indexOf(o.avatar[cat]) >= 0) S.avatar[cat] = o.avatar[cat];
     });
-    if (isObj(o.settings)) { var c = o.settings.dailyCap; S.settings.dailyCap = c == null ? null : int(c, 10, 100000, null); }
+    // Стар запис без capSet: число е избор на възрастен (старото подразбиране беше „без таван“) – пазим го.
+    if (isObj(o.settings) && (o.settings.capSet === true || typeof o.settings.dailyCap === "number")) { var c = o.settings.dailyCap; S.settings.dailyCap = c == null ? null : int(c, 10, 100000, null); S.settings.capSet = true; }
     if (Array.isArray(o.log)) S.log = o.log.filter(function (x) { return isObj(x) && isDateKey(x.d) && typeof x.w === "string"; })
       .slice(-40).map(function (x) { return { d: x.d, n: int(x.n, 0, 1e6, 0), w: x.w.slice(0, 20) }; });
     return S;
@@ -294,7 +297,7 @@ window.KOREN = window.KOREN || {};
   function normType(t) {
     t = String(t || "").toLowerCase();
     return { levelup: "level-up", "level-up": "level-up", "task-correct": "task-correct", "checkup-done": "checkup-done",
-      "exam-paper-done": "exam-paper-done", "experience-opened": "experience-opened", streak: "streak" }[t] || null;
+      "exam-paper-done": "exam-paper-done", "task-revealed": "task-revealed", "experience-opened": "experience-opened", streak: "streak" }[t] || null;
   }
   function str(x, max) { return typeof x === "string" ? x.slice(0, max || 160) : (typeof x === "number" ? String(x) : ""); }
 
@@ -318,6 +321,18 @@ window.KOREN = window.KOREN || {};
         s.counts.tasks++; day().t++;
         award(data.usedHint ? rule("taskHint", 1) : rule("task", 2), "task", out);
         break;
+      }
+      // T05-4: верният отговор е бил показан (грешка или „Не знам“). Задачата се помни като видяна: по-късно вярно
+      // решение не дава ✦ и не се брои за Голямата награда.
+      case "task-revealed": {
+        var rsid = str(data.skillId), rkey = data.key != null ? String(data.key) : "";
+        if (!rsid || !rkey) { out.reason = "no-key"; break; }
+        var rh = hash(rsid + "|" + rkey), rl = s.tasks[rsid] || (s.tasks[rsid] = []);
+        if (rl.indexOf(rh) < 0) { rl.push(rh); if (rl.length > 300) rl.shift(); }
+        out.reason = "revealed";
+        markDay();
+        save();
+        return out;
       }
       case "level-up": {
         var id = str(data.skillId);
@@ -516,7 +531,7 @@ window.KOREN = window.KOREN || {};
     return true;
   }
   function reset() { S = emptyState(); save(); }
-  function setDailyCap(n) { st().settings.dailyCap = n == null || n === "" || +n <= 0 ? null : int(n, 10, 100000, null); save(); return st().settings.dailyCap; }
+  function setDailyCap(n) { st().settings.dailyCap = n == null || n === "" || +n <= 0 ? null : int(n, 10, 100000, null); st().settings.capSet = true; save(); return st().settings.dailyCap; }
   function setAvatar(cat, id) {
     var s = st();
     if (!(cat in s.avatar) || partIds(cat).indexOf(id) < 0) return false;

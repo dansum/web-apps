@@ -562,10 +562,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Fraction",
-        "url": "https://en.wikipedia.org/wiki/Fraction"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Дроб (математика)",
+        "url": "https://bg.wikipedia.org/wiki/%D0%94%D1%80%D0%BE%D0%B1_(%D0%BC%D0%B0%D1%82%D0%B5%D0%BC%D0%B0%D1%82%D0%B8%D0%BA%D0%B0)"
       }
     ],
     "math.fractions.compare": [
@@ -1799,10 +1799,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Fraction",
-        "url": "https://en.wikipedia.org/wiki/Fraction"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Дроб (математика)",
+        "url": "https://bg.wikipedia.org/wiki/%D0%94%D1%80%D0%BE%D0%B1_(%D0%BC%D0%B0%D1%82%D0%B5%D0%BC%D0%B0%D1%82%D0%B8%D0%BA%D0%B0)"
       }
     ],
     "math.g5.fraction-expressions": [
@@ -2053,10 +2053,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Surface area",
-        "url": "https://en.wikipedia.org/wiki/Surface_area"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Площ",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%BB%D0%BE%D1%89"
       }
     ],
     "math.g5.logic": [
@@ -2529,10 +2529,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Median (geometry)",
-        "url": "https://en.wikipedia.org/wiki/Median_(geometry)"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Триъгълник",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%B8%D1%8A%D0%B3%D1%8A%D0%BB%D0%BD%D0%B8%D0%BA"
       }
     ],
     "math.g7.angle-pairs": [
@@ -2648,10 +2648,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Isosceles triangle",
-        "url": "https://en.wikipedia.org/wiki/Isosceles_triangle"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Триъгълник",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A2%D1%80%D0%B8%D1%8A%D0%B3%D1%8A%D0%BB%D0%BD%D0%B8%D0%BA"
       }
     ],
     "math.g7.right-triangle": [
@@ -2776,10 +2776,10 @@
     "math.g7.pie-charts": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Pie chart",
-        "url": "https://en.wikipedia.org/wiki/Pie_chart"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Диаграма",
+        "url": "https://bg.wikipedia.org/wiki/%D0%94%D0%B8%D0%B0%D0%B3%D1%80%D0%B0%D0%BC%D0%B0"
       }
     ],
     "math.g7.chance": [
@@ -2870,10 +2870,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Combination",
-        "url": "https://en.wikipedia.org/wiki/Combination"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Комбинаторика",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9A%D0%BE%D0%BC%D0%B1%D0%B8%D0%BD%D0%B0%D1%82%D0%BE%D1%80%D0%B8%D0%BA%D0%B0"
       }
     ],
     "math.g8.combinatorics-modeling": [
@@ -5028,10 +5028,10 @@
       },
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Geometric probability",
-        "url": "https://en.wikipedia.org/wiki/Geometric_probability"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Вероятност",
+        "url": "https://bg.wikipedia.org/wiki/%D0%92%D0%B5%D1%80%D0%BE%D1%8F%D1%82%D0%BD%D0%BE%D1%81%D1%82"
       }
     ],
     "math.g12.statistics-grouping": [
@@ -5784,10 +5784,10 @@
     "nature.g5.moon-phases": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Lunar phase",
-        "url": "https://en.wikipedia.org/wiki/Lunar_phase"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Луна",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9B%D1%83%D0%BD%D0%B0"
       }
     ],
     "nature.g5.gravity-orbits": [
@@ -6441,10 +6441,10 @@
     "physics.electricity.circuits": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Series and parallel circuits",
-        "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Електрическа верига",
+        "url": "https://bg.wikipedia.org/wiki/%D0%95%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0_%D0%B2%D0%B5%D1%80%D0%B8%D0%B3%D0%B0"
       }
     ],
     "physics.electricity.power": [
@@ -6612,10 +6612,10 @@
     "physics.kinematics.accelerated": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Acceleration",
-        "url": "https://en.wikipedia.org/wiki/Acceleration"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Ускорение",
+        "url": "https://bg.wikipedia.org/wiki/%D0%A3%D1%81%D0%BA%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5"
       }
     ],
     "physics.kinematics.braking": [
@@ -6801,10 +6801,10 @@
     "physics.fluids.hydrostatic": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Hydrostatics",
-        "url": "https://en.wikipedia.org/wiki/Hydrostatics"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Налягане",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9D%D0%B0%D0%BB%D1%8F%D0%B3%D0%B0%D0%BD%D0%B5"
       }
     ],
     "physics.fluids.vessels": [
@@ -6999,19 +6999,19 @@
     "physics.circuits.distribution": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Series and parallel circuits",
-        "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Електрическа верига",
+        "url": "https://bg.wikipedia.org/wiki/%D0%95%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0_%D0%B2%D0%B5%D1%80%D0%B8%D0%B3%D0%B0"
       }
     ],
     "physics.circuits.mixed": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Series and parallel circuits",
-        "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Електрическа верига",
+        "url": "https://bg.wikipedia.org/wiki/%D0%95%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0_%D0%B2%D0%B5%D1%80%D0%B8%D0%B3%D0%B0"
       }
     ],
     "physics.circuits.work-power": [
@@ -7629,19 +7629,19 @@
     "chemistry.atoms.pt-structure": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Periodic table",
-        "url": "https://en.wikipedia.org/wiki/Periodic_table"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Периодична система",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%80%D0%B8%D0%BE%D0%B4%D0%B8%D1%87%D0%BD%D0%B0_%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0"
       }
     ],
     "chemistry.atoms.periodic-law": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Periodic trends",
-        "url": "https://en.wikipedia.org/wiki/Periodic_trends"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Периодична система",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%80%D0%B8%D0%BE%D0%B4%D0%B8%D1%87%D0%BD%D0%B0_%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0"
       }
     ],
     "chemistry.formulas.simple-compound": [
@@ -7737,10 +7737,10 @@
     "chemistry.groups.predict": [
       {
         "type": "article",
-        "src": "wikipedia-en",
-        "lang": "en",
-        "title": "Periodic trends",
-        "url": "https://en.wikipedia.org/wiki/Periodic_trends"
+        "src": "wikipedia-bg",
+        "lang": "bg",
+        "title": "Периодична система",
+        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%80%D0%B8%D0%BE%D0%B4%D0%B8%D1%87%D0%BD%D0%B0_%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0"
       }
     ],
     "chemistry.env.uses": [
