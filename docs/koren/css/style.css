@@ -932,8 +932,13 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 }
 @media (max-width: 560px) {
   .game-mini:not([hidden]) ~ .nav-toggle { margin-left: 0; }
-  .game-mini .kg-mini-success { display: none; }   /* числото е в aria-label; на телефон — само аватарът */
-  .game-mini .kg-mini { padding: 0 2px; }
+  /* На телефон ✦ е малък знак върху аватара, за да се събере в лентата. */
+  .game-mini .kg-mini { padding: 0 2px; position: relative; }
+  .game-mini .kg-mini-success {
+    position: absolute; right: -6px; bottom: 0; font-size: .7rem; line-height: 1.1; padding: 1px 5px;
+    border-radius: 999px; background: var(--accent-soft); color: var(--navy); border: 1px solid var(--accent);
+    white-space: nowrap; max-width: 64px; overflow: hidden; text-overflow: ellipsis;
+  }
 }
 
 /* Задача: „Попитай ментора (ИИ)“ и „Научи повече“ */

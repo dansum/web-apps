@@ -57,7 +57,8 @@ function makeCtx(storage) {
   return { K: K, E: K.engine, warnings: warnings };
 }
 
-function answerAll(E, ses, mode) {
+var SURE = { confidence: 3 };   // „Сигурен съм“ – нужно в теста за ниво при задачи с 3 избора (Р1-В1)
+function answerAll(E, ses, mode, extra) {
   // mode: "right" | "wrong" | функция(i) → true/false
   while (ses.index < ses.items.length) {
     var ex = ses.items[ses.index].exercise, i = ses.index;
@@ -66,7 +67,9 @@ function answerAll(E, ses, mode) {
     if (ex.type === "choice") ua = right ? ex.answer : (ex.answer + 1) % ex.choices.length;
     else if (ex.type === "number") ua = right ? String(ex.answer).replace(".", ",") : "-99999";
     else ua = right ? ex.answer : "грешно";
-    E.submitAnswer(ses, ua, { usedHint: false, timeMs: 5000 });
+    var o = { usedHint: false, timeMs: 5000 };
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    E.submitAnswer(ses, ua, o);
   }
   return E.finishSession(ses);
 }
@@ -597,7 +600,7 @@ var pl = V.startPlacement({ subject: "math", grade: 6 }, { seed: 5 });
 eq([pl.kind, pl.subjectId, pl.grade], ["placement", "math", 6], "сесия placement");
 eq(pl.skillIds.slice().sort(), ["math.b.after", "math.b.three"], "тестват се само упражнимите умения от класа");
 eq(pl.items.length, 4, "по 2 задачи от умение");
-var pres = answerAll(V, pl, "right");
+var pres = answerAll(V, pl, "right", SURE);
 eq(levels(V, ["math.b.three", "math.b.after"]), [3, 3], "2/2 → Владее");
 eq(levels(V, ["math.a.one", "math.a.two", "math.a.solo"]), [2, 2, 0], "предпоставките по веригата → Запознат; чуждите не");
 ok(V.getSkillState("math.a.one").inferred === true && V.getSkillState("math.b.three").inferred === false, "inferred е отбелязан само при изведените");
@@ -618,7 +621,7 @@ eq(V.getSkillState("math.a.solo").level, 3, "грешка в теста за н�
 eq(pw.placement.failed, ["math.a.solo"], "result.placement.failed");
 var ph = V.startPlacement({ subject: "nature" }, { seed: 9 });
 eq(ph.skillIds, ["nature.g5.first", "nature.g5.second", "nature.g5.third"], "по реда на програмата (order), без planned");
-while (ph.index < ph.items.length) V.submitAnswer(ph, rightAns(ph.items[ph.index].exercise), { usedHint: ph.items[ph.index].skillId === "nature.g5.first", timeMs: 3000 });
+while (ph.index < ph.items.length) V.submitAnswer(ph, rightAns(ph.items[ph.index].exercise), { usedHint: ph.items[ph.index].skillId === "nature.g5.first", timeMs: 3000, confidence: 3 });
 V.finishSession(ph);
 eq(levels(V, ["nature.g5.first", "nature.g5.second"]), [1, 3], "с подсказка → не се вдига (само „Опитано“)");
 var pp = V.startPlacement({ unitId: "nature.g5.b" });
@@ -900,7 +903,7 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   var pl = Eb.startPlacement({ branch: "exam.x" }, { seed: 11 });
   ok(pl.kind === "placement" && pl.branchId === "exam.x" && pl.items.length === 4, "клончета: startPlacement({branch}) — по 2 задачи на умение");
   ok(pl.items.every(function (it) { return ["math.a.solo", "physics.m.speed"].indexOf(it.skillId) >= 0; }), "клончета: тестът е само от клончето");
-  var pr = answerAll(Eb, pl, "right");
+  var pr = answerAll(Eb, pl, "right", SURE);
   ok(Eb.getSkillState("math.a.solo").level >= 3 && Eb.getSkillState("physics.m.speed").level >= 3, "клончета: тестът доказва уменията");
   ok(Eb.getSkillState("math.b.three").level === 0, "клончета: предпоставка от друг предмет не се отбелязва");
   ok(Array.isArray(pr.unlocked), "клончета: резултатът има unlocked");
@@ -951,7 +954,7 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(!E8.startPractice("math.b.three", 7).noPoints, "умение с генератор: повторът е с точки");
   // доказано в тест за ниво, а предпоставката сгрешена → пак е отключено
   var pl = E8.startPlacement({ subject: "math", grade: 5 }, { seed: 4 });
-  answerAll(E8, pl, function (i) { return pl.items[i].skillId !== "math.a.one"; });
+  answerAll(E8, pl, function (i) { return pl.items[i].skillId !== "math.a.one"; }, SURE);
   ok(E8.getSkillState("math.a.two").level >= 3 && E8.getSkillState("math.a.one").level < 2, "тест за ниво: math.a.two доказано, math.a.one не");
   ok(E8.isUnlocked("math.a.two"), "доказано умение е отключено, дори предпоставката да е под „Запознат“");
   // строг внос: файл от „Мой учебник“ и произволен обект се отказват и не трият напредъка

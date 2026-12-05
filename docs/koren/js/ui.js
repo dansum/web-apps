@@ -897,7 +897,7 @@ window.KOREN = window.KOREN || {};
   // „Учебници“ без нито един учебник: казваме защо и как да се направи свой.
   function textbookEmpty(k) {
     return '<section class="bgroup" data-kind="textbook"' + (k && k !== "textbook" ? " hidden" : "") + ' aria-labelledby="bg-textbook">' +
-      '<h2 id="bg-textbook" class="bgroup-h">Учебници <span class="muted small">0</span></h2>' +
+      '<h2 id="bg-textbook" class="bgroup-h">Учебници</h2>' +
       '<p class="small muted bgroup-note">' + esc(BRANCH_KIND_NOTE.textbook) + "</p>" +
       '<div class="card"><p><b>Още няма учебници на издателства.</b> Ще ги добавим, когато имаме съдържанието им – глави и страници. Не го измисляме.</p>' +
       '<p>Можеш да подредиш уменията като в твоя учебник. Той ще се появи тук като клонче.</p>' +
@@ -921,7 +921,7 @@ window.KOREN = window.KOREN || {};
       (subj ? '<span class="small">Само за <b>' + esc(subj.name) + '</b> · <a href="#/branches">всички</a></span>' : "") + "</div>" +
       '<div class="kf-row"><span class="kf-label" id="bk-l">Вид</span><div class="grade-chips bkinds" role="group" aria-labelledby="bk-l">' +
       '<button type="button" data-k="" aria-pressed="' + (k ? "false" : "true") + '">Всички</button>' +
-      kinds.filter(function (x) { return have[x.id] || (x.id === "textbook" && !subj); }).map(function (x) {
+      kinds.filter(function (x) { return have[x.id]; }).map(function (x) {
         return '<button type="button" data-k="' + esc(x.id) + '" aria-pressed="' + (k === x.id ? "true" : "false") + '">' + esc(x.title) + ' <span class="muted">' + (have[x.id] | 0) + "</span></button>";
       }).join("") + "</div></div></div>";
     html += '<p class="small muted" data-bmsg role="status" aria-live="polite"></p>';
@@ -3484,6 +3484,10 @@ window.KOREN = window.KOREN || {};
       wrap.parentNode.insertBefore(p, wrap);
       cap.classList.add("sr-only");
       cap.setAttribute("data-lifted", "1");
+      // Една спирка за Tab за цялата карта (не за всяка клетка), с описание. Стрелките я плъзгат.
+      wrap.setAttribute("tabindex", "0");
+      wrap.setAttribute("role", "region");
+      wrap.setAttribute("aria-label", cap.textContent + " Плъзгай със стрелките.");
     });
   }
 
@@ -3559,12 +3563,15 @@ window.KOREN = window.KOREN || {};
     if (!hasGame()) { slot.hidden = true; return; }
     slot.hidden = false;
     safe(function () { K.game.renderMini(slot); });
+    var a = slot.querySelector("a");
+    if (a) a.title = "✦ „Успех“ се печели с учене. Не е същото като точките за нивата.";
   }
   function viewAlbum() {
     setTitle("Албум");
     if (!hasGame() || typeof K.game.renderAlbum !== "function") { app.innerHTML = comingSoon("Албум"); return; }
     app.innerHTML = '<h1 class="page-title">Албум</h1>' +
       '<p class="lead">Тук са твоят „Успех“ (✦), постиженията и аватарът. ✦ се печели с учене: нови умения, вярно решени задачи, тестове и изпити.</p>' +
+      '<p class="small muted album-note"><b>✦ и точките – каква е разликата?</b> Точките (на „Начало“ и при уменията) показват колко знаеш: те растат и падат с нивата. ✦ показва колко си се трудил и не намалява.</p>' +
       '<div data-album></div><div data-avatar></div>';
     var ok = safe(function () { K.game.renderAlbum(app.querySelector("[data-album]")); return true; }, false);
     if (typeof K.game.renderAvatar === "function") safe(function () { K.game.renderAvatar(app.querySelector("[data-avatar]"), { editable: true }); });

@@ -53,7 +53,9 @@ window.KOREN = window.KOREN || {};
   var INTERVALS = [1, 3, 7, 16, 35];          // дни до следващия преговор според поредицата успехи (ниво „Запознат“)
   var RETEST_INTERVALS = [3, 7, 16, 35, 90];  // дни до следващото препитване на доказано умение (ниво ≥ „Владее“)
   var DROPS_MAX = 200;                         // пазим последните N загубени нива
-  var PLACEMENT = { perSkill: 2, maxItems: 30 };
+  // Тест за ниво. maxGuess: най-голям общ шанс за налучкване на задачите на умение, за да се докаже („Владее“);
+  // при „Сигурен съм“ на всички задачи – sureMaxGuess. repeatHours: в този срок повторният тест дава други задачи.
+  var PLACEMENT = { perSkill: 2, maxItems: 30, maxGuess: 0.1, sureMaxGuess: 0.26, repeatHours: 24, seenMax: 600 };
   var POINTS_CORRECT = 10;                     // енергийни точки за верен отговор
   var POINTS_LEVELUP = 50;                     // енергийни точки за ново ниво
   var HISTORY_MAX = 50;                        // пазим последните N опита на умение
@@ -309,7 +311,7 @@ window.KOREN = window.KOREN || {};
 
   function emptyState() {
     return { version: 1, created: now(), skills: {}, activity: {}, points: 0, ext: {}, drops: [], paths: { custom: {}, active: {}, grade: {} },
-      checkup: { last: null, seen: [] }, exams: {} };
+      checkup: { last: null, seen: [] }, exams: {}, placementSeen: { at: 0, keys: [] } };
   }
 
   function detectStorage() {
@@ -387,6 +389,9 @@ window.KOREN = window.KOREN || {};
     }
     st.checkup = cleanCheckup(obj.checkup);
     st.exams = cleanExams(obj.exams);
+    if (isObj(obj.placementSeen) && typeof obj.placementSeen.at === "number" && isFinite(obj.placementSeen.at) && Array.isArray(obj.placementSeen.keys)) {
+      st.placementSeen = { at: obj.placementSeen.at, keys: obj.placementSeen.keys.filter(function (x) { return typeof x === "string" && /^[a-z0-9]{1,12}$/.test(x); }).slice(-PLACEMENT.seenMax) };
+    }
     return st;
   }
 
@@ -982,7 +987,9 @@ window.KOREN = window.KOREN || {};
   /* ------------------------------------------------------------------ */
 
   var badGenerators = {};
-  function exKey(ex) { return ex.type + "|" + normalizeText(ex.prompt) + "|" + (ex.choices || []).join("|"); }
+  // Ключ на задача. Изборите се подреждат, за да не зависи ключът от разбъркването им (mixChoices):
+  // иначе повторена задача изглежда нова (точки ✦, „вече решавана“ в теста за напредъка, тест за ниво).
+  function exKey(ex) { return ex.type + "|" + normalizeText(ex.prompt) + "|" + (ex.choices || []).map(String).sort().join("|"); }
 
   // Пуска генератора безопасно; връща валидна задача или null.
   function runGenerator(name, rng) {
@@ -1005,7 +1012,9 @@ window.KOREN = window.KOREN || {};
   // Избира n различни задачи за умение. Ако има генератор — смесва
   // статични и генерирани (около половината генерирани). Никога не повтаря
   // задача в една сесия; ако уникалните не стигат, връща по-малко.
-  function pickExercises(skillId, n, rng, usedKeys) {
+  // avoid: {shortHash(skillId|exKey): 1} – задачи, които първо се избягват (напр. от тест за ниво до 24 ч.);
+  // ако другите не стигат, се ползват и те и се отбелязват с item.repeat = true.
+  function pickExercises(skillId, n, rng, usedKeys, avoid) {
     var s = getSkill(skillId);
     if (!s || n <= 0 || !isPracticable(skillId)) return [];
     usedKeys = usedKeys || {};
@@ -1026,22 +1035,28 @@ window.KOREN = window.KOREN || {};
     // Квоти: при генератор — половината генерирани (закръглено нагоре).
     var wantGen = gens.length ? Math.min(gens.length, Math.ceil(n / 2)) : 0;
     var chosen = [], local = {};
-    function take(list, max) {
+    function avoided(c) { return !!(avoid && avoid[shortHash(skillId + "|" + exKey(c.ex))]); }
+    function take(list, max, allowAvoided) {
       for (var i = 0; i < list.length && max > 0; i++) {
         var k = exKey(list[i].ex);
         if (usedKeys[k] || local[k]) continue;
+        if (!allowAvoided && avoided(list[i])) continue;
         local[k] = 1; chosen.push(list[i]); max--;
       }
     }
     take(gens, wantGen);
     take(statics, n - chosen.length);
     take(gens, n - chosen.length);                 // ако статичните не стигат
+    if (avoid && chosen.length < n) { take(statics, n - chosen.length, true); take(gens, n - chosen.length, true); }
     // Ако уникалните задачи не стигат, сесията е по-къса — не повтаряме задача.
     chosen.forEach(function (c) { usedKeys[exKey(c.ex)] = 1; });
     return shuffle(chosen, rng).map(function (c) {
+      var rep = avoid ? avoided(c) : false;
       var ex = mixChoices(clone(c.ex), rng);
       ex._source = c.src;
-      return { skillId: skillId, exercise: ex };
+      var it = { skillId: skillId, exercise: ex };
+      if (rep) it.repeat = true;
+      return it;
     });
   }
 
@@ -1178,8 +1193,18 @@ window.KOREN = window.KOREN || {};
     var cand = all.filter(function (id) { return levelOf(id) < 3; });
     if (!cand.length) cand = all;
     var chosen = spread(cand, Math.max(1, Math.floor(maxItems / per)));
+    // Р1-В1: повторен тест до 24 ч. → първо други задачи (помним кратки ключове на показаните задачи).
+    var PS = placementSeenState(), recent = PS.at && now() - PS.at < PLACEMENT.repeatHours * 3600 * 1000;
+    var avoid = {};
+    if (recent) PS.keys.forEach(function (k) { avoid[k] = 1; });
     var used = {}, items = [];
-    chosen.forEach(function (id) { items = items.concat(pickExercises(id, per, rng, used)); });
+    chosen.forEach(function (id) { items = items.concat(pickExercises(id, per, rng, used, avoid)); });
+    if (items.length) {
+      var keys = recent ? PS.keys.slice() : [];
+      items.forEach(function (it) { var k = shortHash(it.skillId + "|" + exKey(it.exercise)); if (keys.indexOf(k) < 0) keys.push(k); });
+      st().placementSeen = { at: now(), keys: keys.slice(-PLACEMENT.seenMax) };
+      save();
+    }
     var tested = [];
     items.forEach(function (it) { if (tested.indexOf(it.skillId) < 0) tested.push(it.skillId); });
     var br = o.branch ? findBranch(o.branch) : null;
@@ -1384,6 +1409,11 @@ window.KOREN = window.KOREN || {};
     for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
     return h.toString(36);
   }
+  function placementSeenState() {
+    var S = st();
+    if (!isObj(S.placementSeen) || !Array.isArray(S.placementSeen.keys)) S.placementSeen = { at: 0, keys: [] };
+    return S.placementSeen;
+  }
   function checkupState() {
     var S = st();
     if (!isObj(S.checkup)) S.checkup = { last: null, seen: [] };
@@ -1485,17 +1515,23 @@ window.KOREN = window.KOREN || {};
     if (kind === "exam") return finishExam(session);
     if (kind === "checkup") return finishCheckup(session);
     var mixed = !!MIXED_KINDS[kind], placement = kind === "placement";
-    var per = {}, order = [], need = {};
-    (session.items || []).forEach(function (it) { need[it.skillId] = (need[it.skillId] || 0) + 1; });
+    var per = {}, order = [], need = {}, gch = {}, rep = {};
+    (session.items || []).forEach(function (it) {
+      need[it.skillId] = (need[it.skillId] || 0) + 1;
+      gch[it.skillId] = (gch[it.skillId] == null ? 1 : gch[it.skillId]) * guessProb(it.exercise);   // шанс всичко да е налучкано
+      if (it.repeat) rep[it.skillId] = 1;
+    });
     session.answers.forEach(function (a) {
-      if (!per[a.skillId]) { per[a.skillId] = { total: 0, good: 0, correct: 0 }; order.push(a.skillId); }
+      if (!per[a.skillId]) { per[a.skillId] = { total: 0, good: 0, correct: 0, sure: 0, unsure: 0 }; order.push(a.skillId); }
       per[a.skillId].total++;
+      if (a.confidence === 3) per[a.skillId].sure++;
+      if (a.confidence === 1) per[a.skillId].unsure++;
       if (a.correct) per[a.skillId].correct++;
       if (a.correct && !a.usedHint) per[a.skillId].good++;   // с подсказка = грешно за нивото
     });
     var oldLevels = {};                                       // за result.unlocked
     var changes = [], attempted = [], sessionPoints = 0;
-    var plc = { tested: [], raised: [], inferred: [], failed: [] }, rt = { passed: [], failed: [] };
+    var plc = { tested: [], raised: [], inferred: [], failed: [], unproven: [] }, rt = { passed: [], failed: [] };
     function award(id, s, old, lv, inferred) {
       var attemptedOnly = old === 0 && lv === 1;            // 0 → „Опитано“ не е награда
       var delta = 0;
@@ -1518,8 +1554,19 @@ window.KOREN = window.KOREN || {};
         // Тест за ниво: всички задачи на умението верни без подсказка → поне „Владее“. Грешка не сваля.
         plc.tested.push(id);
         if (p.good === (need[id] || p.total) && p.good > 0) {
-          lv = Math.max(old, 3);
-          if (lv > old) plc.raised.push({ skillId: id, oldLevel: old, newLevel: lv });
+          // Р1-В1: налучкването не доказва лесно. Доказва се („Владее“), само ако общият шанс за налучкване е малък
+          // (напр. две задачи с 4 избора или задача с число), или при „Сигурен съм“ на всички задачи – до sureMaxGuess.
+          // Задача, видяна в тест до 24 ч., и „Не съм сигурен“ не доказват. Иначе: „Запознат“.
+          var gp = gch[id] == null ? 1 : gch[id], allSure = p.sure === p.total;
+          var why = rep[id] ? "repeat" : p.unsure ? "unsure" : gp <= PLACEMENT.maxGuess + 1e-9 || (allSure && gp <= PLACEMENT.sureMaxGuess + 1e-9) ? "" : "guess";
+          if (!why) {
+            lv = Math.max(old, 3);
+            if (lv > old) plc.raised.push({ skillId: id, oldLevel: old, newLevel: lv });
+          } else {
+            lv = Math.max(old, 2);
+            if (old < 3) plc.unproven.push({ skillId: id, oldLevel: old, newLevel: lv, why: why });
+            if (lv > old) scheduleSuccess(s);
+          }
         } else {
           lv = Math.max(old, 1);
           plc.failed.push(id);
@@ -1562,7 +1609,8 @@ window.KOREN = window.KOREN || {};
 
     // Тест за ниво: предпоставките в същия предмет (по цялата верига) под „Запознат“ → „Запознат“ (inferred).
     if (placement) {
-      var passed = plc.tested.filter(function (id) { return plc.failed.indexOf(id) < 0; });
+      var unp = {}; plc.unproven.forEach(function (c) { unp[c.skillId] = 1; });
+      var passed = plc.tested.filter(function (id) { return plc.failed.indexOf(id) < 0 && !unp[id]; });
       var seen = {};
       var queue = [];
       passed.forEach(function (id) { seen[id] = 1; queue.push(id); });
@@ -1616,6 +1664,8 @@ window.KOREN = window.KOREN || {};
     }
     if (placement) {
       session.result.placement = plc;
+      if (plc.unproven.length) session.result.placementNote = "Някои умения са верни, но още не са доказани: задачите им лесно се налучкват или вече си ги виждал. " +
+        "Те са „" + LEVELS[2].name + "“. Докажи ги с упражнение или с „Сигурен съм“ в следващ тест.";
       session.result.inferred = plc.inferred.map(function (c) { return c.skillId; });
     }
     if (kind === "retest" || kind === "review") session.result.retest = rt;
