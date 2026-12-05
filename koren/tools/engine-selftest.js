@@ -1310,5 +1310,48 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(x.ctx.localStorage._data && !Object.keys(x.ctx.localStorage._data).some(function (k) { return /roster|ucheni/i.test(k); }), "Р1-В4: файловете не се пазят в localStorage");
 })();
 
+// ---- Рояк 2, T05-1: изпит с „Не знам“ и повторно решаване с ключа не дават ✦ ----
+(function () {
+  console.log("Рояк 2: изпити и ✦");
+  var x = makeCtx(fakeStorage(false)), K = x.K, Ex = x.E;
+  var exq = function (p, a) { return { type: "choice", prompt: p, choices: ["А", "Б", "В"], answer: a, hints: ["п1", "п2"], explanation: "е" }; };
+  function paper(id) {
+    K.registerExamPaper({ id: id, exam: "nvo7", subject: "math", grade: 7, year: 2026, session: "юни", title: "НВО 7 " + id,
+      url: "https://www.mon.bg/x.pdf", source: { publisher: "МОН", title: "Тест", url: "https://www.mon.bg/x.pdf", page: null }, verified: false,
+      tasks: [{ n: "1", skill: "math.a.one", points: 2, exercise: exq(id + " И1", 0) }, { n: "2", skill: null, points: 1, exercise: exq(id + " И2", 1) },
+        { n: "3", skill: "math.a.two", exercise: exq(id + " И3", 2) }] });
+  }
+  paper("paper.nvo7.math.2025"); paper("paper.nvo7.math.2024");
+  Ex.init();
+  ["data/rewards.js", "js/game.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), x.ctx, { filename: f }); });
+  var G = K.game; G.config({ autoToast: false });
+  function run(id, mode) {
+    var s = Ex.startExam(id);
+    while (s.index < s.items.length) {
+      var e = s.items[s.index].exercise, m = mode(s.index);
+      Ex.submitAnswer(s, m === "empty" ? "" : m ? e.answer : (e.answer + 1) % 3, { timeMs: 3000 });
+    }
+    return Ex.finishSession(s);
+  }
+  var a = run("paper.nvo7.math.2025", function () { return "empty"; });
+  ok(a.game && a.game.success === 0 && a.game.reason === "not-tried", "T05-1: само „Не знам“ → 0 ✦");
+  ok(G.state().exams === 0 && G.state().unlocked.indexOf("a.exam-1") < 0, "T05-1: без „Истински изпит“ при празен изпит");
+  var t0 = G.state().tasks, s0 = G.state().success;
+  var b = run("paper.nvo7.math.2025", function () { return true; });
+  ok(b.repeat === true && G.state().success === s0 && G.state().tasks === t0, "T05-1: повторно решаване с видян ключ → 0 ✦ и 0 задачи за наградата");
+  ok(G.state().unlocked.indexOf("a.exam-half") < 0 && G.state().unlocked.indexOf("a.exam-1") < 0, "T05-1: без постижения от наизустен ключ");
+  var c = run("paper.nvo7.math.2024", function (i) { return i < 2; });
+  ok(c.repeat === false && c.game && c.game.success === 10 + 2 * 2, "T05-1: първо истинско решаване → 10 + 2 ✦ на вярна задача");
+  ok(G.state().unlocked.indexOf("a.exam-1") >= 0 && G.state().unlocked.indexOf("a.exam-half") >= 0, "T05-1: постижения при първото решаване");
+  var s1 = G.state().success, t1 = G.state().tasks;
+  run("paper.nvo7.math.2024", function () { return true; });
+  ok(G.state().success === s1 && G.state().tasks === t1, "T05-1: подобрен резултат при повторение не дава ✦");
+  // Започнат и изоставен изпит също е „видян“.
+  paper("paper.nvo7.math.2023"); Ex._reload();
+  var d = Ex.startExam("paper.nvo7.math.2023"); Ex.submitAnswer(d, "", { timeMs: 3000 });
+  ok(Ex.startExam("paper.nvo7.math.2023").repeat === true, "T05-1: изоставен изпит след първия отговор е „видян“");
+  ok(JSON.parse(Ex.exportProgress()).examsSeen.indexOf("paper.nvo7.math.2023") >= 0, "T05-1: examsSeen е в износа");
+})();
+
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);

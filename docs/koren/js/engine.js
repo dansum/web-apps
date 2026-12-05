@@ -311,7 +311,7 @@ window.KOREN = window.KOREN || {};
 
   function emptyState() {
     return { version: 1, created: now(), skills: {}, activity: {}, points: 0, ext: {}, drops: [], paths: { custom: {}, active: {}, grade: {} },
-      checkup: { last: null, seen: [] }, exams: {}, placementSeen: { at: 0, keys: [] } };
+      checkup: { last: null, seen: [] }, exams: {}, placementSeen: { at: 0, keys: [] }, examsSeen: [] };
   }
 
   function detectStorage() {
@@ -389,6 +389,7 @@ window.KOREN = window.KOREN || {};
     }
     st.checkup = cleanCheckup(obj.checkup);
     st.exams = cleanExams(obj.exams);
+    if (Array.isArray(obj.examsSeen)) st.examsSeen = obj.examsSeen.filter(function (x) { return typeof x === "string" && /^paper\.[a-z0-9.-]{1,100}$/.test(x); }).slice(-300);
     if (isObj(obj.placementSeen) && typeof obj.placementSeen.at === "number" && isFinite(obj.placementSeen.at) && Array.isArray(obj.placementSeen.keys)) {
       st.placementSeen = { at: obj.placementSeen.at, keys: obj.placementSeen.keys.filter(function (x) { return typeof x === "string" && /^[a-z0-9]{1,12}$/.test(x); }).slice(-PLACEMENT.seenMax) };
     }
@@ -1443,13 +1444,15 @@ window.KOREN = window.KOREN || {};
       rec.n = item.n;
       session.answers.push(rec);
       session.index++;
+      var XS = st().examsSeen || (st().examsSeen = []);
+      if (XS.indexOf(session.paperId) < 0) { XS.push(session.paperId); if (XS.length > 300) XS.shift(); }
       addActivity(1, res.correct ? 1 : 0, timeMs);
       save();
       touchActive(session);
       var evx = { correct: res.correct, session: session.id, exam: session.paperId };
       if (item.skillId) evx.skillId = item.skillId;
       emit("progress", evx);
-      var gx = res.correct ? gameEvent("task-correct", { skillId: item.skillId || session.paperId, key: exKey(item.exercise), usedHint: hinted, noPoints: false }) : null;
+      var gx = res.correct ? gameEvent("task-correct", { skillId: item.skillId || session.paperId, key: exKey(item.exercise), usedHint: hinted, noPoints: !!session.repeat }) : null;
       return {
         correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
         explanation: item.exercise.explanation || "", pointsDelta: 0, done: session.index >= session.items.length,
@@ -2806,7 +2809,9 @@ window.KOREN = window.KOREN || {};
       ex._source = "exam";
       return { skillId: typeof t.skill === "string" && getSkill(t.skill) ? t.skill : null, exercise: ex, n: String(t.n), points: taskPoints(t) };
     });
-    return newSession("exam", { paperId: p.id, exam: p.exam, title: plainText(p.title, 300) }, items, seed);
+    // T05-1: изпит, чийто ключ вече е бил показан (решаван или започнат преди), не дава ✦ и не брои задачи за наградата.
+    var seenX = !!st().exams[p.id] || (st().examsSeen || []).indexOf(p.id) >= 0;
+    return newSession("exam", { paperId: p.id, exam: p.exam, title: plainText(p.title, 300), repeat: seenX }, items, seed);
   }
   function finishExam(session) {
     var tasks = session.items.map(function (it, i) {
@@ -2828,13 +2833,14 @@ window.KOREN = window.KOREN || {};
     session.result = {
       kind: "exam", paperId: session.paperId, score: total ? Math.round(100 * correct / total) : 0,
       correct: correct, total: total, answered: session.answers.length,
-      examPoints: Math.round(pts * 100) / 100, maxPoints: Math.round(maxPts * 100) / 100, first: first, best: rec.best,
+      examPoints: Math.round(pts * 100) / 100, maxPoints: Math.round(maxPts * 100) / 100, first: first, best: rec.best, repeat: !!session.repeat,
       tasks: tasks, points: 0, changes: [], attempted: [], unlocked: []
     };
     save();
     emit("progress", { session: session.id, finished: true, exam: session.paperId });
     if (session.answers.length) {
-      session.result.game = gameEvent("exam-paper-done", { paperId: session.paperId, correct: correct, total: total, exam: session.exam });
+      var nonEmpty = session.answers.filter(function (a) { return !a.empty; }).length;
+      session.result.game = gameEvent("exam-paper-done", { paperId: session.paperId, correct: correct, total: total, exam: session.exam, answered: nonEmpty, repeat: !!session.repeat });
     }
     return session.result;
   }

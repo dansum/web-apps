@@ -406,6 +406,13 @@ window.KOREN = window.KOREN || {};
             });
           }
           walk(n, el);
+          // T06-7: екранните четци не казват горния индекс. Скрит текст: „на степен“ (или „със заряд“ за йон: 2+, −).
+          if (tag === "SUP" && /\S/.test(el.textContent)) {
+            var sr = document.createElement("span");
+            sr.className = "sr-only";
+            sr.textContent = /^\s*\d*\s*[+−–-]\s*$/.test(el.textContent) ? " със заряд " : " на степен ";
+            dst.appendChild(sr);
+          }
           dst.appendChild(el);
         } else {
           walk(n, dst); // непознат таг: пазим само съдържанието
@@ -697,6 +704,38 @@ window.KOREN = window.KOREN || {};
       (p.why ? '<br><span class="ni-reason">' + esc(p.why) + "</span>" : "") + '</span><span class="lvl lvl-test">Тест</span></a>';
   }
 
+  // T04-1: пропускът под заключено умение, но не по-ниско от „пода“ (клас на ученика − 2). Иначе ядрото (gapFor)
+  // праща седмокласник в 1. клас. Ако под пода няма нищо — null (тогава предлагаме тест за ниво).
+  function gradeFloor(sk) {
+    var ref = studentGrade() || validGrade(sk && sk.grade);
+    return ref ? Math.max(1, ref - 2) : 1;
+  }
+  function gapNear(id, floor) {
+    var e = eng(), sk = getSkill(id);
+    if (!sk || isUnlocked(id)) return null;
+    if (floor == null) floor = gradeFloor(sk);
+    var guard = {};
+    function pre(sid) {
+      var r = safe(function () { return e.prereqsOf(sid); }, null) || (getSkill(sid) || {}).prereqs || [];
+      return r.map(function (p) { return typeof p === "string" ? p : p && p.id; }).filter(function (q) {
+        var s2 = getSkill(q);
+        return s2 && canPractice(q) && (skillState(q).level | 0) < 2 && (validGrade(s2.grade) || floor) >= floor;
+      }).sort(function (a, b) { return (getSkill(b).grade | 0) - (getSkill(a).grade | 0); });
+    }
+    function walk(sid, depth) {
+      if (depth > 30 || guard[sid]) return null;
+      guard[sid] = 1;
+      var miss = pre(sid);
+      for (var i = 0; i < miss.length; i++) {
+        if (isUnlocked(miss[i])) return miss[i];
+        var d = walk(miss[i], depth + 1);
+        if (d) return d;
+      }
+      return miss[0] || null; // по-долу от пода приемаме, че го знае
+    }
+    return walk(id, 0);
+  }
+
   function viewHome() {
     setTitle("");
     var e = eng();
@@ -738,7 +777,7 @@ window.KOREN = window.KOREN || {};
     // Последното умение е заключено: продължаваме от пропуска под него (доклад 04, т. 4).
     var lastFor = null;
     if (last && !safe(function () { return e.isUnlocked(last); }, true)) {
-      var lg = safe(function () { return e.gapFor(last); }, null);
+      var lg = gapNear(last);
       if (lg) { lastFor = last; last = lg; }
     }
     var plan = (K.mentor && typeof K.mentor.todayPlan === "function") ? (safe(function () { return K.mentor.todayPlan(5); }, []) || []) : [];
@@ -3013,11 +3052,20 @@ window.KOREN = window.KOREN || {};
     var gap = null;
     if ((meta.kind === "practice" || meta.kind === "quiz") && total && pct < 60) {
       var gsid = meta.kind === "practice" ? meta.arg : null;
-      gap = gsid ? safe(function () { return e.gapFor(gsid); }, null) : null;
+      gap = gsid ? gapNear(gsid) : null;
+      var deepGap = !gap && gsid && !isUnlocked(gsid) ? safe(function () { return e.gapFor(gsid); }, null) : null;
       setUiPref("struggle", gsid ? { skillId: gsid, gap: gap || null, at: Date.now() } : null);
     } else if (meta.kind === "practice" && pct >= 60) {
       var stg = uiPrefs().struggle;
       if (stg && (stg.skillId === meta.arg || stg.gap === meta.arg)) setUiPref("struggle", null);
+    }
+    var gsk0 = !gap && deepGap && getSkill(meta.arg);
+    if (gsk0 && validGrade(gsk0.grade) > 1) {
+      // Пропускът е много по-долу: не пращаме в 1. клас, а предлагаме тест за ниво за по-долен клас.
+      var tg = validGrade(gsk0.grade) - 1;
+      html += '<section class="card gap-card" style="margin-top:16px"><h2 class="h-small">Започни от тук</h2>' +
+        "<p>Може да ти липсва нещо от по-долните класове. Тестът за ниво ще покаже какво вече знаеш и откъде да продължиш.</p>" +
+        '<div class="row"><a class="btn btn-primary" href="#/placement/go' + qs({ s: gsk0.subject, g: tg }) + '">Тест за ниво: ' + tg + ". клас</a></div></section>";
     }
     if (gap && getSkill(gap)) {
       var gsk = getSkill(gap);
@@ -3125,7 +3173,8 @@ window.KOREN = window.KOREN || {};
     var subjId = meta.arg && meta.arg.s;
     var brId = meta.arg && meta.arg.b;
     // Слаб тест: следващият тест е за по-долния клас, а първото умение за учене е с бутон (доклади 03–04).
-    var pg = meta.arg && validGrade(meta.arg.g);
+    var pg = (meta.arg && validGrade(meta.arg.g)) || 0;
+    var floorG = pg ? Math.max(1, pg - 2) : (studentGrade() ? Math.max(1, studentGrade() - 2) : 1);
     var weak = total && correct / total < 0.5;
     var lowerG = null, startId = null;
     if (weak && subjId && pg) {
@@ -3139,9 +3188,9 @@ window.KOREN = window.KOREN || {};
       for (var fi = 0; fi < failed.length && !startId; fi++) {
         var fid = idsOf([failed[fi]])[0];
         if (!fid || (skillState(fid).level | 0) >= 2) continue;
-        var cand = safe(function () { return eng().isUnlocked(fid); }, false) ? fid : safe(function () { return eng().gapFor(fid); }, null);
+        var cand = safe(function () { return eng().isUnlocked(fid); }, false) ? fid : gapNear(fid, floorG);
         var cg = cand && getSkill(cand) ? getSkill(cand).grade | 0 : 0;
-        if (cand && (!pg || !cg || cg >= pg - 1)) startId = cand;
+        if (cand && (!cg || cg >= floorG)) startId = cand;
       }
     }
     if (startId || lowerG) {
@@ -3639,7 +3688,8 @@ window.KOREN = window.KOREN || {};
     }
     app.innerHTML = "";
     // v0.6, 15.4: след теста за напредъка — режим „промяна“ над обичайния изглед.
-    if (which === "progress" && Q.mode === "change") app.appendChild(checkupChangePanel());
+    var chgPanel = which === "progress" && Q.mode === "change" ? checkupChangePanel() : null;
+    if (chgPanel) app.appendChild(chgPanel);
     var el = document.createElement("div");
     el.className = "mentor-root";
     app.appendChild(el);
@@ -3648,6 +3698,12 @@ window.KOREN = window.KOREN || {};
       console.error("[Корен/Интерфейс] Грешка в " + v[0], err);
       app.innerHTML = comingSoon(v[1]);
       return;
+    }
+    // T06-4: резултатът от теста е веднага след заглавието „Моят напредък“ (h1 → h2), за да се чете след фокуса.
+    var mh1 = chgPanel && el.querySelector("h1");
+    if (mh1) {
+      var after = mh1.nextElementSibling && mh1.nextElementSibling.classList.contains("mn-lead") ? mh1.nextElementSibling : mh1;
+      after.parentNode.insertBefore(chgPanel, after.nextSibling);
     }
     if (which === "progress" && hasProfiles()) app.appendChild(profilesCard());
     liftCaptions(el);
@@ -4171,7 +4227,11 @@ window.KOREN = window.KOREN || {};
       '<ul class="chg-legend" aria-label="Как се чете"><li class="muted">Как се чете:</li><li><span class="chg-key up" aria-hidden="true">▲ зелено</span> напредък</li>' +
       '<li><span class="chg-key down" aria-hidden="true">▼ оранжево</span> назад</li><li><span class="chg-key same" aria-hidden="true">сиво</span> без промяна</li></ul>' +
       '<p class="small muted">Процентът е като в „Моят напредък“: колко от уменията с урок владееш. Сравнява се със снимката преди теста.</p>';
-    if (!subs.length) html += '<p class="muted">Процентите не се промениха. Нивата се местят с едно при всеки отговор, но „Опитано“ още не носи процент.</p>';
+    // T06-6: грешен отговор на ново умение го прави „Опитано“. Това не е напредък — казваме го отделно.
+    var tried = (ch.changes || []).filter(function (c) { return (c.from | 0) === 0 && (c.to | 0) === 1; }).length;
+    if (tried) html += '<p class="small">' + plural(tried, "ново умение стана", "нови умения станаха") + " „" + esc(levelName(1)) +
+      "“: опита ги, но още не ги знаеш. Не ги броим за напредък.</p>";
+    if (!subs.length) html += '<p class="muted">Процентите не се промениха.' + (tried ? "" : " Нивата се местят с едно при всеки отговор, но „Опитано“ още не носи процент.") + "</p>";
     subs.forEach(function (s) {
       var subj = subjectOf(s.subject) || { name: s.subject, icon: "" };
       var cells = ch.cells.filter(function (c) { return c.subject === s.subject; });

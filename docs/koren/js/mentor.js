@@ -651,7 +651,9 @@ window.KOREN = window.KOREN || {};
     sk.forEach(function (s) { var a = baseLevel(d, s.id), b = curLevel(s.id); if (a !== b) list.push({ skillId: s.id, from: a, to: b }); });
     var nowLocal = masteryOf(sk, curLevel);
     return { now: now.percent, before: before.percent, delta: nowLocal.percent - before.percent,
-      ups: list.filter(function (x) { return x.to > x.from; }).length, downs: list.filter(function (x) { return x.to < x.from; }).length, list: list };
+      // T06-6: 0 → „Опитано“ не е умение нагоре (както в ядрото и в теста за напредъка); брои се отделно като „опитано“.
+      ups: list.filter(function (x) { return x.to > x.from && x.to >= 2; }).length, downs: list.filter(function (x) { return x.to < x.from; }).length,
+      tried: list.filter(function (x) { return x.to > x.from && x.to < 2; }).length, list: list };
   }
   M._weekChange = function (subjectId) { var d = loadData(); ensureWeekBase(d); return weekChange(d, subjectId); };
 
@@ -725,6 +727,7 @@ window.KOREN = window.KOREN || {};
     var parts = [];
     if (wc.ups) parts.push(plural(wc.ups, "умение нагоре", "умения нагоре"));
     if (wc.downs) parts.push(plural(wc.downs, "умение надолу", "умения надолу"));
+    if (wc.tried) parts.push(plural(wc.tried, "умение опитано", "умения опитани"));
     var sign = wc.delta > 0 ? "+" + wc.delta + "%" : wc.delta < 0 ? "−" + Math.abs(wc.delta) + "%" : "±0%";
     return h("span", { class: "mn-delta " + (wc.delta > 0 ? "mn-up" : wc.delta < 0 ? "mn-down" : "mn-same") },
       sign + " тази седмица" + (parts.length ? " (" + parts.join(", ") + ")" : ""));

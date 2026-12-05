@@ -86,7 +86,8 @@ window.KOREN = window.KOREN || {};
     if (isObj(o.levels)) Object.keys(o.levels).forEach(function (k) { if (idRe.test(k)) { var l = int(o.levels[k], 0, 4, 0); if (l) S.levels[k] = l; } });
     if (isObj(o.exams)) Object.keys(o.exams).forEach(function (k) {
       var x = o.exams[k];
-      if (k.length < 120 && isObj(x)) S.exams[k] = { best: int(x.best, 0, 1000, 0), total: int(x.total, 1, 1000, 1), date: isDateKey(x.date) ? x.date : today() };
+      if (k.length < 120 && isObj(x)) S.exams[k] = { best: int(x.best, 0, 1000, 0), total: int(x.total, 1, 1000, 1), date: isDateKey(x.date) ? x.date : today(),
+        first: x.first == null ? int(x.best, 0, 1000, 0) : int(x.first, 0, 1000, 0), ok: x.ok !== false };
     });
     if (isObj(o.exps)) Object.keys(o.exps).forEach(function (k) {
       var x = o.exps[k];
@@ -224,10 +225,10 @@ window.KOREN = window.KOREN || {};
       }
       case "checkups": { var ck = Object.keys(s.checkups).length; return res(ck >= c.n, ck, c.n); }
       case "checkupUp": return res(s.counts.bestCheckupUp >= c.n, s.counts.bestCheckupUp, c.n);
-      case "exams": { var ex = Object.keys(s.exams).length; return res(ex >= c.n, ex, c.n); }
+      case "exams": { var ex = Object.keys(s.exams).filter(function (k) { return s.exams[k].ok !== false; }).length; return res(ex >= c.n, ex, c.n); }
       case "examPct": {
         var bp = 0;
-        Object.keys(s.exams).forEach(function (k) { var x = s.exams[k]; bp = Math.max(bp, Math.floor(100 * x.best / x.total)); });
+        Object.keys(s.exams).forEach(function (k) { var x = s.exams[k]; if (x.ok !== false) bp = Math.max(bp, Math.floor(100 * (x.first == null ? x.best : x.first) / x.total)); });
         return res(bp >= c.pct, bp, c.pct, "%");
       }
       case "experiences": { var xp = Object.keys(s.exps).length; return res(xp >= c.n, xp, c.n); }
@@ -311,9 +312,10 @@ window.KOREN = window.KOREN || {};
         var h = hash(sid + "|" + key), list = s.tasks[sid] || (s.tasks[sid] = []);
         markDay();
         if (list.indexOf(h) >= 0) { out.reason = "repeat"; break; }
+        // T05-1: задача без ✦ (повторение, изпит с вече видян ключ) не се брои и за Голямата награда.
+        if (data.noPoints) { out.reason = "repeat"; break; }
         list.push(h); if (list.length > 300) list.shift();
         s.counts.tasks++; day().t++;
-        if (data.noPoints) { out.reason = "repeat"; break; }
         award(data.usedHint ? rule("taskHint", 1) : rule("task", 2), "task", out);
         break;
       }
@@ -347,9 +349,18 @@ window.KOREN = window.KOREN || {};
         var pid = str(data.paperId, 120), tot = int(data.total, 0, 1000, 0), cor = int(data.correct, 0, tot, 0);
         if (!pid || !tot) { out.reason = "empty"; break; }
         markDay();
-        var old = s.exams[pid], best = old ? old.best : 0, p2 = old ? 0 : rule("examFirst", 10);
-        if (cor > best) p2 += rule("examTask", 2) * (cor - best);
-        s.exams[pid] = { best: Math.max(best, cor), total: tot, date: old ? old.date : today() };
+        // T05-1: ✦ и постижения само за първото истинско решаване: поне половината задачи с отговор (не „Не знам“)
+        // и поне една вярна. Повторно решаване (ключът вече е видян) не дава ✦ и не брои за „Половината“.
+        var old = s.exams[pid], answered = data.answered == null ? tot : int(data.answered, 0, tot, 0);
+        var tried = answered * 2 >= tot && cor >= 1, p2 = 0;
+        if (old) {
+          old.best = Math.max(old.best, cor); old.total = tot;
+          if (!old.ok && tried && !data.repeat) { old.ok = true; old.first = cor; p2 = rule("examFirst", 10) + rule("examTask", 2) * cor; }
+        } else if (!tried) { out.reason = "not-tried"; break; }
+        else {
+          s.exams[pid] = { best: cor, total: tot, date: today(), first: data.repeat ? 0 : cor, ok: !data.repeat };
+          if (!data.repeat) p2 = rule("examFirst", 10) + rule("examTask", 2) * cor;
+        }
         if (!p2) { out.reason = "repeat"; break; }
         award(p2, "exam", out);
         break;
@@ -504,7 +515,7 @@ window.KOREN = window.KOREN || {};
       "Вярна задача, решена за първи път: " + rule("task", 2) + " ✦ (с подсказка: " + rule("taskHint", 1) + " ✦).",
       "Ново ниво на умение: „Запознат“ " + (L[2] || 0) + " ✦, „Владее“ " + (L[3] || 0) + " ✦, „Усвоено“ " + (L[4] || 0) + " ✦. Само първия път.",
       "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден.",
-      "Истински изпит: " + rule("examFirst", 10) + " ✦ първия път и по " + rule("examTask", 2) + " ✦ за всяка вярна задача над досегашния ти резултат.",
+      "Истински изпит: " + rule("examFirst", 10) + " ✦ и по " + rule("examTask", 2) + " ✦ за всяка вярна задача – само първия път, когато отговориш на поне половината задачи. После вече знаеш отговорите и ✦ няма.",
       "Ново 3D преживяване: " + rule("experience", 3) + " ✦.",
       "Повторение на същите задачи не дава ✦. Времето в приложението не дава ✦.",
       "Поредицата дни: до " + rule("restDaysPerWeek", 2) + " почивни дни в седмицата не я прекъсват."
@@ -667,12 +678,18 @@ window.KOREN = window.KOREN || {};
     if (opts.href) body.appendChild(h("a", { href: opts.href, className: "kg-toast-link", text: opts.linkText || "Виж" }));
     var el = h("div", { className: "kg-toast" + (opts.big ? " kg-toast-big" : "") }, [
       opts.emoji ? h("span", { className: "kg-toast-emoji", "aria-hidden": "true", text: opts.emoji }) : null, body, close]);
-    var timer = null;
-    function hide() { if (timer) clearTimeout(timer); if (el.parentNode) el.parentNode.removeChild(el); }
+    // T06-5: съобщение с връзка стои по-дълго (15 с); спира, докато мишката или фокусът са върху него; Escape го затваря.
+    var timer = null, ms = opts.timeout == null ? (opts.href ? 15000 : 6000) : opts.timeout, hover = false, focus = false;
+    function hide() { if (timer) clearTimeout(timer); timer = null; if (el.parentNode) el.parentNode.removeChild(el); }
+    function arm() { if (timer) clearTimeout(timer); timer = ms > 0 && !hover && !focus ? setTimeout(hide, ms) : null; }
     close.addEventListener("click", hide);
+    el.addEventListener("mouseenter", function () { hover = true; arm(); });
+    el.addEventListener("mouseleave", function () { hover = false; arm(); });
+    el.addEventListener("focusin", function () { focus = true; arm(); });
+    el.addEventListener("focusout", function (ev) { if (!el.contains(ev.relatedTarget)) { focus = false; arm(); } });
+    el.addEventListener("keydown", function (ev) { if (ev.key === "Escape" || ev.key === "Esc") { hide(); } });
     root.appendChild(el);
-    var ms = opts.timeout == null ? 6000 : opts.timeout;
-    if (ms > 0) timer = setTimeout(hide, ms);
+    arm();
     return el;
   }
   function grandToast() {
