@@ -1426,6 +1426,7 @@ window.KOREN = window.KOREN || {};
       points: sessionPoints, changes: changes, attempted: attempted, kind: kind,
       unlocked: unlocked
     };
+    if (session.noPoints) { session.result.noPoints = true; session.result.repeatNote = REPEAT_NOTE; }
     if (placement) {
       session.result.placement = plc;
       session.result.inferred = plc.inferred.map(function (c) { return c.skillId; });
