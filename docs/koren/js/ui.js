@@ -483,6 +483,23 @@ window.KOREN = window.KOREN || {};
     mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher",
     exams: "exams", exam: "exams", checkup: "checkup", album: "album", about: "about" };
 
+  // Умение и упражнение нямат свой раздел в менюто: маркираме раздела, от който е дошъл ученикът
+  // (напр. „Начало“ от „План за днес“, „Клончета“, „Ментор“). Помним го и след презареждане (sessionStorage).
+  var NAV_INHERIT = { skill: 1, practice: 1, quiz: 1, challenge: 1, review: 1, retest: 1 };
+  var NAV_KEY_STORE = "koren.ui.navFrom";
+  function navFor(first) {
+    var own = NAV_FOR[first] || "";
+    if (!NAV_INHERIT[first]) {
+      if (own) { try { sessionStorage.setItem(NAV_KEY_STORE, own); } catch (e) { /* без запис */ } }
+      return own;
+    }
+    var from = null;
+    try { from = sessionStorage.getItem(NAV_KEY_STORE); } catch (e) { from = null; }
+    var ok = false;
+    Object.keys(NAV_FOR).forEach(function (k) { if (NAV_FOR[k] === from) ok = true; });
+    return ok ? from : own;
+  }
+
   // Адрес: #/път?ключ=стойност. Q държи параметрите на текущия маршрут.
   var Q = {};
   function rawRoute() {
@@ -541,7 +558,7 @@ window.KOREN = window.KOREN || {};
     var path = currentPath();
     Q = currentQuery();
     var first = path.split("/")[1] || "";
-    var navKey = NAV_FOR[first] || "";
+    var navKey = navFor(first);
     document.querySelectorAll(".main-nav a").forEach(function (a) {
       if (a.getAttribute("data-route") === navKey) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
