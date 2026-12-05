@@ -2428,7 +2428,8 @@ window.KOREN = window.KOREN || {};
   function speakText(el) {
     var t = el ? String(el.innerText || el.textContent || "") : "";
     return t.split(/\n+/).map(function (x) {
-      x = x.replace(/\s+/g, " ").replace(/[.:]\s*$/, "").trim();
+      x = x.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "") // T03-9: без емотикони
+        .replace(/\s+/g, " ").replace(/^[.\s]+/, "").replace(/[.:]\s*$/, "").trim();
       return /[А-Я]{3}/.test(x) && x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x; // ГЛАВНИ от CSS
     }).filter(Boolean).join(". ");
   }
@@ -2724,7 +2725,7 @@ window.KOREN = window.KOREN || {};
         var body = document.createElement("div"); body.appendChild(inline(hints[i])); d.appendChild(body);
         if (i === 0 && !testMode) {
           var hn = document.createElement("p"); hn.className = "hint-note small muted";
-          hn.textContent = "Подсказката помага да научиш. Задача, решена с подсказка, не вдига нивото – за него реши следващия път без подсказка.";
+          hn.textContent = "С подсказка учиш, но нивото не се вдига. Следващия път опитай без нея."; // T03-4: по-кратко
           d.appendChild(hn);
         }
         hintBox.appendChild(d);
@@ -3915,8 +3916,9 @@ window.KOREN = window.KOREN || {};
       ranges.push(a === b ? String(a) : a + "–" + b);
       i++;
     }
-    var cnt = p.numberCount || p.taskCount;
-    return "Тук са " + plural(cnt, "задача", "задачи") + " от изпита." +
+    // T01-6 и T04-5: броим като горе (всяка част е задача) и казваме, че някои задачи имат части.
+    var parts = p.numberCount && p.numberCount < p.taskCount;
+    return "Тук са " + plural(p.taskCount, "задача", "задачи") + " от изпита" + (parts ? " (някои задачи имат части А и Б)." : ".") +
       (ranges.length ? (ranges.length === 1 && ranges[0].indexOf("–") < 0 ? " Липсва задача " : " Липсват задачи ") + ranges.join(", ") + "." : "") +
       " Задачите с чертежи и тези, в които се пише цяло решение, не са включени" + "" + "." +
       " Точките са само за задачите тук, не за целия изпит.";

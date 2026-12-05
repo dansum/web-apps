@@ -979,6 +979,8 @@ window.KOREN = window.KOREN || {};
         ks.forEach(function (k) { st.removeItem(k); });
       });
     });
+    // Започнатата сесия (koren.active.v1) е в localStorage – трием я и при няколко профила.
+    if (e && typeof e.forgetSession === "function") safe(function () { e.forgetSession(); });
     // Изборът за статистика (общият consent.js): прозорчето ще се появи отново.
     // Ако статистиката е била разрешена, consent.js презарежда страницата, за да спре.
     if (typeof window !== "undefined" && window.d4Consent && typeof window.d4Consent.reset === "function")

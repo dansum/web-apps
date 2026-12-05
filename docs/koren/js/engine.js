@@ -1555,7 +1555,8 @@ window.KOREN = window.KOREN || {};
   var ACTIVE_KINDS = { practice: 1, quiz: 1, challenge: 1, review: 1, retest: 1, placement: 1, exam: 1, checkup: 1 };
   var activeId = null, activeMeta = null;
   function sessStore() {
-    try { var s = typeof window !== "undefined" ? window.sessionStorage : null; return s && typeof s.getItem === "function" ? s : null; }
+    // T01-1: localStorage, за да продължи и в нов раздел или след затваряне на браузъра (до ACTIVE_MAX_H часа, само за същия профил).
+    try { var s = typeof window !== "undefined" ? (window.localStorage || window.sessionStorage) : null; return s && typeof s.getItem === "function" ? s : null; }
     catch (e) { return null; }
   }
   function cleanMeta(m) {
