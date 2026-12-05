@@ -539,6 +539,7 @@ window.KOREN = window.KOREN || {};
     ".mn-heat tr.mn-me td.mn-name{font-weight:700;color:var(--mn-accent)}.mn-heat tr.mn-me td.mn-c,.mn-heat tr.mn-me td.mn-p{box-shadow:inset 0 0 0 2px var(--mn-rev-ink)}",
     ".mn-heat tfoot td{font-size:.75rem;color:var(--mn-muted);text-align:center}",
     ".mn-risk{color:var(--mn-danger);font-weight:700}",
+    ".mn-warn{background:var(--mn-warn-soft);color:var(--mn-warn-ink);border-left:4px solid var(--mn-warn-line);padding:8px 10px;border-radius:6px}" +
     ".mn-danger{border-color:var(--mn-danger-line)}.mn-btn.mn-del{background:var(--mn-danger)}.mn-btn.mn-del-ghost{background:transparent;color:var(--mn-danger);border:1px solid var(--mn-danger)}",
     ".mn-confirm{background:var(--mn-danger-soft);border:1px solid var(--mn-danger-line);border-radius:10px;padding:12px;margin-top:10px}.mn-confirm p{margin:0 0 10px}",
     ".mn-done{background:var(--mn-ok-soft);border:1px solid var(--mn-ok-line);border-radius:10px;padding:10px 12px;margin:0 0 14px;font-weight:700}",
@@ -709,7 +710,7 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(deleteCard(el));
   };
 
-  var CONF_NAMES = { 1: "Предполагам", 2: "Мисля, че знам", 3: "Сигурен съм" };   // същите като бутоните в ui.js
+  var CONF_NAMES = { 1: "Предполагам", 2: "Мисля, че знам", 3: "Знам го" };   // същите като бутоните в ui.js
   var gridRedraw = null;
 
   function countsLine(c) {
@@ -1190,6 +1191,10 @@ window.KOREN = window.KOREN || {};
         var no = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Отказ");
         panel.appendChild(h("p", null, h("b", null, "Файлът е наред: "), plural(nSkills, "умение", "умения") + ", " + pts + " точки. " +
           "Внасянето ще замени сегашния напредък на това устройство. Продължаваш ли?"));
+        if (chk && chk.unbacked > 0) {
+          panel.appendChild(h("p", { class: "mn-warn", role: "alert" }, h("b", null, "Внимание: "),
+            plural(chk.unbacked, "умение има", "умения имат") + " ниво без нито една решена задача. Файлът може да е променен на ръка. Такива нива не показват какво знае ученикът."));
+        }
         panel.appendChild(h("div", null, yes, no));
         panel.hidden = false;
         no.addEventListener("click", function () { hidePanel(); msg.textContent = "Внасянето е отказано."; imp.focus(); });
@@ -1240,6 +1245,19 @@ window.KOREN = window.KOREN || {};
     var retestItem = null;
     if (rd.length) retestItem = ({ skillId: rd[0], kind: "retest", href: retestHref(), count: rd.length,
       why: "Препитване: " + plural(rd.length, "доказано умение чака", "доказани умения чакат") + ". Грешка сваля едно ниво — един преговор и си обратно. Да си спомниш навреме пази знанието за години." });
+    // След провал (слабо упражнение или тест за ниво): първо пропускът или тест за по-долния клас (рояк, доклади 03–04).
+    var stg = uiPrefs().struggle;
+    if (stg && typeof stg === "object" && stg.at && Date.now() - stg.at < 7 * DAY) {
+      if (stg.gap && skillById(stg.gap) && curLevel(stg.gap) < 2 && practicable(stg.gap) && !seen[stg.gap]) {
+        seen[stg.gap] = 1;
+        plan.push({ skillId: stg.gap, kind: "path", why: "Нужно за „" + skillTitle(stg.skillId) + "“. Започни оттук – после ще е по-лесно." });
+      } else if (stg.subject && stg.lower && subjectById(stg.subject)) {
+        var ssb = subjectById(stg.subject);
+        plan.push({ kind: "placement", subject: stg.subject, grade: stg.lower, href: "#/placement/go?s=" + encodeURIComponent(stg.subject) + "&g=" + stg.lower,
+          title: "Тест за ниво: " + plain(ssb.name) + ", " + gradeLabel(stg.lower),
+          why: "Миналият тест беше труден. Този показва откъде да започнеш." });
+      }
+    }
     // Избраният клас на ученика (началната страница → „Твоят клас“). Планът тръгва оттам.
     var sg = gradeNum(uiPrefs().grade);
     var lowerFresh = {};
@@ -1426,7 +1444,7 @@ window.KOREN = window.KOREN || {};
     });
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-conf" },
       h("h3", { id: "mn-h-conf", text: "Колко си сигурен?" }),
-      h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Сигурен съм“, „Мисля, че знам“ или „Предполагам“. Изборът е по желание. Така се учиш да усещаш какво знаеш."),
+      h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Знам го“, „Мисля, че знам“ или „Предполагам“. Изборът е по желание. Така се учиш да усещаш какво знаеш."),
       h("label", { class: "mn-switch", for: "mn-conf-on" }, box, "Питай ме преди всеки отговор"),
       msg);
     if (c.total) card.appendChild(h("p", { class: "mn-verdict" }, v.text));
@@ -2118,7 +2136,6 @@ window.KOREN = window.KOREN || {};
     if (n === 1 && !session) logWrong(o.skillId || ex.skillId || null);
     var slow = n === 1 ? M.paceTip(session) : "";
     if (slow) parts.unshift(slow);
-    else if (conf === 3 && n === 1 && r.kind !== "empty" && r.kind !== "multi-empty") parts.unshift("Беше сигурен(на), но не е вярно.");
     else if (n >= 2 || vary % 3 === 0) parts.push(GROWTH[(vary + n) % GROWTH.length]);
     // последна проверка на цялото съобщение: махаме всяко изречение, което съдържа отговора
     parts = parts.filter(function (x) { return !leaks(x, ex); });
@@ -2280,7 +2297,9 @@ window.KOREN = window.KOREN || {};
       parts.push("Този път не се получи — това е нормално в началото на нещо ново.");
       if (attempted.length > 1) parts.push(attemptedLine(attempted.length));
       if (slowLine) parts.push(slowLine);
-      parts.push(sid ? "Следваща стъпка: прочети урока „" + skillTitle(sid) + "“, разгледай примера и опитай пак, като отваряш подсказките."
+      var gp = sid ? safe(function () { var e = E(); return e && e.gapFor ? e.gapFor(sid) : null; }, null) : null;
+      if (gp) { parts.push("Първо ти трябва „" + skillTitle(gp) + "“. Започни от него – бутонът е по-долу."); return parts.join(" "); }
+      parts.push(sid ? "Следваща стъпка: прочети урока „" + skillTitle(sid) + "“, разгледай примера и опитай пак. Подсказките ще ти помогнат да разбереш."
         : "Следваща стъпка: в „Моят напредък“ избери едно умение от „Нужда от внимание“, прочети урока му и го упражни с подсказките.");
       return parts.join(" ");
     }
@@ -2314,9 +2333,9 @@ window.KOREN = window.KOREN || {};
       else if (sc >= 0.7) parts.push("Още малко до следващото ниво — нужни са всички верни без подсказка в едно упражнение.");
       else if (total) parts.push("Нивото още не се качи. Прегледай урока и опитай отново след кратка почивка — така се учи по-добре.");
     }
-    if (cs.sureWrong) parts.push(cs.sureWrong === 1 ? "При 1 задача беше сигурен(на), но сгреши. Разгледай я пак — такива грешки учат най-много."
-      : "При " + cs.sureWrong + " задачи беше сигурен(на), но сгреши. Разгледай ги пак — такива грешки учат най-много.");
-    else if (cs.unsureRight >= 2) parts.push("Позна " + cs.unsureRight + " задачи, макар да не беше сигурен(на). Знаеш повече, отколкото мислиш.");
+    if (cs.sureWrong) parts.push(cs.sureWrong === 1 ? "При 1 задача избра „Знам го“, но сгреши. Разгледай я пак – такива грешки учат най-много."
+      : "При " + cs.sureWrong + " задачи избра „Знам го“, но сгреши. Разгледай ги пак – такива грешки учат най-много.");
+    else if (cs.unsureRight >= 2) parts.push("Позна " + cs.unsureRight + " задачи, за които избра „Предполагам“. Знаеш повече, отколкото мислиш.");
     if (slowLine) parts.push(slowLine);
     return parts.join(" ") || "Сесията приключи.";
   };
@@ -2339,9 +2358,9 @@ window.KOREN = window.KOREN || {};
   /* Кратък текст след отговора (или ""), ако увереността не съвпада с резултата. */
   M.confidenceFeedback = function (conf, correct) {
     conf = +conf;
-    if (conf === 3 && !correct) return "Беше сигурен(на), но не е вярно. Разгледай решението — такива изненади се помнят най-добре.";
-    if (conf === 1 && correct) return "Позна, макар да не беше сигурен(на). Знаеш повече, отколкото мислиш.";
-    if (conf === 3 && correct) return "Сигурен(на) и вярно — добре усещаш какво знаеш.";
+    if (conf === 3 && !correct) return "Избра „Знам го“, но не е вярно. Разгледай решението – такива изненади се помнят най-добре.";
+    if (conf === 1 && correct) return "Позна, макар че избра „Предполагам“. Знаеш повече, отколкото мислиш.";
+    if (conf === 3 && correct) return "„Знам го“ и вярно – добре усещаш какво знаеш.";
     return "";
   };
 

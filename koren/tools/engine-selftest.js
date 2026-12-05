@@ -991,7 +991,7 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   eq(ps[0].taskCount, 3, "examPapers: невалидната задача се пропуска");
   eq(ps[0].maxPoints, 4.5, "examPapers: точки по ключа (2 + 1,5 + 1)");
   ok(JSON.stringify(ps[0]).indexOf("mirrors") < 0 && JSON.stringify(ps[0]).indexOf("огледало") < 0, "examPapers: без mirrors и бележки за сверка");
-  eq(ps[0].notice, "Не е сверено с официалния файл на МОН.", "examPapers: verified:false → кратка бележка");
+  eq(ps[0].notice, "Текстът е от едно копие на изпита. Не е сверен с второ копие и с файла на МОН.", "examPapers: verified:false → кратка бележка");
   eq(ps[0].doc && ps[0].doc.url, "https://www.mon.bg/x.pdf", "examPapers: официалният адрес");
   var br = E.branch("exam.real.nvo7.math.2026");
   ok(br.paperId === "paper.nvo7.math.2026" && /^Източник: МОН/.test(br.note) && !/огледало/.test(br.note), "клонче на изпит: източник вместо бележка за сверка");

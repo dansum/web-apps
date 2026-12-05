@@ -1265,6 +1265,7 @@
         var L = letters[i], t = ri(rng, 0, 2);
         if (t === 0) { parts.push(L + L); } else if (t === 1) { parts.push(L + L.toLowerCase()); het++; } else { parts.push(L.toLowerCase() + L.toLowerCase()); }
       }
+      if (!het) { parts[0] = letters[0] + letters[0].toLowerCase(); het = 1; }   // поне една хетерозиготна двойка: отговорът е „2 вида“ и нагоре
       var v = Math.pow(2, het);
       return num("Колко вида гамети образува организъм с генотип " + parts.join("") + "? (гените са в различни хромозоми)", v,
         ["Преброй хетерозиготните двойки (с главна и малка буква).", "Видове гамети = 2<sup>n</sup>; тук n = " + het + "."],
