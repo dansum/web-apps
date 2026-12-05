@@ -57,7 +57,7 @@
     return { type: "choice", prompt: prompt, choices: sh, answer: sh.indexOf(String(correct)), hints: hints, explanation: explanation };
   }
 
-  K.registerSubject({ id: "biology", name: "Биология", color: "#00897B", icon: "🧬" });
+  K.registerSubject({ id: "biology", name: "Биология и здравно образование", color: "#00897B", icon: "🧬" });
 
 
   /* =================== КАТАЛОГ (v0.3) ===================

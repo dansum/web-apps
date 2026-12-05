@@ -421,6 +421,8 @@ window.KOREN = window.KOREN || {};
             var prevT = n.previousSibling ? String(n.previousSibling.textContent || "") : "";
             var nextT = n.nextSibling ? String(n.nextSibling.textContent || "") : "";
             sr.textContent = /^\s*\d*\s*[+−–-]\s*$/.test(el.textContent) ? " със заряд " :
+              /^\s*0\s*$/.test(el.textContent) && /(^|[^A-Za-zА-я])[npe]$/.test(prevT) ? " със заряд " : // n⁰: неутрон
+              /^\s*[A-Za-zА-я]+\s*$/.test(el.textContent) ? " горен индекс " : // Xᴰ: алел, не степен
               /\d[spdf]$/.test(prevT) ? " електрони: " :
               /^\s*\d+\s*$/.test(el.textContent) && /^[A-Z]/.test(nextT) && !/[\wА-я)]$/.test(prevT) ? " масово число " : " на степен ";
             dst.appendChild(sr);
@@ -634,11 +636,11 @@ window.KOREN = window.KOREN || {};
     { id: "homeland", name: "Родинознание" },
     { id: "nature", name: "Човекът и природата" },
     { id: "society", name: "Човекът и обществото" },
-    { id: "physics", name: "Физика" },
-    { id: "chemistry", name: "Химия" },
-    { id: "biology", name: "Биология" },
-    { id: "history", name: "История" },
-    { id: "geography", name: "География" },
+    { id: "physics", name: "Физика и астрономия" },
+    { id: "chemistry", name: "Химия и опазване на околната среда" },
+    { id: "biology", name: "Биология и здравно образование" },
+    { id: "history", name: "История и цивилизации" },
+    { id: "geography", name: "География и икономика" },
     { id: "philosophy", name: "Философия" },
     { id: "civics", name: "Гражданско образование" },
     { id: "it", name: "Компютърно моделиране и ИТ" },
@@ -1665,6 +1667,7 @@ window.KOREN = window.KOREN || {};
   /* ----- Страница на предмета ----- */
 
   function viewSubjectRoute(id) {
+    if (id === "world") id = "homeland"; // T09-10: „Околен свят“ е слят в „Родинознание“; старите връзки работят
     var subj = subjectOf(id);
     if (!subj) { setTitle("Няма такъв предмет"); app.innerHTML = notFound("такъв предмет"); return; }
     viewSubject(subj);
@@ -2406,7 +2409,13 @@ window.KOREN = window.KOREN || {};
   function bgVoice() {
     var sp = speechApi(); if (!sp) return null;
     var vs = safe(function () { return sp.getVoices(); }, []) || [];
-    for (var i = 0; i < vs.length; i++) if (/^bg/i.test(vs[i].lang || "")) return vs[i];
+    // T10-7: първо глас на самото устройство (localService), после мрежов.
+    var net = null;
+    for (var i = 0; i < vs.length; i++) if (/^bg/i.test(vs[i].lang || "")) {
+      if (vs[i].localService !== false) return vs[i];
+      if (!net) net = vs[i];
+    }
+    if (net) return net;
     return vs.length ? false : null; // false: гласовете са заредени, но няма български; null: още не знаем
   }
   function canSpeak() { return !!speechApi() && bgVoice() !== false; }
@@ -2425,7 +2434,8 @@ window.KOREN = window.KOREN || {};
   function speakText(el) {
     var t = el ? String(el.innerText || el.textContent || "") : "";
     return t.split(/\n+/).map(function (x) {
-      x = x.replace(/\s+/g, " ").replace(/[.:]\s*$/, "").trim();
+      x = x.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "") // T03-9: без емотикони
+        .replace(/\s+/g, " ").replace(/^[.\s]+/, "").replace(/[.:]\s*$/, "").trim();
       return /[А-Я]{3}/.test(x) && x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x; // ГЛАВНИ от CSS
     }).filter(Boolean).join(". ");
   }
@@ -2553,7 +2563,7 @@ window.KOREN = window.KOREN || {};
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
           : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
             (meta.kind === "exam" && meta.paper ? " Изпитът тук е непълен: без задачите с чертежи и без тези, в които се пише цяло решение." : "") +
-            (meta.kind === "placement" && askConfidence() ? " Ако си сигурен(на), натисни „Знам го“: така доказваш и умения със задачи с 2–3 избора." : "")) + "</p>" : "")) +
+            (meta.kind === "placement" && askConfidence() ? " Ако знаеш отговора със сигурност, натисни „Знам го“: така доказваш и умения със задачи с 2–3 избора." : "")) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         (resumedNote ? '<p class="calm-note resume-note" role="note">Продължаваш оттам, докъдето стигна. ' +
           '<button type="button" class="link-btn" data-restart>Започни отначало</button></p>' : "") +
@@ -2627,7 +2637,7 @@ window.KOREN = window.KOREN || {};
       }
       if (askConfidence() && !testMode) {
         html += '<div class="confidence" role="group" aria-labelledby="' + qid + '-conf"><div class="conf-head">' +
-          '<span id="' + qid + '-conf">Колко си сигурен(на)? <span class="muted">(по желание)</span></span>' +
+          '<span id="' + qid + '-conf">Колко е сигурен отговорът ти? <span class="muted">(по желание)</span></span>' +
           '<button type="button" class="conf-off" data-act="conf-off">Не питай</button></div><div class="conf-opts">' +
           CONF.map(function (c) { return '<button type="button" class="conf-btn" data-conf="' + c[0] + '" aria-pressed="false">' + esc(c[1]) + "</button>"; }).join("") +
           "</div></div>";
@@ -2721,7 +2731,7 @@ window.KOREN = window.KOREN || {};
         var body = document.createElement("div"); body.appendChild(inline(hints[i])); d.appendChild(body);
         if (i === 0 && !testMode) {
           var hn = document.createElement("p"); hn.className = "hint-note small muted";
-          hn.textContent = "Подсказката помага да научиш. Задача, решена с подсказка, не вдига нивото – за него реши следващия път без подсказка.";
+          hn.textContent = "С подсказка учиш, но нивото не се вдига. Следващия път опитай без нея."; // T03-4: по-кратко
           d.appendChild(hn);
         }
         hintBox.appendChild(d);
@@ -3024,6 +3034,9 @@ window.KOREN = window.KOREN || {};
 
       setTimeout(function () {
         var first = card.querySelector(".answer-input input") || card.querySelector(".choice input");
+        // T06-15: екранният четец да чуе „Продължаваш оттам, докъдето стигна“ заедно с първото поле.
+        var rn = app.querySelector(".resume-note");
+        if (rn && first) { rn.id = rn.id || "resume-note"; first.setAttribute("aria-describedby", ((first.getAttribute("aria-describedby") || "") + " " + rn.id).trim()); }
         if (first && !firstRender) first.focus({ preventScroll: true });
       }, 30);
       return card;
@@ -3133,13 +3146,13 @@ window.KOREN = window.KOREN || {};
     html += '<div class="practice-actions"><button type="button" class="btn ' + (gap ? "btn-secondary" : "btn-primary") + '" data-again>Още веднъж</button>' +
       '<a class="btn btn-secondary" href="' + esc(meta.back) + '">' + (meta.kind === "practice" ? "Към урока" : "Назад") + "</a>" +
       '<a class="btn btn-ghost" href="#/">Начало</a></div>' +
-      (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Въпросът „Колко си сигурен(на)?“ е скрит. ' +
+      (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Въпросът „Колко е сигурен отговорът ти?“ е скрит. ' +
         '<button type="button" class="conf-off" data-conf-on>Покажи го пак</button></p>') + "</div>";
     app.innerHTML = html;
     var confOn = app.querySelector("[data-conf-on]");
     if (confOn) confOn.addEventListener("click", function () {
       setUiPref("askConfidence", true);
-      confOn.parentNode.textContent = "Готово — пак ще те питаме колко си сигурен(на).";
+      confOn.parentNode.textContent = "Готово — пак ще питаме колко е сигурен отговорът ти.";
     });
 
     var cel = "";
@@ -3203,7 +3216,7 @@ window.KOREN = window.KOREN || {};
       (raised.length ? '<p class="small muted">Всички задачи за умението са верни и без подсказка — умението е поне „' + esc(levelName(3)) + '“.</p><ul class="change-list">' + raised.map(li).join("") + "</ul>" :
         '<p class="muted">Този път не доказа нови умения. Няма проблем — започни от уроците и пробвай пак по-късно.</p>') + "</section>";
     // Верни, но още не доказани (лесно се налучкват, видени наскоро или „Предполагам“).
-    var UNPROVEN_WHY = { guess: "задачите лесно се налучкват", repeat: "видя задачите наскоро", unsure: "не беше сигурен(на)" };
+    var UNPROVEN_WHY = { guess: "задачите лесно се налучкват", repeat: "видя задачите наскоро", unsure: "отговорът не беше сигурен" };
     var unproven = (P && Array.isArray(P.unproven) ? P.unproven : []).filter(function (u) { return u && getSkill(u.skillId); });
     if (res.placementNote || unproven.length) {
       html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Верни, но още не доказани</h2>' +
@@ -3226,6 +3239,11 @@ window.KOREN = window.KOREN || {};
       html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Нови умения за учене</h2><p class="small muted">Отвориха се сега. Вече можеш да ги учиш.</p>' +
         '<div class="unit-skills">' + unlocked.map(skillChip).join("") + "</div></section>";
     }
+    // T02-1: тестът не стига до всички умения – казваме колко останаха.
+    var untested = session && session.untested > 0 ? session.untested : 0;
+    var testedN = session && Array.isArray(session.skillIds) ? session.skillIds.length : 0;
+    if (untested && testedN) html += '<p class="small muted" style="margin-top:12px">Тестът провери ' + testedN + " от " + (testedN + untested) +
+      " умения. За останалите " + untested + " натисни „Нов тест“ – той избира първо други умения.</p>";
     var subjId = meta.arg && meta.arg.s;
     var brId = meta.arg && meta.arg.b;
     // Слаб тест: следващият тест е за по-долния клас, а първото умение за учене е с бутон (доклади 03–04).
@@ -3354,11 +3372,13 @@ window.KOREN = window.KOREN || {};
     try { o = JSON.parse(text); } catch (e) { throw "Файлът не е JSON. Избери файл, изнесен от „Мой учебник“."; }
     if (o && typeof o === "object" && o.path && typeof o.path === "object") o = o.path;
     if (!o || typeof o !== "object" || !Array.isArray(o.chapters)) throw "Това не е файл с „Мой учебник“.";
-    var unknown = 0, repeated = 0, seen = {};
+    var unknown = 0, repeated = 0, seen = Object.create(null);
     var chapters = o.chapters.slice(0, 60).map(function (c, i) {
       var raw = c && Array.isArray(c.skills) ? c.skills.slice(0, 300) : [];
       var skills = raw.filter(function (id) {
-        var known = typeof id === "string" && /^[a-z0-9._-]{1,120}$/.test(id) && !!getSkill(id);
+        // T02-6: „__proto__“ и подобни не са умения (getSkill би върнал Object.prototype).
+        var sk = typeof id === "string" && /^[a-z0-9._-]{1,120}$/.test(id) ? getSkill(id) : null;
+        var known = !!(sk && sk.id === id);
         if (!known) { unknown++; return false; }
         if (seen[id]) { repeated++; return false; }
         seen[id] = 1;
@@ -3696,7 +3716,7 @@ window.KOREN = window.KOREN || {};
           '<span class="small muted" id="pf-new-hint">' + esc(PROFILE_HINT) + " До " + PROFILE_NAME_MAX + " знака.</span>" +
           '<span class="row"><button type="submit" class="btn btn-secondary btn-small">Добави профил</button></span></form>' :
           '<p class="small muted">Може до 8 профила.</p>') +
-        '<p class="small" role="status" aria-live="polite" data-pf-msg>' + esc(msg) + "</p>";
+        '<p class="small" role="status" aria-live="polite" tabindex="-1" data-pf-msg>' + esc(msg) + "</p>";
       sec.innerHTML = html;
       msg = "";
       var f = focusSel && sec.querySelector(focusSel); if (f) f.focus();
@@ -3704,7 +3724,13 @@ window.KOREN = window.KOREN || {};
     sec.addEventListener("click", function (ev) {
       var b = ev.target.closest("[data-pf]"); if (!b) return;
       var act = b.getAttribute("data-pf"), id = b.getAttribute("data-id");
-      if (act === "switch") { if (safe(function () { return eng().switchProfile(id); }, false)) location.reload(); return; }
+      if (act === "switch") {
+        if (safe(function () { return eng().switchProfile(id); }, false)) {
+          safe(function () { sessionStorage.setItem("koren.pfmsg", "Профилът е сменен. Сега учиш с този профил."); });
+          location.reload();
+        }
+        return;
+      }
       if (act === "edit") { mode = { edit: id, del: null }; draw("#pf-rn"); return; }
       if (act === "del") { mode = { edit: null, del: id }; draw('[data-pf="cancel"]'); return; }
       if (act === "cancel") { mode = { edit: null, del: null }; draw("#pf-h"); return; }
@@ -3728,7 +3754,10 @@ window.KOREN = window.KOREN || {};
         draw('[data-id="' + rid + '"][data-pf="edit"]');
       }
     });
-    draw();
+    // T06-13: след смяна на профил (презареждане) казваме го и слагаме фокуса при профилите.
+    var pend = safe(function () { var v = sessionStorage.getItem("koren.pfmsg"); sessionStorage.removeItem("koren.pfmsg"); return v; }, null);
+    if (pend) { msg = pend; draw(); setTimeout(function () { var m = sec.querySelector("[data-pf-msg]"); if (m) { m.scrollIntoView({ block: "center" }); m.focus(); } }, 60); }
+    else draw();
     var h = sec.querySelector("#pf-h"); if (h) h.setAttribute("tabindex", "-1");
     return sec;
   }
@@ -3900,8 +3929,9 @@ window.KOREN = window.KOREN || {};
       ranges.push(a === b ? String(a) : a + "–" + b);
       i++;
     }
-    var cnt = p.numberCount || p.taskCount;
-    return "Тук са " + plural(cnt, "задача", "задачи") + " от изпита." +
+    // T01-6 и T04-5: броим като горе (всяка част е задача) и казваме, че някои задачи имат части.
+    var parts = p.numberCount && p.numberCount < p.taskCount;
+    return "Тук са " + plural(p.taskCount, "задача", "задачи") + " от изпита" + (parts ? " (някои задачи имат части А и Б)." : ".") +
       (ranges.length ? (ranges.length === 1 && ranges[0].indexOf("–") < 0 ? " Липсва задача " : " Липсват задачи ") + ranges.join(", ") + "." : "") +
       " Задачите с чертежи и тези, в които се пише цяло решение, не са включени" + "" + "." +
       " Точките са само за задачите тук, не за целия изпит.";
@@ -3999,11 +4029,12 @@ window.KOREN = window.KOREN || {};
         "<li>Нивата на уменията, ✦ „Успех“, отговорите по задачи, целите и дневника.</li>" +
         "<li>Избраният клас, модел за ментора и дали менторът ползва само европейски модел.</li>" +
         "<li>Изборът ти за статистиката.</li>" +
+        "<li>Бутонът „Прочети“ ползва гласа на браузъра. Ако на устройството няма български глас, някои браузъри (напр. Chrome) ползват мрежов глас на Google и изпращат текста на задачата към него.</li>" +
         "<li>Ключът за ментора и разговорът с него се пазят само в отворения раздел (sessionStorage). Изтриват се, когато го затвориш.</li></ul>" +
         "<p>Основание: използваш услугата, която си поискал. За тези записи не е нужно съгласие, защото са необходими за работата на страницата.</p>") +
       sec("Статистика за посещенията", "<p>Ако натиснеш „Приемам“, Google Analytics брои посещенията. Google слага бисквитки и получава адреса на страницата, вида на устройството и приблизително местоположение. Не изпращаме име, отговори или напредък.</p>" +
         "<p>Основание: твоето съгласие. Без него „Корен“ не зарежда Google Analytics. Можеш да го оттеглиш с бутона „Статистика за посещенията“ най-долу на страницата.</p>" +
-        "<p><b>Внимание:</b> някои 3D преживявания се отварят на друга страница на ОбР и показват видео от YouTube. YouTube (Google) може да получи данни, щом страницата се отвори.</p>" +
+        "<p><b>Внимание:</b> някои 3D преживявания се отварят на друга страница на ОбР и показват видео от YouTube. Видеото не се зарежда само. YouTube (Google) може да получи данни, след като пуснеш видеото.</p>" +
         "<p>Google може да обработва данните и извън ЕС. Подробности: " + ext("https://policies.google.com/technologies/partner-sites?hl=bg", "как Google ползва данните") + ".</p>") +
       sec("Менторът с изкуствен интелект", "<p>Менторът не е задължителен. Включва го възрастен със свой ключ за OpenRouter.</p><ul>" +
         "<li><b>Какво се изпраща</b>: задачата, верният ѝ отговор и репликите в разговора. Без име и без напредък. Преди изпращане скриваме често срещаните лични данни: имейл, телефон, ЕГН, име след „казвам се“ или „името ми е“, адрес с „ул.“ и номер на училище. Проверката не хваща всичко, затова не пиши лични данни в разговора.</li>" +

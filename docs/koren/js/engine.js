@@ -1219,6 +1219,12 @@ window.KOREN = window.KOREN || {};
     return ses;
   }
 
+  // T04-9: „започнато“ е умение с упражнение, верен отговор или ниво над „Опитано“ – не само задача от теста.
+  function begun(id) {
+    var s = skillState(id);
+    return levelOf(id) >= 2 || !!s.practicedAt || (+s.correct || 0) > 0;
+  }
+  function contLabel(id) { return begun(id) ? "Продължи започнатото" : "Видя го в теста — започни с урока"; }
   function startPractice(skillId, n, opts) {
     n = n == null ? 7 : n;
     var seed = (opts && opts.seed) || freshSeed(), rng = makeRng(seed);
@@ -1320,9 +1326,15 @@ window.KOREN = window.KOREN || {};
     var all = placementScope(o);
     var cand = all.filter(function (id) { return levelOf(id) < 3; });
     if (!cand.length) cand = all;
-    var chosen = spread(cand, Math.max(1, Math.floor(maxItems / per)));
+    var nPick = Math.max(1, Math.floor(maxItems / per));
     // Р1-В1: повторен тест до 24 ч. → първо други задачи (помним кратки ключове на показаните задачи).
     var PS = placementSeenState(), recent = PS.at && now() - PS.at < PLACEMENT.repeatHours * 3600 * 1000;
+    // T02-1: повторен тест до 24 ч. → първо умения, които предишният тест не стигна.
+    var seenSk = {};
+    if (recent && Array.isArray(PS.skills)) PS.skills.forEach(function (id) { seenSk[id] = 1; });
+    var fresh = cand.filter(function (id) { return !seenSk[id]; });
+    var chosen = spread(fresh, Math.min(nPick, fresh.length));
+    if (chosen.length < nPick) chosen = chosen.concat(spread(cand.filter(function (id) { return seenSk[id]; }), nPick - chosen.length));
     var avoid = {};
     if (recent) PS.keys.forEach(function (k) { avoid[k] = 1; });
     var used = {}, items = [];
@@ -1330,7 +1342,9 @@ window.KOREN = window.KOREN || {};
     if (items.length) {
       var keys = recent ? PS.keys.slice() : [];
       items.forEach(function (it) { var k = shortHash(it.skillId + "|" + exKey(it.exercise)); if (keys.indexOf(k) < 0) keys.push(k); });
-      st().placementSeen = { at: now(), keys: keys.slice(-PLACEMENT.seenMax) };
+      var sks = recent && Array.isArray(PS.skills) ? PS.skills.slice() : [];
+      items.forEach(function (it) { if (sks.indexOf(it.skillId) < 0) sks.push(it.skillId); });
+      st().placementSeen = { at: now(), keys: keys.slice(-PLACEMENT.seenMax), skills: sks.slice(-400) };
       save();
     }
     var tested = [];
@@ -1348,6 +1362,8 @@ window.KOREN = window.KOREN || {};
     if (ses) {
       ses.provenAtStart = {};
       tested.forEach(function (id) { if (levelOf(id) >= 3) ses.provenAtStart[id] = 1; });
+      // T02-1: колко умения от обхвата (още недоказани) този тест не стигна.
+      ses.untested = cand.filter(function (id) { return tested.indexOf(id) < 0 && !seenSk[id]; }).length;
     }
     return ses;
   }
@@ -1555,7 +1571,8 @@ window.KOREN = window.KOREN || {};
   var ACTIVE_KINDS = { practice: 1, quiz: 1, challenge: 1, review: 1, retest: 1, placement: 1, exam: 1, checkup: 1 };
   var activeId = null, activeMeta = null;
   function sessStore() {
-    try { var s = typeof window !== "undefined" ? window.sessionStorage : null; return s && typeof s.getItem === "function" ? s : null; }
+    // T01-1: localStorage, за да продължи и в нов раздел или след затваряне на браузъра (до ACTIVE_MAX_H часа, само за същия профил).
+    try { var s = typeof window !== "undefined" ? (window.localStorage || window.sessionStorage) : null; return s && typeof s.getItem === "function" ? s : null; }
     catch (e) { return null; }
   }
   function cleanMeta(m) {
@@ -1950,7 +1967,8 @@ window.KOREN = window.KOREN || {};
     fresh.slice(0, Math.max(0, room)).forEach(function (id) { add(id, "Ново умение — вече е отключено", "new"); });
     started.forEach(function (id) {
       var l = levelOf(id);
-      add(id, l === 3 ? "Владееш го — докажи го в тест на раздела" : "Продължи започнатото", "continue");
+      if (l === 3) add(id, "Владееш го — докажи го в тест на раздела", "continue");
+      else add(id, contLabel(id), begun(id) ? "continue" : "new");
     });
     fresh.forEach(function (id) { add(id, "Ново умение — вече е отключено", "new"); });
     return out;
@@ -2583,7 +2601,7 @@ window.KOREN = window.KOREN || {};
     prac.filter(function (sid) { var l = levelOf(sid); return l >= 1 && l <= 2 && isUnlocked(sid); })
       .sort(function (a, b) { return (skillState(b).lastPracticed || 0) - (skillState(a).lastPracticed || 0); })
       .slice(0, Math.max(1, Math.floor(limit / 2)))
-      .forEach(function (sid) { push(sid, "Продължи започнатото", "continue"); });
+      .forEach(function (sid) { push(sid, contLabel(sid), begun(sid) ? "continue" : "new"); });
     function firstMissing(sid, depth, guard) {
       if (depth > 30 || guard[sid]) return null;
       guard[sid] = 1;
@@ -2608,7 +2626,7 @@ window.KOREN = window.KOREN || {};
       }
       if (levelOf(sid) === 0 && tooLow(sid, G)) { low.push(sid); wantTest = true; continue; }
       if (levelOf(sid) === 0 && G && gOf(sid) > G) { high.push(sid); continue; }
-      push(sid, levelOf(sid) > 0 ? "Продължи започнатото" : "Следва в клончето", levelOf(sid) > 0 ? "continue" : "new");
+      push(sid, levelOf(sid) > 0 ? contLabel(sid) : "Следва в клончето", levelOf(sid) > 0 && begun(sid) ? "continue" : "new");
     }
     locked.forEach(function (sid) {
       if (out.length >= limit) return;
@@ -2927,6 +2945,9 @@ window.KOREN = window.KOREN || {};
   // Кан Академия (бг) → Кан Академия (en) → Уикипедия (бг) → Уикипедия (en) → друг източник.
   function resourcesFor(skillId, limit) {
     var list = xx().res[skillId] || [];
+    // T07-2, T07-12: за 1.–4. клас без Уикипедия – статиите там са писани за възрастни.
+    var sk = getSkill(skillId);
+    if (sk && +sk.grade > 0 && +sk.grade <= 4) list = list.filter(function (r) { return !/^wikipedia/.test(r.src); });
     return clone(limit > 0 ? list.slice(0, limit) : list);
   }
 

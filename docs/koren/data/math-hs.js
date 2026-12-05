@@ -1731,7 +1731,7 @@
     var f = pick(rng, ["sin", "cos"]), vals = ["1/2", "−1/2", "√2/2", "−√2/2", "√3/2", "−√3/2", "1", "−1", "0"], v = pick(rng, vals), sols = [];
     for (var d = 0; d < 360; d++) if (trigText(f, d) === v) sols.push(d);
     if (rng() < 0.5) return num("Колко решения има " + f + " x = " + v + " в интервала [0°; 360°)?", sols.length,
-      ["Намери ъглите в [0°; 360°), за които " + f + " x = " + v + ".", "Те са " + sols.map(function (s) { return s + "°"; }).join(" и ") + "."], sols.length + ".");
+      ["Намери ъглите в [0°; 360°), за които " + f + " x = " + v + ".", (sols.length === 1 ? "Това е " : "Те са ") + sols.map(function (s) { return s + "°"; }).join(" и ") + "."], sols.length + ".");
     var pos = sols.filter(function (s) { return s > 0; }), m = pos.length ? pos[0] : 360;
     return num("Намери най-малкото положително решение на " + f + " x = " + v + " (в градуси).", m,
       ["Търси в (0°; 360°].", f + " " + m + "° = " + v + "."], m + "°.", "°");

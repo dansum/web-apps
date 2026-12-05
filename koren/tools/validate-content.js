@@ -27,8 +27,8 @@ var SUBJECT_FILE = {}; Object.keys(FILE_SUBJECTS).forEach(function (f) { if (!SE
 // Имената са по спецификацията. Цветът и иконата на предмета в интерфейса идват от style.css (--subj-<id>) и ui.js
 // (раздел 13.4), затова цветът в registerSubject не се сравнява със спецификацията.
 var SPEC_SUBJECTS = {
-  math: { name: "Математика" }, physics: { name: "Физика" }, chemistry: { name: "Химия" }, biology: { name: "Биология" },
-  history: { name: "История" }, bulgarian: { name: "Български език и литература" }, geography: { name: "География" },
+  math: { name: "Математика" }, physics: { name: "Физика и астрономия" }, chemistry: { name: "Химия и опазване на околната среда" }, biology: { name: "Биология и здравно образование" },
+  history: { name: "История и цивилизации" }, bulgarian: { name: "Български език и литература" }, geography: { name: "География и икономика" },
   nature: { name: "Човекът и природата" },
   world: { name: "Околен свят" }, homeland: { name: "Родинознание" }, society: { name: "Човекът и обществото" },
   it: { name: "Компютърно моделиране и ИТ" }, tech: { name: "Технологии и предприемачество" },
