@@ -326,13 +326,13 @@ window.KOREN = window.KOREN || {};
     if (e && typeof e.isUnlocked === "function") { var v = safe(function () { return e.isUnlocked(id); }, null); if (typeof v === "boolean") return v; }
     return true;
   }
-  M.nextOnPath = function (subjectId, grade) {
+  M.nextOnPath = function (subjectId, grade, onlyGrade) {
     subjectId = subjectId || focusSubject();
     if (!subjectId) return null;
     grade = gradeNum(grade) || preferredGrade(subjectId);
     if (!grade) return null;
     // активният път за класа; ако в него всичко е минато — следващите класове по програмата
-    var gs = gradesOf(subjectId).filter(function (g) { return g >= grade; });
+    var gs = onlyGrade ? [grade] : gradesOf(subjectId).filter(function (g) { return g >= grade; });
     if (gs.indexOf(grade) < 0) gs.unshift(grade);
     for (var k = 0; k < gs.length && k < 4; k++) {
       var g = gs[k], p = activePathOf(subjectId, g), ids = [];
@@ -1176,12 +1176,15 @@ window.KOREN = window.KOREN || {};
       r.onload = function () {
         var text = String(r.result || "");
         var obj = safe(function () { return JSON.parse(text); }, null);
-        var valid = obj && typeof obj === "object" && !Array.isArray(obj) && obj.version === 1 &&
-          (obj.skills == null || (typeof obj.skills === "object" && !Array.isArray(obj.skills))) &&
-          (obj.activity == null || (typeof obj.activity === "object" && !Array.isArray(obj.activity)));
-        if (!valid) { msg.textContent = "Този файл не е напредък от „Корен“. Нищо не е променено."; return; }
-        var nSkills = obj.skills ? Object.keys(obj.skills).length : 0;
-        var pts = typeof obj.points === "number" && obj.points >= 0 ? Math.round(obj.points) : 0;
+        // Строга проверка в ядрото (доклад 8, т. 2): файл от „Мой учебник“ или друг JSON не е напредък.
+        var chk = typeof e.checkProgressFile === "function" ? safe(function () { return e.checkProgressFile(obj); }, null) : null;
+        var valid = chk ? chk.ok : (obj && typeof obj === "object" && !Array.isArray(obj) && obj.version === 1 && typeof obj.format !== "string" &&
+          obj.skills && typeof obj.skills === "object" && !Array.isArray(obj.skills));
+        if (!valid) { msg.textContent = "Това не е файл с напредък. Нищо не е променено."; return; }
+        var nSkills = chk ? chk.skills : Object.keys(obj.skills).length;
+        var pts = chk ? chk.points : (typeof obj.points === "number" && obj.points >= 0 ? Math.round(obj.points) : 0);
+        var emptyFile = chk ? chk.empty : (!nSkills && !pts);
+        var haveNow = typeof e.hasProgress === "function" ? !!safe(function () { return e.hasProgress(); }, true) : true;
         pending = obj; msg.textContent = "";
         var yes = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-imp-yes" }, "Да, замени");
         var no = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Отказ");
@@ -1190,13 +1193,28 @@ window.KOREN = window.KOREN || {};
         panel.appendChild(h("div", null, yes, no));
         panel.hidden = false;
         no.addEventListener("click", function () { hidePanel(); msg.textContent = "Внасянето е отказано."; imp.focus(); });
-        yes.addEventListener("click", function () {
+        function doImport() {
           var data = pending; hidePanel();
           var res = safe(function () { var x = e.importProgress(JSON.stringify(data)); return x === undefined ? true : x; }, false);
-          if (res === false || (res && res.ok === false)) { msg.textContent = "Внасянето не успя — провери файла."; return; }
+          if (res === false || (res && res.ok === false)) { msg.textContent = "Внасянето не успя — провери файла. Нищо не е променено."; return; }
           M.renderProgressView(rootEl);
           var m2 = rootEl.querySelector("#mn-h-exp ~ .mn-msg") || rootEl.querySelector(".mn-msg");
           if (m2) m2.textContent = "Напредъкът е внесен.";
+        }
+        yes.addEventListener("click", function () {
+          // Празен файл върху истински напредък: второ, изрично потвърждение.
+          if (emptyFile && haveNow) {
+            clear(panel);
+            var yes2 = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-imp-yes2" }, "Да, изтрий напредъка");
+            var no2 = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Не, остави го");
+            panel.appendChild(h("p", null, h("b", null, "Внимание: "), "файлът е празен. Ако продължиш, целият ти сегашен напредък ще бъде изтрит. Сигурен ли си?"));
+            panel.appendChild(h("div", null, yes2, no2));
+            no2.addEventListener("click", function () { hidePanel(); msg.textContent = "Внасянето е отказано. Напредъкът ти е непроменен."; imp.focus(); });
+            yes2.addEventListener("click", doImport);
+            no2.focus();
+            return;
+          }
+          doImport();
         });
         no.focus();
       };
@@ -1219,7 +1237,8 @@ window.KOREN = window.KOREN || {};
     // 1) чакащото препитване — един елемент за всички доказани умения, които чакат
     var rd = retestDue().filter(function (id) { return !!skillById(id); });
     rd.forEach(function (id) { seen[id] = 1; });
-    if (rd.length) plan.push({ skillId: rd[0], kind: "retest", href: retestHref(), count: rd.length,
+    var retestItem = null;
+    if (rd.length) retestItem = ({ skillId: rd[0], kind: "retest", href: retestHref(), count: rd.length,
       why: "Препитване: " + plural(rd.length, "доказано умение чака", "доказани умения чакат") + ". Грешка сваля едно ниво — един преговор и си обратно. Да си спомниш навреме пази знанието за години." });
     // Избраният клас на ученика (началната страница → „Твоят клас“). Планът тръгва оттам.
     var sg = gradeNum(uiPrefs().grade);
@@ -1237,7 +1256,9 @@ window.KOREN = window.KOREN || {};
     if (fs && gradeSubs.indexOf(fs) > 0) { gradeSubs.splice(gradeSubs.indexOf(fs), 1); gradeSubs.unshift(fs); }
     // 2) следващото умение по активния път (МОН или учебник)
     var np = null;
-    if (sg && !subj) gradeSubs.some(function (sid) { np = safe(function () { return M.nextOnPath(sid, sg); }, null); return !!np; });
+    // Доклад 8, т. 3: при избран клас — само умения от този клас (без прескачане към 5. или 9. клас).
+    if (sg && !subj) gradeSubs.some(function (sid) { np = safe(function () { return M.nextOnPath(sid, sg, true); }, null); return !!np; });
+    else if (sg && subj) np = safe(function () { return M.nextOnPath(subj, sg, true); }, null);
     else np = safe(function () { return M.nextOnPath(subj); }, null);
     if (np && !seen[np.skillId]) {
       seen[np.skillId] = 1;
@@ -1267,7 +1288,7 @@ window.KOREN = window.KOREN || {};
       next = next.filter(function (x) {
         var sk = skillById(idOf(x)); if (!sk) return false;
         var g = gradeNum(sk.grade);
-        return (x && x.kind === "continue") || !g || g >= sg;
+        return (x && x.kind === "continue" && g <= sg) || !g || g === sg;
       });
       // нови отключени умения от избрания клас, по реда на програмата
       var have = {}; next.forEach(function (x) { have[idOf(x)] = 1; });
@@ -1297,7 +1318,17 @@ window.KOREN = window.KOREN || {};
       else reason += ". Да довършиш започнатото, докато е прясно, пести време.";
       return { skillId: id, kind: kind, why: reason };
     });
-    var i = 0, j = 0;
+    // Ред: първо умения от избрания клас (пътят и до още едно ново от класа), после препитване и преговор.
+    var j = 0;
+    if (sg) {
+      var lead = plan.filter(function (x) { return x.kind === "path"; }), rest = plan.filter(function (x) { return x.kind !== "path"; });
+      while (lead.length < 2 && j < news.length) {
+        var nx = news[j++], sk2 = skillById(nx.skillId);
+        if (nx && !seen[nx.skillId] && sk2 && gradeNum(sk2.grade) === sg) { seen[nx.skillId] = 1; lead.push(nx); }
+      }
+      plan = lead.concat(retestItem ? [retestItem] : [], rest);
+    } else if (retestItem) plan.unshift(retestItem);
+    var i = 0;
     while (plan.length < limit && (i < reviews.length || j < news.length)) {
       var pick = (plan.length % 2 === 0 && i < reviews.length) || j >= news.length ? reviews[i++] : news[j++];
       if (pick && pick.skillId && !seen[pick.skillId]) { seen[pick.skillId] = 1; plan.push(pick); }

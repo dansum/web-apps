@@ -935,6 +935,17 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   answerAll(E8, pl, function (i) { return pl.items[i].skillId !== "math.a.one"; });
   ok(E8.getSkillState("math.a.two").level >= 3 && E8.getSkillState("math.a.one").level < 2, "тест за ниво: math.a.two доказано, math.a.one не");
   ok(E8.isUnlocked("math.a.two"), "доказано умение е отключено, дори предпоставката да е под „Запознат“");
+  // строг внос: файл от „Мой учебник“ и произволен обект се отказват и не трият напредъка
+  var before = E8.totals().points;
+  ok(!E8.checkProgressFile({ format: "koren.path", version: 1, title: "x", chapters: [] }).ok, "внос: файл от „Мой учебник“ не е напредък");
+  ok(!E8.checkProgressFile({ a: 1 }).ok && !E8.checkProgressFile({ version: 1 }).ok && !E8.checkProgressFile("[]").ok, "внос: непознат JSON не е напредък");
+  ok(!E8.checkProgressFile({ version: 1, skills: { "Не е id": { level: 2 } } }).ok, "внос: умения с чужди ключове се отказват");
+  ok(E8.importProgress({ format: "koren.path", version: 1, chapters: [] }) === false && E8.totals().points === before, "внос: чужд файл не пипа напредъка");
+  var ce = E8.checkProgressFile({ version: 1, skills: {}, activity: {}, points: 0 });
+  ok(ce.ok && ce.empty === true, "внос: празен напредък се разпознава (за второ потвърждение)");
+  ok(E8.hasProgress(), "hasProgress: има напредък");
+  var cf = E8.checkProgressFile(E8.exportProgress());
+  ok(cf.ok && !cf.empty && cf.skills >= 2, "внос: собственият износ минава проверката");
   // practicedAt оцелява след износ/внос
   var j = E8.exportProgress(); E8.importProgress(j);
   ok(typeof E8.getSkillState("math.a.solo").practicedAt === "number", "practicedAt се пази при внос");
