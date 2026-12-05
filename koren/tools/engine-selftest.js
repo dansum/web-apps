@@ -635,7 +635,7 @@ ok(pm.skillIds.every(function (id) { return V.getSkillState(id).level < 3; }), "
 eq(V.startPlacement({}).items.length, 0, "без обхват → празна сесия");
 var pAgain = answerAll(V, V.startPlacement({ subject: "math", grade: 6 }, { seed: 7 }), "right");
 eq(pAgain.points, 0, "повторен тест на доказани умения → 0 точки");
-ok(pAgain.noPoints === true && /не носи точки/.test(pAgain.repeatNote || ""), "повторен тест → бележка, че не носи точки");
+ok(pAgain.noPoints === true && /не носи ✦/.test(pAgain.repeatNote || ""), "повторен тест → бележка, че не носи точки");
 
 // 18. Препитване
 eq(V.dueForRetest(), [], "още няма препитване");
@@ -786,9 +786,9 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   var cx = { localStorage: fakeStorage(false), console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
   cx.window = cx; vm.createContext(cx);
   ["js/registry.js", "js/engine.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), cx, { filename: f }); });
-  var K2 = cx.KOREN, ids = ["art", "music", "tech", "it", "civics", "philosophy", "geography", "history", "biology", "chemistry", "physics", "society", "nature", "homeland", "world", "bulgarian", "math"];
+  var K2 = cx.KOREN, ids = ["art", "music", "tech", "it", "civics", "philosophy", "geography", "history", "biology", "chemistry", "physics", "society", "nature", "homeland", "bulgarian", "math"];
   ids.forEach(function (id) { K2.registerSubject({ id: id, name: id, color: "#0A2A66", icon: "x" }); });
-  eq(K2.engine.getSubjects().map(function (x) { return x.id; }), ids.slice().reverse(), "v0.4: ред на 17-те предмета");
+  eq(K2.engine.getSubjects().map(function (x) { return x.id; }), ids.slice().reverse(), "v0.4: ред на предметите (16 след сливането на „Околен свят“ в „Родинознание“)");
 
   // Валидаторът върху малко изкуствено съдържание (KOREN_DOCS), в koren/tmp.
   var cp = require("child_process");
@@ -814,7 +814,7 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
     var good = run({ "arts.js": file("arts", ["music", "art"], [planned("music.g1.a", "music", "music.g1", "няма файл — за проверка", null), planned("art.g1.a", "art", "art.g1", "клас по памет — за проверка")]) });
     ok(good.code === 0, "валидатор: arts.js с music и art и page: null + note минава" + (good.code ? "\n" + good.out.split("\n").filter(function (l) { return /✗/.test(l); }).join("\n") : ""));
     ok(/Музика\s+0\/1/.test(good.out) && /Изобр\. изкуство\s+0\/1/.test(good.out), "валидатор: таблицата „с урок / планирани“ има новите предмети");
-    var bad = run({ "world.js": file("world", ["world", "homeland"], [planned("world.g1.a", "world", "world.g1", "", null)]) });
+    var bad = run({ "world.js": file("world", ["homeland"], [planned("world.g1.a", "homeland", "world.g1", "", null)]) });
     ok(bad.code === 1 && /source\.page е null без source\.note/.test(bad.out), "валидатор: page: null без note е грешка");
     var wrong = run({ "philosophy.js": file("philosophy", ["philosophy"], [planned("music.g1.b", "music", "philosophy.g1", "x", null)]) });
     ok(wrong.code === 1 && /а файлът е за/.test(wrong.out), "валидатор: умение от чужд предмет във файла е грешка");

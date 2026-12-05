@@ -1,4 +1,4 @@
-/* Корен — Околен свят (1.–2. клас) и Родинознание (1. клас).
+/* Корен — Родинознание (1.–2. клас). Бившият предмет „Околен свят“ е слят тук (id-тата world.* остават).
    Собственик: агент „Околен свят и Родинознание“.
    Източници:
    - Родинознание: Наредба № 5, прил. 13 (ДОС за начален етап), стр. 91–92
@@ -45,26 +45,25 @@
     return { type: "choice", prompt: prompt, choices: sh, answer: sh.indexOf(String(correct)), hints: hints, explanation: explanation };
   }
 
-  K.registerSubject({ id: "world", name: "Околен свят", color: "#0B7A60", icon: "🌳" });
   K.registerSubject({ id: "homeland", name: "Родинознание", color: "#C76A00", icon: "🏡" });
 
   /* ---------- раздели ---------- */
   var UNITS = [
+    ["world.g1.me", "homeland", 1, "Аз и другите"],
+    ["world.g1.time", "homeland", 1, "Денят и седмицата"],
+    ["world.g1.nature", "homeland", 1, "Природата около нас"],
+    ["world.g1.safety", "homeland", 1, "Здраве и безопасност"],
     ["homeland.g1.native", "homeland", 1, "Роден край"],
     ["homeland.g1.environment", "homeland", 1, "Човекът и неговата среда"],
     ["homeland.g1.heritage", "homeland", 1, "Национално и културно наследство"],
     ["homeland.g1.nature", "homeland", 1, "Природното разнообразие"],
     ["homeland.g1.health", "homeland", 1, "Човекът и здравето"],
     ["homeland.g1.explore", "homeland", 1, "Откриване на света"],
-    ["world.g1.me", "world", 1, "Аз и другите"],
-    ["world.g1.time", "world", 1, "Денят и седмицата"],
-    ["world.g1.nature", "world", 1, "Природата около нас"],
-    ["world.g1.safety", "world", 1, "Здраве и безопасност"],
-    ["world.g2.people", "world", 2, "Хората около нас"],
-    ["world.g2.time", "world", 2, "Календар и време"],
-    ["world.g2.nature", "world", 2, "Жива и нежива природа"],
-    ["world.g2.safety", "world", 2, "Здраве и безопасност"],
-    ["world.g2.homeland", "world", 2, "Моята родина"]
+    ["world.g2.people", "homeland", 2, "Хората около нас"],
+    ["world.g2.time", "homeland", 2, "Календар и време"],
+    ["world.g2.nature", "homeland", 2, "Жива и нежива природа"],
+    ["world.g2.safety", "homeland", 2, "Здраве и безопасност"],
+    ["world.g2.homeland", "homeland", 2, "Моята родина"]
   ];
   K.registerUnits(UNITS.map(function (u, i) {
     return { id: u[0], subject: u[1], title: u[3], grade: u[2], order: i + 1 };
@@ -1494,17 +1493,25 @@
 
   /* ---------- сглобяване: каталог + съдържание ---------- */
   var skills = [], orderIn = {};
-  CAT.forEach(function (r) {
-    var subj = r[0].split(".")[0];
+  // „Околен свят“ е слят в „Родинознание“ (учебният план на МОН за 1.–2. клас). Id-тата world.* остават,
+  // за да не се губи напредъкът. В 1. клас първо идват основните умения world.g1.* (те са предпоставки).
+  var CAT_ORDERED = CAT.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) {
+    var ga = Number(a.r[0].split(".")[1].slice(1)), gb = Number(b.r[0].split(".")[1].slice(1));
+    var wa = a.r[0].indexOf("world.") === 0 ? 0 : 1, wb = b.r[0].indexOf("world.") === 0 ? 0 : 1;
+    return ga - gb || wa - wb || a.i - b.i;
+  }).map(function (x) { return x.r; });
+  CAT_ORDERED.forEach(function (r) {
+    var origin = r[0].split(".")[0];
+    var subj = "homeland";
     var grade = Number(r[0].split(".")[1].slice(1));
     var key = subj + grade;
     orderIn[key] = (orderIn[key] || 0) + 1;
     var s = {
       id: r[0], subject: subj, unitId: r[1], grade: grade, title: r[2], summary: r[3],
       prereqs: r[6] || [], order: orderIn[key],
-      source: subj === "homeland"
+      source: origin === "homeland"
         ? { doc: "Наредба 5, прил. 13", page: r[4], topic: r[5], note: HOMELAND_NOTE }
-        : { doc: "Каталог по памет (в Наредба 5 няма стандарт „Околен свят“)", page: null, topic: r[5], note: WORLD_NOTE }
+        : { doc: "Родинознание, каталог по памет (допълва Наредба 5, прил. 13)", page: null, topic: r[5], note: WORLD_NOTE }
     };
     var c = CONTENT[r[0]];
     if (c) {
