@@ -539,6 +539,7 @@ window.KOREN = window.KOREN || {};
     ".mn-heat tr.mn-me td.mn-name{font-weight:700;color:var(--mn-accent)}.mn-heat tr.mn-me td.mn-c,.mn-heat tr.mn-me td.mn-p{box-shadow:inset 0 0 0 2px var(--mn-rev-ink)}",
     ".mn-heat tfoot td{font-size:.75rem;color:var(--mn-muted);text-align:center}",
     ".mn-risk{color:var(--mn-danger);font-weight:700}",
+    ".mn-warn{background:var(--mn-warn-soft);color:var(--mn-warn-ink);border-left:4px solid var(--mn-warn-line);padding:8px 10px;border-radius:6px}" +
     ".mn-danger{border-color:var(--mn-danger-line)}.mn-btn.mn-del{background:var(--mn-danger)}.mn-btn.mn-del-ghost{background:transparent;color:var(--mn-danger);border:1px solid var(--mn-danger)}",
     ".mn-confirm{background:var(--mn-danger-soft);border:1px solid var(--mn-danger-line);border-radius:10px;padding:12px;margin-top:10px}.mn-confirm p{margin:0 0 10px}",
     ".mn-done{background:var(--mn-ok-soft);border:1px solid var(--mn-ok-line);border-radius:10px;padding:10px 12px;margin:0 0 14px;font-weight:700}",
@@ -1190,6 +1191,10 @@ window.KOREN = window.KOREN || {};
         var no = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Отказ");
         panel.appendChild(h("p", null, h("b", null, "Файлът е наред: "), plural(nSkills, "умение", "умения") + ", " + pts + " точки. " +
           "Внасянето ще замени сегашния напредък на това устройство. Продължаваш ли?"));
+        if (chk && chk.unbacked > 0) {
+          panel.appendChild(h("p", { class: "mn-warn", role: "alert" }, h("b", null, "Внимание: "),
+            plural(chk.unbacked, "умение има", "умения имат") + " ниво без нито една решена задача. Файлът може да е променен на ръка. Такива нива не показват какво знае ученикът."));
+        }
         panel.appendChild(h("div", null, yes, no));
         panel.hidden = false;
         no.addEventListener("click", function () { hidePanel(); msg.textContent = "Внасянето е отказано."; imp.focus(); });

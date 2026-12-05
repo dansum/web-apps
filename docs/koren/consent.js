@@ -1,5 +1,7 @@
 /*
  * D4 (ДЧ) — Google Analytics with a cookie-consent banner.
+ * Copy for „Корен“: Bulgarian text for children under 14, equal buttons, link to the own data page,
+ * Google signals and ad personalisation off.
  *
  * Google Analytics loads ONLY after the visitor clicks "Accept".
  * Until then (and after "Decline") nothing is sent to Google and no cookies are set.
@@ -17,8 +19,8 @@
 
   var TEXT = {
     bg: {
-      msg: 'Искаме да броим колко хора отварят тези страници. За това ползваме Google Analytics, който слага бисквитки. Съгласен ли си?',
-      yes: 'Приемам', no: 'Отказвам', more: 'Повече', moreUrl: 'https://policies.google.com/technologies/partner-sites?hl=bg'
+      msg: 'Искаме да броим колко хора ползват „Корен“. За това ползваме Google Analytics, който слага бисквитки. Без тях всичко работи. Ако си под 14 години, попитай родител. Съгласен ли си?',
+      yes: 'Приемам', no: 'Отказвам', more: 'Лични данни', moreUrl: '#/about/data'
     },
     en: {
       msg: 'We would like to count how many people open these pages. For that we use Google Analytics, which sets cookies. Is that OK with you?',
@@ -44,7 +46,7 @@
       ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
     });
     window.gtag('js', new Date());
-    window.gtag('config', GA_ID);
+    window.gtag('config', GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
@@ -70,10 +72,9 @@
       '#d4c .b{display:flex;gap:8px;flex-wrap:wrap}' +
       '#d4c button{flex:1 1 120px;font:inherit;font-weight:600;padding:9px 14px;border-radius:10px;cursor:pointer;' +
       'border:1px solid #1b1d22;background:#fff;color:#1b1d22}' +
-      '#d4c button.y{background:#1b1d22;color:#fff}' +
+
       '@media (prefers-color-scheme:dark){#d4c{background:#1b1e24;color:#eceef2;border-color:#2a2e36}' +
-      '#d4c a{color:#7d9bff}#d4c button{background:#1b1e24;color:#eceef2;border-color:#eceef2}' +
-      '#d4c button.y{background:#eceef2;color:#1b1e24}}';
+      '#d4c a{color:#7d9bff}#d4c button{background:#1b1e24;color:#eceef2;border-color:#eceef2}}';
 
     box = document.createElement('div');
     box.id = 'd4c';
@@ -87,13 +88,14 @@
     var p = document.createElement('p');
     p.textContent = t.msg + ' ';
     var a = document.createElement('a');
-    a.href = t.moreUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t.more;
+    a.href = t.moreUrl; a.textContent = t.more;
+    if (/^https?:/.test(t.moreUrl)) { a.target = '_blank'; a.rel = 'noopener'; }
     p.appendChild(a);
     box.appendChild(p);
 
     var row = document.createElement('div');
     row.className = 'b';
-    // "Decline" is as easy to reach as "Accept" (GDPR).
+    // "Decline" looks the same and is as easy to reach as "Accept" (GDPR).
     var no = document.createElement('button');
     no.type = 'button'; no.textContent = t.no;
     no.onclick = function () { set('denied'); clearGA(); hide(); };

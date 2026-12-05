@@ -104,3 +104,6 @@
 }
 
 .tutor [hidden] { display: none !important; }
+.tutor-eu { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 4px; font-size: .9rem; line-height: 1.4; cursor: pointer; }
+.tutor-eu input { margin-top: 3px; flex: none; width: 18px; height: 18px; accent-color: var(--btn); }
+.tutor-note { margin: 0 0 8px; font-size: .85rem; color: var(--text-2); }

@@ -676,7 +676,15 @@ window.KOREN = window.KOREN || {};
     var g = catalog().grand; if (!g) return;
     toast("Голяма награда: " + g.title + "! Виж кода в албума.", { emoji: g.emoji, big: true, timeout: 0, href: cfg.albumHref, linkText: "Към албума" });
   }
+  // По време на упражнение или изпит наградите чакат до резултата (тестери 03, 07): не закриват задачата.
+  var held = null;
+  function hold(on) {
+    if (on) { if (!held) held = []; return; }
+    var q = held; held = null;
+    if (q) q.forEach(announce);
+  }
   function announce(out) {
+    if (held) { held.push(out); return; }
     out.messages.forEach(function (m) { toast(m, { emoji: "✦" }); });
     var u = out.unlocked;
     if (u.length === 1) {
@@ -890,7 +898,7 @@ window.KOREN = window.KOREN || {};
     state: state, onEvent: onEvent, achievements: achievements, rules: rulesText,
     exportState: exportState, importState: importState, reset: reset,
     setDailyCap: setDailyCap, setAvatar: setAvatar, unlockedParts: function () { return Object.keys(unlockedParts()); },
-    avatarSVG: avatarSVG, renderAvatar: renderAvatar, renderAlbum: renderAlbum, renderMini: renderMini, toast: toast,
+    avatarSVG: avatarSVG, renderAvatar: renderAvatar, renderAlbum: renderAlbum, renderMini: renderMini, toast: toast, hold: hold,
     attach: attach, sync: function () { return syncFromEngine(false); },
     config: function (o) { if (isObj(o)) Object.keys(o).forEach(function (k) { if (k in cfg) cfg[k] = o[k]; }); return clone(cfg); },
     // Само за тестове

@@ -25,16 +25,21 @@ window.KOREN = window.KOREN || {};
   var API = "https://openrouter.ai/api/v1/chat/completions";
   var KEY_NAME = "koren.tutor.key";
   var MODEL_PREF = "koren.tutor.model";
+  var EU_PREF = "koren.tutor.eu"; // „1“ (по подразбиране) – само модели на Mistral в ЕС; „0“ – всички модели
   var KEYS_URL = "https://openrouter.ai/settings/keys";
   var LETTERS = ["А", "Б", "В", "Г", "Д", "Е", "Ж", "З"];
 
   // r: настройка за разсъждения (reasoning.effort) или null – без параметъра.
+  // eu: моделът се обслужва от Mistral (Франция) на сървъри в ЕС, без запазване на разговорите (ZDR).
   var MODELS = [
+    { id: "mistralai/mistral-small-2603", name: "Mistral Small 4 (ЕС)", r: null, eu: true },
+    { id: "mistralai/mistral-large-2512", name: "Mistral Large 3 (ЕС)", r: null, eu: true },
     { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", r: null },
     { id: "openai/gpt-6-luna", name: "GPT-6 Luna", r: "minimal" },
-    { id: "google/gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", r: "minimal" },
-    { id: "mistralai/mistral-small-2603", name: "Mistral Small 4", r: null }
+    { id: "google/gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", r: "minimal" }
   ];
+  // При „само ЕС“: само Mistral, без резервни доставчици, само крайни точки без запазване на данни.
+  var EU_PROVIDER = { only: ["mistral"], allow_fallbacks: false, zdr: true, data_collection: "deny" };
   // maxTokens е таванът за целия отговор на модела. При моделите с разсъждения скритите разсъждения
   // също влизат в него, затова е с резерв. Краткостта идва от правилото „1–3 кратки изречения“.
   var LIMITS = { turns: 12, maxTokens: 1500, inputChars: 400, timeoutMs: 60000 };
@@ -42,12 +47,16 @@ window.KOREN = window.KOREN || {};
   var T = {
     title: "Ментор (ИИ)",
     privacy: "Менторът е изкуствен интелект и може да греши. Разговорът отива към OpenRouter и избрания модел, често извън ЕС. Не пиши лични данни.",
+    privacyEu: "Менторът е изкуствен интелект и може да греши. Разговорът минава през OpenRouter (САЩ) и отива към модел на Mistral в ЕС, който не го пази. Не пиши лични данни.",
+    data: "Лични данни",
+    euLabel: "Само европейски модел (Mistral, Франция). Разговорът не се пази при модела. Препоръчваме го.",
+    euOff: "Изключено: можете да избирате и модели на компании от САЩ. Те може да обработват разговора извън ЕС.",
     safety: "Как пазим ученика",
     report: "Видя ли нещо нередно? Пиши на ОбР",
     scrubbed: "Скрихме лични данни от съобщението ти. Не е нужно да ги пишеш.",
     kidIntro: "Менторът се включва от учител или родител. Помоли възрастен да го включи. Дотогава ползвай подсказките в задачата.",
     adultBtn: "Аз съм възрастен – включи ментора",
-    keyIntro: "За ментора е нужен ключ за OpenRouter. OpenRouter е платена услуга: плащате с карта според думите в разговорите. Направете ключ с таван за харчене (например 2 €) и не го давайте на детето. Разговорът отива към избрания модел, често на сървъри извън ЕС. Пазим ключа само в този раздел. Изтрива се, когато затворите раздела.",
+    keyIntro: "За ментора е нужен ключ за OpenRouter. OpenRouter е платена услуга: плащате с карта според думите в разговорите. Направете ключ с таван за харчене (например 2 €) и не го давайте на детето. Пазим ключа само в този раздел. Изтрива се, когато затворите раздела.",
     keyLabel: "Ключ за OpenRouter",
     keySave: "Започни",
     keyGet: "Вземи ключ",
@@ -80,6 +89,7 @@ window.KOREN = window.KOREN || {};
     e429: "Твърде много заявки. Изчакай малко и опитай пак.",
     e400: "Моделът не прие заявката. Избери друг модел.",
     e404: "Този модел не е достъпен при защитата на данните, която ползваме. Избери друг модел.",
+    e404eu: "Европейският модел не е достъпен в момента. Опитай след малко или избери другия модел на Mistral.",
     e5xx: "OpenRouter не отговаря. Опитай след малко.",
     eNet: "Няма връзка с OpenRouter. Провери интернета.",
     eTime: "Моделът се бави твърде дълго. Опитай пак.",
@@ -103,10 +113,15 @@ window.KOREN = window.KOREN || {};
   }
   function validKey(k) { return /^[\x21-\x7e]{16,256}$/.test(k); }
 
+  function readEu() {
+    try { return localStorage.getItem(EU_PREF) !== "0"; } catch (e) { return true; }
+  }
+  function saveEu(on) { try { localStorage.setItem(EU_PREF, on ? "1" : "0"); } catch (e) { /* без запис */ } }
+  function allowed() { var eu = readEu(); return MODELS.filter(function (m) { return !eu || m.eu; }); }
   function readModel() {
-    var id = "";
+    var id = "", list = allowed();
     try { id = localStorage.getItem(MODEL_PREF) || ""; } catch (e) { /* без запис */ }
-    return MODELS.some(function (m) { return m.id === id; }) ? id : MODELS[0].id;
+    return list.some(function (m) { return m.id === id; }) ? id : list[0].id;
   }
   function saveModel(id) { try { localStorage.setItem(MODEL_PREF, id); } catch (e) { /* без запис */ } }
   function modelOf(id) { for (var i = 0; i < MODELS.length; i++) if (MODELS[i].id === id) return MODELS[i]; return MODELS[0]; }
@@ -399,11 +414,11 @@ window.KOREN = window.KOREN || {};
   }
 
   /* ---------------- грешки ---------------- */
-  function errorText(status) {
+  function errorText(status, eu) {
     if (status === 401 || status === 403) return T.e401;
     if (status === 402) return T.e402;
     if (status === 429) return T.e429;
-    if (status === 404) return T.e404;
+    if (status === 404) return eu ? T.e404eu : T.e404;
     if (status === 400 || status === 422) return T.e400;
     if (status === 408) return T.eTime;
     if (status >= 500) return T.e5xx;
@@ -486,10 +501,16 @@ window.KOREN = window.KOREN || {};
     closeBtn.setAttribute("aria-label", T.close);
     closeBtn.title = T.close;
     head.appendChild(h); head.appendChild(closeBtn);
-    var note = el("p", "tutor-privacy", T.privacy + " ");
+    var note = el("p", "tutor-privacy");
+    var noteTxt = document.createTextNode("");
+    note.appendChild(noteTxt);
     var sa = el("a", "tutor-link", T.safety);
     sa.href = "#/about/ai"; sa.target = "_blank"; sa.rel = "noopener";
     note.appendChild(sa);
+    note.appendChild(document.createTextNode(" · "));
+    var da = el("a", "tutor-link", T.data);
+    da.href = "#/about/data"; da.target = "_blank"; da.rel = "noopener";
+    note.appendChild(da);
     note.appendChild(document.createTextNode(" · "));
     var ra = el("a", "tutor-link", T.report);
     ra.href = "https://obr.education/kontakti/"; ra.target = "_blank"; ra.rel = "noopener";
@@ -499,8 +520,15 @@ window.KOREN = window.KOREN || {};
     var mLab = el("label", "tutor-model");
     mLab.appendChild(el("span", "tutor-model-l", T.model));
     var sel = el("select");
-    MODELS.forEach(function (m) { var o = el("option", null, m.name); o.value = m.id; sel.appendChild(o); });
-    sel.value = readModel();
+    // Детето избира само между моделите, които възрастният е разрешил.
+    function fillModels() {
+      sel.textContent = "";
+      allowed().forEach(function (m) { var o = el("option", null, m.name); o.value = m.id; sel.appendChild(o); });
+      sel.value = readModel();
+      noteTxt.nodeValue = (readEu() ? T.privacyEu : T.privacy) + " ";
+    }
+    fillModels();
+    self.fill = fillModels;
     mLab.appendChild(sel);
     var forgetBtn = el("button", "tutor-forget", T.forget);
     forgetBtn.type = "button";
@@ -545,14 +573,24 @@ window.KOREN = window.KOREN || {};
       a.href = KEYS_URL; a.target = "_blank"; a.rel = "noopener noreferrer";
       var st = el("p", "tutor-status" + (isErr ? " is-err" : ""), msg || "");
       st.setAttribute("role", isErr ? "alert" : "status");
-      f.appendChild(lab); f.appendChild(row); f.appendChild(a); f.appendChild(st);
+      var euLab = el("label", "tutor-eu");
+      var eu = el("input");
+      eu.type = "checkbox"; eu.checked = readEu();
+      euLab.appendChild(eu);
+      euLab.appendChild(el("span", null, T.euLabel));
+      var euNote = el("p", "tutor-note", T.euOff);
+      euNote.hidden = eu.checked;
+      eu.addEventListener("change", function () { euNote.hidden = eu.checked; });
+      f.appendChild(lab); f.appendChild(row); f.appendChild(euLab); f.appendChild(euNote); f.appendChild(a); f.appendChild(st);
       f.addEventListener("submit", function (e) {
         e.preventDefault();
         var k = inp.value.trim();
         if (!k) { st.className = "tutor-status is-err"; st.textContent = T.keyEmpty; inp.focus(); return; }
         if (!validKey(k)) { st.className = "tutor-status is-err"; st.textContent = T.keyBad; inp.focus(); return; }
         writeKey(k);
+        saveEu(eu.checked);
         inp.value = "";
+        panels.forEach(function (p) { if (p.fill) p.fill(); });
         panels.forEach(function (p) { if (p !== self && p.needsKey) p.refresh(); });
         startChat();
       });
@@ -705,7 +743,7 @@ window.KOREN = window.KOREN || {};
         max_tokens: LIMITS.maxTokens,
         temperature: 0.4,
         // Само доставчици, които не пазят и не обучават върху разговорите (OpenRouter provider routing).
-        provider: { data_collection: "deny" }
+        provider: model.eu ? EU_PROVIDER : { data_collection: "deny" }
       };
       if (model.r) payload.reasoning = { effort: model.r, exclude: true };
       var headers = { "Authorization": "Bearer " + key, "Content-Type": "application/json", "X-Title": "Koren OBR" };
@@ -794,7 +832,7 @@ window.KOREN = window.KOREN || {};
             undo(); // спряно отвън („Забрави ключа“): репликата не се брои
             return;
           }
-          if (e && typeof e.status === "number") { fail(errorText(e.status), e.status); return; }
+          if (e && typeof e.status === "number") { fail(errorText(e.status, model.eu), e.status); return; }
           if (e && e.message === "stream") { fail(T.eStream); return; }
           fail(T.eNet);
         });

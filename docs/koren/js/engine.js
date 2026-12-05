@@ -1039,10 +1039,31 @@ window.KOREN = window.KOREN || {};
     // Ако уникалните задачи не стигат, сесията е по-къса — не повтаряме задача.
     chosen.forEach(function (c) { usedKeys[exKey(c.ex)] = 1; });
     return shuffle(chosen, rng).map(function (c) {
-      var ex = clone(c.ex);
+      var ex = mixChoices(clone(c.ex), rng);
       ex._source = c.src;
       return { skillId: skillId, exercise: ex };
     });
+  }
+
+  // Тестер 07, т. 5: верният отговор беше „А“ в почти половината задачи. Разбъркваме изборите при всяко
+  // показване. Не пипаме: числа (остават по ред), „да/не“, избори, които сочат други избори („всички изброени“),
+  // и задачи, чиито подсказки или обяснение назовават буква („отговор Б“). ex.keepOrder спира разбъркването.
+  var REFERS = /всички|нито (един|едно|една)|и двете|изброените|горните|никой от|друг отговор|^[АБВГ](\s*(и|,)\s*[АБВГ])+$/i;
+  var NAMES_LETTER = /(^|[\s(„])[АБВГД]\)|отговор [АБВГД]\b|„[АБВГД]“|избор [АБВГД]\b/;
+  var YESNO = /^(да|не|вярно|невярно|грешно|true|false)$/i;
+  function mixChoices(ex, rng) {
+    if (!ex || (ex.type !== "choice" && ex.type !== "multi") || ex.keepOrder || !Array.isArray(ex.choices) || ex.choices.length < 2) return ex;
+    var ch = ex.choices.map(String);
+    if (ch.every(function (c) { return /^[\s\d.,−\-–+%€°:\/]+[a-zа-я.²³°%]*$/i.test(c); })) return ex;
+    if (ch.every(function (c) { return YESNO.test(c.trim()); })) return ex;
+    if (ch.some(function (c) { return REFERS.test(c.trim()); })) return ex;
+    if ([ex.explanation].concat(ex.hints || []).some(function (h) { return typeof h === "string" && NAMES_LETTER.test(h); })) return ex;
+    var idx = ex.choices.map(function (c, i) { return i; });
+    shuffle(idx, rng);
+    ex.choices = idx.map(function (k) { return ex.choices[k]; });
+    if (ex.type === "choice") ex.answer = idx.indexOf(ex.answer);
+    else ex.answer = ex.answer.map(function (a) { return idx.indexOf(a); }).sort(function (a, b) { return a - b; });
+    return ex;
   }
 
   function newSession(kind, extra, items, seed) {
@@ -1949,15 +1970,17 @@ window.KOREN = window.KOREN || {};
     if (obj.activity != null && !isObj(obj.activity)) return bad;
     if (obj.points != null && !(typeof obj.points === "number" && isFinite(obj.points))) return bad;
     obj = { skills: obj.skills, activity: obj.activity || {}, points: obj.points || 0 };
-    var ids = Object.keys(obj.skills), attempts = 0;
+    var ids = Object.keys(obj.skills), attempts = 0, unbacked = 0;
     for (var i = 0; i < ids.length; i++) {
       var s = obj.skills[ids[i]];
       if (!/^[a-z][a-z0-9-]*\.[a-z0-9.-]+$/.test(ids[i]) || !isObj(s) || typeof s.level !== "number") return bad;
       attempts += +s.attempts || 0;
+      // Тестер 07, т. 1: ниво без нито един опит и без „Тествай ме“ – вероятно е писано на ръка.
+      if (s.level >= 2 && !(+s.attempts > 0) && !s.inferred) unbacked++;
     }
     var days = Object.keys(obj.activity);
     for (var j = 0; j < days.length; j++) if (!/^\d{4}-\d{2}-\d{2}$/.test(days[j]) || !isObj(obj.activity[days[j]])) return bad;
-    return { ok: true, skills: ids.length, points: Math.max(0, Math.round(obj.points)), attempts: attempts,
+    return { ok: true, skills: ids.length, points: Math.max(0, Math.round(obj.points)), attempts: attempts, unbacked: unbacked,
       empty: !ids.length && !days.length && !(obj.points > 0) };
   }
   // Има ли сегашният напредък нещо за губене?
