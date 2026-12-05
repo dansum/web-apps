@@ -2218,11 +2218,15 @@ window.KOREN = window.KOREN || {};
   function askConfidence() { return uiPrefs().askConfidence !== false; }
 
   var KIND_TITLE = { practice: "Упражнение", quiz: "Тест на раздела", challenge: "Предизвикателство за курса", review: "Преговор",
-    placement: "Тест за ниво", retest: "Препитване" };
+    placement: "Тест за ниво", retest: "Препитване", exam: "Изпит", checkup: "Тест за напредъка" };
+  // Тестове без подсказки и без въпрос за увереността (v0.6). Менторът (ИИ) се показва след отговора.
+  var TEST_KINDS = { exam: 1, checkup: 1 };
   // Спокойна бележка над задачите (какво става при грешка).
   var KIND_NOTE = {
     placement: "Покажи какво вече знаеш. По 2 задачи на умение. Грешките тук не свалят нивото.",
-    retest: "Проверяваме дали още помниш. Грешен отговор сваля умението с едно ниво — после лесно го връщаш с упражнение."
+    retest: "Проверяваме дали още помниш. Грешен отговор сваля умението с едно ниво — после лесно го връщаш с упражнение.",
+    exam: "Задачите са дословно от изпита. Отговорът се сравнява с официалния ключ. Изпитът не сменя нивата на уменията.",
+    checkup: "Верен отговор качва умението с едно ниво, грешен го сваля с едно. Тук няма подсказки."
   };
 
   // Обхват на тест за ниво: {subject, grade?, unitId?} от адреса (s, g, u).
@@ -2316,6 +2320,11 @@ window.KOREN = window.KOREN || {};
     var e = eng();
     var marks = []; // "ok" | "bad" | "hint"
     var cur = typeof session.index === "number" ? session.index : 0;
+    var openTutorSlot = null;   // панелът на ментора (ИИ) за текущата задача
+    function closeTutor() {
+      if (openTutorSlot && K.tutor && typeof K.tutor.close === "function") safe(function () { K.tutor.close(openTutorSlot); });
+      openTutorSlot = null;
+    }
 
     function shell() {
       var total = session.items.length;
@@ -2337,6 +2346,7 @@ window.KOREN = window.KOREN || {};
     }
 
     function showQuestion() {
+      closeTutor();
       if (cur >= session.items.length) return finish();
       app.innerHTML = shell();
       var holder = app.querySelector('[data-slot="q"]');
@@ -2346,16 +2356,18 @@ window.KOREN = window.KOREN || {};
     function questionCard(item) {
       var ex = item.exercise || {};
       var sk = safe(function () { return e.getSkill(item.skillId); });
-      var state = { hintsShown: 0, checked: false, attemptNo: 0, start: Date.now(), graded: false, confidence: 0 };
+      var state = { hintsShown: 0, checked: false, attemptNo: 0, start: Date.now(), graded: false, confidence: 0, success: 0 };
       var hints = ex.hints || [];
       var qid = "q" + cur;
+      var testMode = !!TEST_KINDS[meta.kind];
 
       var card = document.createElement("form");
       card.className = "card question-card pop";
       card.setAttribute("novalidate", "");
       card.setAttribute("aria-labelledby", qid + "-prompt");
       var html = "";
-      if (sk && meta.kind !== "practice") html += '<div class="question-skill">' + esc(sk.title) + "</div>";
+      if (meta.kind === "exam") html += '<div class="question-skill">Задача ' + esc(item.n || cur + 1) + (item.points ? " · " + esc(fmtPts(item.points)) + " " + (item.points === 1 ? "точка" : "точки") : "") + "</div>";
+      else if (sk && meta.kind !== "practice") html += '<div class="question-skill">' + esc(sk.title) + "</div>";
       html += '<div class="prompt" id="' + qid + '-prompt" data-slot="prompt"></div>';
 
       if (ex.type === "choice" || ex.type === "multi") {
@@ -2376,7 +2388,7 @@ window.KOREN = window.KOREN || {};
           (isNum && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>" +
           '<p class="input-note" id="' + qid + '-note" aria-live="polite" hidden></p>';
       }
-      if (askConfidence()) {
+      if (askConfidence() && !testMode) {
         html += '<div class="confidence" role="group" aria-labelledby="' + qid + '-conf"><div class="conf-head">' +
           '<span id="' + qid + '-conf">Колко си сигурен? <span class="muted">(по желание)</span></span>' +
           '<button type="button" class="conf-off" data-act="conf-off">Не питай</button></div><div class="conf-opts">' +
@@ -2387,8 +2399,11 @@ window.KOREN = window.KOREN || {};
       html += '<div class="feedback" role="status" aria-live="polite"></div>';
       html += '<div class="practice-actions">' +
         '<button type="submit" class="btn btn-primary" data-act="check">Провери</button>' +
-        (hints.length ? '<button type="button" class="btn btn-ghost" data-act="hint">Подсказка (' + hints.length + ")</button>" : "") +
+        (hints.length && !testMode ? '<button type="button" class="btn btn-ghost" data-act="hint">Подсказка (' + hints.length + ")</button>" : "") +
         '<span class="spacer"></span><button type="button" class="btn btn-ghost btn-small" data-act="skip">Не знам</button></div>';
+      // v0.6: „Попитай ментора (ИИ)“ (15.1) и „Научи повече“ (15.2) — под задачата.
+      html += '<div class="help-row" data-slot="help"></div><div class="tutor-slot" data-slot="tutor"></div>' +
+        '<section class="learn-more" data-slot="more" hidden aria-label="Научи повече"></section>';
       card.innerHTML = html;
 
       var slots = { prompt: inline(ex.prompt) };
@@ -2398,6 +2413,47 @@ window.KOREN = window.KOREN || {};
       var fb = card.querySelector(".feedback");
       var hintBox = card.querySelector(".hints");
       var actions = card.querySelector(".practice-actions");
+      var helpRow = card.querySelector('[data-slot="help"]');
+      var tutorSlot = card.querySelector('[data-slot="tutor"]');
+      var moreBox = card.querySelector('[data-slot="more"]');
+      openTutorSlot = tutorSlot;
+
+      // Ментор с ИИ: в упражнението — винаги; в тест — едва след като отговорът е оценен.
+      function updateHelp() {
+        if (!K.tutor || typeof K.tutor.open !== "function") return;
+        if (testMode && !state.graded) { helpRow.textContent = ""; return; }
+        if (helpRow.querySelector('[data-act="tutor"]')) return;
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "btn btn-ghost btn-small tutor-btn-open"; b.setAttribute("data-act", "tutor");
+        b.setAttribute("aria-expanded", "false");
+        b.innerHTML = '<span aria-hidden="true">💬</span> Попитай ментора (ИИ)';
+        helpRow.appendChild(b);
+      }
+      function tutorSkill() {
+        if (sk) return sk;
+        // Задача от изпит без умение: само предметът и класът на изпита.
+        return { id: item.skillId || (session.paperId || "exam"), title: meta.subtitle || meta.title, subject: meta.subject || "", grade: meta.grade || null };
+      }
+      function openTutor(btn) {
+        var ans = null;
+        try { ans = readAnswer(); } catch (e2) { ans = null; }
+        var r = safe(function () {
+          return K.tutor.open(tutorSlot, { skill: tutorSkill(), exercise: ex, studentAnswer: ans, onClose: function () {
+            btn.setAttribute("aria-expanded", "false");
+            if (document.body.contains(btn)) btn.focus();
+          } });
+        }, null);
+        if (r) btn.setAttribute("aria-expanded", "true");
+      }
+      // „Научи повече“: при грешка, „Не знам“ или втора подсказка. Връзките се отварят в нов раздел.
+      function showLearnMore() {
+        if (!moreBox.hidden || !item.skillId) return;
+        var list = resourcesOf(item.skillId, 3);
+        if (!list.length) return;
+        moreBox.innerHTML = '<h3 class="h-small">Научи повече</h3>' + resourceList(list);
+        moreBox.hidden = false;
+      }
+      updateHelp();
 
       function readAnswer() {
         if (ex.type === "choice") {
@@ -2433,6 +2489,7 @@ window.KOREN = window.KOREN || {};
           if (left <= 0) hb.disabled = true;
           hb.textContent = left > 0 ? "Още подсказка (" + left + ")" : "Няма още подсказки";
         }
+        if (state.hintsShown >= 2) showLearnMore();
       }
 
       function mentorMessage(ans) {
@@ -2447,6 +2504,12 @@ window.KOREN = window.KOREN || {};
         fb.textContent = "";
         var t = document.createElement("div"); t.className = "fb-title";
         t.textContent = ok ? pick(["Вярно! Браво!", "Точно така!", "Отлично!", "Супер, вярно е!"]) : (final ? (ans === null ? "Няма проблем. Ето как се решава:" : "Не е вярно.") : "Още не е вярно.");
+        if (ok && state.success > 0) {
+          var sp = document.createElement("span"); sp.className = "success-delta";
+          sp.textContent = " +" + state.success + " ✦";
+          sp.setAttribute("aria-label", "Успех: плюс " + state.success);
+          t.appendChild(sp);
+        }
         fb.appendChild(t);
         if (!ok && !final) {
           var msg = mentorMessage(ans);
@@ -2543,6 +2606,7 @@ window.KOREN = window.KOREN || {};
           res = safe(function () { return e.submitAnswer(session, ans, opts); }, null) ||
             safe(function () { return e.checkAnswer(ex, ans); }, { correct: false, expected: "" });
           if (res.invalid) { state.graded = false; state.attemptNo--; session.index = cur; showInvalid(res); return; }
+          state.success = res.game && res.game.success > 0 ? res.game.success : 0;
           rememberConfidence(nAns);
           lockConfidence();
           marks[cur] = res.correct ? (usedHint ? "hint" : "ok") : "bad";
@@ -2554,6 +2618,8 @@ window.KOREN = window.KOREN || {};
         if (dots[cur]) dots[cur].className = marks[cur];
 
         var firstConf = state.attemptNo === 1 ? state.confidence : 0;
+        updateHelp();
+        if (!res.correct) showLearnMore();
         if (res.correct) {
           renderFeedback(true, res, ans, true); markChoices(); toNextButtons(true);
         } else if (state.attemptNo >= 3) {
@@ -2630,6 +2696,8 @@ window.KOREN = window.KOREN || {};
         }
         var res = safe(function () { return e.checkAnswer(ex, ex.type === "multi" ? [] : ""); }, { correct: false, expected: "" });
         renderFeedback(false, res, null, true); markChoices(); toNextButtons(false);
+        updateHelp();
+        showLearnMore();
       }
 
       card.addEventListener("submit", function (ev) { ev.preventDefault(); if (!state.checked) check(); else goNext(); });
@@ -2653,6 +2721,7 @@ window.KOREN = window.KOREN || {};
           });
           return;
         }
+        if (act === "tutor") { openTutor(b); return; }
         if (act === "hint") showHint();
         else if (act === "skip" || act === "solution") giveUp();
         else if (act === "next") goNext();
@@ -2693,6 +2762,8 @@ window.KOREN = window.KOREN || {};
       var hinted = typeof res.hinted === "number" ? res.hinted :
         (session.answers || []).filter(function (a) { return a && a.usedHint && a.correct; }).length;
       if (meta.kind === "placement") showPlacementResult(res, meta, session);
+      else if (meta.kind === "exam") showExamResult(res, meta, session);
+      else if (meta.kind === "checkup") { lastCheckupResult = res; navigate("#/progress?mode=change"); }
       else showResult(res, meta, hinted, session);
     }
 
