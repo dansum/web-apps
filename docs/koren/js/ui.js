@@ -3868,6 +3868,7 @@ window.KOREN = window.KOREN || {};
     var html = '<div class="practice"><div class="card result-hero pop"><h1 class="page-title">Изпитът е готов</h1>' +
       '<div class="result-score">' + (res.correct | 0) + "/" + (res.total | 0) + "</div>" +
       '<p class="muted">' + esc(p.title) + " · " + fmtPts(res.examPoints) + " от " + fmtPts(res.maxPoints) + " точки за задачите тук" +
+      (officialMax(p) > res.maxPoints ? " (целият изпит е от " + fmtPts(officialMax(p)) + " точки)" : "") +
       (g ? ' · <span class="success-delta">+' + g + " ✦</span>" : "") + "</p>" +
       (res.answered < res.total ? '<p class="small muted">Отговорени: ' + (res.answered | 0) + " от " + (res.total | 0) + ".</p>" : "") +
       '<p class="small exam-partial">' + esc(examPartial(p)) + "</p>" +
