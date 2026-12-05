@@ -416,6 +416,16 @@ window.KOREN = window.KOREN || {};
   }
   ui.sanitize = sanitize;
   function inline(html) { return sanitize(html, INLINE_TAGS); }
+  // Условие на задача: като inline, но и с таблици (изпитите); таблицата се плъзга сама на тесен екран.
+  function promptFrag(html) {
+    if (!/<table/i.test(String(html || ""))) return inline(html);
+    var f = sanitize(html, LESSON_TAGS);
+    Array.prototype.slice.call(f.querySelectorAll("table")).forEach(function (t) {
+      var w = document.createElement("div"); w.className = "table-wrap";
+      t.parentNode.insertBefore(w, t); w.appendChild(t);
+    });
+    return f;
+  }
 
   // Попълва <... data-slot="x"> с фрагменти.
   function fill(root, slots) {
@@ -2250,7 +2260,7 @@ window.KOREN = window.KOREN || {};
   var KIND_NOTE = {
     placement: "Покажи какво вече знаеш. По 2 задачи на умение. Грешките тук не свалят нивото.",
     retest: "Проверяваме дали още помниш. Грешен отговор сваля умението с едно ниво — после лесно го връщаш с упражнение.",
-    exam: "Задачите са дословно от изпита. Отговорът се сравнява с официалния ключ. Изпитът не сменя нивата на уменията.",
+    exam: "Задачите и ключът са от изпита. Таблици и картинки понякога са описани с думи. Изпитът не сменя нивата на уменията.",
     checkup: "Верен отговор качва умението с едно ниво, грешен го сваля с едно. Тук няма подсказки."
   };
 
@@ -2359,7 +2369,8 @@ window.KOREN = window.KOREN || {};
         '<h1 class="page-title" style="font-size:1.5rem">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + "</h1>" +
         (meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
-          : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind]) + "</p>" : "")) +
+          : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
+            (meta.kind === "exam" && meta.paper && meta.paper.verified === false ? " Този изпит още не е сверен с файла на МОН." : "")) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         '<div class="practice-top"><div class="bar thick" role="progressbar" aria-label="Напредък в сесията" aria-valuemin="0" aria-valuemax="' + total +
         '" aria-valuenow="' + cur + '"><span style="width:' + pct + '%"></span></div><span class="small muted"><b>' + Math.min(cur + 1, total) + "</b> от " + total + "</span></div>" +
@@ -2428,7 +2439,7 @@ window.KOREN = window.KOREN || {};
         '<section class="learn-more" data-slot="more" hidden aria-label="Научи повече"></section>';
       card.innerHTML = html;
 
-      var slots = { prompt: inline(ex.prompt) };
+      var slots = { prompt: promptFrag(ex.prompt) };
       (ex.choices || []).forEach(function (c, i) { slots["c" + i] = inline(c); });
       fill(card, slots);
 

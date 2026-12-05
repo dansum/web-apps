@@ -484,8 +484,10 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .lesson-block.example { border-left: 6px solid var(--sky); }
 .lesson-block.tip { border-left: 6px solid var(--accent); background: var(--accent-soft); }
 .lesson-block .block-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); margin-bottom: 6px; }
-.lesson-block table { border-collapse: collapse; margin: 8px 0; }
-.lesson-block td, .lesson-block th { border: 1px solid var(--line); padding: 4px 10px; }
+.lesson-block table, .prompt table { border-collapse: collapse; margin: 8px 0; }
+.lesson-block td, .lesson-block th, .prompt td, .prompt th { border: 1px solid var(--line); padding: 4px 10px; }
+.prompt table { font-size: 1rem; }
+.prompt th { background: var(--bg); font-weight: 700; }
 .lesson-block ul, .lesson-block ol { padding-left: 1.3em; margin: .3em 0 .8em; }
 .side-card h3 { font-size: 1rem; margin-bottom: 8px; }
 .side-card + .side-card { margin-top: 14px; }
