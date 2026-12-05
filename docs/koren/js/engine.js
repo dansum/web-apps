@@ -2435,12 +2435,13 @@ window.KOREN = window.KOREN || {};
   // Документът за ученика: официалният адрес, после страницата на МОН, после копието (огледалото).
   function paperDoc(p) {
     var s = isObj(p.source) ? p.source : {};
-    if (okUrl(s.url, false)) return { url: s.url, label: "Изпитът (PDF)", official: true };
-    if (okUrl(s.page, false)) return { url: s.page, label: "Изпитите на сайта на МОН", official: true };
-    var u = okUrl(p.url, false) || okUrl(p.mirror, false) || okUrl(p.mirrorUrl, false);
-    if (!u) return null;
-    var off = /^https:\/\/(www\.)?mon\.bg\//.test(u);
-    return { url: u, label: off ? "Изпитът (PDF)" : "Изпитът (копие на PDF)", official: off };
+    var MON = /^https:\/\/(www\.)?mon\.bg\//;
+    if (okUrl(s.url, false) && MON.test(s.url)) return { url: s.url, label: "Изпитът (PDF)", official: true };
+    if (okUrl(s.page, false) && MON.test(s.page)) return { url: s.page, label: "Изпитите на сайта на МОН", official: true };
+    // Към ученика водим само към сайта на МОН. Копията (огледалата) са само за сверка от учители.
+    var u = okUrl(p.url, false);
+    if (!u || !MON.test(u)) return null;
+    return { url: u, label: "Изпитът (PDF)", official: true };
   }
   function paperBranchId(p) { return "exam.real." + p.exam + "." + p.subject + "." + p.year; }
   function taskPoints(t) { var v = +t.points; return isFinite(v) && v > 0 ? v : 1; }
