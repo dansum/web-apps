@@ -887,6 +887,10 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   var twoG = (Eb.getSkill("math.a.two") || {}).grade || 0;
   ok(phG - twoG > 1 ? nxp.some(function (x) { return x.kind === "placement"; }) && nxpIds.indexOf("math.a.two") < 0 : nxpIds.indexOf("math.a.two") >= 0,
     "клончета: далечна предпоставка (над 1 клас) → „Тествай ме“, близка → самата предпоставка");
+  var pg = Eb.startPlacement({ branch: "all", grade: 5 }, { seed: 4 });
+  ok(pg.skillIds.length > 0 && pg.skillIds.every(function (id) { return (Eb.getSkill(id) || {}).grade <= 5; }), "клончета: тест по клонче с клас → само умения до класа");
+  var pg2 = Eb.startPlacement({ branch: "grade.7", grade: 4 }, { seed: 4 });
+  ok(pg2.skillIds.length > 0, "клончета: тест по клонче над класа → всички умения на клончето");
   var far = Eb.branchNext("grade.7", 3, { grade: 11 });
   ok(far.every(function (x) { return x.kind === "placement" || !x.skillId || (Eb.getSkill(x.skillId) || {}).grade >= 6 || x.kind === "review"; }), "клончета: клас на клончето е с предимство пред opts.grade");
   var ord = Eb.branchNext("all", 3, { grade: 5 });

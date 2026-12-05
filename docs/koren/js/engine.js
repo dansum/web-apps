@@ -1043,7 +1043,16 @@ window.KOREN = window.KOREN || {};
   // най-много PLACEMENT.maxItems задачи. При повече умения — равномерно по реда на програмата,
   // като първо се взимат недоказаните (ниво < 3). Задачите вървят по реда на програмата (от лесно към трудно).
   function placementScope(o) {
-    if (o.branch) return branchSkills(o.branch).filter(isPracticable);
+    if (o.branch) {
+      var bl = branchSkills(o.branch).filter(isPracticable);
+      // С клас (напр. от „Учи“ при „Твоят клас“): само умения до този клас; ако няма такива – всички.
+      var bg = o.grade != null && o.grade !== "" ? +o.grade : 0;
+      if (bg) {
+        var upTo = bl.filter(function (id) { var g = +((getSkill(id) || {}).grade) || 0; return g > 0 && g <= bg; });
+        if (upTo.length) return upTo;
+      }
+      return bl;
+    }
     var f = {};
     if (o.unitId) f.unitId = o.unitId;
     else { f.subject = o.subject; if (o.grade != null && o.grade !== "") f.grade = +o.grade; }

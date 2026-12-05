@@ -945,7 +945,7 @@ window.KOREN = window.KOREN || {};
       html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><div class="next-list">' +
         next.map(function (n) {
           if (n.kind === "placement") {
-            return '<a class="next-item" href="#/placement/go' + qs({ b: b.id }) + '"><span class="dot" aria-hidden="true"></span><span class="ni-body"><span class="ni-title">Тествай ме</span><br><span class="ni-reason">' + esc(n.reason) + "</span></span></a>";
+            return '<a class="next-item" href="#/placement/go' + qs({ b: b.id, g: b.kind === "grade" ? "" : (studentGrade() || ""), why: "learn" }) + '"><span class="dot" aria-hidden="true"></span><span class="ni-body"><span class="ni-title">Тествай ме</span><br><span class="ni-reason">' + esc(n.reason) + "</span></span></a>";
           }
           return nextItem(n.skillId, n.reason);
         }).join("") + "</div></section>";
@@ -1005,7 +1005,7 @@ window.KOREN = window.KOREN || {};
     var b = hasBranches() ? branchGet(id) : null;
     if (!b) { setTitle("Няма такова клонче"); app.innerHTML = notFound("такова клонче"); return; }
     var nf = api("branchNext"), next = nf ? (safe(function () { return nf(b.id, 1, { grade: studentGrade() }); }, []) || []) : [];
-    if (next.length && next[0].kind === "placement") { location.replace("#/placement/go" + qs({ b: b.id, why: "learn" })); return; }
+    if (next.length && next[0].kind === "placement") { location.replace("#/placement/go" + qs({ b: b.id, g: b.kind === "grade" ? "" : (studentGrade() || ""), why: "learn" })); return; }
     if (next.length && getSkill(next[0].skillId)) { location.replace("#/skill/" + encodeURIComponent(next[0].skillId)); return; }
     setTitle(b.title);
     app.innerHTML = '<div class="breadcrumbs"><a href="#/branches">Клончета</a> › <a href="' + branchHref(b.id) + '">' + esc(b.title) + "</a></div>" +
@@ -2230,7 +2230,9 @@ window.KOREN = window.KOREN || {};
     if (q && q.b) {
       var br = hasBranches() ? branchGet(q.b) : null;
       if (!br) return null;
-      return { scope: { branch: br.id }, label: br.title, subject: br.subject ? subjectOf(br.subject) : null, branch: br };
+      var bgr = validGrade(q.g), bsc = { branch: br.id };
+      if (bgr) bsc.grade = bgr;
+      return { scope: bsc, label: br.title + (bgr ? ", до " + bgr + ". клас" : ""), subject: br.subject ? subjectOf(br.subject) : null, branch: br };
     }
     var subj = subjectOf(q && q.s);
     if (!subj) return null;
@@ -2322,8 +2324,9 @@ window.KOREN = window.KOREN || {};
       return '<div class="practice">' +
         '<div class="breadcrumbs"><a href="' + esc(meta.back) + '">← Назад</a></div>' +
         '<h1 class="page-title" style="font-size:1.5rem">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + "</h1>" +
-        (meta.kind === "placement" && meta.arg && meta.arg.why === "learn" && cur === 0 ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото.</p>' : "") +
-        (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind]) + "</p>" : "") +
+        (meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
+          ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
+          : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind]) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         '<div class="practice-top"><div class="bar thick" role="progressbar" aria-label="Напредък в сесията" aria-valuemin="0" aria-valuemax="' + total +
         '" aria-valuenow="' + cur + '"><span style="width:' + pct + '%"></span></div><span class="small muted"><b>' + Math.min(cur + 1, total) + "</b> от " + total + "</span></div>" +
