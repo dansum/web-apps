@@ -171,7 +171,8 @@ if (!load("js/engine.js")) { report(); }
 
 // Ред на зареждане както в index.html; останалите файлове след тях по азбучен ред.
 var known = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "geography.js",
-  "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js", "textbooks.js", "branches.js"];
+  "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js", "textbooks.js", "branches.js",
+  "exams.js", "experiences.js", "resources.js", "rewards.js"];
 var dataFiles = fs.existsSync(DATA) ? fs.readdirSync(DATA).filter(function (f) { return /\.js$/.test(f); }) : [];
 dataFiles.sort(function (a, b) {
   var ia = known.indexOf(a), ib = known.indexOf(b);
@@ -469,6 +470,33 @@ var branchSummary = null;
   branchSummary = byKind;
 })();
 
+// ---- 3г. v0.6: истински изпити, видеа и статии, 3D преживявания (раздели 15.2, 15.3, 16.1) ----
+// Всеки skill id съществува; адресите са https или относителни към ../chp/ и ../history/; изпитите имат източник.
+var extraSummary = null;
+(function () {
+  if (typeof E.validateExtras !== "function") return err("ядро", "липсва engine.validateExtras (v0.6)");
+  var FILE = { exams: "exams.js", resources: "resources.js", experiences: "experiences.js" };
+  var vx = E.validateExtras();
+  vx.errors.forEach(function (e) { err(FILE[e.where] + (e.id ? " › " + e.id : ""), e.msg); });
+  vx.warnings.forEach(function (e) { wrn(FILE[e.where] + (e.id ? " › " + e.id : ""), e.msg); });
+  var papers = E.examPapers ? E.examPapers() : [];
+  // Ядрото върху всеки изпит: сесия с всички задачи, без промяна на нивата; бележките за сверка не стигат до ученика.
+  papers.forEach(function (p) {
+    var ses = E.startExam(p.id, { seed: 3 });
+    if (!ses || ses.items.length !== p.taskCount) err("ядро", "startExam(" + p.id + ") не дава всички задачи");
+    if (!p.source || !p.source.publisher || !p.source.title) err("exams.js › " + p.id, "липсва официален източник");
+    if (!p.doc) err("exams.js › " + p.id, "липсва адрес на документа");
+    if (JSON.stringify(p).indexOf("mirrors") >= 0) err("ядро", "examPapers показва mirrors за " + p.id);
+    var b = E.branch(p.branchId);
+    if (b && /огледал|сверено с две/i.test(b.note || "")) err("ядро", "клончето " + p.branchId + " показва бележка за сверка на ученика");
+  });
+  var c = C, nRes = 0, skillsRes = {};
+  (c.resources || []).forEach(function (m) { if (isPlainObj(m)) Object.keys(m).forEach(function (k) { skillsRes[k] = 1; nRes += Array.isArray(m[k]) ? m[k].length : 0; }); });
+  extraSummary = { papers: papers.length, tasks: papers.reduce(function (a, p) { return a + p.taskCount; }, 0),
+    unverified: papers.filter(function (p) { return !p.verified; }).length,
+    resources: nRes, resSkills: Object.keys(skillsRes).length, experiences: (c.experiences || []).length };
+})();
+
 // ---- 4. Цикли ----
 var color = {}, stack = [];
 function dfs(id) {
@@ -647,6 +675,10 @@ function report() {
     });
   }
   console.log("Раздели: " + Object.keys(unitIds).length);
+  if (typeof extraSummary !== "undefined" && extraSummary) {
+    console.log("v0.6: изпити " + extraSummary.papers + " (" + extraSummary.tasks + " задачи, несверени " + extraSummary.unverified + ") · видеа и статии " +
+      extraSummary.resources + " за " + extraSummary.resSkills + " умения · 3D преживявания " + extraSummary.experiences);
+  }
   if (typeof branchSummary !== "undefined" && branchSummary) {
     console.log("Клончета: " + (E.BRANCH_KINDS || []).map(function (k) { return k.title + " " + (branchSummary[k.id] || 0); }).join(" · "));
   }

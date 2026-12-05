@@ -970,5 +970,159 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(typeof E8.getSkillState("math.a.solo").practicedAt === "number", "practicedAt се пази при внос");
 })();
 
+// ---- v0.6: истински изпити (16.1) ----
+(function () {
+  console.log("v0.6: изпити, видеа, 3D, тест за напредъка, игра");
+  var k = makeCtx(fakeStorage(false)), K = k.K, E = k.E, ev = [];
+  K.game = { onEvent: function (t, d) { ev.push({ t: t, d: d }); return { success: 2 }; }, exportState: function () { return { success: 7 }; },
+    importState: function (o) { K.game._imp = o; return true; } };
+  var exq = function (p, a) { return { type: "choice", prompt: p, choices: ["А", "Б", "В"], answer: a, hints: ["п1", "п2"], explanation: "е" }; };
+  K.registerExamPaper({ id: "paper.nvo7.math.2026", exam: "nvo7", subject: "math", grade: 7, year: 2026, session: "юни", title: "НВО 7",
+    url: "https://www.mon.bg/x.pdf", source: { publisher: "МОН", title: "Официален тест", url: "https://www.mon.bg/x.pdf", page: null },
+    mirror: "https://example.org/m.pdf", mirrors: ["https://example.org/m2.pdf"], verified: false, note: "Сверено с огледало",
+    tasks: [{ n: "1", skill: "math.a.one", points: 2, exercise: exq("И1", 0) }, { n: "2", skill: null, points: 1.5, exercise: exq("И2", 1) },
+      { n: "3", skill: "math.a.two", exercise: exq("И3", 2) }, { n: "4", skill: "math.a.one", exercise: { type: "choice", prompt: "лоша" } }] });
+  K.registerBranch({ id: "exam.real", kind: "exam", title: "Истински изпити", summary: "с", note: "н" });
+  K.registerBranch({ id: "exam.real.nvo7.math.2026", kind: "exam", title: "НВО 7: 2026", summary: "с", parent: "exam.real", skills: ["math.a.one", "math.a.two"],
+    note: "Свалено от огледало, да се сравни с mon.bg." });
+  E.init();
+  var ps = E.examPapers();
+  eq(ps.length, 1, "examPapers: един изпит");
+  eq(ps[0].taskCount, 3, "examPapers: невалидната задача се пропуска");
+  eq(ps[0].maxPoints, 4.5, "examPapers: точки по ключа (2 + 1,5 + 1)");
+  ok(JSON.stringify(ps[0]).indexOf("mirrors") < 0 && JSON.stringify(ps[0]).indexOf("огледало") < 0, "examPapers: без mirrors и бележки за сверка");
+  eq(ps[0].notice, "Не е сверено с официалния файл на МОН.", "examPapers: verified:false → кратка бележка");
+  eq(ps[0].doc && ps[0].doc.url, "https://www.mon.bg/x.pdf", "examPapers: официалният адрес");
+  var br = E.branch("exam.real.nvo7.math.2026");
+  ok(br.paperId === "paper.nvo7.math.2026" && /^Източник: МОН/.test(br.note) && !/огледало/.test(br.note), "клонче на изпит: източник вместо бележка за сверка");
+  eq(E.paperOfBranch("exam.real.nvo7.math.2026"), "paper.nvo7.math.2026", "paperOfBranch");
+  var p1 = E.examPaper("paper.nvo7.math.2026");
+  ok(p1.tasks.length === 3 && p1.tasks[1].skillId === null && p1.tasks[0].exercise.prompt === "И1", "examPaper: задачите дословно");
+  ok(E.examPaper("paper.няма") === null && E.startExam("paper.няма") === null, "непознат изпит → null");
+  var ses = E.startExam("paper.nvo7.math.2026");
+  eq(ses.kind, "exam", "startExam: сесия „изпит“");
+  eq(ses.items.map(function (i) { return i.n; }), ["1", "2", "3"], "startExam: по реда в изпита");
+  var lvBefore = E.getSkillState("math.a.one").level, p0 = E.totals().points;
+  var r1 = E.submitAnswer(ses, 0, { timeMs: 3000 });
+  ok(r1.correct && r1.pointsDelta === 0, "изпит: верен отговор, без енергийни точки");
+  E.submitAnswer(ses, 0, { timeMs: 3000 });   // грешен (верен е 1)
+  E.submitAnswer(ses, 2, { timeMs: 3000 });
+  var rx = E.finishSession(ses);
+  ok(rx.kind === "exam" && rx.correct === 2 && rx.total === 3 && rx.examPoints === 3 && rx.maxPoints === 4.5, "изпит: резултат спрямо ключа (2/3, 3 от 4,5 т.)");
+  ok(rx.tasks[1].correct === false && rx.tasks[1].expected === "Б", "изпит: ключът на всяка задача");
+  ok(E.getSkillState("math.a.one").level === lvBefore && E.getSkillState("math.a.one").attempts === 0 && E.totals().points === p0, "изпит: нивата и точките не се пипат");
+  eq(E.totals().attempts, 3, "изпит: активността се брои");
+  ok(ev.some(function (x) { return x.t === "exam-paper-done" && x.d.paperId === "paper.nvo7.math.2026" && x.d.correct === 2 && x.d.total === 3; }), "игра: exam-paper-done");
+  ok(ev.filter(function (x) { return x.t === "task-correct"; }).length === 2, "игра: task-correct за верните задачи от изпита");
+  ok(ev.some(function (x) { return x.t === "task-correct" && x.d.skillId === "math.a.two"; }), "игра: task-correct със skillId");
+  eq(E.examPapers()[0].result.best, 2, "изпит: най-добрият резултат се пази");
+  ok(E.finishSession(ses) === rx, "изпит: finishSession е идемпотентна");
+  var exp = JSON.parse(E.exportProgress());
+  ok(exp.exams["paper.nvo7.math.2026"].best === 2 && exp.game && exp.game.success === 7, "износ: изпитите и дялът game");
+  ok(E.importProgress(JSON.stringify(exp)) && K.game._imp && K.game._imp.success === 7, "внос: дялът game отива в играта");
+  eq(E.examPapers()[0].result.best, 2, "внос: изпитите се пазят");
+  ok(E.validateExtras().errors.length === 0, "validateExtras: верният изпит минава");
+})();
+
+// ---- v0.6: видеа и статии (15.2), 3D преживявания (15.3) ----
+(function () {
+  var k = makeCtx(fakeStorage(false)), K = k.K, E = k.E, ev = [];
+  K.game = { onEvent: function (t, d) { ev.push({ t: t, d: d }); return { success: 3 }; } };
+  K.registerResources({ "math.a.one": [
+    { type: "article", src: "wikipedia-en", lang: "en", title: "W en", url: "https://en.wikipedia.org/wiki/X" },
+    { type: "article", src: "wikipedia-bg", lang: "bg", title: "W bg", url: "https://bg.wikipedia.org/wiki/X" },
+    { type: "video", src: "khan-bg", lang: "bg", title: "KA", url: "https://bg.khanacademy.org/v/x" },
+    { type: "video", src: "other", lang: "bg", title: "Лош", url: "http://example.org/" },
+    { type: "video", src: "khan-en", lang: "en", title: "KA en", url: "https://www.khanacademy.org/v/x" }] });
+  K.registerResources({ "math.a.one": [{ type: "exercise", src: "khan-bg", lang: "bg", title: "KA упр.", url: "https://bg.khanacademy.org/e/x" }] });
+  K.registerExperiences([
+    { id: "xp.chp.5.1", title: "Опит", summary: "с", app: "chp", grade: 5, url: "../chp/#/s/5.1", skills: ["math.a.one"] },
+    { id: "xp.history.6.1", title: "Друг", summary: "с", app: "history", grade: 9, url: "../history/#/s/6.1", vrUrl: "../history/vr.html?exp=x", skills: ["math.a.one", "math.b.three"] },
+    { id: "xp.bad", title: "Лош", app: "chp", url: "javascript:alert(1)", skills: ["math.a.one"] }]);
+  E.init();
+  var rs = E.resourcesFor("math.a.one");
+  eq(rs.map(function (r) { return r.src; }), ["khan-bg", "khan-bg", "khan-en", "wikipedia-bg", "wikipedia-en"], "resourcesFor: ред Кан бг → Кан en → Уики бг → Уики en");
+  ok(rs.every(function (r) { return /^https:/.test(r.url); }), "resourcesFor: само https (http се маха)");
+  eq(E.resourcesFor("math.a.one", 2).length, 2, "resourcesFor: лимит");
+  eq(E.resourcesFor("math.a.two"), [], "resourcesFor: без връзки → []");
+  var xs = E.experiencesFor("math.a.one");
+  eq(xs.map(function (x) { return x.id; }), ["xp.chp.5.1", "xp.history.6.1"], "experiencesFor: първо от същия клас; javascript: се маха");
+  eq(E.experiencesFor("math.b.three").length, 1, "experiencesFor: по умение");
+  eq(E.experiences({ app: "history" }).length, 1, "experiences({app})");
+  var o = E.openExperience("xp.history.6.1", { vr: true });
+  ok(o && o.url === "../history/vr.html?exp=x" && ev.some(function (x) { return x.t === "experience-opened" && x.d.id === "xp.history.6.1" && x.d.app === "history"; }), "openExperience: адрес и experience-opened към играта");
+  ok(E.openExperience("xp.няма") === null, "openExperience: непознато → null");
+  var vx = E.validateExtras();
+  ok(vx.errors.some(function (e) { return e.where === "resources" && /https/.test(e.msg); }), "validateExtras: http адрес е грешка");
+  ok(vx.errors.some(function (e) { return e.where === "experiences" && e.id === "xp.bad"; }), "validateExtras: лош адрес на преживяване е грешка");
+  K.registerResources({ "math.няма.x": [{ type: "video", src: "khan-bg", lang: "bg", title: "x", url: "https://x.org" }] });
+  ok(E.validateExtras().errors.some(function (e) { return e.id === "math.няма.x"; }), "validateExtras: непознато умение в resources");
+})();
+
+// ---- v0.6: тест за напредъка (15.4) ----
+(function () {
+  var now9 = t0, k = makeCtx(fakeStorage(false)), K = k.K, E = k.E, ev = [], lu = [];
+  E._setNow(function () { return now9; });
+  K.game = { onEvent: function (t, d) { ev.push({ t: t, d: d }); return { success: 5 }; } };
+  E.init();
+  E.on("levelup", function (c) { lu.push(c); });
+  // Начални нива: one=3, two=2, solo=1; останалите 0.
+  answerAll(E, E.startPractice("math.a.one", 6), "right");
+  answerAll(E, E.startPractice("math.a.two", 6), function (i) { return i < 5; });
+  answerAll(E, E.startPractice("math.a.solo", 6), "wrong");
+  eq([E.getSkillState("math.a.one").level, E.getSkillState("math.a.two").level, E.getSkillState("math.a.solo").level], [3, 2, 1], "тест за напредъка: начални нива");
+  var s = E.startCheckup({ n: 10, branches: ["subj.math", "няма.такова"] }, { seed: 5 });
+  eq(s.kind, "checkup", "startCheckup: сесия");
+  eq(s.items.length, 4, "startCheckup: по една задача на умение (4 умения по математика)");
+  eq(s.branches, ["subj.math"], "startCheckup: непознатите клончета се махат");
+  eq(new Set(s.items.map(function (i) { return i.skillId; })).size, 4, "startCheckup: различни умения");
+  ok(s.snapshot["math.a.one"] === 3 && s.snapshot["math.a.two"] === 2 && !("math.b.three" in s.snapshot), "startCheckup: снимка на нивата преди теста");
+  eq(E.startCheckup({ n: 2, branches: ["subj.math"] }).items.length, 2, "startCheckup: n задачи");
+  eq(E.startCheckup({ n: 5, branches: [] }).items.length, 0, "startCheckup: без клонче → празна");
+  eq(E.checkupScope(["subj.math", "subj.physics"]).length, 5, "checkupScope: обединение на клончетата");
+  ok(E.checkupLast() === null && E.checkupChange() === null, "преди първия тест — няма снимка");
+  // Верни: one (3→4), solo (1→2); грешни: two (2→1), three (0→1)
+  var want = { "math.a.one": true, "math.a.solo": true, "math.a.two": false, "math.b.three": false };
+  var p0 = E.totals().points;
+  var r = answerAll(E, s, function (i) { return want[s.items[i].skillId]; });
+  eq([E.getSkillState("math.a.one").level, E.getSkillState("math.a.solo").level, E.getSkillState("math.a.two").level, E.getSkillState("math.b.three").level],
+    [4, 2, 1, 1], "±1 ниво на отговор (0 и 1 → „Запознат“; не под „Опитано“)");
+  ok(r.kind === "checkup" && r.correct === 2 && r.up === 2 && r.down === 1, "резултат: 2 верни, 2 нагоре, 1 надолу");
+  eq(E.totals().points - p0, 20, "енергийни точки: само за верните задачи, без точки за ново ниво");
+  ok(lu.some(function (c) { return c.skillId === "math.a.one" && c.newLevel === 4; }), "levelup за качените умения");
+  ok(ev.some(function (x) { return x.t === "checkup-done" && x.d.total === 4 && x.d.correct === 2 && x.d.up === 2 && x.d.down === 1; }), "игра: checkup-done");
+  ok(E.getSkillState("math.a.one").nextRetest != null && E.getSkillState("math.a.two").nextRetest == null, "срокове: доказаното има препитване, падналото — не");
+  ok(E.levelDrops(1).some(function (d) { return d.skillId === "math.a.two" && d.kind === "checkup"; }), "паднало ниво се записва (kind „checkup“)");
+  var L = E.checkupLast();
+  ok(L && L.total === 4 && L.correct === 2 && !("before" in L) && L.changes.length === 4, "checkupLast: последният тест");
+  var ch = E.checkupChange();
+  var m5 = ch.cells.filter(function (c) { return c.subject === "math" && c.grade === 5; })[0];
+  // 5. клас: one 80→100, two 50→0 → (130 → 100)/200: 65 % → 50 %
+  ok(m5 && m5.before === 65 && m5.after === 50 && m5.delta === -15 && m5.dir === -1, "checkupChange: клетка 5. клас 65 % → 50 % (▼ −15)");
+  var m4 = ch.cells.filter(function (c) { return c.subject === "math" && c.grade === 4; })[0];
+  ok(m4 && m4.before === 0 && m4.after === 50 && m4.dir === 1, "checkupChange: клетка 4. клас ▲ +50");
+  var m6 = ch.cells.filter(function (c) { return c.subject === "math" && c.grade === 6; })[0];
+  ok(m6 && m6.dir === 0, "checkupChange: 0 → „Опитано“ не мени процента");
+  var ms = ch.subjects.filter(function (x) { return x.subject === "math"; })[0];
+  ok(ms && ms.delta === -5 && ms.up === 2 && ms.down === 1, "checkupChange: предмет (−5 %, 2 нагоре, 1 надолу)");
+  ok(ch.subjects.filter(function (x) { return x.subject === "physics"; })[0].dir === 0, "checkupChange: незасегнат предмет без промяна");
+  // Без точки за повторение: същите задачи в нов тест
+  var s2 = E.startCheckup({ n: 10, branches: ["subj.math"] }, { seed: 5 });
+  var same = s2.items.map(function (i) { return i.exercise.prompt; }).join() === s.items.map(function (i) { return i.exercise.prompt; }).join();
+  var p1 = E.totals().points;
+  answerAll(E, s2, "right");
+  ok(!same || E.totals().points === p1, "без точки за задача от предишен тест");
+  // Снимката оцелява при износ и внос; повреден запис се чисти
+  var j = JSON.parse(E.exportProgress());
+  ok(j.checkup && j.checkup.last && j.checkup.last.before && Array.isArray(j.checkup.seen), "износ: снимката на теста");
+  j.checkup.last.before["Лош ключ"] = 9; j.checkup.last.changes.push({ skillId: "x", from: 7, to: 1 }); j.checkup.seen.push("<script>");
+  ok(E.importProgress(JSON.stringify(j)), "внос с повредена снимка");
+  var j2 = JSON.parse(E.exportProgress());
+  ok(!("Лош ключ" in j2.checkup.last.before) && j2.checkup.last.changes.every(function (c) { return c.to <= 4 && c.skillId !== "x"; }) && j2.checkup.seen.indexOf("<script>") < 0, "внос: снимката се чисти");
+  ok(E.checkupChange() !== null, "снимката се пази след внос");
+  E.resetProgress();
+  ok(E.checkupLast() === null, "нулиране: без снимка");
+})();
+
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);
