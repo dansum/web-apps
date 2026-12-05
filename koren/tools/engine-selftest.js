@@ -544,7 +544,7 @@ var pBad = E3.getSkillState("math.a.one").pKnown;
 ok(typeof pBad === "number" && pBad >= 0 && pBad <= 1, "pKnown при повредена история е число 0..1 (" + pBad + ")");
 eq(E3.calibration(null).total, 0, "calibration при повредена история");
 eq(E3.getSkillState("math.a.one").history, [{ t: 0, kind: "", correct: true, hint: false }, { t: 0, kind: "", correct: false, hint: false }], "импортът чисти историята до познатите полета");
-eq(E3.version, "0.5", "версия на ядрото");
+eq(E3.version, "0.6", "версия на ядрото");
 
 // 16. v0.3: planned умения, класове, проценти
 function makeCtx3() {

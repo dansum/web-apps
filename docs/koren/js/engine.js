@@ -1892,7 +1892,14 @@ window.KOREN = window.KOREN || {};
   /* Експорт / импорт / нулиране, хранилище за други модули              */
   /* ------------------------------------------------------------------ */
 
-  function exportProgress() { return JSON.stringify(st()); }
+  // Износ: целият напредък + играта (дял game, ако js/game.js е зареден).
+  function exportProgress() {
+    var o = st();
+    if (K.game && typeof K.game.exportState === "function") {
+      try { o = clone(o); o.game = K.game.exportState(); } catch (e) { o = st(); }
+    }
+    return JSON.stringify(o);
+  }
   // Доклад 8, т. 2: строга проверка на файла с напредък. Друг JSON („Мой учебник“, произволен обект) → ok: false.
   // checkProgressFile(json|obj) → {ok, reason?, skills, points, attempts, empty}
   function checkProgressFile(json) {
@@ -1928,6 +1935,10 @@ window.KOREN = window.KOREN || {};
     var clean = sanitizeState(obj);
     if (!clean) return false;
     state = clean; save();
+    // Дял game: внася се в играта. Ако го няма — играта остава, само се синхронизира с нивата (game.js слуша „imported“).
+    if (isObj(obj.game) && K.game && typeof K.game.importState === "function") {
+      try { K.game.importState(obj.game); } catch (e) { warn("Играта не се внесе: " + e.message); }
+    }
     emit("progress", { imported: true });
     return true;
   }
@@ -1982,7 +1993,7 @@ window.KOREN = window.KOREN || {};
   var bix = null;   // { sig, list:[...], byId:{}, ids:{ id → [skillId] } }
   function branchSig() {
     var c = content();
-    return signature() + "/" + (c.branches || []).length + "/" + (c.textbooks || []).length;
+    return signature() + "/" + (c.branches || []).length + "/" + (c.textbooks || []).length + "/" + (c.examPapers || []).length;
   }
   function rawBranches() { return (content().branches || []); }
 
@@ -2066,6 +2077,14 @@ window.KOREN = window.KOREN || {};
       };
       if (isObj(raw.link) && typeof raw.link.url === "string" && /^https:\/\/[^\s"'<>]+$/.test(raw.link.url)) {
         b.link = { url: raw.link.url, label: typeof raw.link.label === "string" && raw.link.label.trim() ? raw.link.label.trim() : "Документът" };
+      }
+      // Клонче на истински изпит: за ученика — официалният източник, не бележките за сверка (16.1).
+      var pid = b.kind === "exam" ? paperOfBranch(b.id) : null;
+      if (pid) {
+        var pp = xx().paperById[pid], ps = isObj(pp.source) ? pp.source : {};
+        b.paperId = pid;
+        b.note = "Източник: " + (plainText(ps.publisher, 200) || "МОН") + (plainText(ps.title, 400) ? ", „" + plainText(ps.title, 400) + "“." : ".") +
+          (pp.verified === true ? "" : " " + UNVERIFIED_NOTE);
       }
       if (!add(b, null)) return;
       var set = {};
@@ -2638,10 +2657,7 @@ window.KOREN = window.KOREN || {};
       var c = cells[key] || (cells[key] = { subject: s.subject, grade: s.grade, skills: 0, b: 0, a: 0, up: 0, down: 0 });
       var t = subs[s.subject] || (subs[s.subject] = { subject: s.subject, skills: 0, b: 0, a: 0, up: 0, down: 0 });
       c.skills++; c.b += b; c.a += a; t.skills++; t.b += b; t.a += a;
-      if ((after[id] || 0) !== (before[id] || 0)) {
-        var u = (after[id] || 0) > (before[id] || 0) ? "up" : "down";
-        c[u]++; t[u]++;
-      }
+      if (a !== b) { var u = a > b ? "up" : "down"; c[u]++; t[u]++; }
     });
     function fin(x) {
       var b = pctOf(x.b, x.skills), a = pctOf(x.a, x.skills), d = round1(a - b);
@@ -2743,13 +2759,15 @@ window.KOREN = window.KOREN || {};
     v.warnings.forEach(function (e) { warn(e); });
     var vb = validateBranches();
     vb.errors.forEach(function (e) { warn("Клонче " + e.id + ": " + e.msg); });
+    var vx = validateExtras();
+    vx.errors.forEach(function (e) { warn(e.where + " " + e.id + ": " + e.msg); });
     applyDecay();
     K.engine._initialized = true;
     return { errors: v.errors, warnings: v.warnings, persistent: !memoryOnly };
   }
 
   K.engine = {
-    version: "0.5",
+    version: "0.6",
     LEVELS: LEVELS,
     INTERVALS: INTERVALS,
     RETEST_INTERVALS: RETEST_INTERVALS,
@@ -2776,6 +2794,13 @@ window.KOREN = window.KOREN || {};
     BRANCH_KINDS: BRANCH_KINDS.map(function (k) { return { id: k.id, title: k.title, auto: !!k.auto }; }),
     branches: branches, branch: branch, branchSkills: branchSkills, branchMastery: branchMastery, branchNext: branchNext,
     validateBranches: validateBranches,
+    // v0.6: изпити (16.1), видеа и статии (15.2), 3D преживявания (15.3), тест за напредъка (15.4)
+    EXAM_TITLES: clone(EXAM_TITLES), CHECKUP: clone(CHECKUP),
+    examPapers: examPapers, examPaper: examPaper, startExam: startExam, paperOfBranch: paperOfBranch,
+    resourcesFor: resourcesFor,
+    experiences: experiences, experience: experience, experiencesFor: experiencesFor, openExperience: openExperience,
+    startCheckup: startCheckup, checkupScope: checkupScope, checkupLast: checkupLast, checkupChange: checkupChange,
+    validateExtras: validateExtras,
     totals: totals, activity: activity,
     guessingSignal: guessingSignal, calibration: calibration,
     storage: storage,
@@ -2788,6 +2813,7 @@ window.KOREN = window.KOREN || {};
     isPersistent: function () { return !memoryOnly; },
     // Само за тестове: подмяна на часовника (fn → ms) и пренареждане на хранилището.
     _setNow: function (fn) { nowFn = typeof fn === "function" ? fn : function () { return Date.now(); }; },
-    _reload: function () { state = null; idx = null; bix = null; load(); }
+    _reload: function () { state = null; idx = null; bix = null; xix = null; load(); },
+    _game: function (on) { gameOn = on !== false; }
   };
 })(window.KOREN);
