@@ -525,7 +525,7 @@
       id: id, subject: subj, unitId: unitId, grade: g, title: title, summary: summary, prereqs: prereqs,
       source: subj === "philosophy"
         ? { doc: "Наредба 5, прил. 11", page: page, note: NOTE_PH }
-        : { doc: "Наредба 5 – Гражданско образование", page: null, note: NOTE_CV },
+        : { doc: "Наредба 5, прил. 12 (Гражданско образование)", page: null, note: NOTE_CV },
       order: ORDER[key], lesson: lesson, exercises: exercises
     };
     if (generator) s.generator = generator;

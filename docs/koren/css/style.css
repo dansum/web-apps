@@ -110,7 +110,7 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h, 72px) + 12px); }
 body {
   margin: 0;
   font-family: var(--font);
@@ -157,7 +157,7 @@ select { max-width: 100%; min-width: 0; }
   position: absolute; left: 8px; top: -60px; z-index: 100;
   background: var(--navy); color: var(--white); padding: 10px 14px; border-radius: 8px;
 }
-.skip-link:focus { top: 8px; color: var(--white); }
+.skip-link:focus { position: fixed; top: 8px; color: var(--white); }
 
 .container { width: 100%; max-width: 1140px; margin: 0 auto; padding: 0 20px; }
 
@@ -1047,3 +1047,9 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 /* Опасно действие (напр. „Изтрий профила“): червено, бял текст (6,5:1). */
 .btn-danger { background: var(--red); color: var(--white); border-color: var(--red); }
 .btn-danger:hover { filter: brightness(.92); color: var(--white); }
+
+/* Нисък екран (увеличение 200–400 %): лентата не е залепена, за да не закрива фокуса и текста. */
+@media (max-height: 520px) {
+  .site-header { position: static; }
+  html { scroll-padding-top: 12px; }
+}

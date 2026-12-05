@@ -1283,5 +1283,32 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   });
 })();
 
+// ---- Рояк 2, Р1-В4: табло „За учители“ – внос на файлове на учениците ----
+(function () {
+  console.log("Рояк 2: табло за учители с истински файлове");
+  var x = makeCtx(fakeStorage(false)), Ex = x.E;
+  Ex.init();
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/mentor.js"), "utf8"), x.ctx, { filename: "js/mentor.js" });
+  var M = x.K.mentor;
+  answerAll(Ex, Ex.startPractice("math.a.one", 6), "right");
+  var good = Ex.exportProgress(), bad = JSON.parse(good);
+  bad.skills["math.a.two"] = { level: 4, attempts: 0, correct: 0 };
+  var g = M.parseStudentFile(good, "Ученик 1.json"), b = M.parseStudentFile(JSON.stringify(bad), "<img src=x onerror=1>.json");
+  ok(g.ok && g.student.name === "Ученик 1" && g.student.unbacked === 0 && g.student.skills["math.a.one"].level === 3, "Р1-В4: истински файл се чете");
+  ok(b.ok && b.student.unbacked === 1 && b.student.skills["math.a.two"].unbacked === true && !/[<>"]/.test(b.student.name), "Р1-В4: подправеното ниво се отбелязва; името се чисти");
+  ok(!M.parseStudentFile('{"format":"koren.path","version":1,"chapters":[]}', "x").ok && !M.parseStudentFile("не е json", "y").ok, "Р1-В4: чужд файл се отказва");
+  M.rosterClear(); M.rosterAdd(g.student); M.rosterAdd(b.student); M.rosterAdd(M.parseStudentFile(good, "Ученик 1.json").student);
+  eq(M.roster().map(function (r) { return r.name; }), ["Ученик 1", "img src=x onerror=1", "Ученик 1 (2)"], "Р1-В4: еднаквите имена се различават");
+  var sk = Ex.getSkills({ subject: "math", grade: 5 });
+  var rows = M._classRows("x", sk);
+  ok(rows.length === 3 && rows.every(function (r) { return r.real && !r.demo; }) && rows[1].unbacked === 1, "Р1-В4: таблото показва внесените ученици вместо демото");
+  var csv = M.toCSV(rows, sk);
+  ok(/Нива без решени задачи/.test(csv) && /\(без решени задачи\)/.test(csv) && !/;да\r\n/.test(csv), "Р1-В4: CSV – колона за недоказаните, без „Демо: да“");
+  ok(M.analyzeClass(rows, sk).risk.some(function (r) { return /без решени задачи/.test(r.why.join(" ")); }), "Р1-В4: риск „нива без решени задачи“");
+  M.rosterClear();
+  ok(M._classRows("x", sk).every(function (r) { return r.demo; }), "Р1-В4: без файлове – обратно към демото");
+  ok(x.ctx.localStorage._data && !Object.keys(x.ctx.localStorage._data).some(function (k) { return /roster|ucheni/i.test(k); }), "Р1-В4: файловете не се пазят в localStorage");
+})();
+
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);

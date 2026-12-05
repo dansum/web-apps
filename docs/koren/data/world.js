@@ -1504,7 +1504,7 @@
       prereqs: r[6] || [], order: orderIn[key],
       source: subj === "homeland"
         ? { doc: "Наредба 5, прил. 13", page: r[4], topic: r[5], note: HOMELAND_NOTE }
-        : { doc: "Наредба 5 – Околен свят", page: null, topic: r[5], note: WORLD_NOTE }
+        : { doc: "Каталог по памет (в Наредба 5 няма стандарт „Околен свят“)", page: null, topic: r[5], note: WORLD_NOTE }
     };
     var c = CONTENT[r[0]];
     if (c) {
