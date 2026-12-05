@@ -472,24 +472,120 @@ window.KOREN = window.KOREN || {};
     return o;
   }
 
+  /* ---------------- Р1-В3: профили на едно устройство (братя и сестри) ----------------
+     Всеки профил има свой напредък (и своя игра). Профил 1 ползва стария ключ „koren.v1“, другите – „koren.v1.pN“.
+     Името е по избор и кратко (без лични данни, напр. „Профил 2“). Списъкът е в „koren.profiles.v1“. */
+  var PROFILES_KEY = "koren.profiles.v1", PROFILES_MAX = 8, PROFILE_ID_RE = /^p[1-9][0-9]{0,2}$/;
+  var profilesMem = null;   // {active, list:[{id, name, created}]}
+  function defaultProfiles() { return { active: "p1", list: [{ id: "p1", name: "Профил 1", created: 0 }] }; }
+  function cleanProfileName(x, fallback) {
+    var n = cleanStr(x, 30).replace(/[<>"'`\\]/g, "");
+    return n || fallback;
+  }
+  function loadProfiles() {
+    var raw = null, P = null;
+    if (ls) { try { raw = ls.getItem(PROFILES_KEY); } catch (e) { raw = null; } }
+    if (raw) { try { P = JSON.parse(raw); } catch (e) { P = null; } }
+    else if (profilesMem) P = profilesMem;
+    var out = defaultProfiles(), seen = {};
+    if (isObj(P) && Array.isArray(P.list)) {
+      var list = [];
+      P.list.slice(0, PROFILES_MAX).forEach(function (x) {
+        if (!isObj(x) || typeof x.id !== "string" || !PROFILE_ID_RE.test(x.id) || seen[x.id]) return;
+        seen[x.id] = 1;
+        list.push({ id: x.id, name: cleanProfileName(x.name, "Профил " + x.id.slice(1)), created: typeof x.created === "number" ? x.created : 0 });
+      });
+      if (list.length) { out.list = list; out.active = typeof P.active === "string" && seen[P.active] ? P.active : list[0].id; }
+    }
+    profilesMem = out;
+    return out;
+  }
+  function saveProfiles() {
+    if (!ls || !profilesMem) return;
+    try { ls.setItem(PROFILES_KEY, JSON.stringify(profilesMem)); } catch (e) { warn("Не мога да запиша профилите: " + e.message); }
+  }
+  function profs() { if (!profilesMem) loadProfiles(); return profilesMem; }
+  function currentProfile() { return profs().active; }
+  // Ключ в localStorage за профила: за Профил 1 – самият base (както досега), за другите – base + ".pN".
+  function profileKey(base, id) { id = id || currentProfile(); return id === "p1" ? base : base + "." + id; }
+  function storageKey() { return profileKey(STORAGE_KEY); }
+  function profiles() {
+    var P = profs();
+    return P.list.map(function (x) { return { id: x.id, name: x.name, created: x.created, active: x.id === P.active }; });
+  }
+  function addProfile(name) {
+    st();
+    var P = profs();
+    if (P.list.length >= PROFILES_MAX) return null;
+    var n = 1, ids = {};
+    P.list.forEach(function (x) { ids[x.id] = 1; });
+    while (ids["p" + n]) n++;
+    var id = "p" + n;
+    P.list.push({ id: id, name: cleanProfileName(name, "Профил " + n), created: now() });
+    saveProfiles();
+    return id;
+  }
+  function renameProfile(id, name) {
+    var x = profs().list.filter(function (p) { return p.id === id; })[0];
+    if (!x) return false;
+    x.name = cleanProfileName(name, x.name);
+    saveProfiles();
+    return true;
+  }
+  function switchProfile(id) {
+    st();
+    var P = profs();
+    if (!P.list.some(function (x) { return x.id === id; })) return false;
+    if (P.active === id) return true;
+    save();
+    forgetSession();
+    P.active = id; saveProfiles();
+    state = null; load(); applyDecay();
+    emit("profile", { id: id });
+    emit("progress", { profile: id });
+    return true;
+  }
+  function profileDataKeys(id) {
+    var k = profileKey(STORAGE_KEY, id);
+    return [k, k + ".backup", profileKey("koren.game.v1", id)];
+  }
+  // Трие профила и данните му. Последният профил не се трие (за него е „Изтрий напредъка“).
+  function deleteProfile(id) {
+    st();
+    var P = profs();
+    if (P.list.length <= 1 || !P.list.some(function (x) { return x.id === id; })) return false;
+    var wasActive = P.active === id;
+    P.list = P.list.filter(function (x) { return x.id !== id; });
+    if (ls) profileDataKeys(id).forEach(function (k) { try { ls.removeItem(k); } catch (e) { /* пропускаме */ } });
+    if (wasActive) {
+      forgetSession();
+      P.active = P.list[0].id; saveProfiles();
+      state = null; load(); applyDecay();
+      emit("profile", { id: P.active, deleted: id });
+      emit("progress", { profile: P.active });
+    } else saveProfiles();
+    return true;
+  }
+
   function load() {
     detectStorage();
     state = emptyState();
-    if (!ls) return;
+    if (!ls) { loadProfiles(); return; }
     var raw = null;
-    try { raw = ls.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+    loadProfiles();
+    try { raw = ls.getItem(storageKey()); } catch (e) { raw = null; }
     if (!raw) return;
     var parsed = null;
     try { parsed = sanitizeState(JSON.parse(raw)); } catch (e) { parsed = null; }
     if (parsed) { state = parsed; return; }
     // Повреден запис: пазим копие, за да не се загуби, и започваме наново.
-    warn("Записът на напредъка е повреден — започвам наново (копие в " + STORAGE_KEY + ".backup).");
-    try { ls.setItem(STORAGE_KEY + ".backup", raw); } catch (e2) { /* няма място — пропускаме */ }
+    warn("Записът на напредъка е повреден — започвам наново (копие в " + storageKey() + ".backup).");
+    try { ls.setItem(storageKey() + ".backup", raw); } catch (e2) { /* няма място — пропускаме */ }
   }
 
   function save() {
     if (!ls) return;
-    try { ls.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    try { ls.setItem(storageKey(), JSON.stringify(state)); }
     catch (e) { memoryOnly = true; warn("Не мога да запиша напредъка (" + e.message + ") — продължавам в паметта."); }
   }
 
@@ -2140,7 +2236,7 @@ window.KOREN = window.KOREN || {};
   // Ключовете се събират първо и после се трият, за да не се разместват индексите.
   function clearOwnKeys() {
     if (!ls) return;
-    var keys = [STORAGE_KEY + ".backup"];
+    var keys = [storageKey() + ".backup"];
     try {
       if (typeof ls.length === "number" && typeof ls.key === "function") {
         for (var i = 0; i < ls.length; i++) {
@@ -2152,7 +2248,10 @@ window.KOREN = window.KOREN || {};
     keys.forEach(function (k) { try { ls.removeItem(k); } catch (e) { /* пропускаме */ } });
   }
   function resetProgress() {
-    clearOwnKeys();
+    // При няколко профила се трият само данните на текущия; при един – всички ключове koren.* (както досега).
+    if (profs().list.length > 1) { if (ls) profileDataKeys(currentProfile()).forEach(function (k) { try { ls.removeItem(k); } catch (e) { /* пропускаме */ } }); }
+    else { clearOwnKeys(); profilesMem = null; }
+    forgetSession();
     state = emptyState(); save();
     emit("progress", { reset: true });
   }
@@ -3022,6 +3121,8 @@ window.KOREN = window.KOREN || {};
     resourcesFor: resourcesFor,
     experiences: experiences, experience: experience, experiencesFor: experiencesFor, openExperience: openExperience,
     keepSession: keepSession, resumeSession: resumeSession, forgetSession: forgetSession,
+    profiles: profiles, currentProfile: currentProfile, addProfile: addProfile, renameProfile: renameProfile,
+    switchProfile: switchProfile, deleteProfile: deleteProfile, profileKey: function (base) { return profileKey(String(base)); },
     startCheckup: startCheckup, checkupScope: checkupScope, checkupLast: checkupLast, checkupChange: checkupChange,
     validateExtras: validateExtras,
     totals: totals, activity: activity,

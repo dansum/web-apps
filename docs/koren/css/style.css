@@ -138,7 +138,14 @@ code { background: var(--bg); padding: .1em .35em; border-radius: 5px; font-size
 input, select, textarea, button { font-family: inherit; }
 select { max-width: 100%; min-width: 0; }
 
-:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 6px; }
+:focus-visible { outline: 3px solid transparent; outline-offset: 2px; box-shadow: var(--focus); border-radius: 6px; }
+/* Висок контраст (Windows): box-shadow изчезва, затова рамката е outline в системния цвят. */
+@media (forced-colors: active) {
+  :focus-visible, .answer-input input:focus, .field select:focus, .field input:focus, .map-search input:focus {
+    outline: 3px solid Highlight !important; outline-offset: 2px;
+  }
+  .choice:has(input:focus-visible) { outline: 3px solid Highlight; outline-offset: 2px; }
+}
 [tabindex="-1"]:focus { outline: none; box-shadow: none; }
 .choice input:focus-visible { box-shadow: none; }
 
@@ -389,7 +396,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .map-search input {
   flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 8px 12px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text);
 }
-.map-search input:focus { border-color: var(--navy); outline: none; }
+.map-search input:focus { border-color: var(--navy); outline: 3px solid transparent; }
 .map-wrap { position: relative; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden; }
 .map-svg { display: block; width: 100%; height: 70vh; min-height: 420px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
   background: radial-gradient(circle, var(--line) 1px, transparent 1px) 0 0 / 22px 22px; }
@@ -533,7 +540,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .answer-input input {
   font: inherit; font-size: 1.2rem; padding: 10px 14px; border: 2px solid var(--line); border-radius: 10px; min-width: 0; width: 260px; max-width: 100%; color: var(--text); background: var(--card);
 }
-.answer-input input:focus { border-color: var(--navy); outline: none; box-shadow: 0 0 0 3px var(--navy-soft); }
+.answer-input input:focus { border-color: var(--navy); outline: 3px solid transparent; box-shadow: 0 0 0 3px var(--navy-soft); }
 .answer-input .unit { font-weight: 700; color: var(--text-2); font-size: 1.1rem; }
 .multi-note { font-size: .88rem; color: var(--text-2); margin: -10px 0 12px; }
 .practice-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; align-items: center; }
@@ -807,7 +814,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .field select, .field input, .mb-add input {
   font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); min-height: 44px; width: 100%; min-width: 0;
 }
-.field select:focus, .field input:focus, .mb-add input:focus { border-color: var(--navy); outline: none; box-shadow: var(--focus); }
+.field select:focus, .field input:focus, .mb-add input:focus { border-color: var(--navy); outline: 3px solid transparent; box-shadow: var(--focus); }
 .field select[disabled] { color: var(--text-2); background: var(--bg); }
 .btn.is-disabled { opacity: .55; cursor: not-allowed; }
 .place-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; margin: 10px 0 4px; }

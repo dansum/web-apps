@@ -2,7 +2,8 @@
    API (раздел 7 на спецификацията):
      KOREN.mentor.renderProgressView(el)   „Моят напредък“
      KOREN.mentor.renderMentorView(el)     „Ментор“
-     KOREN.mentor.renderTeacherView(el)    „За учители и ментори“ (демо клас)
+     KOREN.mentor.renderTeacherView(el)    „За учители и ментори“ (демо клас или внесени файлове на учениците – Р1-В4:
+       parseStudentFile(text, name), rosterAdd(student), rosterRemove(i), rosterClear(), roster(); данните са само в паметта)
      KOREN.mentor.onWrongAnswer(exercise, userAnswer, attemptNo) → {message, kind, suggestHint}
      KOREN.mentor.celebrate(result) → string
    Допълнително: KOREN.mentor.todayPlan(limit) → [{skillId, kind:"retest"|"path"|"review"|"new"|"continue", why, href?, count?} | {kind:"placement", subject, grade, href, title, why}], KOREN.mentor.escape(str)
@@ -538,6 +539,7 @@ window.KOREN = window.KOREN || {};
     ".mn-heat th.mn-subjh{white-space:nowrap;padding:4px 6px;font-size:.8rem}",
     ".mn-heat tr.mn-me td.mn-name{font-weight:700;color:var(--mn-accent)}.mn-heat tr.mn-me td.mn-c,.mn-heat tr.mn-me td.mn-p{box-shadow:inset 0 0 0 2px var(--mn-rev-ink)}",
     ".mn-heat tfoot td{font-size:.75rem;color:var(--mn-muted);text-align:center}",
+    ".mn-heat tr.mn-unbacked td.mn-name{color:var(--mn-warn-ink);font-weight:700}.mn-heat td.mn-unb{box-shadow:inset 0 0 0 2px var(--mn-warn-line);color:var(--mn-warn-ink);font-weight:700}",
     ".mn-risk{color:var(--mn-danger);font-weight:700}",
     ".mn-warn{background:var(--mn-warn-soft);color:var(--mn-warn-ink);border-left:4px solid var(--mn-warn-line);padding:8px 10px;border-radius:6px}" +
     ".mn-danger{border-color:var(--mn-danger-line)}.mn-btn.mn-del{background:var(--mn-danger)}.mn-btn.mn-del-ghost{background:transparent;color:var(--mn-danger);border:1px solid var(--mn-danger)}",
@@ -946,9 +948,12 @@ window.KOREN = window.KOREN || {};
     return card;
   }
 
+  function profileCount() { var e = E(); return e && typeof e.profiles === "function" ? safe(function () { return e.profiles().length; }, 1) : 1; }
   /* Изтрива целия напредък и данните на ментора. Потвърждението е в страницата (без confirm()). */
   M.deleteMyData = function () {
     var e = E();
+    // Р1-В3: при няколко профила на устройството се трие само текущият профил (другите деца не губят напредъка си).
+    var multi = !!(e && typeof e.profiles === "function" && safe(function () { return e.profiles().length; }, 1) > 1);
     wiping = true;
     try {
       if (e && e.storage && e.storage.set) safe(function () { e.storage.set(STORE_KEY, null); });
@@ -957,7 +962,7 @@ window.KOREN = window.KOREN || {};
     } finally { wiping = false; }
     // Ключът и разговорите с ментора (sessionStorage) и всички други записи на „Корен“ в браузъра.
     if (typeof window !== "undefined" && window.KOREN && KOREN.tutor && typeof KOREN.tutor.forget === "function") safe(function () { KOREN.tutor.forget(); });
-    [typeof sessionStorage !== "undefined" ? sessionStorage : null, typeof localStorage !== "undefined" ? localStorage : null].forEach(function (st) {
+    [typeof sessionStorage !== "undefined" ? sessionStorage : null, !multi && typeof localStorage !== "undefined" ? localStorage : null].forEach(function (st) {
       safe(function () {
         if (!st) return;
         var ks = [];
@@ -976,7 +981,8 @@ window.KOREN = window.KOREN || {};
   function deleteCard(rootEl) {
     var card = h("section", { class: "mn-card mn-danger", "aria-labelledby": "mn-h-del" },
       h("h3", { id: "mn-h-del", text: "Изтрий моите данни" }),
-      h("p", { class: "mn-muted", text: "Изтрива нивата, точките, активността, целите, дневника и избора ти за анонимна статистика (въпросът за нея ще се появи отново) от този браузър. Не може да се върне. Ако искаш копие, първо изтегли напредъка." }));
+      h("p", { class: "mn-muted", text: "Изтрива нивата, точките, активността, целите, дневника и избора ти за анонимна статистика (въпросът за нея ще се появи отново) от този браузър. Не може да се върне. Ако искаш копие, първо изтегли напредъка." }),
+      profileCount() > 1 ? h("p", { class: "mn-muted", text: "На това устройство има няколко профила. Трие се само напредъкът на текущия профил. Другите профили остават." }) : null);
     var panel = h("div", { class: "mn-confirm", id: "mn-del-confirm", role: "group", "aria-labelledby": "mn-del-q", hidden: true });
     var open = h("button", { type: "button", class: "mn-btn mn-del-ghost", "aria-expanded": "false", "aria-controls": "mn-del-confirm", id: "mn-del-open" }, "Изтрий моите данни");
     var yes = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-del-yes" }, "Да, изтрий всичко");
@@ -2420,6 +2426,131 @@ window.KOREN = window.KOREN || {};
     return out;
   };
 
+  /* ---------- Р1-В4: истински клас от файлове с напредък ----------
+     Учителят внася файловете „Изтегли напредъка“ на учениците. Те се четат само в този браузър и се пазят
+     само в паметта на страницата (без localStorage и без мрежа): при презареждане изчезват.
+     Нива без нито една решена задача (unbacked, както в checkProgressFile) се отбелязват. */
+  var roster = [];
+  var ROSTER_MAX = 60, FILE_MAX = 5 * 1024 * 1024, ROSTER_SKILLS_MAX = 6000;
+  function num0(v) { v = +v; return isFinite(v) && v >= 0 ? v : 0; }
+  function cleanStudentName(n, i) {
+    n = String(n == null ? "" : n).replace(/\.json$/i, "").replace(/[\u0000-\u001f<>"'`\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+    return n || "Ученик " + (i + 1);
+  }
+  // parseStudentFile(text|obj, name) → {ok:true, student} | {ok:false, reason}
+  M.parseStudentFile = function (text, name) {
+    var e = E();
+    var obj = typeof text === "string" ? safe(function () { return JSON.parse(text); }, null) : text;
+    var chk = e && typeof e.checkProgressFile === "function" ? safe(function () { return e.checkProgressFile(obj); }, null) : null;
+    if (!chk || !chk.ok) return { ok: false, reason: (chk && chk.reason) || "Това не е файл с напредък от „Корен“." };
+    var skills = {}, unbacked = 0, lastAt = 0, fast = 0, timed = 0;
+    Object.keys(obj.skills).slice(0, ROSTER_SKILLS_MAX).forEach(function (id) {
+      var x = obj.skills[id];
+      var lv = Math.max(0, Math.min(4, Math.floor(num0(x.level))));
+      var att = Math.floor(num0(x.attempts)), cor = Math.min(att, Math.floor(num0(x.correct)));
+      var lp = typeof x.lastPracticed === "number" && isFinite(x.lastPracticed) ? x.lastPracticed : null;
+      var nr = typeof x.nextReview === "number" && isFinite(x.nextReview) ? x.nextReview : null;
+      var inf = x.inferred === true, unb = lv >= 2 && !(att > 0) && !inf;
+      if (unb) unbacked++;
+      if (lp && lp > lastAt) lastAt = lp;
+      (Array.isArray(x.history) ? x.history.slice(-50) : []).forEach(function (hh) {
+        if (!hh || typeof hh !== "object" || !(+hh.ms > 0)) return;
+        timed++; if (hh.correct === false && +hh.ms < 4000) fast++;
+      });
+      skills[id] = { level: lv, attempts: att, correct: cor, lastPracticed: lp, nextReview: nr, inferred: inf, unbacked: unb };
+    });
+    Object.keys(obj.activity || {}).forEach(function (k) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      var t = parseKey(k).getTime(); if (t > lastAt && num0((obj.activity[k] || {}).attempts) > 0) lastAt = t;
+    });
+    return { ok: true, student: { name: cleanStudentName(name, roster.length), skills: skills, unbacked: unbacked,
+      guessy: fast >= 8 && fast / Math.max(1, timed) >= 0.3, lastAt: lastAt || null, points: chk.points } };
+  };
+  M.rosterAdd = function (student) {
+    if (!student || roster.length >= ROSTER_MAX) return false;
+    var base = student.name, n = 2;
+    while (roster.some(function (r) { return r.name === student.name; })) student.name = base + " (" + (n++) + ")";
+    roster.push(student);
+    return true;
+  };
+  M.rosterRemove = function (i) { if (i >= 0 && i < roster.length) roster.splice(i, 1); };
+  M.rosterClear = function () { roster = []; };
+  M.roster = function () { return roster.map(function (r) { return { name: r.name, unbacked: r.unbacked, skills: Object.keys(r.skills).length }; }); };
+  function daysSince(t) { return t ? Math.max(0, Math.floor((startOfDay(new Date()) - startOfDay(new Date(t))) / DAY)) : null; }
+  function rosterRows(skills) {
+    var now = Date.now();
+    return roster.map(function (r) {
+      var att = 0, cor = 0, overdue = 0, unb = 0;
+      var cells = skills.map(function (s) {
+        var c = r.skills[s.id] || { level: 0, attempts: 0, correct: 0, nextReview: null, unbacked: false };
+        var od = isOverdue(c, now);
+        att += c.attempts; cor += c.correct; if (od) overdue++; if (c.unbacked) unb++;
+        return { level: c.level, attempts: c.attempts, correct: c.correct, overdue: od, unbacked: !!c.unbacked };
+      });
+      return { name: r.name, cells: cells, attempts: att, correct: cor, accuracy: att ? cor / att : 0, lastActive: daysSince(r.lastAt),
+        overdue: overdue, guessy: r.guessy, unbacked: unb, fileUnbacked: r.unbacked, real: true };
+    });
+  }
+  // Истинските ученици, ако има внесени файлове; иначе демо класът.
+  function classRows(key, skills) { return roster.length ? rosterRows(skills) : M.demoClass(key, skills); }
+  function isReal() { return roster.length > 0; }
+  M._classRows = classRows;
+  function unbackedWhy(n) { return plural(n, "ниво", "нива") + " без решени задачи (файлът може да е променен)"; }
+
+  function rosterCard(el) {
+    var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-roster" }, h("h3", { id: "mn-h-roster", text: "Внеси напредъка на учениците" }));
+    card.appendChild(h("p", { class: "mn-muted", text: "Всеки ученик изтегля файла си от „Моят напредък“ → „Изтегли напредъка“ и ти го дава. Избери един или много файлове." }));
+    card.appendChild(h("p", { class: "mn-muted", text: "Файловете се четат само в този браузър. Нищо не се изпраща. Данните изчезват, когато затвориш или презаредиш страницата. Името на ученика е името на файла – можеш да ползваш номер или инициали." }));
+    var file = h("input", { type: "file", accept: ".json,application/json", multiple: true, id: "mn-roster-file", style: { maxWidth: "100%" } });
+    var msg = h("div", { class: "mn-msg", role: "status", "aria-live": "polite" });
+    card.appendChild(h("label", { for: "mn-roster-file", class: "sr-only" }, "Файлове с напредък на учениците"));
+    card.appendChild(h("div", { class: "mn-row" }, file));
+    file.addEventListener("change", function () {
+      var files = Array.prototype.slice.call(file.files || []), left = files.length, bad = [], added = 0, flagged = 0;
+      if (!left) return;
+      msg.textContent = "Чета файловете…";
+      function done() {
+        if (--left > 0) return;
+        M.renderTeacherView(el);
+        var m = el.querySelector("#mn-roster-msg");
+        if (m) {
+          var t = "Внесени: " + plural(added, "ученик", "ученици") + ".";
+          if (flagged) t += " При " + plural(flagged, "ученик", "ученици") + " има нива без решени задачи – отбелязани са с ⚠.";
+          if (bad.length) t += " Не са внесени: " + bad.join("; ") + ".";
+          m.textContent = t;
+          var f = el.querySelector("#mn-roster-file"); if (f) f.focus();
+        }
+      }
+      files.forEach(function (f) {
+        var nm = cleanStudentName(f.name, 0);
+        if (f.size > FILE_MAX) { bad.push(nm + " (твърде голям)"); done(); return; }
+        if (roster.length + added >= ROSTER_MAX) { bad.push(nm + " (най-много " + ROSTER_MAX + " ученици)"); done(); return; }
+        var r = new FileReader();
+        r.onload = function () {
+          var res = M.parseStudentFile(String(r.result || ""), f.name);
+          if (res.ok && M.rosterAdd(res.student)) { added++; if (res.student.unbacked) flagged++; }
+          else bad.push(nm + " (" + (res.reason || "не е файл с напредък").replace(/\.$/, "") + ")");
+          done();
+        };
+        r.onerror = function () { bad.push(nm + " (не се чете)"); done(); };
+        r.readAsText(f);
+      });
+    });
+    msg.id = "mn-roster-msg";
+    card.appendChild(msg);
+    if (roster.length) {
+      var ul = h("ul", { class: "mn-list" });
+      roster.forEach(function (r, i) {
+        ul.appendChild(h("li", null, h("b", null, r.name + (r.unbacked ? " ⚠" : "")),
+          r.unbacked ? h("span", { class: "mn-why mn-risk" }, unbackedWhy(r.unbacked)) : null,
+          h("button", { type: "button", class: "mn-btn mn-ghost mn-small", "aria-label": "Махни " + r.name, onclick: function () { M.rosterRemove(i); M.renderTeacherView(el); } }, "Махни")));
+      });
+      card.appendChild(ul);
+      card.appendChild(h("button", { type: "button", class: "mn-btn mn-ghost", onclick: function () { M.rosterClear(); M.renderTeacherView(el); } }, "Махни всички (обратно към демото)"));
+    }
+    return card;
+  }
+
   function meRow(skills) {
     var now = Date.now(), att = 0, cor = 0, overdue = 0, last = 0;
     var cells = skills.map(function (s) {
@@ -2446,6 +2577,7 @@ window.KOREN = window.KOREN || {};
       if (st.overdue >= 4) why.push(st.overdue + " умения с просрочен преговор");
       if (st.guessy) why.push("често отговаря много бързо и грешно");
       if (!st.attempts) why.push("още не е започнал(а)");
+      if (st.unbacked) why.push(unbackedWhy(st.unbacked));
       if (why.length) risk.push({ name: st.name, why: why });
     });
     risk.sort(function (a, b) { return b.why.length - a.why.length; });
@@ -2480,10 +2612,10 @@ window.KOREN = window.KOREN || {};
     return /[",;\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   M.toCSV = function (students, skills) {
-    var head = ["Ученик"].concat(skills.map(function (s) { return plain(s.title); }), ["Точност %", "Опити", "Дни без активност", "Просрочен преговор", "Демо"]);
+    var head = ["Ученик"].concat(skills.map(function (s) { return plain(s.title); }), ["Точност %", "Опити", "Дни без активност", "Просрочен преговор", "Нива без решени задачи", "Демо"]);
     var rows = [head].concat(students.map(function (st) {
-      return [st.name].concat(st.cells.map(function (c) { return levelName(c.level); }),
-        [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.overdue, st.me ? "не" : "да"]);
+      return [st.name].concat(st.cells.map(function (c) { return levelName(c.level) + (c.unbacked ? " (без решени задачи)" : ""); }),
+        [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.overdue, st.unbacked || 0, st.demo ? "да" : "не"]);
     }));
     return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
   };
@@ -2521,16 +2653,18 @@ window.KOREN = window.KOREN || {};
       var mr = meRow(skills);
       me.attempts += mr.attempts; me.correct += mr.correct;
       if (mr.lastActive != null && (me.lastActive == null || mr.lastActive < me.lastActive)) me.lastActive = mr.lastActive;
-      M.demoClass(s.id + (grade ? "|g" + grade : "") + "|all", skills).forEach(function (st) {
+      classRows(s.id + (grade ? "|g" + grade : "") + "|all", skills).forEach(function (st) {
         var r = rows[st.name];
-        if (!r) { r = rows[st.name] = { name: st.name, pct: {}, attempts: 0, correct: 0, lastActive: st.lastActive, guessy: st.guessy, demo: true }; order.push(st.name); }
+        if (!r) { r = rows[st.name] = { name: st.name, pct: {}, attempts: 0, correct: 0, lastActive: st.lastActive, guessy: st.guessy, demo: !st.real, unbacked: 0, fileUnbacked: st.fileUnbacked || 0 }; order.push(st.name); }
         r.pct[s.id] = levelsPct(st.cells);
         r.attempts += st.attempts; r.correct += st.correct;
-        r.lastActive = Math.min(r.lastActive, st.lastActive);
+        r.lastActive = r.lastActive == null ? st.lastActive : st.lastActive == null ? r.lastActive : Math.min(r.lastActive, st.lastActive);
         r.guessy = r.guessy || st.guessy;
+        r.unbacked += st.unbacked || 0;
       });
     });
-    var students = [me].concat(order.map(function (n) { return rows[n]; }));
+    // С внесени файлове: само учениците (без реда „Аз“).
+    var students = (isReal() ? [] : [me]).concat(order.map(function (n) { return rows[n]; }));
     students.forEach(function (st) { st.accuracy = st.attempts ? st.correct / st.attempts : 0; });
     var demo = students.filter(function (x) { return !x.me; });
     var avg = {};
@@ -2543,17 +2677,18 @@ window.KOREN = window.KOREN || {};
       if (st.guessy) why.push("често отговаря много бързо и грешно");
       var behind = subs.filter(function (s) { return (st.pct[s.id] || 0) < avg[s.id] - 25; }).map(function (s) { return s.name; });
       if (behind.length) why.push("изостава по " + behind.join(", "));
+      if (st.unbacked) why.push(unbackedWhy(st.unbacked));
       if (why.length) risk.push({ name: st.name, why: why });
     });
     risk.sort(function (a, b) { return b.why.length - a.why.length; });
     var weakest = subs.slice().sort(function (a, b) { return avg[a.id] - avg[b.id]; });
-    return { subjects: subs, students: students, avg: avg, risk: risk, weakest: weakest, grade: grade };
+    return { subjects: subs, students: students, avg: avg, risk: risk, weakest: weakest, grade: grade, real: isReal() };
   };
   function overviewCSV(ov) {
-    var head = ["Ученик"].concat(ov.subjects.map(function (s) { return s.name + " %"; }), ["Точност %", "Опити", "Дни без активност", "Демо"]);
+    var head = ["Ученик"].concat(ov.subjects.map(function (s) { return s.name + " %"; }), ["Точност %", "Опити", "Дни без активност", "Нива без решени задачи", "Демо"]);
     var rows = [head].concat(ov.students.map(function (st) {
       return [st.me ? "Аз" : st.name].concat(ov.subjects.map(function (s) { return st.pct[s.id] || 0; }),
-        [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.me ? "не" : "да"]);
+        [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.unbacked || 0, st.demo ? "да" : "не"]);
     }));
     return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
   }
@@ -2584,7 +2719,7 @@ window.KOREN = window.KOREN || {};
     [["mn-l4", "80–100%"], ["mn-l3", "55–79%"], ["mn-l2", "30–54%"], ["mn-l1", "1–29%"], ["mn-l0", "0%"]].forEach(function (x) { lg.appendChild(h("span", null, h("i", { class: x[0] }), x[1])); });
     heat.appendChild(lg);
     var table = h("table", { class: "mn-heat" });
-    table.appendChild(h("caption", { class: "mn-muted", style: { textAlign: "left" } }, "Ниво по предмета за " + gradeLabel(ov.grade) + " в % (ДЕМО). Последните колони: точност и дни без активност."));
+    table.appendChild(h("caption", { class: "mn-muted", style: { textAlign: "left" } }, "Ниво по предмета за " + gradeLabel(ov.grade) + " в %" + (ov.real ? "" : " (ДЕМО)") + ". Последните колони: точност и дни без активност." + (ov.real ? " ⚠ – има нива без решени задачи." : "")));
     var trh = h("tr", null, h("th", { scope: "col", class: "mn-name" }, "Ученик"));
     ov.subjects.forEach(function (s) { trh.appendChild(h("th", { scope: "col", class: "mn-subjh", title: s.name }, h("span", { "aria-hidden": "true" }, (s.icon || "") + " "), s.name.split(" ")[0])); });
     trh.appendChild(h("th", { scope: "col", class: "mn-subjh" }, "точност"));
@@ -2592,7 +2727,8 @@ window.KOREN = window.KOREN || {};
     table.appendChild(h("thead", null, trh));
     var tb = h("tbody");
     ov.students.forEach(function (st) {
-      var tr = h("tr", { class: st.me ? "mn-me" : null }, h("td", { class: "mn-name" }, st.me ? "Аз (истински)" : st.name));
+      var tr = h("tr", { class: st.me ? "mn-me" : st.unbacked ? "mn-unbacked" : null },
+        h("td", { class: "mn-name", title: st.unbacked ? unbackedWhy(st.unbacked) : null }, st.me ? "Аз (истински)" : st.name + (st.unbacked ? " ⚠" : "")));
       ov.subjects.forEach(function (s) {
         var p = st.pct[s.id] || 0;
         tr.appendChild(h("td", { class: "mn-p " + bandClass(p), title: (st.me ? "Аз" : st.name) + " — " + s.name + ": " + p + "%" }, String(p)));
@@ -2711,8 +2847,16 @@ window.KOREN = window.KOREN || {};
       teacherSel.grade = pg && tg.some(function (x) { return x.grade === pg; }) ? pg : best ? best.grade : null;
     }
     var gradeTxt = teacherSel.grade ? gradeLabel(teacherSel.grade) : "клас";
-    wrap.appendChild(h("div", { class: "mn-demo", role: "note" }, "ДЕМО ДАННИ — измислен " + gradeTxt + " от 24 ученици"));
-    wrap.appendChild(h("p", { class: "mn-lead", text: "Така ще изглежда таблото на класа. Имената и резултатите са измислени. Редът „Аз“ е твоят истински напредък от този браузър." }));
+    if (isReal()) {
+      wrap.appendChild(h("p", { class: "mn-lead", text: "Внесени файлове: " + plural(roster.length, "ученик", "ученици") + ". Данните са само в този браузър, докато страницата е отворена." }));
+      var nUnb = roster.filter(function (r) { return r.unbacked; }).length;
+      if (nUnb) wrap.appendChild(h("p", { class: "mn-warn", role: "note" }, h("b", null, "⚠ "), "При " + plural(nUnb, "ученик", "ученици") +
+        " има нива без нито една решена задача. Файлът може да е променен на ръка. Такива нива не показват какво знае ученикът."));
+    } else {
+      wrap.appendChild(h("div", { class: "mn-demo", role: "note" }, "ДЕМО ДАННИ — измислен " + gradeTxt + " от 24 ученици"));
+      wrap.appendChild(h("p", { class: "mn-lead", text: "Така ще изглежда таблото на класа. Имената и резултатите са измислени. Редът „Аз“ е твоят истински напредък от този браузър. Внеси файловете на учениците, за да видиш истинския клас." }));
+    }
+    wrap.appendChild(rosterCard(el));
     if (!subs.length || !tg.length) { wrap.appendChild(h("p", { class: "mn-muted", text: "Още няма умения с урок." })); return; }
     var subsG = subs.filter(function (s) { return classSkills(s.id, teacherSel.grade).length; });
     if (!teacherSel.subject || (teacherSel.subject !== ALL && !subsG.some(function (s) { return s.id === teacherSel.subject; }))) { teacherSel.subject = ALL; teacherSel.unit = ""; }
@@ -2732,7 +2876,7 @@ window.KOREN = window.KOREN || {};
     if (teacherSel.subject === ALL) {
       var ovRef = null;
       var csvAll = h("button", { type: "button", class: "mn-btn", onclick: function () {
-        download("koren-klas-DEMO-" + teacherSel.grade + "-klas-" + dateKey() + ".csv", overviewCSV(ovRef || M.classOverview(teacherSel.grade)), "text/csv;charset=utf-8");
+        download("koren-klas-" + (isReal() ? "" : "DEMO-") + teacherSel.grade + "-klas-" + dateKey() + ".csv", overviewCSV(ovRef || M.classOverview(teacherSel.grade)), "text/csv;charset=utf-8");
       } }, "Изтегли CSV");
       wrap.appendChild(h("div", { class: "mn-card" }, h("div", { class: "mn-row mn-form" },
         h("label", { for: "mn-t-grade" }, "Клас", selG), h("label", { for: "mn-t-subj" }, "Предмет", selS), h("div", null, csvAll))));
@@ -2753,11 +2897,11 @@ window.KOREN = window.KOREN || {};
     var skills = all.filter(function (s) { return !teacherSel.unit || s.unitId === teacherSel.unit; });
     var MAXC = 40, cut = skills.length > MAXC;
     if (cut) skills = skills.slice(0, MAXC);
-    var students = [meRow(skills)].concat(M.demoClass(teacherSel.subject + "|g" + teacherSel.grade + "|" + (teacherSel.unit || "all"), skills));
+    var students = (isReal() ? [] : [meRow(skills)]).concat(classRows(teacherSel.subject + "|g" + teacherSel.grade + "|" + (teacherSel.unit || "all"), skills));
     var an = M.analyzeClass(students, skills);
 
     var csvBtn = h("button", { type: "button", class: "mn-btn", onclick: function () {
-      download("koren-klas-DEMO-" + teacherSel.grade + "-klas-" + teacherSel.subject + "-" + dateKey() + ".csv", M.toCSV(students, skills), "text/csv;charset=utf-8");
+      download("koren-klas-" + (isReal() ? "" : "DEMO-") + teacherSel.grade + "-klas-" + teacherSel.subject + "-" + dateKey() + ".csv", M.toCSV(students, skills), "text/csv;charset=utf-8");
     } }, "Изтегли CSV");
     var gmT = gradeM(teacherSel.subject, teacherSel.grade);
     wrap.appendChild(h("div", { class: "mn-card" }, h("div", { class: "mn-row mn-form" },
@@ -2801,7 +2945,7 @@ window.KOREN = window.KOREN || {};
     if (cut) heat.appendChild(h("p", { class: "mn-muted", text: "Показани са първите " + MAXC + " умения. Избери раздел, за да видиш останалите." }));
     heat.appendChild(legend());
     var table = h("table", { class: "mn-heat" });
-    table.appendChild(h("caption", { class: "mn-muted", style: { textAlign: "left" } }, "Нива на усвояване (ДЕМО). Последните колони: точност и дни без активност."));
+    table.appendChild(h("caption", { class: "mn-muted", style: { textAlign: "left" } }, "Нива на усвояване" + (isReal() ? "" : " (ДЕМО)") + ". Последните колони: точност и дни без активност."));
     var trh = h("tr", null, h("th", { scope: "col", class: "mn-name" }, "Ученик"));
     skills.forEach(function (s) { trh.appendChild(h("th", { scope: "col", class: "mn-sk", title: plain(s.title) }, plain(s.title))); });
     trh.appendChild(h("th", { scope: "col" }, "%"));
@@ -2809,10 +2953,11 @@ window.KOREN = window.KOREN || {};
     table.appendChild(h("thead", null, trh));
     var tb = h("tbody");
     students.forEach(function (st) {
-      var tr = h("tr", { class: st.me ? "mn-me" : null }, h("td", { class: "mn-name" }, st.me ? "Аз (истински)" : st.name));
+      var tr = h("tr", { class: st.me ? "mn-me" : st.unbacked ? "mn-unbacked" : null },
+        h("td", { class: "mn-name", title: st.unbacked ? unbackedWhy(st.unbacked) : null }, st.me ? "Аз (истински)" : st.name + (st.unbacked ? " ⚠" : "")));
       st.cells.forEach(function (c, j) {
-        var lab = st.name + " — " + plain(skills[j].title) + ": " + levelName(c.level) + (c.attempts ? " (" + c.correct + "/" + c.attempts + ")" : "") + (c.overdue ? ", за преговор" : "");
-        tr.appendChild(h("td", { class: "mn-c mn-l" + c.level, title: lab, "aria-label": lab }, c.overdue ? "↻" : ""));
+        var lab = st.name + " — " + plain(skills[j].title) + ": " + levelName(c.level) + (c.attempts ? " (" + c.correct + "/" + c.attempts + ")" : "") + (c.overdue ? ", за преговор" : "") + (c.unbacked ? ", без решени задачи" : "");
+        tr.appendChild(h("td", { class: "mn-c mn-l" + c.level + (c.unbacked ? " mn-unb" : ""), title: lab, "aria-label": lab }, c.unbacked ? "?" : c.overdue ? "↻" : ""));
       });
       tr.appendChild(h("td", { class: st.attempts >= 20 && st.accuracy < 0.55 ? "mn-risk" : null }, st.attempts ? Math.round(st.accuracy * 100) + "" : "—"));
       tr.appendChild(h("td", { class: st.lastActive != null && st.lastActive >= 7 ? "mn-risk" : null }, st.lastActive == null ? "—" : String(st.lastActive)));
@@ -2824,7 +2969,7 @@ window.KOREN = window.KOREN || {};
     tf.appendChild(h("td")); tf.appendChild(h("td"));
     table.appendChild(h("tfoot", null, tf));
     heat.appendChild(h("div", { class: "mn-heat-wrap" }, table));
-    heat.appendChild(h("p", { class: "mn-muted", text: "↻ — умението чака преговор. Задръж мишката над клетка за подробности." }));
+    heat.appendChild(h("p", { class: "mn-muted", text: "↻ — умението чака преговор." + (isReal() ? " ? — ниво без нито една решена задача (файлът може да е променен)." : "") + " Задръж мишката над клетка за подробности." }));
     wrap.appendChild(heat);
     var nc = notesCard([teacherSel.subject], teacherSel.grade);
     if (nc) wrap.appendChild(nc);

@@ -15,7 +15,7 @@
  *   setDailyCap(n|null) · setAvatar(part, id) · avatarSVG(avatar?, opts?)
  *   renderAvatar(el, {editable}) · renderAlbum(el) · renderMini(el) · toast(msg, {emoji, timeout})
  *   attach(engine) · config({albumHref, autoToast})
- * Пази се в localStorage под ключ "koren.game.v1".
+ * Пази се в localStorage под ключ "koren.game.v1" (за други профили на устройството – "koren.game.v1.pN", виж engine.profileKey).
  */
 window.KOREN = window.KOREN || {};
 (function (K) {
@@ -113,9 +113,11 @@ window.KOREN = window.KOREN || {};
   }
 
   var S = null, mem = null;
+  // Р1-В3: всеки профил има своя игра.
+  function key() { var e = K.engine; return e && typeof e.profileKey === "function" ? e.profileKey(KEY) : KEY; }
   function load() {
     var raw = null;
-    try { raw = ls ? ls.getItem(KEY) : mem; } catch (e) { raw = mem; }
+    try { raw = ls ? ls.getItem(key()) : mem; } catch (e) { raw = mem; }
     var obj = null;
     if (raw) { try { obj = sanitize(JSON.parse(raw)); } catch (e) { obj = null; } }
     S = obj || emptyState();
@@ -124,7 +126,7 @@ window.KOREN = window.KOREN || {};
   function save() {
     var raw = JSON.stringify(st());
     mem = raw;
-    if (ls) { try { ls.setItem(KEY, raw); } catch (e) { /* няма място – остава в паметта */ } }
+    if (ls) { try { ls.setItem(key(), raw); } catch (e) { /* няма място – остава в паметта */ } }
   }
 
   /* ---------------- Контекст (умения и клончета от ядрото) ---------------- */
@@ -449,8 +451,9 @@ window.KOREN = window.KOREN || {};
     if (!engine || !engine.on || attached === engine) return false;
     attached = engine;
     engine.on("levelup", function (c) { if (c && !c.inferred) onEvent("level-up", c); });
+    engine.on("profile", function () { S = null; mem = null; load(); syncFromEngine(true); });
     engine.on("progress", function (p) {
-      if (!p) return;
+      if (!p || p.profile) return;
       if (p.reset) { reset(); return; }
       if (p.finished || p.imported) syncFromEngine(false);
     });

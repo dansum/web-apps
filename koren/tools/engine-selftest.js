@@ -54,7 +54,7 @@ function makeCtx(storage) {
     var a = 1 + Math.floor(rng() * 50), b = 1 + Math.floor(rng() * 50);
     return { type: "number", prompt: a + " + " + b + " = ?", answer: a + b, hints: ["Събери", "Отговорът е " + (a + b)], explanation: "Сбор" };
   });
-  return { K: K, E: K.engine, warnings: warnings };
+  return { K: K, E: K.engine, warnings: warnings, ctx: ctx };
 }
 
 var SURE = { confidence: 3 };   // „Сигурен съм“ – нужно в теста за ниво при задачи с 3 избора (Р1-В1)
@@ -1186,6 +1186,82 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(j.placementSeen && Array.isArray(j.placementSeen.keys) && j.placementSeen.keys.length === 2, "Р1-В1: помнените ключове са в износа");
   j.placementSeen.keys.push("<script>"); j.placementSeen.at = "x";
   ok(E2.importProgress(j) && JSON.parse(E2.exportProgress()).placementSeen.at === 0, "Р1-В1: повреден запис се чисти при внос");
+})();
+
+// ---- Рояк 2, Р1-В2: сесията оцелява при презареждане; Р1-В3: профили ----
+(function () {
+  console.log("Рояк 2: презареждане и профили");
+  var store = fakeStorage(false), sess = fakeStorage(false);
+  function boot() { var x = makeCtx(store); x.ctx.sessionStorage = sess; x.E.init(); return x; }
+  var x = boot(), Ex = x.E;
+  var s1 = Ex.startPractice("math.a.one", 6, { seed: 3 });
+  ok(Ex.keepSession(s1, { kind: "practice", title: "Упражнение", route: "#/practice/math.a.one", back: "#/skill/math.a.one", arg: "math.a.one" }), "Р1-В2: keepSession");
+  Ex.submitAnswer(s1, s1.items[0].exercise.answer, { timeMs: 3000 });
+  Ex.submitAnswer(s1, (s1.items[1].exercise.answer + 1) % 3, { timeMs: 3000 });
+  // „Презареждане“: нов контекст със същите хранилища.
+  var y = boot(), Ey = y.E;
+  eq(Ey.resumeSession("#/practice/math.a.two"), null, "Р1-В2: друг маршрут → нищо");
+  var r = Ey.resumeSession("#/practice/math.a.one");
+  ok(r && r.session.id === s1.id && r.session.index === 2 && r.session.answers.length === 2, "Р1-В2: продължава от задача 3");
+  ok(r && r.meta.title === "Упражнение" && r.meta.back === "#/skill/math.a.one", "Р1-В2: данните за екрана");
+  eq(Ey.getSkillState("math.a.one").attempts, 2, "Р1-В2: отговорите вече са записани (без двойно броене)");
+  var s2 = r.session;
+  while (s2.index < s2.items.length) Ey.submitAnswer(s2, s2.items[s2.index].exercise.answer, { timeMs: 3000 });
+  var res = Ey.finishSession(s2);
+  ok(res && res.total === 6 && res.correct === 5, "Р1-В2: завършва нормално (5 от 6)");
+  eq(Ey.resumeSession(), null, "Р1-В2: след края записът се трие");
+  // Тест за ниво и изпит също се пазят; лош запис се отказва.
+  var pl = Ey.startPlacement({ subject: "math", grade: 5 }, { seed: 2 });
+  Ey.keepSession(pl, { kind: "placement", route: "#/placement?s=math&g=5", back: "javascript:alert(1)", arg: { s: "math", g: 5, bad: { x: 1 } } });
+  var r2 = boot().E.resumeSession("#/placement?s=math&g=5");
+  ok(r2 && r2.session.kind === "placement" && !("back" in r2.meta) && r2.meta.arg.s === "math" && !("bad" in r2.meta.arg), "Р1-В2: тест за ниво; лоши полета в meta се махат");
+  var rec = JSON.parse(sess.getItem("koren.active.v1"));
+  rec.session.items[0].exercise.prompt = "<img src=x onerror=alert(1)>";
+  sess.setItem("koren.active.v1", JSON.stringify(rec));
+  eq(boot().E.resumeSession(), null, "Р1-В2: подправена задача → отказ");
+  ok(sess.getItem("koren.active.v1") === null, "Р1-В2: подправеният запис се трие");
+  var pl2 = Ey.startPlacement({ subject: "math", grade: 5 }, { seed: 2 });
+  Ey.keepSession(pl2, { route: "#/p" });
+  rec = JSON.parse(sess.getItem("koren.active.v1")); rec.session.index = 3;
+  sess.setItem("koren.active.v1", JSON.stringify(rec));
+  eq(boot().E.resumeSession(), null, "Р1-В2: индекс без отговори → отказ");
+  Ey.keepSession(pl2, { route: "#/p" });
+  rec = JSON.parse(sess.getItem("koren.active.v1")); rec.at -= 13 * 3600 * 1000;
+  sess.setItem("koren.active.v1", JSON.stringify(rec));
+  eq(boot().E.resumeSession(), null, "Р1-В2: по-старо от 12 ч. → отказ");
+  ok(!Ey.keepSession({ kind: "nope", items: [1] }) && !Ey.keepSession(null), "Р1-В2: непозната сесия не се пази");
+  Ey.forgetSession();
+
+  // Р1-В3: профили
+  var z = boot(), Ez = z.E;
+  answerAll(Ez, Ez.startPractice("math.a.one", 6), "right");
+  var pts1 = Ez.totals().points;
+  eq(Ez.profiles().map(function (p) { return p.id; }), ["p1"], "Р1-В3: по подразбиране един профил");
+  eq(Ez.currentProfile(), "p1", "Р1-В3: текущ p1");
+  var id2 = Ez.addProfile("  Профил <b>2</b>  ");
+  eq(id2, "p2", "Р1-В3: нов профил");
+  eq(Ez.profiles()[1].name, "Профил b2/b", "Р1-В3: името се чисти от <>");
+  ok(Ez.switchProfile("p2") && Ez.currentProfile() === "p2" && Ez.totals().points === 0 && Ez.getSkillState("math.a.one").level === 0, "Р1-В3: нов профил – празен напредък");
+  var s3 = Ez.startPractice("math.a.solo", 6); Ez.keepSession(s3, { route: "#/x" });
+  answerAll(Ez, Ez.startPractice("math.a.solo", 6), function (i) { return i < 5; });
+  ok(store.getItem("koren.v1.p2") !== null && JSON.parse(store.getItem("koren.v1")).points === pts1, "Р1-В3: отделни ключове koren.v1 и koren.v1.p2");
+  Ez.switchProfile("p1");
+  ok(Ez.totals().points === pts1 && Ez.getSkillState("math.a.solo").level === 0, "Р1-В3: обратно към p1 – неговият напредък");
+  eq(Ez.resumeSession("#/x"), null, "Р1-В3: сесията на друг профил не се продължава");
+  var w = boot().E;
+  eq(w.currentProfile(), "p1", "Р1-В3: изборът оцелява при презареждане");
+  ok(w.switchProfile("p2") && w.getSkillState("math.a.solo").level === 2, "Р1-В3: напредъкът на p2 оцелява");
+  ok(!w.switchProfile("p9") && !w.deleteProfile("p9"), "Р1-В3: непознат профил");
+  ok(w.renameProfile("p2", "Ани") && w.profiles()[1].name === "Ани", "Р1-В3: преименуване");
+  w.resetProgress();
+  ok(w.profiles().length === 2 && JSON.parse(store.getItem("koren.v1")).points === pts1, "Р1-В3: нулиране трие само текущия профил");
+  ok(w.deleteProfile("p2") && w.currentProfile() === "p1" && store.getItem("koren.v1.p2") === null && w.totals().points === pts1, "Р1-В3: изтриване на текущия → към p1, ключовете се трият");
+  ok(!w.deleteProfile("p1"), "Р1-В3: последният профил не се трие");
+  for (var i = 0; i < 9; i++) w.addProfile("");
+  eq(w.profiles().length, 8, "Р1-В3: най-много 8 профила");
+  store.setItem("koren.profiles.v1", JSON.stringify({ active: "evil", list: [{ id: "p1", name: "x" }, { id: "../x", name: "y" }, { id: "p1", name: "z" }] }));
+  var q = boot().E;
+  ok(q.profiles().length === 1 && q.currentProfile() === "p1", "Р1-В3: повреден списък на профилите се чисти");
 })();
 
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
