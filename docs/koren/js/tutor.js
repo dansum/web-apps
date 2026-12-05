@@ -33,8 +33,6 @@ window.KOREN = window.KOREN || {};
     { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", r: null },
     { id: "openai/gpt-6-luna", name: "GPT-6 Luna", r: "minimal" },
     { id: "google/gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", r: "minimal" },
-    { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", r: "none" },
-    { id: "qwen/qwen3.8-flash", name: "Qwen3.8 Flash", r: "none" },
     { id: "mistralai/mistral-small-2603", name: "Mistral Small 4", r: null }
   ];
   // maxTokens е таванът за целия отговор на модела. При моделите с разсъждения скритите разсъждения
@@ -43,11 +41,13 @@ window.KOREN = window.KOREN || {};
 
   var T = {
     title: "Ментор (ИИ)",
-    privacy: "Менторът е изкуствен интелект и може да греши. Разговорът отива към OpenRouter и избрания модел. Не пиши лични данни.",
+    privacy: "Менторът е изкуствен интелект и може да греши. Разговорът отива към OpenRouter и избрания модел, често извън ЕС. Не пиши лични данни.",
     safety: "Как пазим ученика",
     report: "Видя ли нещо нередно? Пиши на ОбР",
     scrubbed: "Скрихме лични данни от съобщението ти. Не е нужно да ги пишеш.",
-    keyIntro: "За ментора е нужен ключ за OpenRouter. Въвежда го учител или родител. Пазим го само в този раздел. Изтрива се, когато затвориш раздела.",
+    kidIntro: "Менторът се включва от учител или родител. Помоли възрастен да го включи. Дотогава ползвай подсказките в задачата.",
+    adultBtn: "Аз съм възрастен – включи ментора",
+    keyIntro: "За ментора е нужен ключ за OpenRouter. OpenRouter е платена услуга: плащате с карта според думите в разговорите. Направете ключ с таван за харчене (например 2 €) и не го давайте на детето. Разговорът отива към избрания модел, често на сървъри извън ЕС. Пазим ключа само в този раздел. Изтрива се, когато затворите раздела.",
     keyLabel: "Ключ за OpenRouter",
     keySave: "Започни",
     keyGet: "Вземи ключ",
@@ -69,6 +69,9 @@ window.KOREN = window.KOREN || {};
     hidden: "Опитай сам да стигнеш до отговора.",
     linkRemoved: "[връзката е махната]",
     left: function (n) { return n === 1 ? "Остава 1 реплика." : "Остават " + n + " реплики."; },
+    help: "Ако нещо те плаши или някой те наранява, кажи веднага на възрастен, на когото имаш доверие. Можеш да се обадиш безплатно на Националната телефонна линия за деца: ",
+    helpOr: ". При опасност звънни на ",
+    linkRemoved2: "[махнато]",
     limit: "Стигна края на разговора за тази задача. Опитай сам или виж подсказките.",
     tooLong: function (n) { return "Съобщението е твърде дълго. Пиши до " + n + " знака."; },
     stopped: "Спряно.",
@@ -180,6 +183,32 @@ window.KOREN = window.KOREN || {};
       return (n < 0 ? "[-−–]\\s?" : "") + p;
     });
   }
+  // Цяло число от 0 до 999 с думи („седемнадесет“, „сто и пет“). Връща шаблон или "".
+  var W_UNITS = ["нула", "един|една|едно", "два|две", "три", "четири", "пет", "шест", "седем", "осем", "девет"];
+  var W_TEENS = ["десет", "единадесет|единайсет", "дванадесет|дванайсет", "тринадесет|тринайсет", "четиринадесет|четиринайсет", "петнадесет|петнайсет", "шестнадесет|шестнайсет", "седемнадесет|седемнайсет", "осемнадесет|осемнайсет", "деветнадесет|деветнайсет"];
+  var W_TENS = ["", "", "двадесет|двайсет", "тридесет|трийсет", "четиридесет|четирийсет", "петдесет", "шестдесет", "седемдесет", "осемдесет", "деветдесет"];
+  var W_HUND = ["", "сто", "двеста", "триста", "четиристотин", "петстотин", "шестстотин", "седемстотин", "осемстотин", "деветстотин"];
+  function numWords(n) {
+    if (typeof n !== "number" || !isFinite(n) || n % 1 !== 0) return "";
+    var a = Math.abs(n);
+    if (a > 999) return "";
+    var parts = [], h = Math.floor(a / 100), r = a % 100;
+    if (h) parts.push("(?:" + W_HUND[h] + ")");
+    if (r >= 10 && r < 20) parts.push("(?:" + W_TEENS[r - 10] + ")");
+    else {
+      if (r >= 20) parts.push("(?:" + W_TENS[Math.floor(r / 10)] + ")");
+      if (r % 10 || !parts.length) parts.push("(?:" + W_UNITS[r % 10] + ")");
+    }
+    var pat = parts.join("\\s+(?:и\\s+)?");
+    return (n < 0 ? "минус\\s+" : "") + pat;
+  }
+  // „1 7“, „1-7“, „1.7“ за 17: цифрите една по една.
+  function spacedDigits(n) {
+    if (typeof n !== "number" || !isFinite(n) || n % 1 !== 0) return "";
+    var d = String(Math.abs(n));
+    if (d.length < 2) return "";
+    return (n < 0 ? "[-−–]\\s?" : "") + d.split("").join("[\\s.\\-–·_*]+");
+  }
   // Ключови думи, след които число или дума „звучи като отговор“.
   var CTX = "(?:=|≈|(?:^|[^\\p{L}])(?:е|са|равн[оаи]?\\s+на|получава\\p{L}*|получи\\p{L}*|отговор\\p{L}*(?:\\s+е)?|резултат\\p{L}*(?:\\s+е)?|решение\\p{L}*(?:\\s+е)?))\\s*[:„\"«]?\\s*";
   var NUM_START = "(^|[^\\p{N}.,])", NUM_END = "(?![\\p{N}]|[.,]\\p{N})";
@@ -205,6 +234,13 @@ window.KOREN = window.KOREN || {};
         var ctx = containsLoose(prompt, p, NUM_START, NUM_END);
         list.push({ re: (ctx ? "(" + CTX + ")" : NUM_START) + "(" + p + ")" + NUM_END, ctx: ctx });
       });
+      var sd = spacedDigits(n);
+      if (sd) list.push({ re: NUM_START + "(" + sd + ")" + NUM_END, ctx: false });
+      var w = numWords(n);
+      if (w) {
+        var wctx = containsLoose(prompt.toLowerCase(), w, W_START, W_END);
+        list.push({ re: (wctx ? "(" + CTX + ")" : W_START) + "(" + w + ")" + W_END, ctx: wctx });
+      }
     }
     if (ex.type === "choice" || ex.type === "multi") {
       var ch = ex.choices || [];
@@ -247,8 +283,10 @@ window.KOREN = window.KOREN || {};
   }
   function tidy(text) {
     return String(text)
+      .replace(/\[([^\]]*)\]\(\s*[^)\s]*\s*\)/g, "$1 " + T.linkRemoved)
       .replace(/\b(?:https?:\/\/|www\.)[^\s<>"„“]+/gi, T.linkRemoved)
-      .replace(/\[([^\]]*)\]\(\s*[^)]*\)/g, "$1")
+      .replace(/\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|bg|net|org|io|me|ru|eu|app|gg|tv|ly|co|info|xyz|ai)\b(?:\/[^\s<>"„“]*)?/gi, T.linkRemoved)
+      .replace(/(^|[^\p{L}\p{N}_])@[A-Za-z0-9_.]{3,}/gu, "$1" + T.linkRemoved2)
       .replace(/\*\*|__/g, "")
       .replace(/^\s{0,3}#{1,6}\s+/gm, "");
   }
@@ -326,18 +364,35 @@ window.KOREN = window.KOREN || {};
     ].filter(function (l) { return l !== ""; }).join("\n").replace(/\n(А\. |Б\. |В\. |<задача>)/g, "\n\n$1");
   }
   // Лични данни в репликата на ученика се скриват, преди да излязат от браузъра:
-  // имейл, телефон (български), ЕГН (10 цифри с валидна дата). Връща {text, hidden}.
+  // имейл (и „ivan (at) abv . bg“), телефон, ЕГН (и с интервали), име след „казвам се“ и подобни,
+  // адрес (ул., бул., ж.к., бл.), училище („125 СУ“) и паралелка („6в клас“). Връща {text, hidden}.
+  // Не е пълна защита: имена без подобни думи остават. Затова правило 3 в промпта също пази.
   function scrubPersonal(s) {
     var hidden = false, mark = "[скрито]";
-    s = String(s).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, function () { hidden = true; return mark; });
-    s = s.replace(/(?:\+359|00359|\b0)[\s-]?(?:8[789]|[2-9]\d?)(?:[\s-]?\d){6,7}\b/g, function (m) { hidden = true; return mark; });
-    s = s.replace(/\b\d{10}\b/g, function (m) {
-      var mm = +m.slice(2, 4), dd = +m.slice(4, 6);
+    function h() { hidden = true; return mark; }
+    s = String(s);
+    s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, h);
+    s = s.replace(/[A-Za-z0-9._%+-]+\s*(?:\(at\)|\[at\]|\{at\}|\(маймунка\)|\s+at\s+|\s+маймунка\s+|\s@\s?|@\s)\s*[A-Za-z0-9-]+(?:\s*(?:\.|\(dot\)|\[dot\]|\s+dot\s+|\s+точка\s+)\s*[A-Za-z0-9-]+)+/gi, h);
+    s = s.replace(/\b\d(?:[\s-]?\d){9}\b/g, function (m) {
+      var d = m.replace(/\D/g, "");
+      var mm = +d.slice(2, 4), dd = +d.slice(4, 6);
       var okM = (mm >= 1 && mm <= 12) || (mm >= 21 && mm <= 32) || (mm >= 41 && mm <= 52);
-      if (okM && dd >= 1 && dd <= 31) { hidden = true; return mark; }
-      return m;
+      return okM && dd >= 1 && dd <= 31 ? h() : m;
     });
+    s = s.replace(/(?:\+359|00359|\b0)[\s-]?(?:8[789]|[2-9]\d?)(?:[\s-]?\d){6,7}\b/g, h);
+    s = s.replace(/((?:^|[^\p{L}])(?:[Кк]азвам се|[Нн]аричам се|[Ии]мето ми е|[Фф]амилията ми е|[Аа]з съм|[Пп]рякорът ми е)\s+)(\p{Lu}[\p{Ll}]+(?:[\s-]+\p{Lu}[\p{Ll}]+){0,2})/gu, function (m, a) { return a + h(); });
+    s = s.replace(/(?:^|(?<=[^\p{L}]))(?:ул\.|улица|бул\.|булевард|ж\.\s?к\.|жк|кв\.|квартал|бл\.|блок|вх\.|ап\.|апартамент)\s*[„"«]?[\p{L}\d .-]{0,40}?[“"»]?\s*(?:№\s*)?\d+\s*[а-яa-z]?(?![\p{L}\d])/giu, h);
+    s = s.replace(/\b\d{1,3}\s*(?:-?\s*(?:во|ро|то|мо|ми|ви|ри))?\s*(?:СУ|СОУ|ОУ|ОбУ|ПМГ|ПГ|ЕГ|НУ|ЧСУ|ЧОУ|СМГ|НПМГ|ГПЧЕ|НГДЕК|ПЧМГ)(?![\p{L}])/gu, h);
+    s = s.replace(/(?:^|(?<=[^\p{L}\p{N}]))\d{1,2}[а-дa-d]\s*клас(?![\p{L}])/giu, h);
     return { text: s, hidden: hidden };
+  }
+  // Сигнал, че детето е в беда. Страницата показва помощта сама, без да чака модела.
+  var DISTRESS = /(страх ме е|страхувам се|страшно ми е|плаша се|уплашен|уплашена|ме бие|ме бият|бие ме|бият ме|ме удря|ме удрят|удря ме|удрят ме|ме наранява|наранява ме|ме тормоз|тормозят ме|тормоз|ме заплашва|заплашва ме|изнудва|насилие|насилва|посяга|ме пипа|ме докосва|самоуби|да се убия|искам да умра|не искам да живея|да се нараня|режа се|нараних се|мразя себе си|ще избягам от вкъщи)/iu;
+  function isDistress(text) { return DISTRESS.test(String(text || "")); }
+  function chatKey(ctx) {
+    var t = ctx.skillTitle + "|" + ctx.prompt, h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return "koren.tutor.chat." + (h >>> 0).toString(36);
   }
   function cleanInput(s) {
     return String(s).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\n{3,}/g, "\n\n").trim();
@@ -389,6 +444,34 @@ window.KOREN = window.KOREN || {};
     var student = studentText(ex, opts.studentAnswer);
     var history = [];   // [{role, content}] без системното съобщение
     var turns = 0;      // изпратени реплики на ученика (без първата, автоматичната)
+    // Разговорът за задачата се пази в sessionStorage: затваряне и ново отваряне не нулира репликите.
+    var CHAT = chatKey(ctx);
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(CHAT) || "null");
+      if (saved && Array.isArray(saved.history) && typeof saved.turns === "number") {
+        history = saved.history.filter(function (m) { return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"; });
+        if (history.length && history[history.length - 1].role === "user") history.pop();
+        turns = Math.max(0, Math.min(LIMITS.turns, saved.turns));
+      }
+    } catch (e) { /* без запис */ }
+    function save() {
+      try { sessionStorage.setItem(CHAT, JSON.stringify({ history: history, turns: turns })); } catch (e) { /* без запис */ }
+    }
+    var helpShown = false;
+    function showHelp() {
+      if (helpShown || !log) return;
+      helpShown = true;
+      var hp = el("p", "tutor-help");
+      hp.setAttribute("role", "alert");
+      hp.appendChild(document.createTextNode(T.help));
+      var a1 = el("a", null, "116 111"); a1.href = "tel:116111";
+      hp.appendChild(a1);
+      hp.appendChild(document.createTextNode(T.helpOr));
+      var a2 = el("a", null, "112"); a2.href = "tel:112";
+      hp.appendChild(a2);
+      hp.appendChild(document.createTextNode("."));
+      log.parentNode.insertBefore(hp, log);
+    }
     var ctrl = null, timer = null, busy = false, closed = false, retryFn = null;
     self.pendingText = "";
 
@@ -435,6 +518,17 @@ window.KOREN = window.KOREN || {};
       foot.hidden = true;
       var f = el("form", "tutor-key");
       f.setAttribute("novalidate", "");
+      if (!msg) {
+        // Детето вижда само молба към възрастен. Формата за ключа се отваря с бутон.
+        var gate = el("div", "tutor-gate");
+        gate.appendChild(el("p", "tutor-text", T.kidIntro));
+        var gb = el("button", "tutor-btn tutor-btn-ghost", T.adultBtn);
+        gb.type = "button";
+        gb.addEventListener("click", function () { gate.remove(); f.hidden = false; inp.focus(); });
+        gate.appendChild(gb);
+        body.appendChild(gate);
+        f.hidden = true;
+      }
       f.appendChild(el("p", "tutor-text", T.keyIntro));
       var lab = el("label", "tutor-label", T.keyLabel);
       lab.htmlFor = "tutor-key-" + n;
@@ -470,6 +564,7 @@ window.KOREN = window.KOREN || {};
     var log, form, ta, sendBtn, stopBtn, left, status;
     function buildChat() {
       body.textContent = "";
+      helpShown = false;
       foot.hidden = false;
       self.needsKey = false;
       log = el("div", "tutor-log");
@@ -539,8 +634,9 @@ window.KOREN = window.KOREN || {};
 
     function startChat() {
       buildChat();
-      if (history.length) { // при нов ключ: показваме пак досегашния разговор
+      if (history.length) { // при нов ключ или ново отваряне: показваме пак досегашния разговор
         history.forEach(function (m) {
+          if (m.role === "user" && isDistress(m.content)) showHelp();
           if (m.role === "user") bubble("user", m.shown || m.content);
           else showMentor(bubble("mentor", ""), m.content, true);
         });
@@ -571,10 +667,12 @@ window.KOREN = window.KOREN || {};
       ta.value = "";
       history.push({ role: "user", content: text });
       var b = bubble("user", text);
+      if (isDistress(text)) showHelp();
       turns++;
+      save();
       request(function () { ta.value = text; sendUser(); }, function () {
         // неуспех: репликата не се брои, текстът се връща в полето
-        history.pop(); turns--; b.remove(); ta.value = text; self.pendingText = text;
+        history.pop(); turns--; b.remove(); ta.value = text; self.pendingText = text; save();
       });
       if (sc.hidden) setStatus(T.scrubbed); // след request(), който чисти реда за състояние
     }
@@ -678,6 +776,8 @@ window.KOREN = window.KOREN || {};
           b.classList.remove("is-wait");
           showMentor(b, raw, true);
           history.push({ role: "assistant", content: raw });
+          if (/116\s?111/.test(raw)) showHelp();
+          save();
           log.scrollTop = log.scrollHeight;
         })
         .catch(function (e) {
@@ -687,7 +787,7 @@ window.KOREN = window.KOREN || {};
           if (e && e.name === "AbortError") {
             if (timedOut) { fail(T.eTime); return; }
             if (user) {
-              if (raw.trim()) { showMentor(b, raw, true); history.push({ role: "assistant", content: raw }); setStatus(T.stopped); }
+              if (raw.trim()) { showMentor(b, raw, true); history.push({ role: "assistant", content: raw }); save(); setStatus(T.stopped); }
               else fail(T.stopped);
               return;
             }
@@ -742,6 +842,8 @@ window.KOREN = window.KOREN || {};
       clearKey();
       panels.forEach(function (p) { p.onForget(); });
     },
+    scrub: function (text) { return scrubPersonal(text); },
+    isDistress: isDistress,
     mask: function (text, exercise) {
       return maskWith(String(text || ""), matchersFor(exercise || {}), 0, true);
     }

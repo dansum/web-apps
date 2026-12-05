@@ -619,6 +619,8 @@ window.KOREN = window.KOREN || {};
       case "text":
         var arr = Array.isArray(ex.answer) ? ex.answer : [ex.answer];
         if (!arr.length || arr.some(function (a) { return typeof a !== "string" || !normalizeText(a); })) e.push("text: answer трябва да е непразен низ или масив от низове");
+        if (ex.roots != null && (!Array.isArray(ex.roots) || !ex.roots.length || ex.roots.some(function (a) { return typeof a !== "number" || !isFinite(a); }))) e.push("text: roots трябва да е непразен масив от числа");
+        if (ex.caseSensitive != null && typeof ex.caseSensitive !== "boolean") e.push("text: caseSensitive трябва да е true или false");
         break;
       default:
         e.push("непознат тип „" + ex.type + "“");
@@ -743,6 +745,27 @@ window.KOREN = window.KOREN || {};
   function isUnlocked(id) {
     if (levelOf(id) >= 2) return true;
     return prereqsOf(id).every(function (p) { return levelOf(p) >= 2 || !isPracticable(p); });
+  }
+
+  // gapFor(id) → първото липсващо умение под id, което вече може да се учи (най-дълбоката отключена
+  // предпоставка под „Запознат“). Ако самото id е отключено и неусвоено – null. Ползва се, за да върнем
+  // слабия ученик към пропуска (рояк тестери 2026-12, доклади 03 и 04).
+  function gapFor(id) {
+    if (!getSkill(id) || isUnlocked(id)) return null;
+    var guard = {};
+    function walk(sid, depth) {
+      if (depth > 30 || guard[sid]) return null;
+      guard[sid] = 1;
+      var miss = prereqsOf(sid).filter(function (q) { return isPracticable(q) && levelOf(q) < 2; })
+        .sort(function (a, b) { return ((getSkill(b) || {}).grade || 0) - ((getSkill(a) || {}).grade || 0) || skillCmp(a, b); });
+      for (var i = 0; i < miss.length; i++) {
+        if (isUnlocked(miss[i])) return miss[i];
+        var d = walk(miss[i], depth + 1);
+        if (d) return d;
+      }
+      return null;
+    }
+    return walk(id, 0);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1175,7 +1198,7 @@ window.KOREN = window.KOREN || {};
       }
       case "multi": {
         var exp = (ex.answer || []).slice().sort(function (a, b) { return a - b; });
-        expected = exp.map(function (i) { return ch[i]; }).join(", ");
+        expected = exp.map(function (i) { return ch[i]; }).join(" · ");
         var got = (Array.isArray(ua) ? ua : (ua == null ? [] : [ua])).map(function (x) { return typeof x === "number" ? x : parseInt(x, 10); })
           .filter(function (x, i, a) { return !isNaN(x) && a.indexOf(x) === i; }).sort(function (a, b) { return a - b; });
         correct = got.length === exp.length && got.every(function (x, i) { return x === exp[i]; });
@@ -1183,7 +1206,7 @@ window.KOREN = window.KOREN || {};
       }
       case "number": {
         var nAns = (Array.isArray(ex.answer) ? ex.answer : [ex.answer]).filter(function (a) { return typeof a === "number" && isFinite(a); });
-        expected = (nAns.length ? formatNumber(nAns[0]) : "") + (ex.unit ? " " + ex.unit : "");
+        expected = (nAns.length ? formatNumber(nAns[0]) : "") + (ex.unit ? (/^[°′″]/.test(ex.unit) ? "" : " ") + ex.unit : "");
         var parts = splitUnit(ua);
         var v = parseNumber(parts.num);
         var tol = typeof ex.tolerance === "number" ? ex.tolerance : 1e-9;
@@ -1214,6 +1237,20 @@ window.KOREN = window.KOREN || {};
         expected = String(answers[0]);
         var u = normalizeText(ua);
         correct = !!u && answers.some(function (a) { return normalizeText(a) === u; });
+        // Главна буква: „рила“ не е „Рила“, когато задачата е за главната буква (доклад 06, т. 6).
+        if (correct && ex.caseSensitive) {
+          var raw = String(ua == null ? "" : ua).trim().replace(/[.!?;:,]+$/, "").replace(/\s+/g, " ");
+          correct = answers.some(function (a) { return String(a).trim().replace(/\s+/g, " ") === raw; });
+        }
+        // Корени на уравнение: всички числа от отговора, в какъвто и да е ред и запис
+        // („0 и 25“, „x1=0; x2=25“, „0 или 25“). „0,25“ е едно число и не е верен отговор (доклади 01, 09).
+        if (!correct && Array.isArray(ex.roots)) {
+          var txt = String(ua == null ? "" : ua).replace(/[a-zа-я]\s*[₀-₉0-9]*\s*[=]/gi, " ").replace(/[−–]/g, "-");
+          var got = (txt.match(/-?\d+(?:[.,]\d+)?/g) || []).map(function (x) { return parseFloat(x.replace(",", ".")); });
+          var want = ex.roots.slice().sort(function (a, b) { return a - b; });
+          got.sort(function (a, b) { return a - b; });
+          correct = got.length === want.length && got.every(function (x, i) { return Math.abs(x - want[i]) < 1e-9; });
+        }
         // Равна дроб („2/12“ = „1/6“), освен ако условието иска съкращаване.
         if (!correct && !/съкрат|несъкратим/i.test(String(ex.prompt || ""))) {
           var fu = fracOf(u);
@@ -2381,7 +2418,18 @@ window.KOREN = window.KOREN || {};
     "wikipedia-en": "Wikipedia (на английски)", "other": "Друг източник" };
   var RES_TYPES = { video: "Видео", article: "Статия", exercise: "Упражнение" };
   var XP_APPS = { chp: "Човекът и природата в 3D", history: "История в 3D" };
-  var UNVERIFIED_NOTE = "Не е сверено с официалния файл на МОН.";
+  // Нито един изпит не е сверен с файла на сайта на МОН (mon.bg не се отваря от средата на строителите).
+  // verified=true значи: сверен с две независими копия (рояк тестери, доклад 09, т. 1).
+  var UNVERIFIED_NOTE = "Текстът е от едно копие на изпита. Не е сверен с второ копие и с файла на МОН.";
+  var VERIFIED_NOTE = "Текстът е сверен с две копия на изпита, но още не и с файла на сайта на МОН.";
+  // Номерата на липсващите задачи (между 1 и последната тук). Изпитът може да има и задачи след нея.
+  function taskGaps(tasks) {
+    var have = {}, max = 0;
+    tasks.forEach(function (t) { var m = /^(\d+)/.exec(String(t.n)); if (m) { var k = +m[1]; have[k] = 1; if (k > max) max = k; } });
+    var gaps = [];
+    for (var i = 1; i <= max; i++) if (!have[i]) gaps.push(i);
+    return { gaps: gaps, last: max };
+  }
   var HTTPS_RE = /^https:\/\/[^\s"'<>]+$/;
   var REL_APP_RE = /^\.\.\/(chp|history)\/[^\s"'<>]*$/;
   // Адрес за връзка: https или относителен към ../chp/ и ../history/ (15.5). Друго → "".
@@ -2468,7 +2516,8 @@ window.KOREN = window.KOREN || {};
       id: p.id, exam: p.exam, examTitle: EXAM_TITLES[p.exam] || String(p.exam || ""), subject: p.subject, subjectName: subj ? subj.name : p.subject,
       grade: +p.grade || null, year: +p.year || null, session: plainText(p.session, 200), title: plainText(p.title, 300) || p.id,
       source: { publisher: plainText(s.publisher, 200), title: plainText(s.title, 400) },
-      doc: paperDoc(p), verified: p.verified === true, notice: p.verified === true ? "" : UNVERIFIED_NOTE,
+      doc: paperDoc(p), verified: p.verified === true, notice: p.verified === true ? VERIFIED_NOTE : UNVERIFIED_NOTE,
+      missing: taskGaps(tasks).gaps, lastTask: taskGaps(tasks).last,
       taskCount: tasks.length, maxPoints: tasks.reduce(function (a, t) { return a + taskPoints(t); }, 0),
       branchId: paperBranchId(p), result: st().exams[p.id] ? clone(st().exams[p.id]) : null
     };
@@ -2794,7 +2843,7 @@ window.KOREN = window.KOREN || {};
     init: init,
     getSubjects: getSubjects, getSubject: getSubject, getUnits: getUnits, getUnit: getUnit,
     getSkill: getSkill, getSkills: getSkills,
-    prereqsOf: prereqsOf, dependentsOf: dependentsOf, isUnlocked: isUnlocked,
+    prereqsOf: prereqsOf, dependentsOf: dependentsOf, isUnlocked: isUnlocked, gapFor: gapFor,
     isPracticable: isPracticable, isPlanned: isPlanned, grades: grades,
     layout: layout,
     getSkillState: getSkillState,

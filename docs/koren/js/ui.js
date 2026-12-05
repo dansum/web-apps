@@ -712,6 +712,12 @@ window.KOREN = window.KOREN || {};
       var t = st.lastPracticed ? +new Date(st.lastPracticed) : 0;
       if (t > lastT && (st.level | 0) < 4) { lastT = t; last = id; }
     });
+    // Последното умение е заключено: продължаваме от пропуска под него (доклад 04, т. 4).
+    var lastFor = null;
+    if (last && !safe(function () { return e.isUnlocked(last); }, true)) {
+      var lg = safe(function () { return e.gapFor(last); }, null);
+      if (lg) { lastFor = last; last = lg; }
+    }
     var plan = (K.mentor && typeof K.mentor.todayPlan === "function") ? (safe(function () { return K.mentor.todayPlan(5); }, []) || []) : [];
     plan = plan.filter(function (p) {
       if (p && p.kind === "placement") return subjectOf(p.subject) && /^#\/placement/.test(String(p.href || ""));
@@ -729,6 +735,7 @@ window.KOREN = window.KOREN || {};
       var lsk = e.getSkill(last), lst = skillState(last);
       cont = '<section class="card continue-card" style="--c:' + subjColorCss(lsk.subject) + '"><h2>Продължи оттук</h2>' +
         '<p class="continue-title">' + esc(lsk.title) + " " + lvlPill(lst.level) + "</p>" +
+        (lastFor ? '<p class="small">Нужно за „' + esc((e.getSkill(lastFor) || {}).title || "") + '“.</p>' : "") +
         (lsk.summary ? '<p class="muted">' + esc(lsk.summary) + "</p>" : "") +
         '<div class="row"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(last) + '">Упражнявай</a>' +
         '<a class="btn btn-ghost" href="#/skill/' + encodeURIComponent(last) + '">Към урока</a></div></section>';
@@ -2254,8 +2261,8 @@ window.KOREN = window.KOREN || {};
   /* ================= Сесии: упражнение, тест, предизвикателство, преговор ================= */
 
   /* ---------- Увереност преди отговора (по избор на ученика) ---------- */
-  // 3 = „Сигурен съм“, 2 = „Мисля, че знам“, 1 = „Предполагам“. Договор с Ментор и Ядро — виж Бележки.md.
-  var CONF = [[3, "Сигурен съм"], [2, "Мисля, че знам"], [1, "Предполагам"]];
+  // 3 = „Знам го“, 2 = „Мисля, че знам“, 1 = „Предполагам“. Договор с Ментор и Ядро — виж Бележки.md.
+  var CONF = [[3, "Знам го"], [2, "Мисля, че знам"], [1, "Предполагам"]];
   function uiPrefs() {
     var v = safe(function () { return eng().storage.get("ui"); }, null);
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
@@ -2384,7 +2391,7 @@ window.KOREN = window.KOREN || {};
         (meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
           : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
-            (meta.kind === "exam" && meta.paper && meta.paper.verified === false ? " Този изпит още не е сверен с файла на МОН." : "")) + "</p>" : "")) +
+            (meta.kind === "exam" && meta.paper ? " Изпитът тук е непълен: без задачите с чертежи и със свободен отговор." : "")) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         '<div class="practice-top"><div class="bar thick" role="progressbar" aria-label="Напредък в сесията" aria-valuemin="0" aria-valuemax="' + total +
         '" aria-valuenow="' + cur + '"><span style="width:' + pct + '%"></span></div><span class="small muted"><b>' + Math.min(cur + 1, total) + "</b> от " + total + "</span></div>" +
@@ -2431,7 +2438,7 @@ window.KOREN = window.KOREN || {};
         html += '<div class="answer-input"><label class="sr-only" for="' + qid + '-in">Твоят отговор</label>' +
           '<input id="' + qid + '-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
           (isNum ? 'inputmode="decimal" placeholder="Число"' : 'placeholder="Отговор"') + ">" +
-          (isNum ? '<button type="button" class="btn btn-ghost btn-icon sign-btn" data-act="sign" aria-label="Смени знака: плюс или минус" title="Смени знака (±)">±</button>' : "") +
+          (isNum && !(sk && sk.grade && sk.grade <= 5) ? '<button type="button" class="btn btn-ghost btn-icon sign-btn" data-act="sign" aria-label="Смени знака: плюс или минус" title="Смени знака (±)">±</button>' : "") +
           (isNum && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>" +
           '<p class="input-note" id="' + qid + '-note" aria-live="polite" hidden></p>';
       }
@@ -2529,6 +2536,11 @@ window.KOREN = window.KOREN || {};
         lab.textContent = "Подсказка " + (i + 1) + " от " + hints.length;
         d.appendChild(lab);
         var body = document.createElement("div"); body.appendChild(inline(hints[i])); d.appendChild(body);
+        if (i === 0 && !testMode) {
+          var hn = document.createElement("p"); hn.className = "hint-note small muted";
+          hn.textContent = "Подсказката помага да научиш. Задача, решена с подсказка, не вдига нивото – за него реши следващия път без подсказка.";
+          d.appendChild(hn);
+        }
         hintBox.appendChild(d);
         var hb = card.querySelector('[data-act="hint"]');
         if (hb) {
@@ -2577,14 +2589,27 @@ window.KOREN = window.KOREN || {};
             var b = document.createElement("b"); b.textContent = "Верен отговор: ";
             var expS = String(res.expected);
             // Ключът на изпит може да има степени (<sup>2</sup>): показваме ги, а не етикетите.
-            exp.appendChild(b); exp.appendChild(/<\/?(sup|sub|b|i|u|em|strong)>/i.test(expS) ? inline(expS) : document.createTextNode(expS));
+            // Ключът може да има степени (<sup>2</sup>) или знаци като &lt;: показваме ги, а не кодовете.
+            exp.appendChild(b); exp.appendChild(/[<&]/.test(expS) ? inline(expS) : document.createTextNode(expS));
             fb.appendChild(exp);
           }
+          // „Защо: 452 − 362 = 90.“ само повтаря отговора. Тогава показваме и стъпките от подсказките (доклади 02–03).
+          var expl = String(ex.explanation || "").replace(/<[^>]*>/g, "").trim();
+          var trivial = !expl || expl.replace(/\s+/g, "").length <= 28;
           if (ex.explanation) {
             var ed = document.createElement("div"); ed.className = "explanation";
-            var eb = document.createElement("b"); eb.textContent = "Защо: ";
+            var eb = document.createElement("b"); eb.textContent = trivial && hints.length && !ok ? "Отговор: " : "Защо: ";
             ed.appendChild(eb); ed.appendChild(inline(ex.explanation));
             fb.appendChild(ed);
+          }
+          if (trivial && !ok && hints.length && !testMode) {
+            var st = document.createElement("div"); st.className = "explanation steps";
+            var sb = document.createElement("b"); sb.textContent = "Как се стига до него:";
+            st.appendChild(sb);
+            var ol = document.createElement("ol");
+            hints.forEach(function (hh) { var li = document.createElement("li"); li.appendChild(inline(hh)); ol.appendChild(li); });
+            st.appendChild(ol);
+            fb.appendChild(st);
           }
         }
       }
@@ -2864,11 +2889,29 @@ window.KOREN = window.KOREN || {};
           '<p class="small">Нито едно умение не падна. Следващото препитване ще е след повече дни.</p>') + "</section>";
     }
 
+    // Слаб резултат на заключено умение: водим към пропуска, а не към същото умение (рояк, доклади 03–04).
+    var gap = null;
+    if ((meta.kind === "practice" || meta.kind === "quiz") && total && pct < 60) {
+      var gsid = meta.kind === "practice" ? meta.arg : null;
+      gap = gsid ? safe(function () { return e.gapFor(gsid); }, null) : null;
+      setUiPref("struggle", gsid ? { skillId: gsid, gap: gap || null, at: Date.now() } : null);
+    } else if (meta.kind === "practice" && pct >= 60) {
+      var stg = uiPrefs().struggle;
+      if (stg && (stg.skillId === meta.arg || stg.gap === meta.arg)) setUiPref("struggle", null);
+    }
+    if (gap && getSkill(gap)) {
+      var gsk = getSkill(gap);
+      html += '<section class="card gap-card" style="margin-top:16px"><h2 class="h-small">Започни от тук</h2>' +
+        '<p>За „' + esc((getSkill(meta.arg) || {}).title || "") + '“ ти трябва първо „' + esc(gsk.title) + '“' +
+        (gsk.grade ? " (" + gsk.grade + ". клас)" : "") + '. Като го научиш, другото ще е по-лесно.</p>' +
+        '<div class="row"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(gap) + '">Упражни „' + esc(gsk.title) + '“</a>' +
+        '<a class="btn btn-ghost" href="#/skill/' + encodeURIComponent(gap) + '">Към урока</a></div></section>';
+    }
     var again = meta.kind === "practice" ? "#/practice/" + encodeURIComponent(meta.arg) :
       meta.kind === "quiz" ? "#/quiz/" + encodeURIComponent(meta.arg) :
       meta.kind === "challenge" ? "#/challenge/" + encodeURIComponent(meta.arg) :
       meta.kind === "retest" ? "#/retest" : "#/review";
-    html += '<div class="practice-actions"><button type="button" class="btn btn-primary" data-again>Още веднъж</button>' +
+    html += '<div class="practice-actions"><button type="button" class="btn ' + (gap ? "btn-secondary" : "btn-primary") + '" data-again>Още веднъж</button>' +
       '<a class="btn btn-secondary" href="' + esc(meta.back) + '">' + (meta.kind === "practice" ? "Към урока" : "Назад") + "</a>" +
       '<a class="btn btn-ghost" href="#/">Начало</a></div>' +
       (askConfidence() ? "" : '<p class="small muted" style="margin-top:14px">Скрил си въпроса „Колко си сигурен?“. ' +
@@ -2949,13 +2992,42 @@ window.KOREN = window.KOREN || {};
     }
     var subjId = meta.arg && meta.arg.s;
     var brId = meta.arg && meta.arg.b;
+    // Слаб тест: следващият тест е за по-долния клас, а първото умение за учене е с бутон (доклади 03–04).
+    var pg = meta.arg && validGrade(meta.arg.g);
+    var weak = total && correct / total < 0.5;
+    var lowerG = null, startId = null;
+    if (weak && subjId && pg) {
+      var gs = (safe(function () { return eng().grades(subjId); }, []) || []).filter(function (x) { return x < pg; });
+      if (gs.length) lowerG = Math.max.apply(null, gs);
+      setUiPref("struggle", { subject: subjId, grade: pg, lower: lowerG, at: Date.now() });
+    }
+    if (weak && session && Array.isArray(session.items)) {
+      // първото пропаднало умение от теста, което вече може да се учи; иначе пропускът под него
+      var failed = P && Array.isArray(P.failed) ? P.failed : session.items.map(function (it) { return it && it.skillId; });
+      for (var fi = 0; fi < failed.length && !startId; fi++) {
+        var fid = idsOf([failed[fi]])[0];
+        if (!fid || (skillState(fid).level | 0) >= 2) continue;
+        var cand = safe(function () { return eng().isUnlocked(fid); }, false) ? fid : safe(function () { return eng().gapFor(fid); }, null);
+        var cg = cand && getSkill(cand) ? getSkill(cand).grade | 0 : 0;
+        if (cand && (!pg || !cg || cg >= pg - 1)) startId = cand;
+      }
+    }
+    if (startId || lowerG) {
+      html += '<section class="card gap-card" style="margin-top:16px"><h2 class="h-small">Започни от тук</h2>' +
+        (lowerG ? '<p>Пробвай първо теста за ' + lowerG + '. клас. Така ще видим откъде да почнеш.</p>' : "") +
+        (startId ? '<p>' + (lowerG ? "Или започни направо" : "Започни") + ' с „' + esc(getSkill(startId).title) + '“' + (getSkill(startId).grade ? " (" + getSkill(startId).grade + ". клас)" : "") + '.</p>' : "") +
+        '<div class="row">' +
+        (lowerG ? '<a class="btn btn-primary" href="#/placement/go' + qs({ s: subjId, g: lowerG }) + '">Тест за ' + lowerG + '. клас</a>' : "") +
+        (startId ? '<a class="btn ' + (lowerG ? "btn-secondary" : "btn-primary") + '" href="#/practice/' + encodeURIComponent(startId) + '">Упражни „' + esc(getSkill(startId).title) + '“</a>' : "") +
+        "</div></section>";
+    }
     if (brId) html += '<div class="practice-actions">' +
       '<a class="btn btn-primary" href="' + branchHref(brId) + '">Към клончето</a>' +
       '<a class="btn btn-secondary" href="#/placement/go' + qs({ b: brId }) + '">Нов тест</a>' +
       '<a class="btn btn-ghost" href="#/branches">Клончета</a></div></div>';
     else html += '<div class="practice-actions">' +
       (subjId ? '<a class="btn btn-primary" href="#/subject/' + encodeURIComponent(subjId) + qs({ g: meta.arg.g }) + '">Към предмета</a>' : "") +
-      '<a class="btn btn-secondary" href="#/placement' + qs({ s: subjId }) + '">Нов тест</a>' +
+      '<a class="btn btn-secondary" href="#/placement' + qs({ s: subjId, g: lowerG || (meta.arg && meta.arg.g) }) + '">Нов тест</a>' +
       '<a class="btn btn-ghost" href="#/map' + qs({ g: meta.arg && meta.arg.g, s: subjId }) + '">Виж на картата</a></div></div>';
     app.innerHTML = html;
     var cel = "";
@@ -3486,6 +3558,21 @@ window.KOREN = window.KOREN || {};
       (p.notice ? '<p class="small exam-notice">' + esc(p.notice) + "</p>" : "") +
       (p.doc ? '<p class="small">' + extLink(p.doc) + "</p>" : "");
   }
+  // Кои задачи липсват: казваме го ясно на входа и в края (доклади 01, 09).
+  function examPartial(p) {
+    var miss = Array.isArray(p.missing) ? p.missing : [];
+    var ranges = [], i = 0;
+    while (i < miss.length) {
+      var a = miss[i], b = a;
+      while (i + 1 < miss.length && miss[i + 1] === b + 1) { i++; b = miss[i]; }
+      ranges.push(a === b ? String(a) : a + "–" + b);
+      i++;
+    }
+    return "Тук са " + plural(p.taskCount, "задача", "задачи") + " от изпита." +
+      (ranges.length ? " Липсват задачи " + ranges.join(", ") + "." : "") +
+      " Задачите с чертежи и със свободен отговор не са включени" + (p.lastTask ? ", вкл. тези след задача " + p.lastTask + ", ако има такива" : "") + "." +
+      " Точките са само за задачите тук, не за целия изпит.";
+  }
   function examResultLine(p) {
     var r = p.result;
     if (!r || !r.times) return "";
@@ -3562,7 +3649,7 @@ window.KOREN = window.KOREN || {};
     setTitle("Изпити");
     var list = examList();
     var html = '<h1 class="page-title">Изпити</h1>' +
-      '<p class="lead">Истински задачи от минали НВО и матури. Текстът и отговорите са от изпита и ключа му. Където пише „Не е сверено“, още не сме ги сравнили с файла на МОН.</p>';
+      '<p class="lead">Задачи от минали НВО и матури с отговорите от ключа. Взехме ги от копия на изпитите в интернет. Още не сме ги сверили с файловете на сайта на МОН. Ако видиш разлика, <a href="https://obr.education/kontakti/" target="_blank" rel="noopener">пиши ни<span class="sr-only"> (нов раздел)</span></a>.</p>';
     if (!list.length) { app.innerHTML = html + '<div class="empty"><p><b>Изпитите се подготвят.</b></p><p><a href="#/branches">Към клончетата</a></p></div>'; return; }
     var groups = [], by = {};
     list.forEach(function (p) {
@@ -3595,7 +3682,8 @@ window.KOREN = window.KOREN || {};
       '<h1 class="page-title">' + esc(p.title) + "</h1>" +
       '<section class="card exam-intro"><p>' + plural(p.taskCount, "задача", "задачи") + (p.maxPoints ? " · " + fmtPts(p.maxPoints) + " точки по ключа" : "") +
       (p.session ? " · " + esc(p.session) : "") + "</p>" +
-      '<p class="small">Решавай спокойно. След всеки отговор виждаш верния отговор от ключа и защо е такъв. Накрая — резултатът спрямо официалния ключ.</p>' +
+      '<p class="small exam-partial"><b>Непълен изпит.</b> ' + esc(examPartial(p)) + "</p>" +
+      '<p class="small">Решавай спокойно. След всеки отговор виждаш верния отговор от ключа и защо е такъв. Накрая — резултатът спрямо ключа.</p>' +
       examResultLine(p) + examSource(p) +
       '<div class="row"><a class="btn btn-primary" href="' + examHref(p.id) + '/go">' + (p.result && p.result.times ? "Реши пак" : "Започни изпита") + "</a>" +
       (branchGet(p.branchId) ? '<a class="btn btn-ghost" href="' + branchHref(p.branchId) + '">Уменията от изпита</a>' : "") + "</div></section>";
@@ -3630,9 +3718,10 @@ window.KOREN = window.KOREN || {};
     var g = res.game && res.game.success > 0 ? res.game.success : 0;
     var html = '<div class="practice"><div class="card result-hero pop"><h1 class="page-title">Изпитът е готов</h1>' +
       '<div class="result-score">' + (res.correct | 0) + "/" + (res.total | 0) + "</div>" +
-      '<p class="muted">' + esc(p.title) + " · " + fmtPts(res.examPoints) + " от " + fmtPts(res.maxPoints) + " точки по ключа" +
+      '<p class="muted">' + esc(p.title) + " · " + fmtPts(res.examPoints) + " от " + fmtPts(res.maxPoints) + " точки за задачите тук" +
       (g ? ' · <span class="success-delta">+' + g + " ✦</span>" : "") + "</p>" +
       (res.answered < res.total ? '<p class="small muted">Отговорени: ' + (res.answered | 0) + " от " + (res.total | 0) + ".</p>" : "") +
+      '<p class="small exam-partial">' + esc(examPartial(p)) + "</p>" +
       '<p class="small">' + (res.first ? "Това е първото ти решаване на този изпит." : "Най-добър резултат досега: " + (res.best | 0) + " от " + (res.total | 0) + ".") + "</p></div>";
     html += '<section class="card"><h2 class="h-small">Отговорите спрямо официалния ключ</h2><ol class="exam-review">';
     tasks.forEach(function (t, i) {
