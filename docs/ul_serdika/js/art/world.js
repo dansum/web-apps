@@ -3,7 +3,7 @@
 import * as THREE from '../three.module.min.js';
 import { textTexture } from './paint.js';
 import { STYLE } from './style.js';
-import { parseNum, pointInRing } from '../osm.js';
+import { parseNum, pointInRing, panelLevels } from '../osm.js';
 
 // ---------------------------------------------------------------- small helpers
 function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -563,7 +563,7 @@ export function buildWorld(F, ctx) {
     let minH = parseNum(t.min_height);
     const minLevel = parseNum(t['building:min_level']);
     let lv = levels, estimated = false;
-    if (!(lv > 0)) { if (H > 0) lv = Math.max(1, Math.round(H / 3.2)); else { lv = levelsDefault(kind, r); estimated = true; } }
+    if (!(lv > 0)) { if (H > 0) lv = Math.max(1, Math.round(H / 3.2)); else { lv = (ctx.look === 'panel' ? panelLevels(kind, outer, r) : 0) || levelsDefault(kind, r); estimated = true; } }
     if (!(H > 0)) H = lv * 3.15 + (lv >= 2 ? 0.9 : 0.4);
     if (['church', 'cathedral', 'mosque', 'synagogue'].includes(kind) && estimated) H = 12;
     if (!(minH >= 0)) minH = minLevel > 0 ? minLevel * 3.2 : 0;
@@ -583,7 +583,7 @@ export function buildWorld(F, ctx) {
     let style = 'classic';
     if (mat === 'glass' || (['office', 'commercial'].includes(kind) && lv >= 7 && r() < 0.6)) style = 'glass';
     else if (mat === 'brick') style = 'brick';
-    else if ((kind === 'apartments' && lv >= 8) || mat === 'concrete' || mat === 'panel') style = 'panel';
+    else if ((kind === 'apartments' && lv >= 8) || mat === 'concrete' || mat === 'panel' || (ctx.look === 'panel' && lv >= 5 && kind !== 'house')) style = 'panel';
     const wallCol = parseColour(t['building:colour'] || t['building:color'], style === 'panel' ? '#d9d7d0' : PLASTER[hash(b.id) % PLASTER.length]);
     if (style === 'glass') wallCol.set(t['building:colour'] ? wallCol : '#ffffff');
 
@@ -591,7 +591,7 @@ export function buildWorld(F, ctx) {
     const small = Math.abs(ringArea(outer)) < 2500;
     if (!roofShape) {
       const flatKinds = ['garage', 'garages', 'kiosk', 'industrial', 'warehouse', 'retail', 'commercial', 'roof', 'carport', 'service', 'transformer_tower'];
-      roofShape = (lv <= 7 && !flatKinds.includes(kind) && style !== 'glass' && style !== 'panel' && small) ? 'hipped' : 'flat';
+      roofShape = (ctx.look !== 'panel' || lv <= 3) && (lv <= 7 && !flatKinds.includes(kind) && style !== 'glass' && style !== 'panel' && small) ? 'hipped' : 'flat';
     }
     const pitched = ['hipped', 'gabled', 'half-hipped', 'mansard', 'gambrel', 'saltbox', 'round', 'skillion'].includes(roofShape);
     const perim = outer.reduce((s, p, i) => s + Math.hypot(outer[(i + 1) % outer.length][0] - p[0], outer[(i + 1) % outer.length][1] - p[1]), 0);

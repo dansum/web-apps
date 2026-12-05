@@ -308,8 +308,8 @@ function build(data) {
   if (world) { scene.remove(world.group); world.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
   const proj = makeProjection(center.lat, center.lon);
   const F = parse(data, proj);
-  if (!textures) textures = makeTextures(renderer.capabilities.getMaxAnisotropy());
-  world = buildWorld(F, { textures, target: center, loadRadius: LOAD_RADIUS, tile: PLACE.tile, carDensity: PLACE.carDensity, subdivide: PLACE.subdivide });
+  if (!textures) textures = makeTextures(renderer.capabilities.getMaxAnisotropy(), PLACE.look);
+  world = buildWorld(F, { textures, target: center, loadRadius: LOAD_RADIUS, tile: PLACE.tile, carDensity: PLACE.carDensity, subdivide: PLACE.subdivide, look: PLACE.look });
   scene.add(world.group);
   paintTrees(world.crowns, $('season').value);
   applyTime();

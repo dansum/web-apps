@@ -50,6 +50,7 @@ const VARNA142 = {
   subdivide: 4,
   tile: 300,                              // big area: geometry in 300 m tiles, far tiles are hidden
   carDensity: 0.45,
+  look: 'panel',                          // a district of prefab blocks: grey panels, flat roofs, heights from the footprint
   // in OSM the two sections of the block carry the house number "бл. 142"
   geocode: { bbox: '43.215,27.855,43.245,27.905', number: 'бл. 142' },
   fallback: { lat: 43.22891, lon: 27.88844 },

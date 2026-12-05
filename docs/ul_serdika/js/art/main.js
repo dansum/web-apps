@@ -616,7 +616,7 @@ function build(data) {
   const proj = makeProjection(center.lat, center.lon);
   const F = parse(data, proj);
   if (!textures) textures = (STYLE.id === 'maistora' ? makeTexturesMaistora : makeTextures)(renderer.capabilities.getMaxAnisotropy());
-  world = buildWorld(F, { textures, target: center, loadRadius: LOAD_RADIUS, tile: PLACE.tile, carDensity: PLACE.carDensity, subdivide: PLACE.subdivide });
+  world = buildWorld(F, { textures, target: center, loadRadius: LOAD_RADIUS, tile: PLACE.tile, carDensity: PLACE.carDensity, subdivide: PLACE.subdivide, look: PLACE.look });
   scene.add(world.group);
   // the crooked world: every surface bends with the same function, shadows too
   world.group.traverse((o) => {

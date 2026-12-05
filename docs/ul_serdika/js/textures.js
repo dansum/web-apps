@@ -362,12 +362,152 @@ function leaves() {
   return c;
 }
 
-export function makeTextures(maxAniso = 8) {
+// ---------------------------------------------------------------- Varna-style prefab blocks (from photos of Mladost, Vazrazhdane, Zapad)
+// One tile = 4 bays × 4 floors. Grey concrete panels with dark joints; columns of windows and loggias;
+// white PVC frames, glazed balconies, AC units, satellite dishes, and here and there an insulated (renovated) flat.
+function pvcWindow(g, x, y, w, h, panes = 2) {
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 3, y - 3, w + 6, h + 6);
+  g.fillStyle = '#f3f3f1'; g.fillRect(x, y, w, h);
+  const gx = x + 6, gy = y + 6, gw = w - 12, gh = h - 12;
+  const gr = g.createLinearGradient(gx, gy, gx + gw, gy + gh);
+  gr.addColorStop(0, '#6f8597'); gr.addColorStop(0.5, '#2f3d4a'); gr.addColorStop(1, '#5a6d7c');
+  g.fillStyle = gr; g.fillRect(gx, gy, gw, gh);
+  if (rnd() < 0.5) { g.fillStyle = `rgba(${R(200, 245)},${R(195, 235)},${R(180, 225)},${R(0.45, 0.8)})`; const cw = gw * R(0.2, 0.45); g.fillRect(gx, gy, cw, gh); if (rnd() < 0.6) g.fillRect(gx + gw - cw, gy, cw, gh); }
+  if (rnd() < 0.25) { g.fillStyle = `rgba(230,228,220,${R(0.6, 0.9)})`; g.fillRect(gx, gy, gw, gh * R(0.2, 0.7)); g.fillStyle = 'rgba(0,0,0,.12)'; for (let k = gy; k < gy + gh * 0.7; k += 4) g.fillRect(gx, k, gw, 1); }
+  g.fillStyle = '#f3f3f1';
+  for (let k = 1; k < panes; k++) g.fillRect(x + (w * k) / panes - 3, y, 6, h);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(gx + 4, gy + 4, gw * 0.3, gh * 0.18);
+}
+function acUnit(g, x, y) {
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 2, y + 3, 50, 32);
+  g.fillStyle = '#ecece8'; g.fillRect(x, y, 50, 32);
+  g.fillStyle = '#8f9396'; g.beginPath(); g.arc(x + 32, y + 16, 11, 0, 7); g.fill();
+  g.fillStyle = '#cfd1d2'; for (let k = 0; k < 4; k++) g.fillRect(x + 4, y + 5 + k * 6, 14, 2);
+}
+function dish(g, x, y) {
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x + 3, y + 3, 17, 14, -0.4, 0, 7); g.fill();
+  g.fillStyle = '#d9dbdc'; g.beginPath(); g.ellipse(x, y, 17, 14, -0.4, 0, 7); g.fill();
+  g.strokeStyle = '#6a6e72'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14, y + 12); g.stroke();
+}
+const PASTEL = ['#efe1c4', '#ead6b6', '#dfe6e8', '#f1e7d6', '#e6dcc8', '#e9d0bf'];
+function facadePanelVarna() {
+  const S = 1024, B = S / 4;
+  const [c, g] = canvas(S);
+  g.fillStyle = '#e3e1db'; g.fillRect(0, 0, S, S);
+  noise(g, S, S, 16000, 0.07, 1);
+  const cols = ['balcony', 'window', 'window', 'balcony'];
+  for (let fy = 0; fy < 4; fy++) for (let bx = 0; bx < 4; bx++) {
+    const x0 = bx * B, y0 = fy * B, kind = cols[bx];
+    // a renovated (insulated) flat: smooth pastel render without joints
+    const insulated = rnd() < 0.12;
+    if (insulated) { g.fillStyle = PASTEL[Math.floor(rnd() * PASTEL.length)]; g.fillRect(x0 + 2, y0 + 2, B - 4, B - 4); noise(g, B, B, 400, 0.05); }
+    else {
+      // weathering streaks under the joints
+      for (let k = 0; k < 3; k++) { const sx = x0 + R(10, B - 10); const gr = g.createLinearGradient(sx, y0, sx, y0 + B); gr.addColorStop(0, 'rgba(70,68,60,.10)'); gr.addColorStop(1, 'rgba(70,68,60,0)'); g.fillStyle = gr; g.fillRect(sx, y0, R(4, 14), B); }
+    }
+    if (kind === 'window') {
+      const w = B * 0.52, h = B * 0.44, x = x0 + (B - w) / 2, y = y0 + B * 0.2;
+      pvcWindow(g, x, y, w, h, rnd() < 0.5 ? 2 : 3);
+      g.fillStyle = '#b9b7b0'; g.fillRect(x - 6, y + h + 3, w + 12, 7);
+      if (rnd() < 0.28) acUnit(g, x + w + 6, y + h - 20);
+    } else {
+      // loggia: concrete parapet below, glazing (or an open balcony) above
+      const py = y0 + B * 0.56, ph = B * 0.36;
+      g.fillStyle = insulated ? 'rgba(255,255,255,.25)' : '#ecebe6'; g.fillRect(x0 + 10, py, B - 20, ph);
+      g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(x0 + 10, py + ph - 3, B - 20, 3); g.fillRect(x0 + B / 2 - 1, py, 2, ph);
+      const gy = y0 + B * 0.12, gh = py - gy;
+      if (rnd() < 0.78) {
+        pvcWindow(g, x0 + 12, gy, B - 24, gh, 4);
+      } else {
+        g.fillStyle = '#3b3a38'; g.fillRect(x0 + 12, gy, B - 24, gh);
+        g.fillStyle = '#5a554e'; g.fillRect(x0 + 40, gy + gh * 0.3, B * 0.3, gh * 0.7);
+        g.strokeStyle = '#d8d8d8'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0 + 16, gy + 14); g.lineTo(x0 + B - 16, gy + 14); g.stroke();
+        for (let k = 0; k < 4; k++) { g.fillStyle = `hsl(${R(0, 360)},45%,${R(55, 75)}%)`; g.fillRect(x0 + 24 + k * 50, gy + 14, R(18, 30), R(18, 34)); }
+      }
+      if (rnd() < 0.2) dish(g, x0 + R(40, B - 40), py + 26);
+      if (rnd() < 0.18) acUnit(g, x0 + B - 70, py + 10);
+    }
+    // panel joints (not on insulated flats)
+    if (!insulated) { g.fillStyle = '#8d8b85'; g.fillRect(x0 + B - 2, y0, 3, B); g.fillRect(x0, y0 + B - 2, B, 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x0 + B - 4, y0, 1, B); }
+  }
+  g.fillStyle = '#d8d6d0'; g.fillRect(0, 0, 10, S);
+  return c;
+}
+// end walls of the blocks: plain panels, some with raised "pentomino" reliefs (a Varna pattern)
+function gablePanel() {
+  const S = 1024, B = S / 4;
+  const [c, g] = canvas(S);
+  g.fillStyle = '#dedcd5'; g.fillRect(0, 0, S, S);
+  noise(g, S, S, 14000, 0.07, 1);
+  const shapes = [[[0, 0], [1, 0], [2, 0], [2, 1], [3, 1]], [[0, 1], [1, 1], [1, 0], [2, 0], [3, 0]], [[0, 0], [0, 1], [1, 1], [2, 1], [2, 0]], [[0, 1], [1, 1], [2, 1], [2, 0], [3, 1]]];
+  for (let fy = 0; fy < 4; fy++) for (let bx = 0; bx < 4; bx++) {
+    const x0 = bx * B, y0 = fy * B;
+    if ((fy + bx) % 3 === 1) {
+      // relief: a frame with interlocking pentomino blocks, lit from the upper left
+      g.strokeStyle = '#f4f3ee'; g.lineWidth = 3; g.strokeRect(x0 + 18, y0 + 30, B - 36, B - 60);
+      g.strokeStyle = '#9d9b94'; g.strokeRect(x0 + 21, y0 + 33, B - 36, B - 60);
+      const sh = shapes[(fy * 4 + bx) % shapes.length], u = (B - 60) / 8, v = (B - 80) / 4;
+      for (let rep = 0; rep < 2; rep++) for (const [i, j] of sh) {
+        const x = x0 + 30 + (i + rep * 4) * u, y = y0 + 40 + (j + (rep % 2)) * v;
+        g.fillStyle = '#e9e8e2'; g.fillRect(x, y, u - 4, v - 4);
+        g.fillStyle = '#f7f6f1'; g.fillRect(x, y, u - 4, 2); g.fillRect(x, y, 2, v - 4);
+        g.fillStyle = '#a3a19a'; g.fillRect(x, y + v - 6, u - 4, 2); g.fillRect(x + u - 6, y, 2, v - 4);
+      }
+    }
+    for (let k = 0; k < 2; k++) { const sx = x0 + R(10, B - 10); const gr = g.createLinearGradient(sx, y0, sx, y0 + B); gr.addColorStop(0, 'rgba(70,68,60,.12)'); gr.addColorStop(1, 'rgba(70,68,60,0)'); g.fillStyle = gr; g.fillRect(sx, y0, R(4, 12), B); }
+    g.fillStyle = '#8d8b85'; g.fillRect(x0 + B - 2, y0, 3, B); g.fillRect(x0, y0 + B - 2, B, 3);
+  }
+  g.fillStyle = '#d8d6d0'; g.fillRect(0, 0, 10, S);
+  return c;
+}
+// shops and offices of the 2000s: light ceramic cladding in a grid, large windows in white frames
+function facadeModern() {
+  const S = 1024, B = S / 4;
+  const [c, g] = canvas(S);
+  g.fillStyle = '#e8e3d8'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#b9b2a4';
+  for (let y = 0; y < S; y += 26) g.fillRect(0, y, S, 2);
+  for (let y = 0; y < S; y += 26) for (let x = ((y / 26) % 2) * 32; x < S; x += 64) g.fillRect(x, y, 2, 26);
+  noise(g, S, S, 6000, 0.05);
+  for (let fy = 0; fy < 4; fy++) for (let bx = 0; bx < 4; bx += 2) {
+    const x = bx * B + 30, y = fy * B + 40, w = B * 2 - 60, h = B - 80;
+    g.fillStyle = '#ffffff'; g.fillRect(x - 6, y - 6, w + 12, h + 12);
+    const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#53687c'); gr.addColorStop(0.5, '#25313d'); gr.addColorStop(1, '#4b5e70');
+    g.fillStyle = gr; g.fillRect(x, y, w, h);
+    g.fillStyle = '#3d4650'; for (let k = 1; k < 4; k++) g.fillRect(x + (w * k) / 4 - 2, y, 4, h);
+    g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(x + 8, y + 8, w * 0.25, h * 0.2);
+  }
+  g.fillStyle = '#e8e3d8'; g.fillRect(0, 0, 10, S);
+  return c;
+}
+// rows of garages: concrete with painted metal up-and-over doors
+function garageRow() {
+  const S = 1024, B = S / 4;
+  const [c, g] = canvas(S);
+  g.fillStyle = '#c9c6be'; g.fillRect(0, 0, S, S);
+  noise(g, S, S, 12000, 0.1, 1);
+  const cols = ['#5f7a8a', '#7a6a52', '#4f6b4f', '#8a8f96', '#a35a3a', '#6a5a7a', '#9a9a8a'];
+  for (let fy = 0; fy < 4; fy++) for (let bx = 0; bx < 4; bx++) {
+    const x = bx * B + 22, y = fy * B + 46, w = B - 44, h = B - 46;
+    g.fillStyle = '#4a4844'; g.fillRect(x - 4, y - 4, w + 8, h + 4);
+    g.fillStyle = cols[Math.floor(rnd() * cols.length)]; g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = y + 10; k < y + h; k += 14) g.fillRect(x, k, w, 3);
+    g.fillStyle = 'rgba(255,255,255,.12)'; for (let k = y + 13; k < y + h; k += 14) g.fillRect(x, k, w, 1);
+    for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(${R(120, 160)},${R(60, 80)},${R(30, 40)},${R(0.15, 0.35)})`; g.fillRect(x + R(0, w - 20), y + R(h * 0.5, h - 10), R(6, 26), R(4, 14)); }
+    if (rnd() < 0.5) { g.fillStyle = 'rgba(40,40,40,.5)'; g.font = 'bold 22px sans-serif'; g.fillText(String(Math.floor(R(1, 60))), x + 10, y + 30); }
+  }
+  g.fillStyle = '#c9c6be'; g.fillRect(0, 0, 10, S);
+  return c;
+}
+
+export function makeTextures(maxAniso = 8, look = '') {
   seed = 12345;
   const o = { aniso: maxAniso };
   const pair = (fn) => tex(fn(false), o);
   return {
-    facade: { classic: pair(facadeClassic), panel: pair(facadePanel), glass: pair(facadeGlass), brick: pair(facadeBrick) },
+    facade: { classic: pair(facadeClassic), panel: pair(facadePanel), glass: pair(facadeGlass), brick: pair(facadeBrick),
+      // only for districts of prefab blocks (places.js: look 'panel')
+      ...(look === 'panel' ? { panelVarna: pair(facadePanelVarna), gable: pair(gablePanel), modern: pair(facadeModern), garage: pair(garageRow) } : {}) },
     ground: { shop: pair(groundShop), plain: pair(groundPlain) },
     asphalt: tex(asphalt(), o), sett: tex(sett(false), o), settYellow: tex(sett(true), o),
     paving: tex(paving(), o), pavers: tex(pavers(), o), grass: tex(grass(), o), dirt: tex(dirt(), o),

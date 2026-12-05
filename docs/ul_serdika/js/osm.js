@@ -223,6 +223,21 @@ export function parse(json, proj) {
   return out;
 }
 
+// In a district of prefab blocks most buildings have no floors in OSM. The footprint tells a lot:
+// long narrow slabs have 6–9 floors, compact squares of 250–800 m² are 12–16-floor towers,
+// small footprints are houses, garages and kiosks.
+export function panelLevels(kind, ring, r) {
+  if (!['yes', 'apartments', 'residential'].includes(kind)) return 0;
+  const A = Math.abs(ring.reduce((s, a, i) => { const b = ring[(i + 1) % ring.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2);
+  let longest = 0; for (let i = 0; i < ring.length; i++) longest = Math.max(longest, Math.hypot(ring[(i + 1) % ring.length][0] - ring[i][0], ring[(i + 1) % ring.length][1] - ring[i][1]));
+  const short = A / Math.max(longest, 1);
+  if (A < 60) return 1;
+  if (A < 220) return kind === 'apartments' ? 4 : 2 + Math.floor(r() * 2);
+  if (longest < short * 1.7 && A < 800) return [12, 13, 15, 16, 16][Math.floor(r() * 5)];
+  if (short < 18) { const q = r(); return q < 0.68 ? 8 : q < 0.88 ? 6 : 9; }
+  return 4 + Math.floor(r() * 3);
+}
+
 export function pointInRing(p, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
