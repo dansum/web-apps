@@ -487,6 +487,7 @@ window.KOREN = window.KOREN || {};
       ta.disabled = rest <= 0;
       sendBtn.hidden = busy;
       stopBtn.hidden = !busy;
+      log.setAttribute("aria-busy", busy ? "true" : "false");
       if (rest <= 0 && !busy) setStatus(T.limit);
     }
 
