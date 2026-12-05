@@ -3093,7 +3093,7 @@ window.KOREN = window.KOREN || {};
         '<p>За „' + esc((getSkill(meta.arg) || {}).title || "") + '“ ти трябва първо „' + esc(gsk.title) + '“' +
         (gsk.grade ? " (" + gsk.grade + ". клас)" : "") + '. Като го научиш, другото ще е по-лесно.</p>' +
         '<div class="row"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(gap) + '">Упражни „' + esc(gsk.title) + '“</a>' +
-        '<a class="btn btn-ghost" href="#/skill/' + encodeURIComponent(gap) + '">Към урока</a></div></section>';
+        '<a class="btn btn-ghost" href="#/skill/' + encodeURIComponent(gap) + '">Урокът за „' + esc(gsk.title) + '“</a></div></section>';
     }
     var again = meta.kind === "practice" ? "#/practice/" + encodeURIComponent(meta.arg) :
       meta.kind === "quiz" ? "#/quiz/" + encodeURIComponent(meta.arg) :
@@ -3798,6 +3798,7 @@ window.KOREN = window.KOREN || {};
   }
   function experienceCard(list) {
     return '<section class="card xp-card"><h2 class="h-small"><span aria-hidden="true">🥽</span> 3D преживяване</h2>' +
+      '<p class="small muted xp-yt">Отваря се в нов раздел. Някои сцени имат видео от YouTube.</p>' +
       list.slice(0, 3).map(function (x) {
         return '<div class="xp-item"><p class="xp-title"><b>' + esc(x.title) + '</b><br><span class="small muted">' + esc(x.appTitle || "") +
           (x.grade ? ", " + esc(x.grade) + ". клас" : "") + "</span></p>" +
@@ -3964,7 +3965,8 @@ window.KOREN = window.KOREN || {};
         "<li>Ключът за ментора и разговорът с него се пазят само в отворения раздел (sessionStorage). Изтриват се, когато го затвориш.</li></ul>" +
         "<p>Основание: използваш услугата, която си поискал. За тези записи не е нужно съгласие, защото са необходими за работата на страницата.</p>") +
       sec("Статистика за посещенията", "<p>Ако натиснеш „Приемам“, Google Analytics брои посещенията. Google слага бисквитки и получава адреса на страницата, вида на устройството и приблизително местоположение. Не изпращаме име, отговори или напредък.</p>" +
-        "<p>Основание: твоето съгласие. Без него Google не се зарежда. Можеш да го оттеглиш с бутона „Статистика за посещенията“ най-долу на страницата.</p>" +
+        "<p>Основание: твоето съгласие. Без него „Корен“ не зарежда Google Analytics. Можеш да го оттеглиш с бутона „Статистика за посещенията“ най-долу на страницата.</p>" +
+        "<p><b>Внимание:</b> някои 3D преживявания се отварят на друга страница на ОбР и показват видео от YouTube. YouTube (Google) може да получи данни, щом страницата се отвори.</p>" +
         "<p>Google може да обработва данните и извън ЕС. Подробности: " + ext("https://policies.google.com/technologies/partner-sites?hl=bg", "как Google ползва данните") + ".</p>") +
       sec("Менторът с изкуствен интелект", "<p>Менторът не е задължителен. Включва го възрастен със свой ключ за OpenRouter.</p><ul>" +
         "<li><b>Какво се изпраща</b>: задачата, верният ѝ отговор и репликите в разговора. Без име и без напредък. Преди изпращане скриваме често срещаните лични данни: имейл, телефон, ЕГН, име след „казвам се“ или „името ми е“, адрес с „ул.“ и номер на училище. Проверката не хваща всичко, затова не пиши лични данни в разговора.</li>" +
