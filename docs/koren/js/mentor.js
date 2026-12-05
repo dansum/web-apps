@@ -1996,6 +1996,13 @@ window.KOREN = window.KOREN || {};
       if (allFrac) qs.push("Съкратена ли е дробта докрай? Имат ли горното и долното число общ делител?");
       return { kind: "math-text", q: pick(qs) };
     }
+    // T08-2: отговор-формула (H2SO4) – съвет за формулата, не „прочети по срички“.
+    var rawF = (Array.isArray(ex.answer) ? ex.answer : [ex.answer]).map(function (a) { return String(a == null ? "" : a).trim(); });
+    if (rawF.some(function (a) { return /[A-Z]/.test(a) && /\d/.test(a) && /^[A-Za-z0-9()\[\]₀-₉⁰-⁹⁺⁻+\-−=→·.\s]+$/.test(a); }) || /формула/.test(P))
+      return { kind: "formula", q: pick([
+        "Провери формулата: кои елементи участват и колко атома има от всеки (индексите)?",
+        "Провери символите на елементите (главна и малка буква) и цифрите след тях.",
+        "Каква е валентността на всеки елемент? Сходят ли се индексите с нея?"]) };
     var best = Infinity, bestAns = "";
     answers.forEach(function (a) { var dd = lev(u, a); if (dd < best) { best = dd; bestAns = a; } });
     var limit = bestAns.length <= 4 ? 1 : bestAns.length <= 8 ? 2 : 3;

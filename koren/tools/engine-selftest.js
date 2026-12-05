@@ -1353,5 +1353,35 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(JSON.parse(Ex.exportProgress()).examsSeen.indexOf("paper.nvo7.math.2023") >= 0, "T05-1: examsSeen е в износа");
 })();
 
+// ---- Рояк 2: формули, закръгляне, недоказани нива, ✦ за празен тест, профили в таблото ----
+(function () {
+  console.log("Рояк 2: формули, закръгляне, недоказани нива");
+  var x = makeCtx(fakeStorage(false)), K = x.K, Ex = x.E;
+  Ex.init();
+  var f = { type: "text", prompt: "Напиши формулата на сярната киселина.", answer: ["H2SO4"] };
+  ["Н2SO4", "H₂SO₄", "H2 SO4", "Н₂ЅO₄".replace("Ѕ", "S")].forEach(function (u) { ok(Ex.checkAnswer(f, u).correct, "T08-2: формула „" + u + "“ се приема"); });
+  ok(!Ex.checkAnswer(f, "H2SO3").correct && !Ex.checkAnswer({ type: "text", prompt: "Дума?", answer: ["сок"] }, "cok").correct, "T08-2: грешна формула и дума на латиница не се приемат");
+  var r = { type: "number", prompt: "Жицата има 8 Ом и я режем на 3 части. Колко Ом е всяка?", answer: 8 / 3, tolerance: 0.001 };
+  ok(Ex.checkAnswer(r, "2,67").correct && Ex.checkAnswer(r, "2.667").correct, "T08-7: закръглено до стотните се приема");
+  ok(!Ex.checkAnswer(r, "2,66").correct && !Ex.checkAnswer(r, "2,7").correct && !Ex.checkAnswer({ type: "number", prompt: "x", answer: 2.5 }, "2,51").correct, "T08-7: грешно закръглено или „кръгъл“ отговор не се приема");
+  ok(!Ex.checkAnswer({ type: "number", prompt: "Закръгли до хилядните.", answer: 8 / 3, tolerance: 0.0005 }, "2,67").correct, "T08-7: когато условието казва как, правилото не се пипа");
+  // T05-3: ниво с опити, но без история / без верни
+  ok(Ex.isUnbacked({ level: 4, attempts: 12, correct: 12, history: [] }) && Ex.isUnbacked({ level: 3, attempts: 5, correct: 0, history: [{ correct: false }] }) &&
+    Ex.isUnbacked({ level: 3, attempts: 2, correct: 5, history: [{ correct: true }] }), "T05-3: подправени нива се разпознават");
+  ok(!Ex.isUnbacked({ level: 3, attempts: 2, correct: 2, history: [{ correct: true }, { correct: true }] }) && !Ex.isUnbacked({ level: 2, inferred: true }) && !Ex.isUnbacked({ level: 1 }), "T05-3: истинските нива не се отбелязват");
+  answerAll(Ex, Ex.startPractice("math.a.one", 6), "right");
+  var j = JSON.parse(Ex.exportProgress()); j.skills["math.a.two"] = { level: 4, attempts: 12, correct: 12, history: [] };
+  eq(Ex.checkProgressFile(j).unbacked, 1, "T05-3: checkProgressFile брои празната история");
+  // ✦ за тест за напредъка само с грешни/празни отговори
+  ["data/rewards.js", "js/game.js"].forEach(function (fl) { vm.runInContext(fs.readFileSync(path.join(ROOT, fl), "utf8"), x.ctx, { filename: fl }); });
+  K.game.config({ autoToast: false });
+  var c1 = Ex.startCheckup({ n: 10, branches: ["subj.math", "subj.physics"] }, { seed: 3 });
+  var rc = answerAll(Ex, c1, "wrong");
+  ok(rc.game && rc.game.success === 0, "молба Б: тест за напредъка с 0 верни не дава ✦");
+  // T07-1: профилите на устройството
+  var p2 = Ex.addProfile("Профил 2");
+  ok(JSON.parse(Ex.exportProfile("p1")).skills["math.a.one"].attempts > 0 && Object.keys(JSON.parse(Ex.exportProfile(p2)).skills).length === 0 && Ex.exportProfile("p9") === null, "T07-1: напредъкът на всеки профил за таблото");
+})();
+
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);

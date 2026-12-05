@@ -2263,6 +2263,10 @@ window.KOREN = window.KOREN || {};
       html += '<p class="lock-note"><b>Това умение още е заключено.</b> Първо упражни предпоставките до ниво „' + esc(levelName(2)) +
         '“. Можеш да прочетеш урока и сега.</p>';
     }
+    // T03-3: „Прочети“ и за урока в 1.–2. клас.
+    if (prac && (sk.lesson || []).length && validGrade(sk.grade) && validGrade(sk.grade) <= 2 && canSpeak()) {
+      html += '<p class="speak-row"><button type="button" class="btn btn-ghost btn-small speak-btn" data-speak-lesson>' + SPEAK_LABEL + "</button></p>";
+    }
     (prac ? sk.lesson || [] : []).forEach(function (b, i) {
       var type = BLOCK_LABEL.hasOwnProperty(b.type) ? b.type : "text";
       html += '<section class="lesson-block ' + type + '">' + (BLOCK_LABEL[type] ? '<div class="block-label">' + BLOCK_LABEL[type] + "</div>" : "") +
@@ -2321,6 +2325,12 @@ window.KOREN = window.KOREN || {};
     (sk.lesson || []).forEach(function (b, i) { slots["b" + i] = sanitize(b.html); });
     fill(app, slots);
     bindExperiences(app);
+    var slb = app.querySelector("[data-speak-lesson]");
+    if (slb) slb.addEventListener("click", function () {
+      var parts = [];
+      app.querySelectorAll(".lesson-block").forEach(function (blk) { parts.push(blk.textContent.replace(/\s+/g, " ").trim()); });
+      speak(parts.join(". "), slb);
+    });
   }
 
   /* ================= Сесии: упражнение, тест, предизвикателство, преговор ================= */
@@ -2955,6 +2965,11 @@ window.KOREN = window.KOREN || {};
           card.querySelectorAll(".choice").forEach(function (lab, i) {
             var c = lab.querySelector('[data-slot="c' + i + '"]');
             if (c) txt += ". " + (LETTERS[i] || i + 1) + ": " + c.textContent.replace(/\s+/g, " ").trim();
+          });
+          // T03-3: и отворените подсказки, отговора на проверката и решението.
+          [hintBox, fb].forEach(function (box) {
+            var bt = box ? box.textContent.replace(/\s+/g, " ").trim() : "";
+            if (bt) txt += ". " + bt;
           });
           speak(txt, b);
           return;

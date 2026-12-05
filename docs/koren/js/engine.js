@@ -1386,6 +1386,15 @@ window.KOREN = window.KOREN || {};
         if (isNaN(v)) { invalid = !isEmptyAnswer(ua); correct = false; break; }
         var near = function (x) { return nAns.some(function (a) { return Math.abs(x - a) <= Math.max(tol, Math.abs(a) * 1e-9) + 1e-12; }); };
         var numOk = nAns.some(function (a) { return Math.abs(v - a) <= tol + 1e-12; });
+        // T08-7: условието не казва до коя цифра да се закръгли, а верният отговор е с много знаци (2,6667) →
+        // приемаме вярно закръглен отговор с поне 2 знака след запетаята („2,67“, „2,667“).
+        if (!numOk && !/закръгл|точност|до стотн|до десет|до хилядн|до цял|цели числа/i.test(String(ex.prompt || ""))) {
+          var dm = /[.,](\d+)\s*$/.exec(String(parts.num == null ? "" : parts.num).trim()), dg = dm ? dm[1].length : 0;
+          if (dg >= 2) numOk = nAns.some(function (a) {
+            var messy = Math.abs(a * 100 - Math.round(a * 100)) > 1e-6;
+            return messy && Math.abs(v - a) <= 0.5 * Math.pow(10, -dg) + 1e-9;
+          });
+        }
         // Задача без единица, а след числото има дума („3 монети“, „2007 г.“): ако думата е от условието —
         // приемаме числото; иначе не е опит (invalid + noUnit), а напомняне да се пише само числото.
         if (parts.unit !== null && !ex.unit) {

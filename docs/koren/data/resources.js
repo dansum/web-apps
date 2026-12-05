@@ -45,13 +45,6 @@
         "lang": "bg",
         "title": "Намиране на стойността, която съответства на позицията на цифрата",
         "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:chislata-21-100/x1bc2c8037123d550:sbor-desetitsi-edinitsi/v/place-value-introduction"
-      },
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Бройна система",
-        "url": "https://bg.wikipedia.org/wiki/%D0%91%D1%80%D0%BE%D0%B9%D0%BD%D0%B0_%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0"
       }
     ],
     "math.numbers.compare": [
@@ -10087,15 +10080,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%95%D1%81%D0%B5"
       }
     ],
-    "bulgarian.g1.sound-letter": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Фонема",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A4%D0%BE%D0%BD%D0%B5%D0%BC%D0%B0"
-      }
-    ],
+    "bulgarian.g1.sound-letter": [],
     "bulgarian.g1.vowels-consonants": [
       {
         "type": "article",
@@ -10195,15 +10180,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%8A%D0%B3%D0%BB%D0%B0%D1%81%D0%BD%D0%B0"
       }
     ],
-    "bulgarian.g2.soft-hard": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Палатализация",
-        "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B0%D0%BB%D0%B0%D1%82%D0%B0%D0%BB%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F"
-      }
-    ],
+    "bulgarian.g2.soft-hard": [],
     "bulgarian.g2.word-meaning": [
       {
         "type": "article",
@@ -10222,15 +10199,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D0%B8%D0%BD%D0%BE%D0%BD%D0%B8%D0%BC"
       }
     ],
-    "bulgarian.g2.related-words": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Словообразуване",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A1%D0%BB%D0%BE%D0%B2%D0%BE%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D1%83%D0%B2%D0%B0%D0%BD%D0%B5"
-      }
-    ],
+    "bulgarian.g2.related-words": [],
     "bulgarian.g2.nouns-intro": [
       {
         "type": "article",
@@ -13147,15 +13116,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9F%D0%B5%D1%88%D0%B5%D1%85%D0%BE%D0%B4%D0%BD%D0%B0_%D0%BF%D1%8A%D1%82%D0%B5%D0%BA%D0%B0"
       }
     ],
-    "homeland.g1.rules": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Социална норма",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A1%D0%BE%D1%86%D0%B8%D0%B0%D0%BB%D0%BD%D0%B0_%D0%BD%D0%BE%D1%80%D0%BC%D0%B0"
-      }
-    ],
+    "homeland.g1.rules": [],
     "homeland.g1.symbols": [
       {
         "type": "article",
@@ -13210,15 +13171,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%94%D0%BE%D0%B1%D0%B8%D1%82%D1%8A%D0%BA"
       }
     ],
-    "homeland.g1.diversity": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Биоразнообразие",
-        "url": "https://bg.wikipedia.org/wiki/%D0%91%D0%B8%D0%BE%D1%80%D0%B0%D0%B7%D0%BD%D0%BE%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D0%B8%D0%B5"
-      }
-    ],
+    "homeland.g1.diversity": [],
     "homeland.g1.body": [
       {
         "type": "article",
@@ -13246,24 +13199,8 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%9E%D0%BF%D0%B0%D0%B7%D0%B2%D0%B0%D0%BD%D0%B5_%D0%BD%D0%B0_%D0%BE%D0%BA%D0%BE%D0%BB%D0%BD%D0%B0%D1%82%D0%B0_%D1%81%D1%80%D0%B5%D0%B4%D0%B0"
       }
     ],
-    "homeland.g1.plant-experiment": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Фотосинтеза",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A4%D0%BE%D1%82%D0%BE%D1%81%D0%B8%D0%BD%D1%82%D0%B5%D0%B7%D0%B0"
-      }
-    ],
-    "homeland.g1.observe": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Време (метеорология)",
-        "url": "https://bg.wikipedia.org/wiki/%D0%92%D1%80%D0%B5%D0%BC%D0%B5_(%D0%BC%D0%B5%D1%82%D0%B5%D0%BE%D1%80%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%8F)"
-      }
-    ],
+    "homeland.g1.plant-experiment": [],
+    "homeland.g1.observe": [],
     "homeland.g1.map": [
       {
         "type": "article",
@@ -13408,15 +13345,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%96%D0%B8%D0%B2%D0%BE%D1%82"
       }
     ],
-    "world.g2.water": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Агрегатно състояние",
-        "url": "https://bg.wikipedia.org/wiki/%D0%90%D0%B3%D1%80%D0%B5%D0%B3%D0%B0%D1%82%D0%BD%D0%BE_%D1%81%D1%8A%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5"
-      }
-    ],
+    "world.g2.water": [],
     "world.g2.plants-types": [
       {
         "type": "article",
@@ -13435,15 +13364,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%96%D0%B8%D0%B2%D0%BE%D1%82%D0%BD%D0%B8"
       }
     ],
-    "world.g2.animals-seasons": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Хибернация",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A5%D0%B8%D0%B1%D0%B5%D1%80%D0%BD%D0%B0%D1%86%D0%B8%D1%8F"
-      }
-    ],
+    "world.g2.animals-seasons": [],
     "world.g2.waste": [
       {
         "type": "article",
@@ -16396,15 +16317,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%94%D1%8A%D1%80%D0%B6%D0%B0%D0%B2%D0%B5%D0%BD_%D0%B1%D1%8E%D0%B4%D0%B6%D0%B5%D1%82"
       }
     ],
-    "music.g1.sounds": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Музикален тон",
-        "url": "https://bg.wikipedia.org/wiki/%D0%9C%D1%83%D0%B7%D0%B8%D0%BA%D0%B0%D0%BB%D0%B5%D0%BD_%D1%82%D0%BE%D0%BD"
-      }
-    ],
+    "music.g1.sounds": [],
     "music.g1.character": [
       {
         "type": "article",
@@ -16441,15 +16354,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A2%D0%B5%D0%BC%D0%BF%D0%BE"
       }
     ],
-    "music.g2.dynamics": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Динамика (музика)",
-        "url": "https://bg.wikipedia.org/wiki/%D0%94%D0%B8%D0%BD%D0%B0%D0%BC%D0%B8%D0%BA%D0%B0_(%D0%BC%D1%83%D0%B7%D0%B8%D0%BA%D0%B0)"
-      }
-    ],
+    "music.g2.dynamics": [],
     "music.g2.performers": [
       {
         "type": "article",
@@ -16891,15 +16796,7 @@
         "url": "https://bg.wikipedia.org/wiki/%D0%A1%D1%83%D1%80%D0%B2%D0%B0%D1%87%D0%BA%D0%B0"
       }
     ],
-    "art.g2.light-dark": [
-      {
-        "type": "article",
-        "src": "wikipedia-bg",
-        "lang": "bg",
-        "title": "Светлосянка",
-        "url": "https://bg.wikipedia.org/wiki/%D0%A1%D0%B2%D0%B5%D1%82%D0%BB%D0%BE%D1%81%D1%8F%D0%BD%D0%BA%D0%B0"
-      }
-    ],
+    "art.g2.light-dark": [],
     "art.g2.environment": [
       {
         "type": "article",
