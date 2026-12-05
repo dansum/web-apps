@@ -527,12 +527,12 @@
     summary: "Релеф, климат, води, почви и природни зони – 5.–8. клас.",
     icon: "⛰️",
     skills: [
-      "geography.earth.time-zones", "geography.earth.climate-zones", "geography.earth.temperature",
-      "geography.g6.climate-chart", "geography.g6.africa-position-relief", "geography.g6.africa-climate-waters",
-      "geography.g6.africa-zones", "geography.g6.australia-nature", "geography.g6.samerica-nature",
-      "geography.g6.samerica-zones", "geography.g6.namerica-nature", "geography.g6.namerica-zones",
-      "geography.g6.asia-nature", "geography.g6.asia-climate-waters", "geography.g6.oceans",
-      "geography.g7.europe-position-relief", "geography.g7.europe-climate-waters"
+      "geography.earth.climate-zones", "geography.earth.temperature", "geography.g6.climate-chart",
+      "geography.g6.africa-position-relief", "geography.g6.africa-climate-waters", "geography.g6.africa-zones",
+      "geography.g6.australia-nature", "geography.g6.samerica-nature", "geography.g6.samerica-zones",
+      "geography.g6.namerica-nature", "geography.g6.namerica-zones", "geography.g6.asia-nature",
+      "geography.g6.asia-climate-waters", "geography.g6.oceans", "geography.g7.europe-position-relief",
+      "geography.g7.europe-climate-waters"
     ],
     select: { units: [
       "geography.g5.lithosphere", "geography.g5.atmosphere", "geography.g5.hydrosphere", "geography.g5.biosphere",
@@ -793,10 +793,10 @@
     skills: [
       "tech.g1.goods-money", "tech.g2.goods-services", "tech.g2.earn-spend", "tech.g3.family-budget",
       "tech.g3.teamwork", "tech.g4.money-taxes", "tech.g4.bank", "tech.g5.economy", "tech.g5.budget",
-      "tech.g7.projections", "tech.g7.firm", "tech.g7.firm-budget", "tech.g8.choices", "tech.g8.systems",
-      "tech.g8.circular-flow", "tech.g8.supply-demand", "tech.g8.savings", "tech.g8.instruments", "tech.g9.state",
-      "tech.g9.taxes", "tech.g9.competition", "tech.g9.insurance", "tech.g9.banks", "tech.g10.free-enterprise",
-      "tech.g10.invest", "tech.g10.risk-return", "tech.g10.own-business", "tech.g10.project"
+      "tech.g7.firm", "tech.g7.firm-budget", "tech.g8.choices", "tech.g8.systems", "tech.g8.circular-flow",
+      "tech.g8.supply-demand", "tech.g8.savings", "tech.g8.instruments", "tech.g9.state", "tech.g9.taxes",
+      "tech.g9.competition", "tech.g9.insurance", "tech.g9.banks", "tech.g10.free-enterprise", "tech.g10.invest",
+      "tech.g10.risk-return", "tech.g10.own-business", "tech.g10.project"
     ],
     select: { units: ["tech.g6.economy", "tech.g8.process", "tech.g8.initiative", "tech.g9.process", "tech.g9.initiative"] },
     order: 161
@@ -918,17 +918,14 @@
     title: "Инструменти и изпълнители",
     summary: "Музикални инструменти, оркестри, състави и изпълнители – 1.–10. клас.",
     icon: "🎻",
-    skills: [
-      "music.g1.kids-instruments", "music.g2.performers", "music.g7.instrumental-genres", "music.g7.musicians",
-      "music.g10.bg-performers"
-    ],
+    skills: ["music.g1.kids-instruments", "music.g2.performers", "music.g7.musicians", "music.g10.bg-performers"],
     select: { units: ["music.g3.instruments", "music.g4.instruments", "music.g6.ensembles"] },
     order: 173
   });
   R({
     id: "pkg.music.folk",
     kind: "package",
-    title: "Българска музика и фолклор",
+    title: "Фолклор и българска музика",
     summary: "Химни, празници и обичаи, хора, неравноделни размери, фолклорни области, български композитори – 1.–10. клас.",
     icon: "🪗",
     skills: [
