@@ -248,7 +248,7 @@ function videoSlot(skill) {
     return `<div class="video"><div class="yt-wrap"><button type="button" class="yt-play" data-yt="${esc(v.youtubeId)}" data-title="${esc(v.title || 'Видео')}">
       <span class="yt-icon" aria-hidden="true">▶</span> Пусни видеото
       <span class="yt-note">Видеото е от YouTube. Когато го пуснеш, Google може да запише посещението.</span></button></div>
-      <p class="small">🎬 ${esc(v.title || '')}${lang} · <a href="https://www.youtube.com/watch?v=${esc(v.youtubeId)}" target="_blank" rel="noopener">отвори в YouTube</a></p>${note}</div>`;
+      <p class="small">🎬 ${esc(v.title || '')}${lang}</p>${note}</div>`;
   }
   return `<div class="video empty"><span class="badge warn">🎬 Видеото още не е подбрано</span></div>`;
 }
