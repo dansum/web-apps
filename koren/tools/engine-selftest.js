@@ -195,7 +195,11 @@ eq(c6.E.totals().points, 0, "S1: общите точки са 0");
 eq(lu6, 0, "S1: няма събитие levelup");
 eq(c6.E.getSkillState("math.a.one").level, 1, "S1: нивото е Опитано");
 eq(c6.E.getSkillState("math.a.one").nextReview, null, "S1: няма насрочен преговор след провал");
-ok(c6.E.nextUp(null).some(function (x) { return x.kind === "continue"; }), "nextUp съдържа продължение на започнатото");
+// T04-9: умение, видяно само в тест (без упражнение и без верен отговор), не е „започнато“.
+ok(c6.E.nextUp(null).some(function (x) { return /^Видя го в теста/.test(x.reason) && x.kind === "new"; }) &&
+  !c6.E.nextUp(null).some(function (x) { return x.kind === "continue"; }), "T04-9: само от теста → „Видя го в теста“, не „Продължи започнатото“");
+answerAll(c6.E, c6.E.startPractice("math.a.one", 2), "wrong");
+ok(c6.E.nextUp(null).some(function (x) { return x.kind === "continue" && x.skillId === "math.a.one"; }), "nextUp съдържа продължение на започнатото");
 var r6b = answerAll(c6.E, c6.E.startPractice("physics.m.speed", 6), "wrong");
 eq([r6b.changes.length, r6b.attempted, r6b.points], [0, ["physics.m.speed"], 0], "S1: 0% упражнение → Опитано без точки");
 var r6c = answerAll(c6.E, c6.E.startQuiz("math.a"), "right");
@@ -1300,7 +1304,8 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(g.ok && g.student.name === "Ученик 1" && g.student.unbacked === 0 && g.student.skills["math.a.one"].level === 3, "Р1-В4: истински файл се чете");
   ok(b.ok && b.student.unbacked === 1 && b.student.skills["math.a.two"].unbacked === true && !/[<>"]/.test(b.student.name), "Р1-В4: подправеното ниво се отбелязва; името се чисти");
   ok(!M.parseStudentFile('{"format":"koren.path","version":1,"chapters":[]}', "x").ok && !M.parseStudentFile("не е json", "y").ok, "Р1-В4: чужд файл се отказва");
-  M.rosterClear(); M.rosterAdd(g.student); M.rosterAdd(b.student); M.rosterAdd(M.parseStudentFile(good, "Ученик 1.json").student);
+  M.rosterClear(); M.rosterAdd(g.student); M.rosterAdd(b.student); M.rosterAdd(M.parseStudentFile(good + " ", "Ученик 1.json").student);
+  ok(!M.rosterAdd(M.parseStudentFile(good, "друго.json").student) && M.roster().length === 3, "T07-10: същият файл втори път не се добавя");
   eq(M.roster().map(function (r) { return r.name; }), ["Ученик 1", "img src=x onerror=1", "Ученик 1 (2)"], "Р1-В4: еднаквите имена се различават");
   var sk = Ex.getSkills({ subject: "math", grade: 5 });
   var rows = M._classRows("x", sk);

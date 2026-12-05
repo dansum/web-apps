@@ -2409,7 +2409,13 @@ window.KOREN = window.KOREN || {};
   function bgVoice() {
     var sp = speechApi(); if (!sp) return null;
     var vs = safe(function () { return sp.getVoices(); }, []) || [];
-    for (var i = 0; i < vs.length; i++) if (/^bg/i.test(vs[i].lang || "")) return vs[i];
+    // T10-7: първо глас на самото устройство (localService), после мрежов.
+    var net = null;
+    for (var i = 0; i < vs.length; i++) if (/^bg/i.test(vs[i].lang || "")) {
+      if (vs[i].localService !== false) return vs[i];
+      if (!net) net = vs[i];
+    }
+    if (net) return net;
     return vs.length ? false : null; // false: гласовете са заредени, но няма български; null: още не знаем
   }
   function canSpeak() { return !!speechApi() && bgVoice() !== false; }
@@ -3233,6 +3239,11 @@ window.KOREN = window.KOREN || {};
       html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Нови умения за учене</h2><p class="small muted">Отвориха се сега. Вече можеш да ги учиш.</p>' +
         '<div class="unit-skills">' + unlocked.map(skillChip).join("") + "</div></section>";
     }
+    // T02-1: тестът не стига до всички умения – казваме колко останаха.
+    var untested = session && session.untested > 0 ? session.untested : 0;
+    var testedN = session && Array.isArray(session.skillIds) ? session.skillIds.length : 0;
+    if (untested && testedN) html += '<p class="small muted" style="margin-top:12px">Тестът провери ' + testedN + " от " + (testedN + untested) +
+      " умения. За останалите " + untested + " натисни „Нов тест“ – той избира първо други умения.</p>";
     var subjId = meta.arg && meta.arg.s;
     var brId = meta.arg && meta.arg.b;
     // Слаб тест: следващият тест е за по-долния клас, а първото умение за учене е с бутон (доклади 03–04).
@@ -3361,11 +3372,13 @@ window.KOREN = window.KOREN || {};
     try { o = JSON.parse(text); } catch (e) { throw "Файлът не е JSON. Избери файл, изнесен от „Мой учебник“."; }
     if (o && typeof o === "object" && o.path && typeof o.path === "object") o = o.path;
     if (!o || typeof o !== "object" || !Array.isArray(o.chapters)) throw "Това не е файл с „Мой учебник“.";
-    var unknown = 0, repeated = 0, seen = {};
+    var unknown = 0, repeated = 0, seen = Object.create(null);
     var chapters = o.chapters.slice(0, 60).map(function (c, i) {
       var raw = c && Array.isArray(c.skills) ? c.skills.slice(0, 300) : [];
       var skills = raw.filter(function (id) {
-        var known = typeof id === "string" && /^[a-z0-9._-]{1,120}$/.test(id) && !!getSkill(id);
+        // T02-6: „__proto__“ и подобни не са умения (getSkill би върнал Object.prototype).
+        var sk = typeof id === "string" && /^[a-z0-9._-]{1,120}$/.test(id) ? getSkill(id) : null;
+        var known = !!(sk && sk.id === id);
         if (!known) { unknown++; return false; }
         if (seen[id]) { repeated++; return false; }
         seen[id] = 1;
@@ -4016,11 +4029,12 @@ window.KOREN = window.KOREN || {};
         "<li>Нивата на уменията, ✦ „Успех“, отговорите по задачи, целите и дневника.</li>" +
         "<li>Избраният клас, модел за ментора и дали менторът ползва само европейски модел.</li>" +
         "<li>Изборът ти за статистиката.</li>" +
+        "<li>Бутонът „Прочети“ ползва гласа на браузъра. Ако на устройството няма български глас, някои браузъри (напр. Chrome) ползват мрежов глас на Google и изпращат текста на задачата към него.</li>" +
         "<li>Ключът за ментора и разговорът с него се пазят само в отворения раздел (sessionStorage). Изтриват се, когато го затвориш.</li></ul>" +
         "<p>Основание: използваш услугата, която си поискал. За тези записи не е нужно съгласие, защото са необходими за работата на страницата.</p>") +
       sec("Статистика за посещенията", "<p>Ако натиснеш „Приемам“, Google Analytics брои посещенията. Google слага бисквитки и получава адреса на страницата, вида на устройството и приблизително местоположение. Не изпращаме име, отговори или напредък.</p>" +
         "<p>Основание: твоето съгласие. Без него „Корен“ не зарежда Google Analytics. Можеш да го оттеглиш с бутона „Статистика за посещенията“ най-долу на страницата.</p>" +
-        "<p><b>Внимание:</b> някои 3D преживявания се отварят на друга страница на ОбР и показват видео от YouTube. YouTube (Google) може да получи данни, щом страницата се отвори.</p>" +
+        "<p><b>Внимание:</b> някои 3D преживявания се отварят на друга страница на ОбР и показват видео от YouTube. Видеото не се зарежда само. YouTube (Google) може да получи данни, след като пуснеш видеото.</p>" +
         "<p>Google може да обработва данните и извън ЕС. Подробности: " + ext("https://policies.google.com/technologies/partner-sites?hl=bg", "как Google ползва данните") + ".</p>") +
       sec("Менторът с изкуствен интелект", "<p>Менторът не е задължителен. Включва го възрастен със свой ключ за OpenRouter.</p><ul>" +
         "<li><b>Какво се изпраща</b>: задачата, верният ѝ отговор и репликите в разговора. Без име и без напредък. Преди изпращане скриваме често срещаните лични данни: имейл, телефон, ЕГН, име след „казвам се“ или „името ми е“, адрес с „ул.“ и номер на училище. Проверката не хваща всичко, затова не пиши лични данни в разговора.</li>" +

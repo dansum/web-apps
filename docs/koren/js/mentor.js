@@ -1172,6 +1172,16 @@ window.KOREN = window.KOREN || {};
     return card;
   }
 
+  // Етикет за името на файла: букви, цифри, точка и тире; до 20 знака.
+  // Кирилицата става латиница: някои браузъри не приемат кирилица в името на изтеглен файл.
+  var TRANSLIT = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p",
+    р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht", ъ: "a", ь: "y", ю: "yu", я: "ya" };
+  function fileTag(v) {
+    return String(v || "").normalize("NFC").replace(/[А-Яа-яЁё]/g, function (c) {
+      var lo = c.toLowerCase(), t = TRANSLIT[lo] || "";
+      return c !== lo && t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+    }).replace(/[^0-9A-Za-z.\-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "").slice(0, 20);
+  }
   function download(name, text, mime) {
     var blob = new Blob([text], { type: mime });
     var url = URL.createObjectURL(blob);
@@ -1184,11 +1194,14 @@ window.KOREN = window.KOREN || {};
     var e = E();
     var msg = h("p", { class: "mn-msg", role: "status", "aria-live": "polite" });
     var file = h("input", { type: "file", accept: ".json,application/json", id: "mn-import", style: { maxWidth: "100%" } });
+    // T07-9: номер или инициали за учителя – отиват само в името на файла.
+    var tag = h("input", { type: "text", id: "mn-exp-tag", maxlength: "20", autocomplete: "off", placeholder: "напр. 12 или И.П.", style: { maxWidth: "12em" } });
     var exp = h("button", { type: "button", class: "mn-btn", onclick: function () {
       var data = safe(function () { return e.exportProgress(); }, null);
       if (data == null) { msg.textContent = "Износът не успя."; return; }
       var text = typeof data === "string" ? data : JSON.stringify(data, null, 2);
-      download("koren-napredak-" + dateKey() + ".json", text, "application/json");
+      var tg = fileTag(tag.value);
+      download("koren-napredak-" + (tg ? tg + "-" : "") + dateKey() + ".json", text, "application/json");
       msg.textContent = "Файлът е изтеглен. Пази го — с него можеш да пренесеш напредъка на друго устройство.";
     } }, "Изтегли напредъка");
     // Внос: първо четем и проверяваме файла, после питаме в страницата дали да заменим.
@@ -1256,6 +1269,8 @@ window.KOREN = window.KOREN || {};
     return h("section", { class: "mn-card", "aria-labelledby": "mn-h-exp" },
       h("h2", { id: "mn-h-exp", text: "Пренеси напредъка си" }),
       h("p", { class: "mn-muted", text: "Напредъкът се пази само в този браузър. Изтегли го като файл, за да го пазиш или да продължиш на друго устройство." }),
+      h("p", { class: "mn-muted", text: "Даваш файла на учителя? Напиши номера си в класа или инициалите си. Те влизат само в името на файла. Не пиши цялото си име." }),
+      h("div", { class: "mn-row" }, h("label", { for: "mn-exp-tag" }, "За учителя (по желание) ", tag)),
       h("div", { class: "mn-row" }, h("div", null, exp), h("label", { for: "mn-import" }, "Файл за внасяне", file), h("div", null, imp)),
       panel, msg);
   }
@@ -1359,6 +1374,7 @@ window.KOREN = window.KOREN || {};
       var sk = skillById(id), hasPre = sk && sk.prereqs && sk.prereqs.length;
       reason = reason.replace(/[.\s]+$/, "");
       if (kind === "path") reason += ". Следва по избрания път.";
+      else if (/^Видя го в теста/.test(reason)) reason += ".";
       else if (kind === "new") reason += hasPre ? ". Предпоставките са готови — сега е най-лесно да надградиш." : ". Не изисква нищо предварително.";
       else reason += ". Да довършиш започнатото, докато е прясно, пести време.";
       return { skillId: id, kind: kind, why: reason };
@@ -2470,7 +2486,8 @@ window.KOREN = window.KOREN || {};
   var ROSTER_MAX = 60, FILE_MAX = 5 * 1024 * 1024, ROSTER_SKILLS_MAX = 6000;
   function num0(v) { v = +v; return isFinite(v) && v >= 0 ? v : 0; }
   function cleanStudentName(n, i) {
-    n = String(n == null ? "" : n).replace(/\.json$/i, "").replace(/[\u0000-\u001f<>"'`\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+    n = String(n == null ? "" : n).replace(/\.json$/i, "").replace(/\s*\(\d+\)$/, "")
+      .replace(/^koren-napredak-?/i, "").replace(/-?\d{4}-\d{2}-\d{2}$/, "").replace(/[\u0000-\u001f<>"'`\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
     return n || "Ученик " + (i + 1);
   }
   // parseStudentFile(text|obj, name) → {ok:true, student} | {ok:false, reason}
@@ -2500,11 +2517,19 @@ window.KOREN = window.KOREN || {};
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
       var t = parseKey(k).getTime(); if (t > lastAt && num0((obj.activity[k] || {}).attempts) > 0) lastAt = t;
     });
-    return { ok: true, student: { name: cleanStudentName(name, roster.length), skills: skills, unbacked: unbacked,
+    var sig = typeof text === "string" ? textSig(text) : null;
+    return { ok: true, student: { name: cleanStudentName(name, roster.length), sig: sig, skills: skills, unbacked: unbacked,
       guessy: fast >= 8 && fast / Math.max(1, timed) >= 0.3, lastAt: lastAt || null, points: chk.points } };
   };
+  function textSig(t) {
+    var x = 2166136261;
+    for (var i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; }
+    return t.length + ":" + x;
+  }
+  // T07-10: същият файл втори път → не се добавя.
+  M.rosterHas = function (student) { return !!(student && student.sig && roster.some(function (r) { return r.sig === student.sig; })); };
   M.rosterAdd = function (student) {
-    if (!student || roster.length >= ROSTER_MAX) return false;
+    if (!student || roster.length >= ROSTER_MAX || M.rosterHas(student)) return false;
     var base = student.name, n = 2;
     while (roster.some(function (r) { return r.name === student.name; })) student.name = base + " (" + (n++) + ")";
     roster.push(student);
@@ -2532,12 +2557,14 @@ window.KOREN = window.KOREN || {};
   function classRows(key, skills) { return roster.length ? rosterRows(skills) : M.demoClass(key, skills); }
   function isReal() { return roster.length > 0; }
   M._classRows = classRows;
+  // T07-11: още малко данни, но повечето отговори са грешни.
+  function fewWrong(st) { return "малко задачи, но повечето грешни (" + st.correct + " верни от " + st.attempts + ")"; }
   function unbackedWhy(n) { return plural(n, "ниво", "нива") + " без решени задачи (файлът може да е променен)"; }
 
   function rosterCard(el) {
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-roster" }, h("h2", { id: "mn-h-roster", text: "Внеси напредъка на учениците" }));
     card.appendChild(h("p", { class: "mn-muted", text: "Всеки ученик изтегля файла си от „Моят напредък“ → „Изтегли напредъка“ и ти го дава. Избери един или много файлове." }));
-    card.appendChild(h("p", { class: "mn-muted", text: "Файловете се четат само в този браузър. Нищо не се изпраща. Данните изчезват, когато затвориш или презаредиш страницата. Името на ученика е името на файла – можеш да ползваш номер или инициали." }));
+    card.appendChild(h("p", { class: "mn-muted", text: "Файловете се четат само в този браузър. Нищо не се изпраща. Данните изчезват, когато затвориш или презаредиш страницата. Името на ученика идва от файла: номерът или инициалите, които е написал при „Изтегли напредъка“. Ако ги няма, е името на файла." }));
     var file = h("input", { type: "file", accept: ".json,application/json", multiple: true, id: "mn-roster-file", style: { maxWidth: "100%" } });
     var msg = h("div", { class: "mn-msg", role: "status", "aria-live": "polite" });
     card.appendChild(h("label", { for: "mn-roster-file", class: "sr-only" }, "Файлове с напредък на учениците"));
@@ -2565,7 +2592,8 @@ window.KOREN = window.KOREN || {};
         var r = new FileReader();
         r.onload = function () {
           var res = M.parseStudentFile(String(r.result || ""), f.name);
-          if (res.ok && M.rosterAdd(res.student)) { added++; if (res.student.unbacked) flagged++; }
+          if (res.ok && M.rosterHas(res.student)) bad.push(nm + " (вече е внесен)");
+          else if (res.ok && M.rosterAdd(res.student)) { added++; if (res.student.unbacked) flagged++; }
           else bad.push(nm + " (" + (res.reason || "не е файл с напредък").replace(/\.$/, "") + ")");
           done();
         };
@@ -2626,6 +2654,7 @@ window.KOREN = window.KOREN || {};
       var why = [];
       if (st.lastActive != null && st.lastActive >= 7) why.push("не е учил(а) " + st.lastActive + " дни");
       if (st.attempts >= 20 && st.accuracy < 0.55) why.push("много грешки (точност " + Math.round(st.accuracy * 100) + "%)");
+      else if (st.attempts >= 5 && st.accuracy < 0.4) why.push(fewWrong(st));
       if (st.overdue >= 4) why.push(st.overdue + " умения с просрочен преговор");
       if (st.guessy) why.push("често отговаря много бързо и грешно");
       if (!st.attempts) why.push("още не е започнал(а)");
@@ -2726,6 +2755,7 @@ window.KOREN = window.KOREN || {};
       var why = [];
       if (st.lastActive >= 7) why.push("не е учил(а) " + st.lastActive + " дни");
       if (st.attempts >= 40 && st.accuracy < 0.55) why.push("много грешки (точност " + Math.round(st.accuracy * 100) + "%)");
+      else if (st.attempts >= 5 && st.accuracy < 0.4) why.push(fewWrong(st));
       if (st.guessy) why.push("често отговаря много бързо и грешно");
       var behind = subs.filter(function (s) { return (st.pct[s.id] || 0) < avg[s.id] - 25; }).map(function (s) { return s.name; });
       if (behind.length) why.push("изостава по " + behind.join(", "));

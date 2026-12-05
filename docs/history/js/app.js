@@ -13,6 +13,19 @@ const CHALLENGE_MAX = 30;
 
 const courses = {};
 const view = document.getElementById('view');
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.yt-play');
+  if (!b) return;
+  const id = b.getAttribute('data-yt') || '';
+  if (!/^[\w-]{6,20}$/.test(id)) return;
+  const f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0&autoplay=1';
+  f.title = b.getAttribute('data-title') || 'Видео';
+  f.allowFullscreen = true;
+  f.setAttribute('allow', 'autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture');
+  b.parentNode.replaceChild(f, b);
+  f.focus();
+});
 let cleanup = [];
 
 async function loadCourses() {
@@ -231,9 +244,10 @@ function videoSlot(skill) {
     const lang = v.lang && v.lang !== 'bg' ? ` · ${esc(LANGS[v.lang] || v.lang)}` : '';
     const note = v.confidence === 'high' ? ''
       : '<p class="vnote"><span class="badge warn" title="Видеото е намерено автоматично и още не е прегледано от учител.">⚠ Непрегледано видео</span></p>';
-    return `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v.youtubeId)}?rel=0"
-      title="${esc(v.title || 'Видео')}" allowfullscreen loading="lazy"
-      allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"></iframe>
+    // Видеото се зарежда чак след натискане: дотогава YouTube не получава нищо.
+    return `<div class="video"><div class="yt-wrap"><button type="button" class="yt-play" data-yt="${esc(v.youtubeId)}" data-title="${esc(v.title || 'Видео')}">
+      <span class="yt-icon" aria-hidden="true">▶</span> Пусни видеото
+      <span class="yt-note">Видеото е от YouTube. Когато го пуснеш, Google може да запише посещението.</span></button></div>
       <p class="small">🎬 ${esc(v.title || '')}${lang} · <a href="https://www.youtube.com/watch?v=${esc(v.youtubeId)}" target="_blank" rel="noopener">отвори в YouTube</a></p>${note}</div>`;
   }
   return `<div class="video empty"><span class="badge warn">🎬 Видеото още не е подбрано</span></div>`;
