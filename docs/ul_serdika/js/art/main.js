@@ -25,7 +25,7 @@ const I18N = {
     kicker: STYLE.text.bg.kicker,
     title: P.bg.title,
     lede: STYLE.text.bg.lede(P.bg),
-    keys: [['W A S D / стрелки', 'ходене'], ['мишка', 'оглеждане (щракни в картината)'], ['Shift', 'по-бързо'], ['Интервал', 'скок'], ['N', 'адреси на сградите'], ['R', 'дъжд'], ['M', 'карта'], ['H', P.bg.keyH], ['Esc', 'пауза']],
+    keys: [['W A S D / стрелки', 'ходене'], ['мишка', 'оглеждане (щракни в картината)'], ['Shift', 'по-бързо'], ['F', 'винаги бързо'], ['K', 'подсказка'], ['Интервал', 'скок'], ['N', 'адреси на сградите'], ['R', 'дъжд'], ['M', 'карта'], ['H', P.bg.keyH], ['Esc', 'пауза']],
     touch: 'На телефон: левият палец ходи, плъзгането вдясно оглежда.',
     start: 'Тръгни', resume: 'Продължи', loading: 'Зареждам…',
     st: { geo: 'Търся адреса в OpenStreetMap…', data: 'Тегля сградите и улиците наоколо…', build: 'Строя града…', fonts: 'Подготвям надписите…', snap: 'Чета запазените данни…', mirror: (h) => `Сървър: ${h}` },
@@ -41,7 +41,11 @@ const I18N = {
     source: P.bg.source,
     attribution: 'Данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">сътрудниците на OpenStreetMap</a>',
     lockHint: 'Щракни, за да оглеждаш с мишката',
-    pad: `С джойпад: левият стик ходи, десният оглежда, A – скок, X – адреси, Y – дъжд, B – ${P.bg.toHome}, кръстчето – час и стил, Start – пауза.`,
+    fastL: 'Винаги бързо ходене', hintL: 'Подсказка за клавишите', fastOn: 'Вървиш бързо. Shift – бавно.', fastOff: 'Вървиш нормално.',
+    hintKeys: [['W A S D', 'ходене'], ['Shift', 'бързо'], ['F', 'винаги бързо', 'fast'], ['Интервал', 'скок'], ['N', 'адреси'], ['R', 'дъжд'], ['M', 'карта'], ['H', P.bg.toHome], ['Esc', 'пауза'], ['K', 'скрий това']],
+    hintPad: [['ляв стик', 'ходене'], ['LT', 'бързо'], ['L3', 'винаги бързо', 'fast'], ['A', 'скок'], ['X', 'адреси'], ['Y', 'дъжд'], ['B', P.bg.toHome], ['Back', 'карта'], ['Start', 'пауза']],
+    hintTouch: [['ляв палец', 'ходене'], ['плъзгане вдясно', 'оглеждане'], ['⤒', 'скок'], ['☀', 'настройки и бързо ходене', 'fast']],
+    pad: `С джойпад: левият стик ходи, десният оглежда, L3 – винаги бързо, A – скок, X – адреси, Y – дъжд, B – ${P.bg.toHome}, кръстчето – час и стил, Start – пауза.`,
     padOn: 'Джойпадът е свързан.',
     addresses: 'Адреси на сградите', rainL: 'Дъжд', soundL: 'Звуци', jumpL: 'Скок',
     addrOn: 'Адресите са включени.', addrOff: 'Адресите са изключени.', rainOn: 'Вали.', rainOff: 'Спря да вали.',
@@ -51,7 +55,7 @@ const I18N = {
     kicker: STYLE.text.en.kicker,
     title: P.en.title,
     lede: STYLE.text.en.lede(P.en),
-    keys: [['W A S D / arrows', 'walk'], ['mouse', 'look around (click the picture)'], ['Shift', 'faster'], ['Space', 'jump'], ['N', 'building addresses'], ['R', 'rain'], ['M', 'map'], ['H', P.en.keyH], ['Esc', 'pause']],
+    keys: [['W A S D / arrows', 'walk'], ['mouse', 'look around (click the picture)'], ['Shift', 'faster'], ['F', 'always fast'], ['K', 'key hints'], ['Space', 'jump'], ['N', 'building addresses'], ['R', 'rain'], ['M', 'map'], ['H', P.en.keyH], ['Esc', 'pause']],
     touch: 'On a phone: the left thumb walks, dragging on the right looks around.',
     start: 'Start walking', resume: 'Resume', loading: 'Loading…',
     st: { geo: 'Looking up the address in OpenStreetMap…', data: 'Downloading the buildings and streets around it…', build: 'Building the city…', fonts: 'Preparing the signs…', snap: 'Reading saved data…', mirror: (h) => `Server: ${h}` },
@@ -67,7 +71,11 @@ const I18N = {
     source: P.en.source,
     attribution: 'Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',
     lockHint: 'Click to look around with the mouse',
-    pad: `With a gamepad: the left stick walks, the right one looks around, A jumps, X addresses, Y rain, B ${P.en.toHome}, the cross changes time and style, Start pauses.`,
+    fastL: 'Always walk fast', hintL: 'Key hints', fastOn: 'Walking fast. Shift – slow.', fastOff: 'Walking normally.',
+    hintKeys: [['W A S D', 'walk'], ['Shift', 'fast'], ['F', 'always fast', 'fast'], ['Space', 'jump'], ['N', 'addresses'], ['R', 'rain'], ['M', 'map'], ['H', P.en.toHome], ['Esc', 'pause'], ['K', 'hide this']],
+    hintPad: [['left stick', 'walk'], ['LT', 'fast'], ['L3', 'always fast', 'fast'], ['A', 'jump'], ['X', 'addresses'], ['Y', 'rain'], ['B', P.en.toHome], ['Back', 'map'], ['Start', 'pause']],
+    hintTouch: [['left thumb', 'walk'], ['drag on the right', 'look'], ['⤒', 'jump'], ['☀', 'settings and fast walking', 'fast']],
+    pad: `With a gamepad: the left stick walks, the right one looks around, L3 always fast, A jumps, X addresses, Y rain, B ${P.en.toHome}, the cross changes time and style, Start pauses.`,
     padOn: 'Gamepad connected.',
     addresses: 'Building addresses', rainL: 'Rain', soundL: 'Sounds', jumpL: 'Jump',
     addrOn: 'Addresses on.', addrOff: 'Addresses off.', rainOn: 'It is raining.', rainOff: 'The rain has stopped.',
@@ -93,6 +101,8 @@ function applyLang() {
   $('lbl-hour').textContent = t().hour;
   $('lbl-season').textContent = t().season;
   $('lbl-shadows').textContent = t().shadows;
+  $('lbl-fast').textContent = t().fastL; $('lbl-hint').textContent = t().hintL;
+  if (typeof renderHint === 'function' && $('hint')) renderHint();
   $('lbl-addresses').textContent = t().addresses; $('lbl-rain').textContent = t().rainL; $('lbl-sound').textContent = t().soundL;
   $('btn-jump').title = $('btn-jump').ariaLabel = t().jumpL;
   $('refresh').textContent = t().refresh;
@@ -737,6 +747,7 @@ function gamepad(dt) {
   if (p.pressed(1)) goHome();
   if (p.pressed(2)) toggleAddresses();
   if (p.pressed(3)) toggleRain();
+  if (p.pressed(10)) toggleFast();
   if (p.pressed(12) || p.pressed(13)) {
     hour = THREE.MathUtils.clamp(hour + (p.pressed(12) ? 0.5 : -0.5), +$('hour').min, +$('hour').max);
     $('hour').value = hour; applyTime(); toast(`${t().hour}: ${$('hour-val').textContent}`);
@@ -745,6 +756,34 @@ function gamepad(dt) {
   player.yaw -= p.rx * 2.4 * dt;
   player.pitch = THREE.MathUtils.clamp(player.pitch - p.ry * 1.8 * dt, -1.35, 1.35);
 }
+
+// ---------------------------------------------------------------- always fast, and the key hints while you walk
+let alwaysFast = false, showHint = true;
+try { alwaysFast = localStorage.getItem('serdika20-fast') === '1'; showHint = localStorage.getItem('serdika20-hint') !== '0'; } catch { /* storage blocked */ }
+function toggleFast() {
+  alwaysFast = !alwaysFast; $('fast').checked = alwaysFast;
+  try { localStorage.setItem('serdika20-fast', alwaysFast ? '1' : '0'); } catch { /* ignore */ }
+  toast(alwaysFast ? t().fastOn : t().fastOff); renderHint();
+}
+function toggleHint(v = !showHint) {
+  showHint = v; $('show-hint').checked = showHint;
+  try { localStorage.setItem('serdika20-hint', showHint ? '1' : '0'); } catch { /* ignore */ }
+  renderHint();
+}
+// what the hint shows depends on how you walk: keys, a gamepad or a touch screen
+function renderHint() {
+  const box = $('hint');
+  box.hidden = !showHint;
+  if (!showHint) return;
+  const list = padState ? t().hintPad : isTouch ? t().hintTouch : t().hintKeys;
+  box.innerHTML = list.map(([k, v, id]) => `<span${id === 'fast' && alwaysFast ? ' class="on"' : ''}><kbd>${k}</kbd> ${v}</span>`).join('');
+}
+$('fast').addEventListener('change', (e) => { if (e.target.checked !== alwaysFast) toggleFast(); });
+$('show-hint').addEventListener('change', (e) => toggleHint(e.target.checked));
+$('fast').checked = alwaysFast;
+$('show-hint').checked = showHint;
+addEventListener('gamepadconnected', () => setTimeout(renderHint, 100));
+addEventListener('gamepaddisconnected', () => setTimeout(renderHint, 100));
 
 // ---------------------------------------------------------------- style switch: keep place, view, time and season
 let pendingGo = false;
@@ -802,6 +841,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyH') goHome();
   if (e.code === 'KeyN') toggleAddresses();
   if (e.code === 'KeyR') toggleRain();
+  if (e.code === 'KeyF') toggleFast();
+  if (e.code === 'KeyK') toggleHint();
   if (e.code === 'Space' && !paused) jump();
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
 });
@@ -857,6 +898,7 @@ function startWalk() {
   if (!ready) return;
   started = true; paused = false;
   sound.start();
+  renderHint();
   $('start').hidden = true; $('hud').hidden = false;
   if (canLock) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* needs a click */ } }
   $('lock-hint').hidden = isTouch || canLock === false;
@@ -1018,7 +1060,9 @@ function frame() {
     const L = Math.hypot(f, s);
     if (L > 0.05) {
       if (L > 1) { f /= L; s /= L; }
-      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(touch.jx, touch.jy) > 0.95 || (padState && padState.run)) ? 4.6 : 1.9;
+      // Shift, a full push of the joystick or LT run; with "always fast" on, they slow you down instead
+      const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(touch.jx, touch.jy) > 0.95 || !!(padState && padState.run);
+      const speed = run !== alwaysFast ? 4.6 : 1.9;
       const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
       let nx = player.x + (fx * f + rx * s) * speed * dt, nz = player.z + (fz * f + rz * s) * speed * dt;
       [nx, nz] = resolve(nx, nz);
