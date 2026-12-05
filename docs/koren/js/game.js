@@ -413,13 +413,15 @@ window.KOREN = window.KOREN || {};
   var xpPending = {}, xpWatching = false;
   function settleExperiences() {
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-    var min = rule("experienceMinSec", 60) * 1000;
+    var min = rule("experienceMinSec", 60) * 1000, best = null;
     Object.keys(xpPending).forEach(function (id) {
       var p = xpPending[id];
       if (!p.away) return;                       // още не е излизал от страницата
       delete xpPending[id];
-      if (now() - p.t >= min) onEvent("experience-opened", { id: id, app: p.app, done: true });
+      // T05-2: едно връщане носи ✦ най-много за една сцена – последната отворена, гледана поне минута.
+      if (now() - p.t >= min && (!best || p.t > best.p.t)) best = { id: id, p: p };
     });
+    if (best) onEvent("experience-opened", { id: best.id, app: best.p.app, done: true });
   }
   function markAway() { Object.keys(xpPending).forEach(function (id) { xpPending[id].away = true; }); }
   function watchReturn() {
@@ -564,7 +566,7 @@ window.KOREN = window.KOREN || {};
       "Ново ниво на умение: „Запознат“ " + (L[2] || 0) + " ✦, „Владее“ " + (L[3] || 0) + " ✦, „Усвоено“ " + (L[4] || 0) + " ✦. Само първия път.",
       "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден (ако отговориш на поне половината и имаш поне един верен отговор).",
       "Истински изпит: " + rule("examFirst", 10) + " ✦ и по " + rule("examTask", 2) + " ✦ за всяка вярна задача – само първия път, когато отговориш на поне половината задачи. После вече знаеш отговорите и ✦ няма.",
-      "Ново 3D преживяване: " + rule("experience", 3) + " ✦, когато се върнеш след поне " + Math.round(rule("experienceMinSec", 60) / 60) + " минута в него.",
+      "Ново 3D преживяване: " + rule("experience", 3) + " ✦, когато се върнеш след поне " + Math.round(rule("experienceMinSec", 60) / 60) + " минута в него. Брои се по една сцена наведнъж.",
       "Повторение на същите задачи не дава ✦. Времето в приложението не дава ✦.",
       "Поредицата дни: до " + rule("restDaysPerWeek", 2) + " почивни дни в седмицата не я прекъсват."
     ];
