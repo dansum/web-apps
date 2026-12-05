@@ -79,7 +79,7 @@
   margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
 }
 .tutor-model { display: flex; align-items: center; gap: 8px; flex: 1 1 200px; min-width: 0; font-size: .9rem; color: var(--text-2); }
-.tutor-model select { padding: 6px 8px; flex: 1; }
+.tutor-model select { padding: 6px 8px; flex: 1; min-height: 40px; }
 .tutor-forget {
   background: none; border: 0; padding: 8px 0; min-height: 40px;
   font: inherit; font-size: .9rem; color: var(--link); text-decoration: underline; cursor: pointer;
@@ -95,3 +95,5 @@
   .tutor { padding: 14px 18px 16px; }
   .tutor-msg { max-width: 80%; }
 }
+
+.tutor [hidden] { display: none !important; }

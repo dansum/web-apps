@@ -177,7 +177,7 @@ window.KOREN = window.KOREN || {};
   // Ключови думи, след които число или дума „звучи като отговор“.
   var CTX = "(?:=|≈|(?:^|[^\\p{L}])(?:е|са|равн[оаи]?\\s+на|получава\\p{L}*|получи\\p{L}*|отговор\\p{L}*(?:\\s+е)?|резултат\\p{L}*(?:\\s+е)?|решение\\p{L}*(?:\\s+е)?))\\s*[:„\"«]?\\s*";
   var NUM_START = "(^|[^\\p{N}.,])", NUM_END = "(?![\\p{N}]|[.,]\\p{N})";
-  var W_START = "(^|[^\\p{L}\\p{N}])", W_END = "(?:ът|ят|та|то|те|а|я)?(?![\\p{L}\\p{N}])";
+  var W_START = "(^|[^\\p{L}\\p{N}])", W_SUF = "(?:ът|ят|та|то|те|а|я)?", W_END = "(?![\\p{L}\\p{N}])";
 
   function containsLoose(hay, pat, start, end) {
     try { return new RegExp(start + "(" + pat + ")" + end, "iu").test(hay); } catch (e) { return false; }
@@ -190,14 +190,14 @@ window.KOREN = window.KOREN || {};
       v = plain(v);
       if (!v) return;
       if (/^[-−–]?\d+(?:[.,]\d+)?$/.test(v)) { addNum(parseFloat(v.replace(/[−–]/, "-").replace(",", "."))); return; }
-      var p = wordPat(v), ctx = containsLoose(prompt, p, W_START, W_END);
-      list.push({ re: ctx ? CTX + "(" + p + ")" + W_END : W_START + "(" + p + ")" + W_END, ctx: ctx });
+      var p = wordPat(v), ctx = containsLoose(prompt, p + W_SUF, W_START, W_END);
+      list.push({ re: (ctx ? "(" + CTX + ")" : W_START) + "(" + p + W_SUF + ")" + W_END, ctx: ctx });
     }
     function addNum(n) {
       if (typeof n !== "number" || !isFinite(n)) return;
       numVariants(n).forEach(function (p) {
         var ctx = containsLoose(prompt, p, NUM_START, NUM_END);
-        list.push({ re: ctx ? CTX + "(" + p + ")" + NUM_END : NUM_START + "(" + p + ")" + NUM_END, ctx: ctx });
+        list.push({ re: (ctx ? "(" + CTX + ")" : NUM_START) + "(" + p + ")" + NUM_END, ctx: ctx });
       });
     }
     if (ex.type === "choice" || ex.type === "multi") {
@@ -573,6 +573,7 @@ window.KOREN = window.KOREN || {};
       }
       function fail(msg, status) {
         undo();
+        if (sendBtn) updateLeft();
         retryFn = retry;
         if (status === 401 || status === 403) { clearKey(); showKeyForm(msg, true); return; }
         self.pendingText = "";
@@ -605,7 +606,7 @@ window.KOREN = window.KOREN || {};
                 if (data === "[DONE]") continue;
                 var j;
                 try { j = JSON.parse(data); } catch (x) { continue; }
-                if (j.error) { var e = new Error("stream"); if (typeof j.error.code === "number") e.status = j.error.code; throw e; }
+                if (j.error) { var e = new Error("stream"); if ([401, 402, 403, 429].indexOf(j.error.code) >= 0) e.status = j.error.code; throw e; }
                 var c = j.choices && j.choices[0];
                 if (c && c.delta && typeof c.delta.content === "string") raw += c.delta.content;
                 if (c && c.finish_reason) finish = c.finish_reason;
