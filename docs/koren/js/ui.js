@@ -821,7 +821,7 @@ window.KOREN = window.KOREN || {};
     var h = "";
     if (m.skills) {
       h += '<a class="btn btn-primary' + sz + '" href="' + branchHref(b.id) + '/learn">Учи</a>' +
-        '<a class="btn btn-secondary' + sz + '" href="#/placement/go' + qs({ b: b.id }) + '">Тествай ме</a>';
+        '<a class="btn btn-secondary' + sz + '" href="#/placement/go' + qs({ b: b.id, g: b.kind === "grade" ? "" : (studentGrade() || "") }) + '">Тествай ме</a>';
     }
     // Заглавието на картата вече води към клончето; „Отвори“ остава само ако няма „Учи“ (иначе пада на нов ред).
     if (small && !m.skills) h += '<a class="btn btn-ghost' + sz + '" href="' + branchHref(b.id) + '">Отвори<span class="sr-only"> „' + esc(b.title) + '“</span></a>';
@@ -2231,6 +2231,8 @@ window.KOREN = window.KOREN || {};
       var br = hasBranches() ? branchGet(q.b) : null;
       if (!br) return null;
       var bgr = validGrade(q.g), bsc = { branch: br.id };
+      // „до N. клас“ само ако в клончето има умения над този клас (иначе е излишно: НВО 7 при 11. клас).
+      if (bgr && !branchIds(br.id).some(function (id) { var sk = getSkill(id); return sk && sk.grade > bgr; })) bgr = 0;
       if (bgr) bsc.grade = bgr;
       return { scope: bsc, label: br.title + (bgr ? ", до " + bgr + ". клас" : ""), subject: br.subject ? subjectOf(br.subject) : null, branch: br };
     }
