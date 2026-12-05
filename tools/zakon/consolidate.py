@@ -1,0 +1,1794 @@
+#!/usr/bin/env python3
+"""Консолидиране: текстът на всеки член към датата на всяко изменение.
+
+Пуска се след build_data.py:
+  python tools/zakon/consolidate.py <копие на lexifina/bulgaria-law> [<папка с данни>] [--check]
+
+Как работи (без езиков модел, само правила):
+- Опорни текстове: последният консолидиран текст и, при кодексите, всяка друга редакция в git.
+- Указанията на изменящите закони се разчитат на ниво член, алинея, точка, буква и изречение:
+  „думите … се заменят с …“, „се заличават“, „след думите … се добавя …“, „накрая се добавя …“,
+  „се изменя така“, „се създава“, „се отменя“, „досегашната ал. 3 става ал. 4“ и др.
+- Назад: от опорния текст указанията се прилагат обратно. Където това е невъзможно
+  (напр. отменена алинея), частта остава „неизвестна“.
+- Напред: от по-стара редакция (или от новия текст в „се изменя така“) указанията се прилагат напред.
+- Двете посоки се сливат. Където си противоречат, частта става „неизвестна“.
+- Бележките в текста („(изм. - ДВ, бр. …)“, „(нова - …)“, „(отм. - …)“) показват кои части
+  са засегнати и кога. Засегната част без разчетено указание става „неизвестна“.
+
+С --check текстът, възстановен само от последната редакция, се сравнява с по-старите редакции
+на кодексите в git. Така се мери точността.
+
+Записва <slug>.hist.json до всеки <slug>.json:
+  {"ev": [[бр., дата], ...], "u": {ключ: [[i, текст | null | 0], ...]}, "cov": [...], "check": {...}}
+  i е поредният номер на изменението, от което важи текстът; null = неизвестен; 0 = няма такава разпоредба.
+"""
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_data as B  # noqa: E402
+
+UNKNOWN_MARK = '⟨?⟩'
+ABSENT = 0
+LET = B.LET
+ORD = {'първо': 1, 'второ': 2, 'трето': 3, 'четвърто': 4, 'пето': 5, 'шесто': 6, 'седмо': 7, 'осмо': 8,
+       'девето': 9, 'десето': 10, 'последно': -1}
+
+# ---------------------------------------------------------------- text normalization and notes
+TR = str.maketrans({'ѝ': 'й', '„': '"', '“': '"', '”': '"', '«': '"', '»': '"', ' ': ' ', '–': '-', '—': '-',
+                    '‑': '-', '–': '-', '­': ''})
+
+
+def norm(s):
+    s = s.translate(TR)
+    s = re.sub(r'[ \t]+', ' ', s)
+    s = re.sub(r' *\n *', '\n', s)
+    return s.strip()
+
+
+NOTE_HEAD = re.compile(r'^\s*(?:[Зз]агл|[Ии]зм|[Нн]ов|[Дд]оп|[Оо]тм|[Пп]опр|[Зз]ал|[Пп]реном|[Оо]бяв|[Тт]екст|[Ии]зр|'
+                       r'[Сс]ъздад|[Пп]редиш|[Дд]осегашн|[Вв] сила|[Рр]еш|[Пп]рил|[Сс]успенд|[Зз]аглави|[Нн]аименован)')
+NOTE_DV = re.compile(r'бр\.\s*((?:\d+\s*(?:,|и)\s*)*\d+)\s*от\s*(?:\d{1,2}\.\d{1,2}\.)?(\d{4})')
+
+
+def find_close(s, i):
+    d = 0
+    for j in range(i, len(s)):
+        if s[j] == '(':
+            d += 1
+        elif s[j] == ')':
+            d -= 1
+            if d == 0:
+                return j
+    return -1
+
+
+def strip_notes(s):
+    """-> (text without the legislator's notes, [(dv, kinds, prev)])."""
+    out, notes, i = [], [], 0
+    while i < len(s):
+        if s[i] == '(':
+            j = find_close(s, i)
+            if j > 0:
+                inner = s[i + 1:j]
+                if NOTE_HEAD.match(inner) and ('ДВ' in inner or NOTE_DV.search(inner)):
+                    notes.extend(note_events(inner))
+                    i = j + 1
+                    continue
+        out.append(s[i])
+        i += 1
+    t = re.sub(r'[ \t]+', ' ', ''.join(out))
+    t = re.sub(r' ([,.;:])', r'\1', t)
+    return t.strip(), notes
+
+
+def note_events(inner):
+    ev, last = [], 0
+    for m in NOTE_DV.finditer(inner):
+        seg = inner[last:m.start()].lower()
+        last = m.end()
+        kinds = set()
+        if re.search(r'(^|[^а-я])нов', seg):
+            kinds.add('new')
+        if 'отм' in seg:
+            kinds.add('rep')
+        if re.search(r'изм|доп|попр|зал|изр|текст|заглави', seg):
+            kinds.add('mod')
+        prev = None
+        p = re.search(r'предишн\w*\s+(.+?)\s*-\s*(?:дв|$)', seg)
+        if p:
+            prev = p.group(1).strip()
+            kinds.add('prev')
+        if 'обяв' in seg or 'реш' in seg:
+            kinds.add('court')
+        if not kinds:
+            kinds.add('mod')
+        for n in re.findall(r'\d+', m.group(1)):
+            ev.append((f'{int(n)}/{m.group(2)}', kinds, prev))
+    return ev
+
+
+# ---------------------------------------------------------------- article model
+# An article (or a § of the final provisions) is {'head': '# Чл. 5', 'cap': str, 'blocks': [[addr, text]]}.
+# cap: '' = no caption, None = unknown. A block's text starts with its own marker ("(2) ", "3. ", "а) ");
+# text None = unknown. addr is a tuple: ('2',) = ал. 2, ('2', '3') = ал. 2, т. 3, ('', '3') = т. 3 of an
+# article without paragraphs, ('2', '3', 'а') = буква „а“.
+M_AL = re.compile(r'^\((\d+[а-я]?)\)\s*')
+M_T = re.compile(r'^(\d+[а-я]?)\.(?:\s+|$)')
+M_B = re.compile(r'^([а-я])\)\s*')
+M_ART = re.compile(r'^(?:Чл\.|Член)\s*(\d+)\s*([а-я]?)\s*\.\s*')
+M_PAR = re.compile(r'^§\s*(\d+)\s*([а-я]?)\s*\.\s*')
+
+
+def body_blocks(lines, notes_out=None, base=('',)):
+    """Lines of an article body -> blocks. notes_out collects {addr: [(dv, kinds, prev)]}."""
+    blocks = []
+    al, t = base[0] if base else '', base[1] if len(base) > 1 else None
+    first = True
+    for raw in lines:
+        if not raw.strip():
+            continue
+        art_notes = []
+        if first and notes_out is not None:
+            # notes before the first marker belong to the whole article: "(Изм. - ДВ ...) (1) Текст"
+            s0 = raw.strip()
+            while s0.startswith('('):
+                j = find_close(s0, 0)
+                inner = s0[1:j] if j > 0 else ''
+                if j > 0 and NOTE_HEAD.match(inner) and ('ДВ' in inner or NOTE_DV.search(inner)):
+                    art_notes.extend(note_events(inner))
+                    s0 = s0[j + 1:].strip()
+                else:
+                    break
+            if art_notes:
+                notes_out.setdefault((), []).extend(art_notes)
+                raw = s0
+        first = False
+        s, notes = strip_notes(norm(raw))
+        if not s and not notes:
+            continue
+        if blocks and is_heading(s):  # a part/chapter heading glued to the article by the splitter
+            continue
+        m = M_AL.match(s)
+        if m:
+            al, t = m.group(1), None
+            addr = (al,)
+        elif M_T.match(s) and (blocks or True):
+            t = M_T.match(s).group(1)
+            addr = (al, t)
+        elif M_B.match(s) and t is not None:
+            addr = (al, t, M_B.match(s).group(1))
+        elif not blocks:
+            addr = (al,)
+        else:
+            # continuation line (tables, quoted lists): part of the previous block
+            if blocks[-1][1] is not None:
+                blocks[-1][1] += '\n' + s
+            if notes_out is not None and notes:
+                notes_out.setdefault(blocks[-1][0], []).extend(notes)
+            continue
+        if re.fullmatch(r'(\(\d+[а-я]?\)|\d+[а-я]?\.|[а-я]\))', s) and any('rep' in k for _, k, _ in notes):
+            s += ' (отм.)'
+        if notes_out is not None and notes:
+            notes_out.setdefault(addr, []).extend(notes)
+        if any(b[0] == addr for b in blocks):  # duplicate marker: keep as continuation
+            blocks[-1][1] = (blocks[-1][1] or '') + '\n' + s
+            continue
+        blocks.append([addr, s])
+    return blocks
+
+
+def is_heading(s):
+    if re.match(r'^([А-Я] ){2,}[А-Я]', s) or B.HEAD.match(s) or B.PART.match(s):
+        return True
+    if re.match(r'^(Глава|ГЛАВА|Раздел|РАЗДЕЛ|Дял|ДЯЛ|Част|ЧАСТ)\s', s) and len(s) < 120:
+        return True
+    return len(s) < 250 and B.is_caps(s) and not re.match(r'^(\(\d|\d+\.|[а-я]\))', s)
+
+
+def parse_unit(text, notes_out=None):
+    """Unit text as stored in the data files -> model."""
+    lines = text.replace('\r', '').rstrip('\n').split('\n')
+    head = lines[0]
+    rest = lines[1:]
+    cap = ''
+    if rest and rest[0].startswith('## '):
+        cap, cn = strip_notes(norm(rest[0][3:]))
+        if notes_out is not None and cn:
+            notes_out.setdefault(('cap',), []).extend(cn)
+        rest = rest[1:]
+    if not head.startswith(('# Чл.', '# §')):
+        t, nn = strip_notes(norm('\n'.join(lines)))
+        if notes_out is not None and nn:
+            notes_out.setdefault((), []).extend(nn)
+        return {'raw': t}
+    local = {}
+    blocks = body_blocks(rest, local)
+    if notes_out is not None:
+        for kk, vv in local.items():
+            notes_out.setdefault(kk, []).extend(vv)
+    art_rep = any('rep' in k for _, k, _ in local.get((), []))
+    if not blocks:
+        return {'head': head, 'cap': cap, 'blocks': [], 'rep': art_rep}
+    rep = len(blocks) == 1 and blocks[0][1] in ('', '(отм.)') or (
+        len(blocks) == 1 and art_rep and not (blocks[0][1] or '').strip())
+    if rep:
+        return {'head': head, 'cap': cap, 'blocks': [], 'rep': True}
+    return {'head': head, 'cap': cap, 'blocks': blocks, 'rep': False}
+
+
+def marker(addr):
+    if len(addr) == 1:
+        return f'({addr[0]})' if addr[0] else ''
+    if len(addr) == 2:
+        return f'{addr[1]}.'
+    return f'{addr[2]})'
+
+
+def render(u):
+    if u is None or u is ABSENT:
+        return u
+    if 'raw' in u:
+        return u['raw']
+    out = [u['head']]
+    if u['cap'] is None:
+        out.append('## ' + UNKNOWN_MARK)
+    elif u['cap']:
+        out.append('## ' + u['cap'])
+    if u.get('rep'):
+        out.append('(отм.)')
+    for addr, t in u['blocks']:
+        out.append(t if t is not None else (marker(addr) + ' ' + UNKNOWN_MARK).strip())
+    return '\n'.join(out) + '\n'
+
+
+def known(u):
+    if u is None:
+        return False
+    if u is ABSENT or 'raw' in u:
+        return True
+    return u['cap'] is not None and all(t is not None for _, t in u['blocks'])
+
+
+def copy(u):
+    if u is None or u is ABSENT:
+        return u
+    if 'raw' in u:
+        return dict(u)
+    return {'head': u['head'], 'cap': u['cap'], 'blocks': [[a, t] for a, t in u['blocks']], 'rep': u.get('rep', False)}
+
+
+def akey(addr):
+    def one(x):
+        m = re.match(r'^(\d*)([а-я]?)$', x or '')
+        if not m:
+            return (0, x)
+        return (int(m.group(1)) if m.group(1) else 0, (LET.index(m.group(2)) + 1) if m.group(2) else 0)
+    if len(addr) >= 3:
+        return tuple(one(x) for x in addr[:2]) + ((LET.index(addr[2]) + 1 if addr[2] in LET else 0, 0),)
+    return tuple(one(x) for x in addr)
+
+
+def insert_block(u, addr, text):
+    bl = u['blocks']
+    for i, (a, _) in enumerate(bl):
+        if a == addr:
+            bl[i][1] = text
+            return
+    k = akey(addr)
+    pos = len(bl)
+    for i, (a, _) in enumerate(bl):
+        if akey(a) > k:
+            pos = i
+            break
+    bl.insert(pos, [addr, text])
+
+
+def subtree(u, prefix):
+    return [i for i, (a, _) in enumerate(u['blocks']) if a[:len(prefix)] == prefix]
+
+
+def set_subtree(u, prefix, new_blocks):
+    """Replace the blocks under prefix with new_blocks (list of [addr, text])."""
+    idx = subtree(u, prefix)
+    if idx:
+        pos = idx[0]
+        u['blocks'] = [b for i, b in enumerate(u['blocks']) if i not in set(idx)]
+        for j, b in enumerate(new_blocks):
+            u['blocks'].insert(pos + j, b)
+    else:
+        for b in new_blocks:
+            insert_block(u, b[0], b[1])
+
+
+def renumber_text(text, old, new):
+    if text is None:
+        return None
+    if len(old) == 1:
+        return re.sub(r'^\(' + re.escape(old[0]) + r'\)', f'({new[0]})', text)
+    if len(old) == 2:
+        return re.sub(r'^' + re.escape(old[1]) + r'\.', f'{new[1]}.', text)
+    return re.sub(r'^' + re.escape(old[2]) + r'\)', f'{new[2]})', text)
+
+
+# ---------------------------------------------------------------- quotes
+QO, QC = '⟦', '⟧'
+QRX = r'⟦(\d+)⟧'
+
+
+def protect(s):
+    """Replace every top-level quoted text with ⟦n⟧ -> (masked text, [quoted texts])."""
+    out, qs, buf, depth = [], [], [], 0
+    for i, c in enumerate(s):
+        if c in '"„“”':
+            prev = s[i - 1] if i else ' '
+            nxt = s[i + 1] if i + 1 < len(s) else ' '
+            if c == '„':
+                opening = True
+            elif c == '”':
+                opening = depth == 0
+            elif depth == 0:
+                opening = True
+            else:
+                opening = (prev.isspace() or prev in '(-:/„') and not nxt.isspace() and nxt not in ',.;:)'
+            if opening:
+                if depth == 0:
+                    buf = []
+                else:
+                    buf.append('"')
+                depth += 1
+            else:
+                depth -= 1
+                if depth == 0:
+                    qs.append(''.join(buf))
+                    out.append(f' {QO}{len(qs) - 1}{QC} ')
+                else:
+                    buf.append('"')
+            continue
+        (buf if depth else out).append(c)
+    if depth:
+        out.append('"' + ''.join(buf))
+    masked = re.sub(r'[ \t]+', ' ', ''.join(out))
+    masked = re.sub(r'(⟧) ([,.;:])', r'\1\2', masked)
+    return masked, [norm(q) for q in qs]
+
+
+# ---------------------------------------------------------------- reading the instructions
+WORDS = (r'(?:думите|думата|текстът|текста|числото|числата|цифрата|цифрите|изразът|израза|абревиатурата|'
+         r'абревиатурите|съкращението|съкращенията|буквата|буквите|съюзът|съюза|предлогът|предлога|частицата|'
+         r'словосъчетанието|словосъчетанията|наименованието|знакът|символът|запетаята|точката|годината|'
+         r'годините|сумата|числителното|местоимението|препратката|тирето|скобите|датата|частта)')
+Q = r'⟦\d+⟧'
+QC_ = '(' + Q + ')'
+QL = Q + r'(?:\s*(?:,|и|или)\s*(?:' + WORDS + r'\s+)?' + Q + r')*'
+NUM = r'\d+[а-я]?'
+NUMLIST = NUM + r'(?:\s*(?:,|и|-)\s*' + NUM + r')*'
+
+R_REPL_PAIRS = re.compile(r'(?:' + WORDS + r'\s+)?(' + QL + r')\s+(?:навсякъде\s+)?се\s+заменя(?:т)?\s+'
+                          r'(?:съответно\s+)?(?:със?|на)\s+(?:' + WORDS + r'\s+)?(' + QL + r')')
+R_DEL = re.compile(r'(?:' + WORDS + r'\s+)?(' + QL + r')(?:\s*(?:,|и)\s*(?:' + WORDS + r'\s+)?' + Q +
+                   r')*\s+(?:навсякъде\s+)?се\s+заличава(?:т)?')
+R_TRUNC = re.compile(r'след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+(?:се\s+поставя\s+(точка|запетая|точка\s+и\s+запетая)'
+                     r'\s+и\s+)?(?:текстът|текста)\s+(?:до\s+края|докрая)\s+се\s+заличава')
+R_INS = re.compile(r'(след|пред)\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+(?:се\s+поставя\s+(запетая|точка|тире)\s+и\s+)?'
+                   r'се\s+(?:добавя|добавят|поставя|поставят|допълва)\s+(?:' + WORDS + r'\s+)?' + QC_)
+R_INS_PUNCT = re.compile(r'след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+се\s+поставя\s+(запетая|точка\s+и\s+запетая|точка|тире)'
+                         r'(?!\s+и\s+(?:се|текстът|текста))')
+R_APPEND = re.compile(r'(?:накрая|в\s+края)\s+(?:на\s+\S+\s+)?(?:се\s+поставя\s+(запетая|точка\s+и\s+запетая|точка)\s+и\s+)?'
+                      r'се\s+(?:добавя|добавят|поставя)\s+(?:' + WORDS + r'\s+)?' + QC_)
+R_SENT_ADD = re.compile(r'(?:се\s+)?[Сс]ъздава(?:т)?\s+(?:се\s+)?(?:ново\s+|нови\s+)?изречени[ея]\s+(\w+)'
+                        r'(?:\s*(?:,|и)\s*(\w+))*\s*:?\s*(' + Q + r'(?:\s*' + Q + r')*)')
+R_SENT_ADD2 = re.compile(r'(?:накрая\s+)?се\s+(?:добавя|създава)\s+(?:ново\s+)?изречение\s*:?\s*(' + Q + r')')
+R_SENT_REW = re.compile(r'изречени[ея]\s+(\w+)(?:\s+и\s+(\w+))?\s+се\s+изменя(?:т)?\s+така\s*:?\s*(' + Q + r')')
+R_SENT_DEL = re.compile(r'изречени[ея]\s+(\w+)(?:\s*(?:,|и)\s*(\w+))*\s+се\s+(?:заличава(?:т)?|отменя(?:т)?)')
+R_REW = re.compile(r'се\s+изменя(?:т)?\s+(?:така|както следва)\s*:?\s*((?:' + Q + r'\s*)+)')
+R_NEW = re.compile(r'(?:[Сс]ъздава(?:т)?\s+се|се\s+създава(?:т)?|[Дд]обавя(?:т)?\s+се|се\s+добавя(?:т)?)\s+'
+                   r'(?:нов[аиоя]?\s+)?([^⟦:]{0,80}?)\s*:?\s*((?:' + Q + r'\s*)+)')
+R_REP = re.compile(r'се\s+отменя(?:т)?|[Оо]тменя(?:т)?\s+се')
+R_RENUM = re.compile(r'[Дд]осегашн(?:ата|ият|ото|ите)\s+(ал\.|алинеи|алинея|т\.|точки|точка|чл\.|членове|букв[аи]|§|параграфи)\s*'
+                     r'(' + NUMLIST + r'|(?:' + Q + r'(?:\s*(?:,|и)\s*' + Q + r')*))\s+става(?:т)?\s+(?:съответно\s+)?'
+                     r'(ал\.|алинеи|алинея|т\.|точки|точка|чл\.|членове|букв[аи]|§|параграфи)\s*'
+                     r'(' + NUMLIST + r'|(?:' + Q + r'(?:\s*(?:,|и)\s*' + Q + r')*))')
+R_TEXT_AL1 = re.compile(r'[Дд]осегашни(?:ят|я)\s+текст(?:\s+на\s+(?:чл\.|§)\s*' + NUM + r')?\s+става\s+ал\.\s*1')
+R_CAP_REW = re.compile(r'[Зз]аглавието(?:\s+на\s+(?:чл\.|§)\s*' + NUM + r')?\s+се\s+изменя\s+така\s*:?\s*' + QC_)
+R_CAP_NEW = re.compile(r'(?:[Сс]ъздава\s+се|се\s+създава)\s+заглавие\s*:?\s*' + QC_)
+R_EVERY = re.compile(r'^(?:§\s*\d+[а-я]?\.\s*)?(?:[Нн]авсякъде\s+в\s+(?:кодекса|закона|текста)|[Вв]\s+целия\s+(?:кодекс|закон))')
+R_VERB = re.compile(r'се\s+(?:заменя|заличава|добавя|създава|изменя|отменя|поставя|става|допълва|преномерира|'
+                    r'премества|прехвърля)|(?:[Сс]ъздава|[Оо]тменя|[Дд]обавя|[Зз]аличава|[Ии]зменя)(?:т)?\s+се')
+
+
+def expand(lst):
+    """'2, 3 и 5' / '2 - 4' / '10а и 10б' -> ['2', '3', '5'] ..."""
+    out = []
+    for part in re.split(r'\s*(?:,|и)\s*', lst.strip()):
+        m = re.match(r'^(\d+)([а-я]?)\s*-\s*(\d+)([а-я]?)$', part)
+        if m and not m.group(2) and not m.group(4) and int(m.group(3)) - int(m.group(1)) < 60:
+            out += [str(n) for n in range(int(m.group(1)), int(m.group(3)) + 1)]
+        elif m and m.group(1) == m.group(3) and m.group(2) and m.group(4):
+            a, b = LET.index(m.group(2)), LET.index(m.group(4))
+            out += [m.group(1) + LET[i] for i in range(a, b + 1)]
+        elif re.match(r'^\d+[а-я]?$', part):
+            out.append(part)
+    return out
+
+
+REF = re.compile(r'(?P<art>(?:чл\.|[Чч]лен(?:ове)?|[Чч]л\.)\s*(?P<artn>' + NUMLIST + r'))|'
+                 r'(?P<par>§\s*(?P<parn>' + NUMLIST + r'))|'
+                 r'(?P<al>(?:ал\.|[Аа]линеи|[Аа]линея|[Аа]л\.)\s*(?P<aln>' + NUMLIST + r'))|'
+                 r'(?P<t>(?:т\.|[Тт]очки|[Тт]очка|[Тт]\.)\s*(?P<tn>' + NUMLIST + r'))|'
+                 r'(?P<b>(?:букви|буква|[Бб]укви|[Бб]уква|б\.)\s*(?P<bn>' + Q + r'(?:\s*(?:,|и)\s*' + Q + r')*|[а-я]\b))|'
+                 r'(?P<s>изречени[ея]\s+(?P<sn>първо|второ|трето|четвърто|пето|шесто|седмо|последно))|'
+                 r'(?P<intro>текста\s+преди\s+(?:т\.|точка|буква))|'
+                 r'(?P<cap>заглавието)|'
+                 r'(?P<sec>(?:от|в|на)\s+(?:допълнителн|преходн|заключителн)\w*(?:\s+и\s+(?:преходн|заключителн)\w*)?\s+разпоредби)')
+
+
+def qv(qs, tok):
+    return qs[int(re.search(r'\d+', tok).group())]
+
+
+def letters(s, qs):
+    return [qs[int(n)] for n in re.findall(QRX, s)] or [x for x in re.findall(r'[а-я]', s)]
+
+
+def refs(text, qs):
+    """The addresses named in text -> dict with lists (art, par, al, t, b) and sent, intro, cap, sec."""
+    r = {}
+    for m in REF.finditer(text):
+        if m.group('art'):
+            r.setdefault('art', expand(m.group('artn')))
+            for k in ('al', 't', 'b', 's'):
+                pass
+        elif m.group('par'):
+            r.setdefault('par', expand(m.group('parn')))
+        elif m.group('al'):
+            r.setdefault('al', expand(m.group('aln')))
+        elif m.group('t'):
+            r.setdefault('t', expand(m.group('tn')))
+        elif m.group('b'):
+            r.setdefault('b', letters(m.group('bn'), qs))
+        elif m.group('s'):
+            r.setdefault('sent', ORD.get(m.group('sn')))
+        elif m.group('intro'):
+            r['intro'] = True
+        elif m.group('cap'):
+            r['cap'] = True
+        elif m.group('sec'):
+            r['sec'] = m.group('sec').lower()
+    return r
+
+
+def merge_ctx(parent, own):
+    """Child address = parent's, overridden from the first level the child names."""
+    levels = ['unit', 'al', 't', 'b', 'sent']
+    ctx = dict(parent)
+    first = None
+    if own.get('art') or own.get('par'):
+        first = 'unit'
+    elif own.get('al'):
+        first = 'al'
+    elif own.get('t'):
+        first = 't'
+    elif own.get('b'):
+        first = 'b'
+    elif own.get('sent'):
+        first = 'sent'
+    if first:
+        for lv in levels[levels.index(first):]:
+            ctx.pop(lv, None)
+        ctx.pop('intro', None)
+        ctx.pop('cap', None)
+    if own.get('art'):
+        ctx['unit'] = ('art', own['art'])
+    elif own.get('par'):
+        ctx['unit'] = ('par', own['par'], own.get('sec') or parent.get('sec'))
+    if own.get('sec'):
+        ctx['sec'] = own['sec']
+    for k in ('al', 't', 'b'):
+        if own.get(k):
+            ctx[k] = own[k]
+    for k in ('sent', 'intro', 'cap'):
+        if own.get(k):
+            ctx[k] = own[k]
+    return ctx
+
+
+def split_items(masked):
+    """-> [(level, text)] ; level 0 = §, 1 = '1.', 2 = 'а)'."""
+    items = []
+    for line in masked.split('\n'):
+        s = line.strip()
+        if not s:
+            continue
+        if re.match(r'^§\s*\d+[а-я]?\.', s):
+            items.append([0, s])
+        elif re.match(r'^\d+[а-я]?\.\s', s):
+            items.append([1, s])
+        elif re.match(r'^[а-я]\)\s', s):
+            items.append([2, s])
+        elif items:
+            items[-1][1] += ' ' + s
+        else:
+            items.append([-1, s])
+    return items
+
+
+def subject_part(s):
+    """Text of an item before its first quoted text or verb: where it says what is changed."""
+    m = re.search(QRX + r'|' + R_VERB.pattern + r'|думите|думата|накрая|след\s+думите|след\s+думата|навсякъде', s)
+    return s[:m.start()] if m else s
+
+
+def quoted_units(texts, ctx):
+    """Quoted new texts -> list of ('art', key, unit_text) | ('blk', addr, text) | ('par', num, text)."""
+    out = []
+    joined = '\n'.join(texts)
+    lines = [l for l in joined.split('\n') if l.strip()]
+    # whole articles (maybe with a caption line before "Чл. N.")
+    if any(M_ART.match(l) for l in lines[:2]):
+        intro, units = B.split('\n'.join(lines))
+        if intro and units and units[0][0].startswith('art-') and '## ' not in units[0][1]:
+            cap = ' '.join(intro)
+            k, t = units[0]
+            parts = t.split('\n', 1)
+            units[0] = (k, parts[0] + '\n## ' + cap + '\n' + (parts[1] if len(parts) > 1 else ''))
+        for k, t in units:
+            if k.startswith('art-'):
+                out.append(('art', k, t))
+        return out
+    if lines and M_PAR.match(lines[0]):
+        cur = None
+        for l in lines:
+            m = M_PAR.match(l)
+            if m:
+                cur = [m.group(1) + m.group(2), [l[m.end():]]]
+                out.append(('par', cur[0], cur[1]))
+            elif cur:
+                cur[1].append(l)
+        return [(k, n, '\n'.join(ls)) for k, n, ls in out]
+    al = (ctx.get('al') or [''])[0]
+    t = (ctx.get('t') or [None])[0]
+    base = (al,) if t is None else (al, t)
+    if lines and M_AL.match(lines[0]):
+        base = ('',)
+    elif lines and M_B.match(lines[0]):
+        base = (al, t or '')
+    bl = body_blocks(lines, None, base)
+    if lines and M_B.match(lines[0]):
+        bl = [[(al, t or '', M_B.match(x[1]).group(1)) if M_B.match(x[1] or '') else x[0], x[1]] for x in bl]
+    elif lines and M_T.match(lines[0]):
+        bl = [[(al,) + a[1:] if len(a) >= 2 else a, x] for a, x in bl]
+    for a, x in bl:
+        out.append(('blk', a, x))
+    return out
+
+
+def unit_keys(ctx, units_present):
+    """Data keys for the unit the context names."""
+    u = ctx.get('unit')
+    if not u:
+        return []
+    if u[0] == 'art':
+        keys = []
+        for n in u[1]:
+            m = re.match(r'^(\d+)([а-я]?)$', n)
+            keys.append('art-%03d' % int(m.group(1)) + ('-%02d' % (LET.index(m.group(2)) + 1) if m.group(2) else ''))
+        return keys
+    out = []
+    for n in u[1]:
+        m = re.match(r'^(\d+)([а-я]?)$', n)
+        suffix = '-%03d%s' % (int(m.group(1)), m.group(2))
+        cands = [k for k in units_present if k.startswith('par-') and k.endswith(suffix)]
+        main = [k for k in cands if not units_present[k].get('amender')]
+        sec = (u[2] or '') if len(u) > 2 else ''
+        if sec:
+            want = 'допълнителн' if 'допълнителн' in sec else 'преходн' if 'преходн' in sec else 'заключителн'
+            main = [k for k in main if want in units_present[k].get('sec', '')] or main
+        if len(main) == 1:
+            out.append(main[0])
+        elif len(main) > 1:
+            out.append(main[0])
+    return out
+
+
+def addr_of(ctx, model=None):
+    """Block address from context (ал./т./буква), or () for the whole unit."""
+    al = ctx.get('al')
+    t = ctx.get('t')
+    b = ctx.get('b')
+    if not al and not t:
+        return ()
+    a = al[0] if al else ''
+    if t:
+        if not al and model and model.get('blocks') and not any(x[0][0] == '' for x in model['blocks'] if x[0]):
+            # "т. 3" in an article with paragraphs, the parent context had no ал.: find the only match
+            hits = [x[0][0] for x in model['blocks'] if len(x[0]) == 2 and x[0][1] == t[0]]
+            if len(set(hits)) == 1:
+                a = hits[0]
+        if b:
+            return (a, t[0], b[0])
+        return (a, t[0])
+    return (a,)
+
+
+def parse_instructions(excerpt):
+    """Amending text -> list of ops. Each op: dict(k=kind, ctx=context, ...)."""
+    masked, qs = protect(excerpt)
+    items = split_items(masked)
+    ops = []
+    stack = {-1: {}, 0: {}, 1: {}, 2: {}}
+    for level, s in items:
+        parent = stack.get(level - 1, {}) if level > 0 else {}
+        own = refs(subject_part(s), qs)
+        ctx = merge_ctx(parent, own)
+        stack[level] = ctx
+        for lv in range(level + 1, 3):
+            stack[lv] = ctx
+        if re.search(r'се\s+правят\s+следните|се\s+изменя\s+и\s+допълва\s+така|:\s*$', s) and not re.search(QRX, s):
+            continue
+        ops.extend(item_ops(s, qs, ctx))
+    return ops
+
+
+def item_ops(s, qs, ctx):
+    ops, used = [], []
+
+    def take(m, op):
+        used.append((m.start(), m.end()))
+        op['ctx'] = op.get('ctx', ctx)
+        ops.append(op)
+
+    def free(m):
+        return not any(a < m.end() and m.start() < b for a, b in used)
+
+    every = bool(R_EVERY.search(s))
+    if every:
+        ctx = dict(ctx)
+        ctx['every'] = True
+    sub = subject_part(s)
+    own = refs(sub, qs)
+    for m in R_TEXT_AL1.finditer(s):
+        take(m, {'k': 'text_al1'})
+    for m in R_RENUM.finditer(s):
+        a = expand(m.group(2)) if not m.group(2).startswith(QO) else letters(m.group(2), qs)
+        b = expand(m.group(4)) if not m.group(4).startswith(QO) else letters(m.group(4), qs)
+        lvl = m.group(1)
+        if len(a) == len(b):
+            take(m, {'k': 'renum', 'lvl': lvl, 'pairs': list(zip(a, b))})
+    for m in R_CAP_REW.finditer(s):
+        if free(m):
+            c = dict(ctx)
+            c['cap'] = True
+            take(m, {'k': 'cap_rew', 'z': qv(qs, m.group(1)), 'ctx': c})
+    for m in R_CAP_NEW.finditer(s):
+        if free(m):
+            take(m, {'k': 'cap_new', 'z': qv(qs, m.group(1))})
+    for m in R_TRUNC.finditer(s):
+        if free(m):
+            take(m, {'k': 'trunc', 'a': qv(qs, m.group(1)), 'p': m.group(2) or 'точка'})
+    for m in R_SENT_REW.finditer(s):
+        if free(m):
+            c = dict(ctx)
+            c['sent'] = ORD.get(m.group(1), 0)
+            take(m, {'k': 'sent_rew', 'z': qv(qs, m.group(3)), 'ctx': c})
+    for m in R_SENT_ADD.finditer(s):
+        if free(m):
+            zs = [qs[int(n)] for n in re.findall(QRX, m.group(3))]
+            take(m, {'k': 'sent_add', 'n': ORD.get(m.group(1), 0), 'z': ' '.join(zs)})
+    for m in R_SENT_ADD2.finditer(s):
+        if free(m):
+            take(m, {'k': 'sent_add', 'n': -1, 'z': qv(qs, m.group(1))})
+    for m in R_SENT_DEL.finditer(s):
+        if free(m) and not re.search(QRX, s[m.start():m.end()]):
+            ns = [ORD.get(x, 0) for x in re.findall(r'първо|второ|трето|четвърто|пето|шесто|седмо|последно', m.group(0))]
+            take(m, {'k': 'sent_del', 'ns': ns})
+    for m in R_REPL_PAIRS.finditer(s):
+        if free(m):
+            xs = [qs[int(n)] for n in re.findall(QRX, m.group(1))]
+            ys = [qs[int(n)] for n in re.findall(QRX, m.group(2))]
+            if len(ys) == 1:
+                ys = ys * len(xs)
+            if len(xs) == len(ys):
+                take(m, {'k': 'repl', 'pairs': list(zip(xs, ys))})
+    for m in R_INS.finditer(s):
+        if free(m):
+            take(m, {'k': 'ins', 'where': m.group(1), 'a': qv(qs, m.group(2)), 'p': m.group(3),
+                     'z': qv(qs, m.group(4))})
+    for m in R_INS_PUNCT.finditer(s):
+        if free(m):
+            p = {'запетая': ',', 'точка': '.', 'точка и запетая': ';', 'тире': ' -'}[re.sub(r'\s+', ' ', m.group(2))]
+            take(m, {'k': 'ins', 'where': 'след', 'a': qv(qs, m.group(1)), 'p': None, 'z': p, 'raw': True})
+    for m in R_APPEND.finditer(s):
+        if free(m):
+            take(m, {'k': 'append', 'p': re.sub(r'\s+', ' ', m.group(1) or ''), 'z': qv(qs, m.group(2))})
+    for m in R_DEL.finditer(s):
+        if free(m):
+            xs = [qs[int(n)] for n in re.findall(QRX, m.group(0))]
+            take(m, {'k': 'del', 'xs': xs})
+    for m in R_REW.finditer(s):
+        if free(m):
+            texts = [qs[int(n)] for n in re.findall(QRX, m.group(1))]
+            c = merge_ctx(ctx, own) if own else ctx
+            if own.get('cap') or re.search(r'[Зз]аглавието', s[:m.start()]):
+                take(m, {'k': 'cap_rew', 'z': texts[0], 'ctx': dict(c, cap=True)})
+                continue
+            if own.get('intro'):
+                take(m, {'k': 'intro_rew', 'z': texts[0], 'ctx': c})
+                continue
+            if re.search(r'[Нн]аименованието|[Гг]лава|[Рр]аздел|[Дд]ял|[Чч]аст\b', s[:m.start()]) and not own.get('art'):
+                take(m, {'k': 'skip'})
+                continue
+            us = quoted_units(texts, c)
+            if not us:
+                take(m, {'k': 'unparsed', 'ctx': c})
+                continue
+            take(m, {'k': 'rew', 'units': us, 'ctx': c})
+    for m in R_NEW.finditer(s):
+        if free(m):
+            obj = m.group(1)
+            texts = [qs[int(n)] for n in re.findall(QRX, m.group(2))]
+            if re.search(r'изречени', obj):
+                continue
+            if re.search(r'[Гг]лава|[Рр]аздел|[Дд]ял|[Чч]аст\b|[Пп]одраздел', obj) and not any(M_ART.match(t) for t in texts):
+                take(m, {'k': 'skip'})
+                continue
+            c = merge_ctx(ctx, refs(obj, qs)) if not re.search(r'чл\.|§', obj) else ctx
+            if re.search(r'^\s*(ал\.|алинеи|алинея)', obj):
+                c = dict(c)
+                c.pop('al', None)
+                c.pop('t', None)
+            us = quoted_units(texts, c)
+            if not us:
+                take(m, {'k': 'unparsed', 'ctx': c})
+                continue
+            take(m, {'k': 'new', 'units': us, 'ctx': c})
+    for m in R_REP.finditer(s):
+        if free(m):
+            subj = s[:m.start()] if not s[m.start():].startswith(('Отменя', 'отменя')) else s[m.end():]
+            r = refs(subj, qs)
+            c = merge_ctx(ctx, r)
+            if not r and re.search(r'[Гг]лава|[Рр]аздел', subj):
+                take(m, {'k': 'skip'})
+                continue
+            take(m, {'k': 'rep', 'ctx': c, 'own': r})
+    # anything that looks like an instruction but was not understood
+    rest = s
+    for a, b in sorted(used, reverse=True):
+        rest = rest[:a] + ' ' * (b - a) + rest[b:]
+    if R_VERB.search(rest) and not re.search(r'се\s+правят\s+следните', rest):
+        c = merge_ctx(ctx, own) if own else ctx
+        ops.append({'k': 'unparsed', 'ctx': c, 't': s[:200]})
+    return ops
+
+
+# ---------------------------------------------------------------- applying ops
+SENT_SPLIT = re.compile(r'(?<=[.!?])\s+(?=["(]?[А-ЯA-Z])')
+
+
+def split_marker(text):
+    for rx in (M_AL, M_T, M_B):
+        m = rx.match(text)
+        if m:
+            return text[:m.end()], text[m.end():]
+    return '', text
+
+
+def sentences(body):
+    return SENT_SPLIT.split(body) if body else []
+
+
+def tidy(t):
+    t = re.sub(r'[ \t]+', ' ', t)
+    t = re.sub(r' ([,.;:])', r'\1', t)
+    t = re.sub(r',,', ',', t)
+    return t.strip()
+
+
+class Fail(Exception):
+    pass
+
+
+AL = '0-9A-Za-zА-Яа-яЁёЍѝ'
+
+
+def wb(x):
+    """x as a whole word or number: "7" must not match inside "327"."""
+    return re.compile((r'(?<![' + AL + '])' if x[:1].isalnum() else '') + re.escape(x) +
+                      (r'(?![' + AL + '])' if x[-1:].isalnum() else ''))
+
+
+def scope_blocks(u, addr, ctx):
+    if not addr:
+        return list(range(len(u['blocks'])))
+    idx = subtree(u, addr)
+    if not idx and len(addr) == 1 and addr[0] == '1' and all(a[0] == '' for a, _ in u['blocks']):
+        idx = list(range(len(u['blocks'])))
+    if ctx.get('intro') or ctx.get('sent'):
+        idx = [i for i in idx if u['blocks'][i][0] == (addr if addr else u['blocks'][i][0])][:1] or idx[:1]
+    return idx
+
+
+def text_op(u, op, fwd):
+    """Word-level ops on the blocks in scope. Raises Fail when the text cannot be found."""
+    ctx = op['ctx']
+    if ctx.get('cap'):
+        if u['cap'] is None:
+            return
+        u['cap'] = word_op(u['cap'], op, fwd, None)
+        return
+    addr = addr_of(ctx, u)
+    idx = scope_blocks(u, addr, ctx)
+    if not idx:
+        raise Fail('no block')
+    if op['k'] in ('append', 'trunc') or ctx.get('sent'):
+        # the last block of the scope that has no sub-blocks... "накрая" means the end of the addressed text
+        tgt = [idx[0]] if (ctx.get('sent') or ctx.get('intro') or len(idx) == 1) else [idx[0]]
+        if op['k'] == 'append' and not ctx.get('intro') and len(idx) > 1 and not ctx.get('sent'):
+            tgt = [idx[-1]] if len(u['blocks'][idx[0]][0]) >= len(u['blocks'][idx[-1]][0]) else [idx[0]]
+        idx = tgt
+    unknown = any(u['blocks'][i][1] is None for i in idx)
+    hit = False
+    for i in idx:
+        t = u['blocks'][i][1]
+        if t is None:
+            continue
+        try:
+            nt = word_op(t, op, fwd, ctx.get('sent'))
+        except Fail:
+            continue
+        if nt is None:  # cannot be undone: the block becomes unknown
+            u['blocks'][i][1] = None
+            hit = True
+            continue
+        if nt != t:
+            u['blocks'][i][1] = nt
+            hit = True
+    if not hit and not unknown:
+        raise Fail(op['k'])
+
+
+def word_op(t, op, fwd, sent):
+    mk, body = split_marker(t)
+    if sent:
+        ss = sentences(body)
+        n = sent if sent > 0 else len(ss)
+        if op['k'] in ('repl', 'del', 'ins', 'append', 'trunc') and 1 <= n <= len(ss):
+            ss[n - 1] = word_op(ss[n - 1], op, fwd, None)
+            if ss[n - 1] is None:
+                return None
+            return mk + ' '.join(x for x in ss if x)
+    k = op['k']
+    if k == 'repl':
+        out = body
+        for x, y in (op['pairs'] if fwd else [(b, a) for a, b in reversed(op['pairs'])]):
+            rx = wb(x)
+            if not rx.search(out):
+                raise Fail('repl')
+            out = rx.sub(lambda _m: y, out)
+            if not fwd and re.match(r'^(и|или)\s', x):
+                out = re.sub(r',\s+(' + re.escape(x) + ')', r' \1', out)
+        return mk + out
+    if k == 'del':
+        if not fwd:
+            return None
+        out = body
+        for x in op['xs']:
+            rx = wb(x)
+            if not rx.search(out):
+                raise Fail('del')
+            out = rx.sub(' ', out)
+        return mk + tidy(out)
+    if k == 'ins':
+        a, z = op['a'], op['z']
+        sep = {'запетая': ',', 'точка': '.', 'тире': ' -'}.get(op.get('p') or '', '')
+        glue = (sep + ' ' + z) if not op.get('raw') else z
+        glue = re.sub(r'^ ([,.;:])', r'\1', glue) if not z[:1] in ',.;:' else (sep + z)
+        if op['where'] == 'след':
+            new = a + (glue if glue[:1] in ',.;:' or op.get('raw') else ' ' + glue.lstrip())
+        else:
+            new = z + ' ' + a
+        if fwd:
+            if a not in body:
+                raise Fail('ins')
+            return mk + tidy(body.replace(a, new, 1))
+        if new in body or tidy(new) in body:
+            return mk + tidy(body.replace(new if new in body else tidy(new), a, 1))
+        if op['where'] == 'след' and not op.get('raw'):
+            m = re.search(re.escape(a) + r'[,;]?\s*' + re.escape(z.strip()), body)
+            if m:
+                return mk + tidy(body[:m.start()] + a + body[m.end():])
+        raise Fail('ins')
+    if k == 'append':
+        z = op['z']
+        sep = {'запетая': ',', 'точка': '.', 'точка и запетая': ';', '': ''}.get(op['p'], '')
+        b = body.rstrip()
+        if fwd:
+            p = b[-1] if b and b[-1] in '.;:,' else ''
+            core = b[:-1] if p else b
+            if z[-1:] in '.;:' and sep:
+                return mk + core + sep + ' ' + z
+            if z[:1] in ',.;:':
+                return mk + core + z + ('' if z[-1:] in '.;:' else p)
+            return mk + core + sep + ' ' + z + ('' if z[-1:] in '.;:' else p)
+        # backwards
+        zz = z.rstrip('.;:') if z[-1:] in '.;:' else z
+        p = b[-1] if b and b[-1] in '.;:,' else ''
+        core = b[:-1] if p else b
+        if z[-1:] in '.;:' and sep:
+            if not b.endswith(z):
+                raise Fail('append')
+            return None  # the old final punctuation is not known
+        if not core.endswith(zz):
+            raise Fail('append')
+        core = core[:-len(zz)].rstrip()
+        if z[:1] not in ',.;:' and sep and core.endswith(sep):
+            core = core[:-len(sep)]
+        elif core.endswith(',') and z[:1] not in ',':
+            core = core[:-1]
+        return mk + core + p
+    if k == 'trunc':
+        if not fwd:
+            return None
+        a = op['a']
+        if a not in body:
+            raise Fail('trunc')
+        p = {'точка': '.', 'запетая': ',', 'точка и запетая': ';'}.get(op['p'], '.')
+        return mk + body[:body.index(a) + len(a)] + p
+    raise Fail(k)
+
+
+def sent_op(u, op, fwd):
+    ctx = op['ctx']
+    addr = addr_of(ctx, u)
+    idx = scope_blocks(u, addr, dict(ctx, sent=1))
+    if not idx:
+        raise Fail('no block')
+    i = idx[0]
+    t = u['blocks'][i][1]
+    if t is None:
+        return
+    mk, body = split_marker(t)
+    ss = sentences(body)
+    k = op['k']
+    if k == 'sent_add':
+        z = op['z']
+        if fwd:
+            n = op['n'] if op['n'] > 0 else len(ss) + 1
+            ss.insert(min(n - 1, len(ss)), z)
+            u['blocks'][i][1] = mk + ' '.join(ss)
+        else:
+            if z not in body:
+                raise Fail('sent_add')
+            u['blocks'][i][1] = mk + tidy(body.replace(z, ' ', 1))
+        return
+    if not fwd:
+        u['blocks'][i][1] = None
+        return
+    if k == 'sent_rew':
+        n = ctx.get('sent') or 0
+        n = n if n > 0 else len(ss)
+        if not 1 <= n <= len(ss):
+            raise Fail('sent_rew')
+        ss[n - 1] = op['z']
+    elif k == 'sent_del':
+        for n in sorted((n if n > 0 else len(ss) for n in op['ns']), reverse=True):
+            if not 1 <= n <= len(ss):
+                raise Fail('sent_del')
+            ss.pop(n - 1)
+    u['blocks'][i][1] = mk + ' '.join(ss)
+
+
+def list_punct(u, addr, fwd):
+    """A point added at the end of a list: the point before it now ends with ";" instead of "."."""
+    if len(addr) < 2:
+        return
+    par = addr[:-1]
+    sib = [i for i, (a, _) in enumerate(u['blocks']) if len(a) == len(addr) and a[:-1] == par]
+    me = next((i for i in sib if u['blocks'][i][0] == addr), None)
+    if me is None or sib[-1] != me or len(sib) < 2:
+        return
+    prev = sib[-2]
+    pt, mt = u['blocks'][prev][1], u['blocks'][me][1]
+    if pt is None or mt is None or not mt.rstrip().endswith('.'):
+        return
+    if fwd and pt.rstrip().endswith('.'):
+        u['blocks'][prev][1] = pt.rstrip()[:-1] + ';'
+    elif not fwd and pt.rstrip().endswith(';'):
+        u['blocks'][prev][1] = pt.rstrip()[:-1] + '.'
+
+
+def block_op(u, op, fwd):
+    """Ops that create, rewrite, repeal or renumber whole blocks of one unit."""
+    k = op['k']
+    ctx = op['ctx']
+    if k in ('rew', 'new'):
+        blks = [x for x in op['units'] if x[0] == 'blk']
+        done = []
+        for _, addr, text in blks:
+            if any(addr[:len(d)] == d for d in done):
+                continue  # a sub-block of a block already handled
+            if fwd:
+                if k == 'rew' and len(addr) == 1 and not subtree(u, addr) and addr == ('1',) and u['blocks'] and \
+                        all(a[0] == '' for a, _ in u['blocks']):
+                    u['blocks'] = []
+                if k == 'rew':
+                    set_subtree(u, addr, [[addr, text]])
+                else:
+                    insert_block(u, addr, text)
+                    list_punct(u, addr, True)
+            else:
+                if k == 'new':
+                    idx = subtree(u, addr)
+                    if not idx:
+                        raise Fail('new')
+                    list_punct(u, addr, False)
+                    u['blocks'] = [b for i, b in enumerate(u['blocks']) if i not in set(idx)]
+                    done.append(addr)
+                else:
+                    set_subtree(u, addr, [[addr, None]])
+                    done.append(addr)
+        # sub-blocks given together with their parent: "(2) ...:\n1. ...\n2. ..." -> keep the order
+        if fwd and len(blks) > 1:
+            u['blocks'].sort(key=lambda b: akey(b[0]))
+        return
+    if k == 'rep':
+        own = op.get('own') or {}
+        addrs = []
+        base = addr_of({kk: v for kk, v in ctx.items() if kk not in ('al', 't', 'b')}, u)
+        al, t, b = ctx.get('al'), ctx.get('t'), ctx.get('b')
+        if own.get('b'):
+            addrs = [((al or [''])[0], (t or [''])[0], x) for x in own['b']]
+        elif own.get('t'):
+            a0 = (al or [''])[0]
+            if not al and u['blocks'] and not any(a[0] == '' for a, _ in u['blocks']):
+                hits = {a[0] for a, _ in u['blocks'] if len(a) == 2 and a[1] == own['t'][0]}
+                a0 = hits.pop() if len(hits) == 1 else ''
+            addrs = [(a0, x) for x in own['t']]
+        elif own.get('al'):
+            addrs = [(x,) for x in own['al']]
+        else:
+            addrs = [addr_of(ctx, u)] if addr_of(ctx, u) else []
+        if not addrs:
+            raise Fail('rep')
+        for addr in addrs:
+            if fwd:
+                set_subtree(u, addr, [[addr, (marker(addr) + ' (отм.)').strip()]])
+            else:
+                if not subtree(u, addr):
+                    raise Fail('rep')
+                set_subtree(u, addr, [[addr, None]])
+        return
+    if k == 'renum':
+        lvl = op['lvl']
+        pairs = op['pairs'] if fwd else [(b, a) for a, b in op['pairs']]
+        al = (ctx.get('al') or [''])[0]
+        t = (ctx.get('t') or [''])[0]
+
+        def mk_addr(x):
+            if lvl.startswith(('ал', 'алин')):
+                return (x,)
+            if lvl.startswith(('т', 'точ')):
+                return (al, x)
+            return (al, t, x)
+        mapping = {mk_addr(a): mk_addr(b) for a, b in pairs}
+        if not any(subtree(u, a) for a in mapping):
+            raise Fail('renum')
+        nb = []
+        for addr, text in u['blocks']:
+            for old, new in mapping.items():
+                if addr[:len(old)] == old:
+                    text = renumber_text(text, old, new) if addr == old else text
+                    addr = new + addr[len(old):]
+                    break
+            nb.append([addr, text])
+        u['blocks'] = sorted(nb, key=lambda b: akey(b[0]))
+        return
+    if k == 'text_al1':
+        if fwd:
+            if any(a[0] not in ('',) for a, _ in u['blocks']):
+                raise Fail('text_al1')
+            nb = []
+            for i, (a, t) in enumerate(u['blocks']):
+                na = ('1',) + a[1:]
+                nb.append([na, ('(1) ' + t) if (i == 0 and t is not None) else t])
+            u['blocks'] = nb
+        else:
+            if any(a[0] not in ('1',) for a, _ in u['blocks']):
+                raise Fail('text_al1')
+            nb = []
+            for i, (a, t) in enumerate(u['blocks']):
+                nb.append([('',) + a[1:], re.sub(r'^\(1\)\s*', '', t) if (i == 0 and t is not None) else t])
+            u['blocks'] = nb
+        return
+    if k == 'intro_rew':
+        addr = addr_of(ctx, u)
+        idx = [i for i, (a, _) in enumerate(u['blocks']) if a == addr]
+        if not idx:
+            raise Fail('intro')
+        if fwd:
+            mk, _ = split_marker(u['blocks'][idx[0]][1] or marker(addr) + ' ')
+            z = op['z']
+            u['blocks'][idx[0]][1] = z if split_marker(z)[0] else (mk + z)
+        else:
+            u['blocks'][idx[0]][1] = None
+        return
+    if k == 'cap_rew':
+        u['cap'] = op['z'] if fwd else None
+        return
+    if k == 'cap_new':
+        u['cap'] = op['z'] if fwd else ''
+        return
+    raise Fail(k)
+
+
+def apply_op(u, op, fwd):
+    """Apply one op to unit model u (already a copy). Returns the new model (may be None)."""
+    k = op['k']
+    if k in ('repl', 'del', 'ins', 'append', 'trunc'):
+        if u is None or u is ABSENT:
+            return u if u is None else None
+        if 'raw' in u:
+            return u
+        try:
+            text_op(u, op, fwd)
+        except Fail:
+            return mark_unknown(u, op)
+        return u
+    if k in ('sent_add', 'sent_rew', 'sent_del'):
+        if u is None or u is ABSENT or 'raw' in u:
+            return None if u is ABSENT else u
+        try:
+            sent_op(u, op, fwd)
+        except Fail:
+            return mark_unknown(u, op)
+        return u
+    if k in ('rew', 'new', 'rep', 'renum', 'text_al1', 'intro_rew', 'cap_rew', 'cap_new'):
+        if u is None or u is ABSENT or 'raw' in u:
+            return None if u is ABSENT else u
+        try:
+            block_op(u, op, fwd)
+        except Fail:
+            return mark_unknown(u, op)
+        return u
+    if k == 'unparsed':
+        if u is None or u is ABSENT or 'raw' in u:
+            return u
+        return mark_unknown(u, op)
+    return u
+
+
+def mark_unknown(u, op):
+    ctx = op.get('ctx') or {}
+    if u is None or u is ABSENT or 'raw' in u:
+        return None
+    if ctx.get('cap'):
+        u['cap'] = None
+        return u
+    addr = addr_of(ctx, u)
+    if not addr:
+        return None
+    idx = subtree(u, addr)
+    if not idx:
+        return None
+    set_subtree(u, addr, [[addr, None]])
+    return u
+
+
+# ---------------------------------------------------------------- one act
+def unit_level_ops(ops):
+    """Split ops into per-unit lists. Ops that create/rewrite whole units become unit ops."""
+    per, glob = {}, []
+    for op in ops:
+        if op['k'] == 'skip':
+            continue
+        ctx = op.get('ctx') or {}
+        if ctx.get('every') and op['k'] == 'repl':
+            glob.append(op)
+            continue
+        if op['k'] in ('rew', 'new'):
+            whole = [x for x in op['units'] if x[0] in ('art', 'par')]
+            for x in whole:
+                if x[0] == 'art':
+                    per.setdefault(x[1], []).append({'k': 'u_' + op['k'], 'text': x[2]})
+                else:
+                    per.setdefault(('par', x[1], ctx.get('sec')), []).append(
+                        {'k': 'u_' + op['k'], 'text': '# § ' + x[1] + '\n' + x[2] + '\n'})
+            blks = [x for x in op['units'] if x[0] == 'blk']
+            if blks:
+                for key in ctx_units(ctx):
+                    per.setdefault(key, []).append(dict(op, units=blks))
+            continue
+        if op['k'] == 'rep':
+            own = op.get('own') or {}
+            if (own.get('art') or own.get('par')) and not (own.get('al') or own.get('t') or own.get('b')):
+                for key in ctx_units(ctx):
+                    per.setdefault(key, []).append({'k': 'u_rep'})
+                continue
+        keys = ctx_units(ctx)
+        if not keys:
+            glob.append(dict(op, k='unparsed_global') if op['k'] != 'unparsed' else dict(op, k='unparsed_global'))
+            continue
+        for key in keys:
+            per.setdefault(key, []).append(op)
+    return per, glob
+
+
+def ctx_units(ctx):
+    u = ctx.get('unit')
+    if not u:
+        return []
+    if u[0] == 'art':
+        out = []
+        for n in u[1]:
+            m = re.match(r'^(\d+)([а-я]?)$', n)
+            out.append('art-%03d' % int(m.group(1)) + ('-%02d' % (LET.index(m.group(2)) + 1) if m.group(2) else ''))
+        return out
+    return [('par', n, u[2] if len(u) > 2 else ctx.get('sec')) for n in u[1]]
+
+
+def resolve_par(key, units):
+    _, n, sec = key
+    m = re.match(r'^(\d+)([а-я]?)$', n)
+    suffix = '-%03d%s' % (int(m.group(1)), m.group(2))
+    cands = [k for k, info in units.items() if k.startswith('par-') and k.endswith(suffix) and not info.get('amender')]
+    if sec:
+        want = 'допълнителн' if 'допълнителн' in sec else 'преходн' if 'преходн' in sec else 'заключителн'
+        c2 = [k for k in cands if want in units[k].get('sec', '')]
+        cands = c2 or cands
+    return cands[0] if len(cands) == 1 else (cands[0] if cands else None)
+
+
+def order_ops(ops):
+    """'нова ал. 5' + 'досегашната ал. 5 става ал. 6' in one event: renumber first, then create."""
+    out = list(ops)
+    for op in ops:
+        if op['k'] != 'renum':
+            continue
+        j = out.index(op)
+        first_new = next((x for x in range(j) if out[x]['k'] == 'new'), None)
+        if first_new is not None:
+            out.pop(j)
+            out.insert(first_new, op)
+    return out
+
+
+def apply_unit_ops(u, ops, fwd, key):
+    """All ops of one event on one unit, forwards or backwards."""
+    ops = order_ops(ops)
+    seq = ops if fwd else list(reversed(ops))
+    for op in seq:
+        k = op['k']
+        if k == 'u_new':
+            u = parse_unit(op['text']) if fwd else ABSENT
+        elif k == 'u_rew':
+            u = parse_unit(op['text']) if fwd else None
+        elif k == 'u_rep':
+            if fwd:
+                head = (u['head'] if isinstance(u, dict) and 'head' in u else head_of(key))
+                u = {'head': head, 'cap': (u.get('cap', '') if isinstance(u, dict) else None), 'blocks': [], 'rep': True}
+            else:
+                u = None
+        else:
+            u = apply_op(copy(u), op, fwd)
+    return u
+
+
+def head_of(key):
+    m = re.match(r'^art-(\d+)(?:-(\d+))?$', key)
+    if m:
+        return '# Чл. %d%s' % (int(m.group(1)), LET[int(m.group(2)) - 1] if m.group(2) else '')
+    m = re.match(r'^par-\w+-(\d+)([а-я]?)$', key)
+    if m:
+        return '# § %d%s' % (int(m.group(1)), m.group(2))
+    return '#'
+
+
+def notes_ops(notes, dv):
+    """Fallback ops from the notes in the anchor text for event dv on one unit."""
+    out = []
+    for addr, lst in notes.items():
+        for d, kinds, prev in lst:
+            if d != dv:
+                continue
+            out.append((addr, kinds, prev))
+    return out
+
+
+def apply_notes(u, nops, fwd, key):
+    """Effect of an event known only from the notes (no parsed instruction for this unit)."""
+    for addr, kinds, prev in nops:
+        if addr == ():
+            if 'new' in kinds and not fwd:
+                return ABSENT
+            if 'rep' in kinds and fwd:
+                return {'head': head_of(key) if not (isinstance(u, dict) and 'head' in u) else u['head'],
+                        'cap': u.get('cap', '') if isinstance(u, dict) else None, 'blocks': [], 'rep': True}
+            return None
+        if u is None or u is ABSENT:
+            continue
+        if 'raw' in u:
+            if 'new' in kinds and not fwd:
+                return ABSENT
+            continue
+        u = copy(u)
+        if addr == ('cap',):
+            u['cap'] = None
+            continue
+        if 'new' in kinds and not fwd:
+            idx = subtree(u, addr)
+            u['blocks'] = [b for i, b in enumerate(u['blocks']) if i not in set(idx)]
+            continue
+        if 'rep' in kinds and fwd:
+            set_subtree(u, addr, [[addr, (marker(addr) + ' (отм.)').strip()]])
+            continue
+        if subtree(u, addr) or fwd:
+            set_subtree(u, addr, [[addr, None]])
+    return u
+
+
+def blocks_touched(ops, u):
+    """Addresses that the parsed ops of one unit touch (for checking against the notes)."""
+    out = set()
+    whole = False
+    for op in ops:
+        k = op['k']
+        if k.startswith('u_'):
+            whole = True
+            continue
+        ctx = op.get('ctx') or {}
+        if k in ('rew', 'new'):
+            for x in op['units']:
+                out.add(x[1])
+            continue
+        if k == 'rep':
+            whole = whole or not (op.get('own') or ctx.get('al') or ctx.get('t'))
+            own = op.get('own') or {}
+            for kk in ('al', 't', 'b'):
+                for x in own.get(kk) or []:
+                    out.add(('*', x))
+            continue
+        if k in ('renum', 'text_al1'):
+            whole = True
+            continue
+        a = addr_of(ctx, u if isinstance(u, dict) else None)
+        if not a:
+            whole = True
+        out.add(a)
+    return out, whole
+
+
+def covered(addr, touched, whole):
+    if whole:
+        return True
+    for t in touched:
+        if t and t[0] == '*':
+            if t[1] in addr:
+                return True
+            continue
+        if addr[:len(t)] == t or t[:len(addr)] == addr:
+            return True
+    return False
+
+
+def minor(a, b):
+    """A difference of a few letters (a typo fixed by the publisher): keep the text derived from the newer one."""
+    if abs(len(a) - len(b)) > 3:
+        return False
+    import difflib
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    return sum(max(a2 - a1, b2 - b1) for o, a1, a2, b1, b2 in sm.get_opcodes() if o != 'equal') <= 3
+
+
+def loose(t):
+    return re.sub(r'[\s,.;:"]+', '', t)
+
+
+def merge(b, f):
+    """Merge the backward and forward reconstructions -> (model, conflict)."""
+    if b is None:
+        return f, False
+    if f is None:
+        return b, False
+    if b is ABSENT and isinstance(f, dict) and 'raw' in f:
+        return f, False  # headings: their keys differ between versions
+    if f is ABSENT and isinstance(b, dict) and 'raw' in b:
+        return b, False
+    if b is ABSENT or f is ABSENT:
+        return (b, False) if b is f else (b, True)
+    if 'raw' in b or 'raw' in f:
+        return b, False
+    out = copy(b)
+    conflict = False
+    if out['cap'] is None:
+        out['cap'] = f['cap']
+    elif f['cap'] is not None and f['cap'] != out['cap']:
+        out['cap'] = None
+        conflict = True
+    if b.get('rep') != f.get('rep'):
+        return (b if known(b) else f), True
+    ab = [a for a, _ in b['blocks']]
+    af = [a for a, _ in f['blocks']]
+    if ab != af:
+        if known(b):
+            return out, True
+        if known(f):
+            return copy(f), True
+        return out, True
+    for i, ((a, tb), (_, tf)) in enumerate(zip(b['blocks'], f['blocks'])):
+        if tb is None:
+            out['blocks'][i][1] = tf
+        elif tf is not None and tf != tb and loose(tf) != loose(tb) and not minor(tb, tf):
+            out['blocks'][i][1] = None
+            conflict = True
+    return out, conflict
+
+
+def comparable(t):
+    if t is None or t is ABSENT:
+        return t
+    return re.sub(r'\s+', ' ', t.replace('"', '"')).strip()
+
+
+def emptied(nu, u, fwd):
+    """Going back, an article whose every part was created later did not exist yet."""
+    if not fwd and isinstance(nu, dict) and 'blocks' in nu and not nu['blocks'] and not nu.get('rep')             and isinstance(u, dict) and u.get('blocks'):
+        return ABSENT
+    return nu
+
+
+def build_hist(a, lex, anchors_only_latest=False):
+    events = a['amend']
+    n = len(events)
+    if n == 0:
+        return None
+    dv_idx = {}
+    for i, e in enumerate(events):
+        dv_idx[e['dv']] = i
+    gen = a['gen']
+    # --- anchors: git versions of the act at event indexes
+    last_ci = len(a['commits']) - 1
+
+    def noted_max(ci):
+        """The latest amendment that the notes of the text at commit ci mention."""
+        best = -1
+        for vs in a['files'].values():
+            t = None
+            for v in vs:
+                if v['ci'] <= ci:
+                    t = v['text']
+            for m in NOTE_DV.finditer(t or ''):
+                for nn in re.findall(r'\d+', m.group(1)):
+                    j = dv_idx.get(f'{int(nn)}/{m.group(2)}')
+                    if j is not None and j > best:
+                        best = j
+        return best
+
+    # Anchors: official texts (the original, the consolidated ones) and always the latest text. Lexifina's own
+    # "amendment" texts follow the date of entry into force, while this timeline follows the date of publication.
+    anchors, last_i = {}, -1
+    for ci, c in enumerate(a['commits']):
+        if c['kind'] not in ('as-enacted', 'consolidated', 'law', 'publisher') and ci != last_ci:
+            continue
+        law = c.get('law')
+        i = dv_idx.get(law) if law else None
+        if c['kind'] == 'as-enacted':
+            i = 0 if i is None else i
+        else:
+            i = max(-1 if i is None else i, noted_max(ci))
+            if i < 0:
+                i = n - 1 if ci == last_ci else None
+        if i is None or i < last_i:
+            continue
+        anchors[i] = ci
+        last_i = i
+    # units at every anchor (text with notes) and their notes
+    keys = list(a['order'])
+
+    def text_at(k, ci):
+        t = None
+        for v in a['files'].get(k, []):
+            if v['ci'] <= ci:
+                t = v['text']
+        return t
+
+    sec_names = {}
+    for k in keys:
+        if k.startswith('h-'):
+            t = text_at(k, last_ci) or ''
+            sec_names[k[2:]] = t.lower()
+    info = {}
+    for k in keys:
+        inf = {}
+        if k.startswith('par-'):
+            sec = k.split('-')[1]
+            nm = sec_names.get(sec, '')
+            inf['sec'] = nm
+            m = re.search(r'бр\.\s*(\d+)\s*от\s*(\d{4})', nm)
+            if m and ('към' in nm or 'закон' in nm):
+                inf['amender'] = f'{int(m.group(1))}/{m.group(2)}'
+        if k.startswith('h-'):
+            nm = sec_names.get(k[2:], '')
+            m = re.search(r'бр\.\s*(\d+)\s*от\s*(\d{4})', nm)
+            if m and ('към' in nm or 'закон' in nm):
+                inf['amender'] = f'{int(m.group(1))}/{m.group(2)}'
+        info[k] = inf
+
+    def anchor_models(ci):
+        out, notes = {}, {}
+        for k in keys:
+            t = text_at(k, ci)
+            if t is None:
+                out[k] = ABSENT
+                continue
+            nn = {}
+            out[k] = parse_unit(t, nn)
+            notes[k] = nn
+        return out, notes
+    # --- instructions per event
+    is_zid = lambda t: gen in t and re.match(r'^Закон за (изменение|допълнение|изменение и допълнение)', t)
+    ev_ops, ev_glob, ev_parsed = [], [], []
+    stats = {'ops': 0, 'unparsed': 0}
+    for e in events:
+        if not e.get('by'):
+            ev_ops.append({})
+            ev_glob.append([])
+            ev_parsed.append(False)
+            continue
+        tx = B.amender_text(e['by']['path'])
+        ex = B.excerpt_for(tx, gen, bool(is_zid(e['by']['title'])))
+        ops = parse_instructions(ex)
+        stats['ops'] += len(ops)
+        stats['unparsed'] += sum(1 for o in ops if o['k'] == 'unparsed')
+        per, glob = unit_level_ops(ops)
+        res = {}
+        for key, lst in per.items():
+            if isinstance(key, tuple):
+                rk = resolve_par(key, info)
+                if not rk:
+                    glob.append({'k': 'unparsed_global'})
+                    continue
+                key = rk
+            res.setdefault(key, []).extend(lst)
+        ev_ops.append(res)
+        ev_glob.append(glob)
+        ev_parsed.append(True)
+    latest_i = max(anchors)
+    use = {latest_i: anchors[latest_i]} if anchors_only_latest else anchors
+    anchor_list = sorted(use)
+    models, notes_by_anchor = {}, {}
+    for i in anchor_list:
+        models[i], notes_by_anchor[i] = anchor_models(use[i])
+    latest_notes = notes_by_anchor[latest_i]
+    noted = {d for nn in latest_notes.values() for lst in nn.values() for d, _, _ in lst}
+    few_notes = sum(1 for e in events[1:] if e['dv'] in noted) < 0.5 * max(1, n - 1)  # a text without the legislator's notes
+    dbg = [int(os.environ.get('DBG', '0'))]
+    # every unit ever named
+    all_keys = list(keys)
+    for d in ev_ops:
+        for k in d:
+            if k not in all_keys:
+                all_keys.append(k)
+
+    def step(u, k, i, fwd):
+        """State of unit k across event i: fwd = after from before; else before from after."""
+        e = events[i]
+        if info.get(k, {}).get('amender') == e['dv']:
+            return ABSENT if not fwd else u
+        ops = ev_ops[i].get(k)
+        glob = ev_glob[i]
+        nts = notes_ops(latest_notes.get(k, {}), e['dv'])
+        if few_notes and i > 0 and not ev_ops[i] and e['dv'] not in noted and not any(o['k'] == 'repl' for o in glob):
+            # an amendment that neither the notes nor the parsed instructions explain: nothing is certain
+            return None if (k.startswith('art-') or k.startswith('par-')) else u
+        if ops:
+            nu = apply_unit_ops(u, ops, fwd, k)
+            nu = emptied(nu, u, fwd)
+            # parts the notes call changed but no instruction touched
+            touched, whole = blocks_touched(ops, u if fwd else nu)
+            rest = [x for x in nts if x[0] not in ((), ('cap',)) and not covered(x[0], touched, whole)]
+            if rest:
+                nu = apply_notes(nu, rest, fwd, k)
+            return nu
+        for op in glob:
+            if op['k'] == 'repl' and isinstance(u, dict) and 'blocks' in u:
+                u2 = copy(u)
+                for bi, (ad, t) in enumerate(u2['blocks']):
+                    if t is None:
+                        continue
+                    try:
+                        u2['blocks'][bi][1] = word_op(t, op, fwd, None)
+                    except Fail:
+                        pass
+                u = u2
+        if nts:
+            return emptied(apply_notes(u, nts, fwd, k), u, fwd)
+        if not ev_parsed[i] or any(o['k'] == 'unparsed_global' for o in glob):
+            # no instruction and no note: assume unchanged (the notes list every changed part)
+            return u
+        return u
+    # --- reconstruct
+    states = {k: [None] * n for k in all_keys}
+    conflicts = 0
+    bounds = [-1] + anchor_list
+    for si in range(len(anchor_list)):
+        hi = anchor_list[si]
+        lo = bounds[si]
+        for k in all_keys:
+            # backward from the anchor at hi
+            bw = {hi: models[hi].get(k, ABSENT)}
+            cur = bw[hi]
+            for i in range(hi, max(lo, 0), -1):
+                cur = step(cur, k, i, False)
+                bw[i - 1] = cur
+            # forward from the anchor at lo (or from nothing)
+            fw = {}
+            cur = models[lo].get(k, ABSENT) if lo >= 0 else None
+            if lo >= 0:
+                fw[lo] = cur
+            for i in range(max(lo, 0) + (1 if lo >= 0 else 0), hi + 1):
+                cur = step(cur, k, i, True)
+                fw[i] = cur
+            for i in range(max(lo, 0), hi + 1):
+                if i == hi:
+                    states[k][i] = bw[hi]
+                    continue
+                if lo >= 0 and i == lo:
+                    states[k][i] = models[lo].get(k, ABSENT)
+                    continue
+                m, c = merge(bw.get(i), fw.get(i))
+                conflicts += c
+                if c and dbg[0] > 0:
+                    dbg[0] -= 1
+                    import difflib
+                    rb, rf = str(render(bw.get(i))), str(render(fw.get(i)))
+                    for o, a1, a2, b1, b2 in difflib.SequenceMatcher(None, rb, rf, autojunk=False).get_opcodes():
+                        if o != 'equal':
+                            print('CONFLICT', k, i, events[i]['dv'], o, '\n  B:', rb[max(0, a1 - 60):a2 + 60].replace('\n', ' / '),
+                                  '\n  F:', rf[max(0, b1 - 60):b2 + 60].replace('\n', ' / '))
+                            break
+                states[k][i] = m
+    for k in all_keys:  # events after the latest anchor are not in its text: apply them forwards
+        cur = states[k][latest_i]
+        for i in range(latest_i + 1, n):
+            cur = step(cur, k, i, True)
+            states[k][i] = cur
+    return {'states': states, 'keys': all_keys, 'anchors': anchors, 'models': models, 'stats': stats,
+            'conflicts': conflicts, 'latest': latest_i}
+
+
+def check(a, lex):
+    """Rebuild from the latest text only and compare with the older versions in git."""
+    r = build_hist(a, lex, anchors_only_latest=True)
+    if not r:
+        return None
+    res = []
+    for i, ci in sorted(r['anchors'].items()):
+        if i == r['latest']:
+            continue
+        ref = {}
+        for k in r['keys']:
+            t = None
+            for v in a['files'].get(k, []):
+                if v['ci'] <= ci:
+                    t = v['text']
+            ref[k] = ABSENT if t is None else parse_unit(t)
+        c = {'ok': 0, 'bad': 0, 'part': 0, 'unk': 0, 'bok': 0, 'bbad': 0, 'bad_keys': []}
+        for k in r['keys']:
+            if not k.startswith('art-'):
+                continue
+            got = r['states'][k][i]
+            want = ref.get(k, ABSENT)
+            if got is None:
+                c['unk'] += 1
+                continue
+            if known(got):
+                if render(got) == render(want):
+                    c['ok'] += 1
+                elif isinstance(want, dict) and isinstance(got, dict) and loose(render(got)) == loose(render(want)):
+                    c['ok'] += 1
+                    c['punct'] = c.get('punct', 0) + 1
+                else:
+                    c['bad'] += 1
+                    c['bad_keys'].append(k)
+                continue
+            c['part'] += 1
+            if isinstance(want, dict) and 'blocks' in want:
+                wb = dict((tuple(x[0]), x[1]) for x in want['blocks'])
+                for ad, t in got['blocks']:
+                    if t is None:
+                        continue
+                    if wb.get(ad) == t:
+                        c['bok'] += 1
+                    else:
+                        c['bbad'] += 1
+        res.append({'i': i, 'dv': a['amend'][i]['dv'], 'kind': a['commits'][ci]['kind'], **c})
+    return res
+
+
+def to_json(a, r):
+    events = a['amend']
+    u = {}
+    cov = []
+    n = len(events)
+    for k in r['keys']:
+        seq, prev = [], object()
+        for i in range(n):
+            v = render(r['states'][k][i])
+            if v != prev:
+                seq.append([i, v])
+                prev = v
+        if seq and not (len(seq) == 1 and seq[0][1] == ABSENT):
+            u[k] = seq
+    for i in range(n):
+        tot = full = part = 0
+        for k in r['keys']:
+            if not k.startswith('art-'):
+                continue
+            s = r['states'][k][i]
+            if s is ABSENT:
+                continue
+            tot += 1
+            if s is not None and known(s):
+                full += 1
+            elif s is not None:
+                part += 1
+        cov.append([full, part, tot])
+    return {'ev': [[e['dv'], e.get('date')] for e in events], 'u': u, 'cov': cov,
+            'anchors': sorted(r['anchors']), 'latest': r['latest']}
+
+
+def main():
+    args = [x for x in sys.argv[1:] if not x.startswith('--')]
+    lex = args[0]
+    data = args[1] if len(args) > 1 else os.path.join(os.path.dirname(__file__), '..', '..', 'docs', 'zakon', 'data')
+    only = [x[7:] for x in sys.argv if x.startswith('--only=')]
+    B.LEX = lex
+    idx = json.load(open(os.path.join(data, 'index.json'), encoding='utf-8'))
+    report = []
+    for it in idx['acts']:
+        if it['slug'] == 'konstitutsiya' or (only and it['slug'] not in only):
+            continue
+        a = json.load(open(os.path.join(data, it['slug'] + '.json'), encoding='utf-8'))
+        if '--check' in sys.argv:
+            if len(a['commits']) < 2:
+                continue
+            res = check(a, lex)
+            for x in res or []:
+                tot = x['ok'] + x['bad'] + x['part'] + x['unk']
+                print(f"{a["title"][:40]:40} | {x["dv"]:>9} {x["kind"]:12} | изцяло вярно {x["ok"]:4} (пункт. {x.get("punct", 0):3}) грешно {x['bad']:3} | "
+                      f"отчасти {x['part']:4} (части вярно {x['bok']} грешно {x['bbad']}) | неизв. {x['unk']:4} / {tot}",
+                      flush=True)
+                report.append({'slug': it['slug'], **{k: v for k, v in x.items() if k != 'bad_keys'},
+                               'bad_keys': x['bad_keys'][:40]})
+            continue
+        r = build_hist(a, lex)
+        if not r:
+            continue
+        if len(r['anchors']) > 1:  # measure: rebuild from the latest text only, compare with the older official texts
+            for x in check(a, lex) or []:
+                tot = idx.setdefault('check', {'ok': 0, 'bad': 0, 'part': 0, 'unk': 0, 'list': []})
+                for kk in ('ok', 'bad', 'part', 'unk'):
+                    tot[kk] += x[kk]
+                tot['list'].append({'title': a['title'], 'slug': it['slug'], 'dv': x['dv'], 'date': a['amend'][x['i']].get('date'),
+                                    **{kk: x[kk] for kk in ('ok', 'bad', 'part', 'unk')}})
+        out = to_json(a, r)
+        fn = os.path.join(data, it['slug'] + '.hist.json')
+        json.dump(out, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        it['hist'] = os.path.getsize(fn) // 1024
+        c = out['cov'][0] if out['cov'] else [0, 0, 0]
+        print(f"{a['title'][:40]:40} | указания {r['stats']['ops']:5} (неразчетени {r['stats']['unparsed']:4}) | "
+              f"противоречия {r['conflicts']:3} | при обн.: изцяло {c[0]}, отчасти {c[1]} от {c[2]} | {it['hist']} KB",
+              flush=True)
+    if '--check' in sys.argv:
+        json.dump(report, open(os.path.join(os.environ.get('CHECK_OUT', '.'), 'check.json'), 'w', encoding='utf-8'),
+                  ensure_ascii=False, indent=1)
+    else:
+        json.dump(idx, open(os.path.join(data, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False,
+                  separators=(',', ':'))
+
+
+if __name__ == '__main__':
+    main()

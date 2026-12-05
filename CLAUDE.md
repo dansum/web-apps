@@ -25,7 +25,7 @@
   - `docs/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` – иконката „ДЧ“.
   - `docs/<проект>/` – отделните приложения: `bum`, `chp`, `history`, `Varna`,
     `vot`, `chesslearn`, `blackhole`, `shooter`, `forest-fire-sim_202511`,
-    `сал_202610`, `ul_serdika`, `ul_serdika_vangogh`, `ul_serdika_maistora`, `razhodka`, `walk`, `care-training`, `kosmos-vr`, `whatif`, `kub`, `robolab`, `openrouter`, `koren`, `zakon`. Данните на `zakon` се правят с `tools/zakon/build_data.py`. Работните файлове на роя
+    `сал_202610`, `ul_serdika`, `ul_serdika_vangogh`, `ul_serdika_maistora`, `razhodka`, `walk`, `care-training`, `kosmos-vr`, `whatif`, `kub`, `robolab`, `openrouter`, `koren`, `zakon`. Данните на `zakon` се правят с `tools/zakon/build_data.py`, а текстът към минали дати – с `tools/zakon/consolidate.py`. Работните файлове на роя
     агенти за `koren` (спецификация, бележки, „История“, „Сигурност“, проверки)
     са в `koren/` в корена и не се публикуват. `availability` не е в
     списъка: в нея има само изходен код, а не готова страница. `ul_serdika_vangogh` и `ul_serdika_maistora`
