@@ -1021,7 +1021,8 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(exp.exams["paper.nvo7.math.2026"].best === 2 && exp.game && exp.game.success === 7, "износ: изпитите и дялът game");
   ok(E.importProgress(JSON.stringify(exp)) && K.game._imp && K.game._imp.success === 7, "внос: дялът game отива в играта");
   eq(E.examPapers()[0].result.best, 2, "внос: изпитите се пазят");
-  ok(E.validateExtras().errors.length === 0, "validateExtras: верният изпит минава");
+  var vxe = E.validateExtras().errors;
+  ok(vxe.length === 1 && /зад\. 4/.test(vxe[0].msg), "validateExtras: само невалидната задача е грешка");
 })();
 
 // ---- v0.6: видеа и статии (15.2), 3D преживявания (15.3) ----
@@ -1104,7 +1105,8 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   var m6 = ch.cells.filter(function (c) { return c.subject === "math" && c.grade === 6; })[0];
   ok(m6 && m6.dir === 0, "checkupChange: 0 → „Опитано“ не мени процента");
   var ms = ch.subjects.filter(function (x) { return x.subject === "math"; })[0];
-  ok(ms && ms.delta === -5 && ms.up === 2 && ms.down === 1, "checkupChange: предмет (−5 %, 2 нагоре, 1 надолу)");
+  // предмет: 130 → 150 точки от 400 (32,5 % → 37,5 %)
+  ok(ms && ms.delta === 5 && ms.before === 33 && ms.after === 38 && ms.up === 2 && ms.down === 1, "checkupChange: предмет (▲ +5 %, 2 нагоре, 1 надолу)");
   ok(ch.subjects.filter(function (x) { return x.subject === "physics"; })[0].dir === 0, "checkupChange: незасегнат предмет без промяна");
   // Без точки за повторение: същите задачи в нов тест
   var s2 = E.startCheckup({ n: 10, branches: ["subj.math"] }, { seed: 5 });
