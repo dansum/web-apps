@@ -823,7 +823,8 @@ window.KOREN = window.KOREN || {};
       h += '<a class="btn btn-primary' + sz + '" href="' + branchHref(b.id) + '/learn">Учи</a>' +
         '<a class="btn btn-secondary' + sz + '" href="#/placement/go' + qs({ b: b.id }) + '">Тествай ме</a>';
     }
-    if (small) h += '<a class="btn btn-ghost' + sz + '" href="' + branchHref(b.id) + '">Отвори<span class="sr-only"> „' + esc(b.title) + '“</span></a>';
+    // Заглавието на картата вече води към клончето; „Отвори“ остава само ако няма „Учи“ (иначе пада на нов ред).
+    if (small && !m.skills) h += '<a class="btn btn-ghost' + sz + '" href="' + branchHref(b.id) + '">Отвори<span class="sr-only"> „' + esc(b.title) + '“</span></a>';
     return h;
   }
   function branchCard(b, m, child) {
@@ -866,7 +867,7 @@ window.KOREN = window.KOREN || {};
     kinds.forEach(function (kd) {
       var list = all.filter(function (b) { return b.kind === kd.id; });
       if (!list.length) return;
-      // Под-клончетата — веднага след родителя.
+      // Подклончетата — веднага след родителя.
       var top = list.filter(function (b) { return !b.parent || !byId[b.parent]; }), ordered = [];
       top.forEach(function (b) {
         ordered.push({ b: b, child: false });
@@ -928,7 +929,7 @@ window.KOREN = window.KOREN || {};
 
     var c = branchColor(b, m);
     html += '<section class="card course-card" style="--c:' + c + '"><div style="min-width:0">' +
-      (m.skills ? masteryBlock(m, "от клончето (уменията с урок)") : '<p class="muted">Уменията тук още се подготвят.</p>') + "</div>" +
+      (m.skills ? masteryBlock(m, "от клончето") : '<p class="muted">Уменията тук още се подготвят.</p>') + "</div>" +
       '<p class="small muted" style="margin:8px 0 0">' + esc(branchMeta(m, b)) + "</p>" +
       '<div class="row course-acts">' + branchActs(b, m, false) +
       (b.kind === "subject" && b.subject ? '<a class="btn btn-ghost" href="#/subject/' + encodeURIComponent(b.subject) + '">Към предмета</a>' : "") +
@@ -939,18 +940,23 @@ window.KOREN = window.KOREN || {};
       (m.skills ? '<p class="small muted" style="margin:10px 0 0">„Тествай ме“ доказва наведнъж уменията, които вече знаеш. Грешките в него не свалят нивото.</p>' : "") + "</section>";
 
     // Следващи стъпки.
-    var nf = api("branchNext"), next = nf ? (safe(function () { return nf(b.id, 3); }, []) || []) : [];
+    var nf = api("branchNext"), next = nf ? (safe(function () { return nf(b.id, 3, { grade: studentGrade() }); }, []) || []) : [];
     if (next.length) {
       html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><div class="next-list">' +
-        next.map(function (n) { return nextItem(n.skillId, n.reason); }).join("") + "</div></section>";
+        next.map(function (n) {
+          if (n.kind === "placement") {
+            return '<a class="next-item" href="#/placement/go' + qs({ b: b.id }) + '"><span class="dot" aria-hidden="true"></span><span class="ni-body"><span class="ni-title">Тествай ме</span><br><span class="ni-reason">' + esc(n.reason) + "</span></span></a>";
+          }
+          return nextItem(n.skillId, n.reason);
+        }).join("") + "</div></section>";
     } else if (m.skills) {
       html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><p class="muted">Доказал си всичко в клончето. Браво! Препитването ще те пита пак с времето.</p></section>';
     }
 
-    // Под-клончета.
+    // Подклончета.
     var kids = (b.children || []).map(branchGet).filter(Boolean);
     if (kids.length) {
-      html += '<section><h2 class="h-small">Под-клончета</h2><div class="card-grid bgrid">' + kids.map(function (k) {
+      html += '<section><h2 class="h-small">Подклончета</h2><div class="card-grid bgrid">' + kids.map(function (k) {
         return branchCard(k, branchM(k.id) || { percent: 0, counts: [0, 0, 0, 0, 0], skills: 0, total: 0, planned: 0, subjects: [], grades: [] }, false);
       }).join("") + "</div></section>";
     }
@@ -998,7 +1004,8 @@ window.KOREN = window.KOREN || {};
   function viewBranchLearn(id) {
     var b = hasBranches() ? branchGet(id) : null;
     if (!b) { setTitle("Няма такова клонче"); app.innerHTML = notFound("такова клонче"); return; }
-    var nf = api("branchNext"), next = nf ? (safe(function () { return nf(b.id, 1); }, []) || []) : [];
+    var nf = api("branchNext"), next = nf ? (safe(function () { return nf(b.id, 1, { grade: studentGrade() }); }, []) || []) : [];
+    if (next.length && next[0].kind === "placement") { location.replace("#/placement/go" + qs({ b: b.id })); return; }
     if (next.length && getSkill(next[0].skillId)) { location.replace("#/skill/" + encodeURIComponent(next[0].skillId)); return; }
     setTitle(b.title);
     app.innerHTML = '<div class="breadcrumbs"><a href="#/branches">Клончета</a> › <a href="' + branchHref(b.id) + '">' + esc(b.title) + "</a></div>" +
@@ -1596,7 +1603,7 @@ window.KOREN = window.KOREN || {};
     var c = subjColorCss(subj.id, subj.color);
     var html = '<div class="breadcrumbs"><a href="#/subjects">Предмети</a> › ' + esc(subj.name) + "</div>";
     html += '<h1 class="page-title"><span aria-hidden="true">' + esc(subj.icon || "") + "</span> " + esc(subj.name) + "</h1>";
-    html += '<section class="card course-card" style="--c:' + c + '"><div style="min-width:0">' + masteryBlock(m, "от курса (уменията с урок)") + "</div>" +
+    html += '<section class="card course-card" style="--c:' + c + '"><div style="min-width:0">' + masteryBlock(m, "от курса") + "</div>" +
       '<div class="row course-acts">' + testLink(subj.id, null, null, "Тествай ме по целия предмет", "btn-primary") +
       '<a class="btn btn-secondary" href="#/challenge/' + encodeURIComponent(subj.id) + '">Предизвикателство за курса</a></div>' +
       '<p class="small muted" style="margin:10px 0 0">Тестът за ниво доказва наведнъж уменията, които вече знаеш. Грешките в него не свалят нивото.</p>' +
@@ -2700,7 +2707,8 @@ window.KOREN = window.KOREN || {};
       '<p class="muted">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + " · " +
       (hinted ? correct + "/" + total + " верни · " + hinted + " с подсказка" : pct + "% верни") +
       (res.points ? ' · <span class="points-delta">+' + (res.points | 0) + " точки</span>" : "") + "</p>" +
-      '<p class="celebrate" aria-live="polite"></p></div>';
+      '<p class="celebrate" aria-live="polite"></p>' +
+      (res.repeatNote && !(session && session.repeatNote) ? '<p class="calm-note" role="note">' + esc(res.repeatNote) + "</p>" : "") + "</div>";
 
     html += '<section class="card" style="margin-top:16px"><h2>Промени в нивата</h2>';
     if (changes.length) {
@@ -2712,7 +2720,7 @@ window.KOREN = window.KOREN || {};
       }).join("") + "</ul>";
     } else {
       var note = (K.mentor && typeof K.mentor.levelChangesNote === "function") ? safe(function () { return K.mentor.levelChangesNote(res); }, "") : "";
-      html += '<p class="muted">' + esc(note || "Този път нивата не се промениха. Опитай пак — с всеки опит ставаш по-добър!") + "</p>";
+      html += '<p class="muted">' + esc(note || "Този път нивата не се промениха. Всеки нов опит помага.") + "</p>";
     }
     html += "</section>";
     if (meta.kind === "retest") {

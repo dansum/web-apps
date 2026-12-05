@@ -1426,7 +1426,7 @@ window.KOREN = window.KOREN || {};
     });
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-conf" },
       h("h3", { id: "mn-h-conf", text: "Колко си сигурен?" }),
-      h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Сигурен съм“, „Мисля, че“ или „Предполагам“. Изборът е по желание. Така се учиш да усещаш какво знаеш."),
+      h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Сигурен съм“, „Мисля, че знам“ или „Предполагам“. Изборът е по желание. Така се учиш да усещаш какво знаеш."),
       h("label", { class: "mn-switch", for: "mn-conf-on" }, box, "Питай ме преди всеки отговор"),
       msg);
     if (c.total) card.appendChild(h("p", { class: "mn-verdict" }, v.text));
@@ -1529,6 +1529,7 @@ window.KOREN = window.KOREN || {};
       h("label", { for: "mn-g-subj" }, "Предмет", sel),
       h("div", null, h("button", { type: "submit", class: "mn-btn" }, g.set ? "Промени целта" : "Запази целта")));
     msg.id = "mn-goal-msg";
+    form.noValidate = true;   // нашето съобщение вместо невидимото балонче на браузъра
     card.appendChild(form); card.appendChild(msg);
     if (d.weeks.length) {
       var ul = h("ul", { class: "mn-list" });
@@ -2152,7 +2153,9 @@ window.KOREN = window.KOREN || {};
   M.levelChangesNote = function (result) {
     var n = attemptedOf(result).length;
     if (n) return "Нивата не се качиха. " + attemptedLine(n) + " „Опитано“ не е оценка — само показва, че си започнал(а).";
-    return "Този път нивата не се промениха. Опитай пак — с всеки опит ставаш по-добър!";
+    var tot = result && +result.total || 0, ok = result && +result.correct || 0;
+    if (tot && ok === tot) return "Всичко е вярно! Нивото се вдига постепенно – върни се към умението след няколко дни.";
+    return "Този път нивата не се промениха. Всеки нов опит помага.";
   };
   var OLD_NOTE = "Този път нивата не се промениха.";
   /* Временно: докато Интерфейс не ползва levelChangesNote, поправяме стария ред в екрана с резултата. */

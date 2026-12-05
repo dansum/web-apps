@@ -1073,12 +1073,18 @@ window.KOREN = window.KOREN || {};
     var br = o.branch ? findBranch(o.branch) : null;
     var brSubj = null;
     if (br) { var subs = {}; br.ids.forEach(function (id) { var s = getSkill(id); if (s) subs[s.subject] = 1; }); if (Object.keys(subs).length === 1) brSubj = Object.keys(subs)[0]; }
-    return newSession("placement", {
+    var ses = newSession("placement", {
       branchId: br ? br.b.id : null,
       subjectId: o.subject || (unit && unit.subject) || brSubj || null,
       grade: o.grade != null && o.grade !== "" ? +o.grade : null,
       unitId: o.unitId || null, skillIds: tested
     }, items, seed);
+    // Вече доказаните умения („Владее“ и нагоре) не носят точки при повторен тест.
+    if (ses) {
+      ses.provenAtStart = {};
+      tested.forEach(function (id) { if (levelOf(id) >= 3) ses.provenAtStart[id] = 1; });
+    }
+    return ses;
   }
 
   // Проверка на отговор (без запис). → {correct, expected}
@@ -1188,7 +1194,7 @@ window.KOREN = window.KOREN || {};
     session.index++;
 
     var s = skillState(item.skillId, true);
-    var pts = session.noPoints ? 0 : POINTS_CORRECT;
+    var pts = session.noPoints || (session.provenAtStart && session.provenAtStart[item.skillId]) ? 0 : POINTS_CORRECT;
     s.attempts++;
     if (res.correct) { s.correct++; s.points += pts; st().points += pts; }
     s.lastPracticed = now();
@@ -1330,7 +1336,7 @@ window.KOREN = window.KOREN || {};
       if (!(id in oldLevels)) oldLevels[id] = old;
       var wasDue = retestDue(s);
       var allGood = p.good === p.total;
-      if (!session.noPoints) sessionPoints += p.correct * POINTS_CORRECT;
+      if (!session.noPoints && !(session.provenAtStart && session.provenAtStart[id])) sessionPoints += p.correct * POINTS_CORRECT;
       if (placement) {
         // Тест за ниво: всички задачи на умението верни без подсказка → поне „Владее“. Грешка не сваля.
         plc.tested.push(id);
@@ -1427,6 +1433,10 @@ window.KOREN = window.KOREN || {};
       unlocked: unlocked
     };
     if (session.noPoints) { session.result.noPoints = true; session.result.repeatNote = REPEAT_NOTE; }
+    else if (session.provenAtStart && order.length && order.every(function (id) { return session.provenAtStart[id]; })) {
+      session.result.noPoints = true;
+      session.result.repeatNote = "Тези умения вече са доказани. Повторният тест ги проверява, но не носи точки.";
+    }
     if (placement) {
       session.result.placement = plc;
       session.result.inferred = plc.inferred.map(function (c) { return c.skillId; });
@@ -2040,16 +2050,38 @@ window.KOREN = window.KOREN || {};
     });
     return m;
   }
-  // branchNext(id, limit=3) → [{skillId, reason, kind, branchId}] — учене по клонче:
-  // първо започнатото (ниво 1–2), после по реда на клончето първото недоказано отключено умение;
-  // заключено → първата липсваща предпоставка (може да е извън клончето).
-  function branchNext(id, limit) {
+  // branchNext(id, limit=3, opts) → [{skillId, reason, kind, branchId}] — учене по клонче:
+  // първо започнатото (ниво 1–2), после първото недоказано отключено умение – най-близо до класа
+  // (класът на клончето или opts.grade – „Твоят клас“); заключено → първата липсваща предпоставка.
+  // Ако пътят води далеч под класа (повече от 1 клас), първо се предлага „Тествай ме“ (kind "placement",
+  // skillId null), за да не пращаме ученик от 11. клас към „Числата до 20“.
+  function branchNext(id, limit, opts) {
     limit = limit == null ? 3 : limit;
+    opts = opts || {};
     var x = findBranch(id);
     if (!x) return [];
-    var out = [], seen = {};
+    var G = Number(x.b.grade) || Number(opts.grade) || 0;
+    var out = [], seen = {}, wantTest = false;
+    function gOf(sid) { return Number((getSkill(sid) || {}).grade) || 0; }
+    function tooLow(sid, ref) { var g = gOf(sid); return ref > 0 && g > 0 && g < ref - 1; }
     function push(sid, reason, kind) { if (seen[sid] || out.length >= limit) return; seen[sid] = 1; out.push({ skillId: sid, reason: reason, kind: kind, branchId: x.b.id }); }
+    function pushTest() {
+      if (seen.__test || out.length >= limit) return;
+      seen.__test = 1;
+      out.push({ skillId: null, reason: "Първо се тествай: „Тествай ме“ ще отключи това, което вече знаеш.", kind: "placement", branchId: x.b.id });
+    }
     var prac = x.ids.filter(isPracticable);
+    if (G) {
+      // Най-близо до класа: първо същият клас, после по-долните (най-близкият първо), после по-горните.
+      var pos = {};
+      prac.forEach(function (sid, i) { pos[sid] = i; });
+      prac = prac.slice().sort(function (a, b) {
+        var ga = gOf(a), gb = gOf(b);
+        var ka = ga === G ? 0 : ga < G ? 1 + (G - ga) : 100 + (ga - G);
+        var kb = gb === G ? 0 : gb < G ? 1 + (G - gb) : 100 + (gb - G);
+        return ka - kb || pos[a] - pos[b];
+      });
+    }
     prac.filter(function (sid) { var l = levelOf(sid); return l >= 1 && l <= 2 && isUnlocked(sid); })
       .sort(function (a, b) { return (skillState(b).lastPracticed || 0) - (skillState(a).lastPracticed || 0); })
       .slice(0, Math.max(1, Math.floor(limit / 2)))
@@ -2065,18 +2097,25 @@ window.KOREN = window.KOREN || {};
       }
       return null;
     }
-    // Първо отключените умения в самото клонче; чак ако няма такива — липсващите предпоставки.
-    var locked = [];
+    // Първо отключените умения в самото клонче (без такива далеч под класа); после липсващите предпоставки.
+    var locked = [], low = [];
     for (var i = 0; i < prac.length && out.length < limit; i++) {
       var sid = prac[i];
       if (seen[sid] || levelOf(sid) >= 3) continue;
-      if (isUnlocked(sid)) push(sid, levelOf(sid) > 0 ? "Продължи започнатото" : "Следва в клончето", levelOf(sid) > 0 ? "continue" : "new");
-      else if (locked.length < limit) locked.push(sid);
+      if (!isUnlocked(sid)) { if (locked.length < limit) locked.push(sid); continue; }
+      if (levelOf(sid) === 0 && tooLow(sid, G)) { low.push(sid); wantTest = true; continue; }
+      push(sid, levelOf(sid) > 0 ? "Продължи започнатото" : "Следва в клончето", levelOf(sid) > 0 ? "continue" : "new");
     }
     locked.forEach(function (sid) {
+      if (out.length >= limit) return;
       var m = firstMissing(sid, 0, {});
-      if (m) push(m, "Нужно за „" + ((getSkill(sid) || {}).title || sid) + "“", "prereq");
+      if (!m) return;
+      if (tooLow(m, G || gOf(sid))) { wantTest = true; low.push(m); return; }
+      push(m, "Нужно за „" + ((getSkill(sid) || {}).title || sid) + "“", "prereq");
     });
+    if (wantTest) pushTest();
+    // Умения далеч под класа се предлагат само ако няма тест (напр. клонче без клас и без „Твоят клас“).
+    if (!wantTest) low.forEach(function (sid) { push(sid, "Преговор от " + gOf(sid) + ". клас", "review"); });
     return out;
   }
 

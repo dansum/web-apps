@@ -630,6 +630,9 @@ var pm = V.startPlacement({ subject: "math" }, { maxItems: 4, seed: 3 });
 eq([pm.items.length, pm.skillIds.length], [4, 2], "maxItems ограничава");
 ok(pm.skillIds.every(function (id) { return V.getSkillState(id).level < 3; }), "първо недоказаните");
 eq(V.startPlacement({}).items.length, 0, "без обхват → празна сесия");
+var pAgain = answerAll(V, V.startPlacement({ subject: "math", grade: 6 }, { seed: 7 }), "right");
+eq(pAgain.points, 0, "повторен тест на доказани умения → 0 точки");
+ok(pAgain.noPoints === true && /не носи точки/.test(pAgain.repeatNote || ""), "повторен тест → бележка, че не носи точки");
 
 // 18. Препитване
 eq(V.dueForRetest(), [], "още няма препитване");
@@ -877,8 +880,17 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   var nx = Eb.branchNext("pkg.math.alg", 3);
   eq(nx[0].skillId, "math.a.two", "клончета: branchNext — следващото отключено недоказано");
   ok(nx.every(function (x) { return x.branchId === "pkg.math.alg"; }), "клончета: branchNext връща branchId");
-  var nxp = Eb.branchNext("subj.physics", 1);
-  eq(nxp[0] && nxp[0].skillId, "math.a.two", "клончета: заключено → липсващата предпоставка (извън клончето)");
+  var nxp = Eb.branchNext("subj.physics", 3);
+  var nxpIds = nxp.map(function (x) { return x.skillId; });
+  ok(nxpIds.indexOf("math.a.two") >= 0 || nxp.some(function (x) { return x.kind === "placement"; }), "клончета: заключено → липсващата предпоставка (извън клончето) или „Тествай ме“");
+  var phG = Math.min.apply(null, Eb.branchSkills("subj.physics").map(function (id) { return (Eb.getSkill(id) || {}).grade || 99; }));
+  var twoG = (Eb.getSkill("math.a.two") || {}).grade || 0;
+  ok(phG - twoG > 1 ? nxp.some(function (x) { return x.kind === "placement"; }) && nxpIds.indexOf("math.a.two") < 0 : nxpIds.indexOf("math.a.two") >= 0,
+    "клончета: далечна предпоставка (над 1 клас) → „Тествай ме“, близка → самата предпоставка");
+  var far = Eb.branchNext("grade.7", 3, { grade: 11 });
+  ok(far.every(function (x) { return x.kind === "placement" || !x.skillId || (Eb.getSkill(x.skillId) || {}).grade >= 6 || x.kind === "review"; }), "клончета: клас на клончето е с предимство пред opts.grade");
+  var ord = Eb.branchNext("all", 3, { grade: 5 });
+  ok(!ord.length || ord[0].kind === "placement" || (Eb.getSkill(ord[0].skillId) || {}).grade >= 4, "клончета: „Твоят клас“ подрежда най-близкото първо");
 
   // Тест за ниво по клонче.
   var pl = Eb.startPlacement({ branch: "exam.x" }, { seed: 11 });
