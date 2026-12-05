@@ -8,6 +8,9 @@
   <meta name="theme-color" content="#0A2A66">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <!-- v0.6: ментор с ИИ и игра. Ако файл липсва, страницата работи без него. -->
+  <link rel="stylesheet" href="css/tutor.css">
+  <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Към съдържанието</a>
@@ -31,6 +34,8 @@
         </a>
       </div>
 
+      <div id="game-mini" class="game-mini" hidden></div>
+
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
         <span class="nav-toggle-bars" aria-hidden="true"></span>
         <span class="sr-only">Меню</span>
@@ -42,7 +47,10 @@
           <li><a href="#/map" data-route="map">Карта на знанието</a></li>
           <li><a href="#/subjects" data-route="subjects">Предмети</a></li>
           <li><a href="#/branches" data-route="branches">Клончета</a></li>
+          <li><a href="#/exams" data-route="exams">Изпити</a></li>
+          <li><a href="#/checkup" data-route="checkup">Тест за напредъка</a></li>
           <li><a href="#/progress" data-route="progress">Моят напредък</a></li>
+          <li><a href="#/album" data-route="album">Албум</a></li>
           <li><a href="#/mentor" data-route="mentor">Ментор</a></li>
           <li><a href="#/teacher" data-route="teacher">За учители</a></li>
           <li class="nav-donate"><a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">♥ Подкрепи ни</a></li>
@@ -106,7 +114,14 @@
   <script src="data/textbooks.js"></script>
   <!-- v0.5: клончета (пакети знание, изпити, теми, стандарти). Ако файлът липсва или е празен, страницата работи без него. -->
   <script src="data/branches.js"></script>
+  <!-- v0.6: истински изпити, 3D преживявания, видеа и статии, игра. Всеки файл е по избор: без него страницата работи. -->
+  <script src="data/exams.js"></script>
+  <script src="data/experiences.js"></script>
+  <script src="data/resources.js"></script>
+  <script src="data/rewards.js"></script>
+  <script src="js/game.js"></script>
   <script src="js/mentor.js"></script>
+  <script src="js/tutor.js"></script>
   <script src="js/ui.js"></script>
   <script>
     if (window.KOREN && KOREN.ui && KOREN.ui.start) { KOREN.ui.start(); }

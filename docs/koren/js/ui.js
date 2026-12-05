@@ -455,6 +455,11 @@ window.KOREN = window.KOREN || {};
     [/^\/placement\/go$/, function () { viewSession("placement", Q); }],
     [/^\/mybook$/, function () { viewMyBooks(); }],
     [/^\/mybook\/([^/]+)$/, function (m) { viewMyBookEdit(m[1]); }],
+    [/^\/exams$/, function () { viewExams(); }],
+    [/^\/exam\/([^/]+)$/, function (m) { viewExam(m[1]); }],
+    [/^\/exam\/([^/]+)\/go$/, function (m) { viewExamGo(m[1]); }],
+    [/^\/checkup$/, function () { viewCheckup(); }],
+    [/^\/album$/, function () { viewAlbum(); }],
     [/^\/progress$/, function () { viewMentor("progress"); }],
     [/^\/mentor$/, function () { viewMentor("mentor"); }],
     [/^\/teacher$/, function () { viewMentor("teacher"); }]
@@ -462,7 +467,8 @@ window.KOREN = window.KOREN || {};
 
   var NAV_FOR = { "": "home", subjects: "subjects", map: "map", subject: "subjects", skill: "map",
     practice: "map", quiz: "map", challenge: "map", review: "home", retest: "home", placement: "subjects",
-    mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher" };
+    mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher",
+    exams: "exams", exam: "exams", checkup: "checkup", album: "album" };
 
   // Адрес: #/път?ключ=стойност. Q държи параметрите на текущия маршрут.
   var Q = {};
@@ -826,9 +832,11 @@ window.KOREN = window.KOREN || {};
     var sz = small ? " btn-small" : "";
     var h = "";
     if (m.skills) {
-      h += '<a class="btn btn-primary' + sz + '" href="' + branchHref(b.id) + '/learn">Учи</a>' +
-        '<a class="btn btn-secondary' + sz + '" href="#/placement/go' + qs({ b: b.id, g: b.kind === "grade" ? "" : (studentGrade() || "") }) + '">Тествай ме</a>';
+      h += '<a class="btn btn-primary' + sz + '" href="' + branchHref(b.id) + '/learn">Учи</a>';
+      if (!(small && b.paperId)) h += '<a class="btn btn-secondary' + sz + '" href="#/placement/go' + qs({ b: b.id, g: b.kind === "grade" ? "" : (studentGrade() || "") }) + '">Тествай ме</a>';
     }
+    // Клонче на истински изпит (16.1): решаване на самия изпит.
+    if (b.paperId && api("startExam")) h += '<a class="btn btn-secondary' + sz + '" href="' + examHref(b.paperId) + '">Реши изпита</a>';
     // Заглавието на картата вече води към клончето; „Отвори“ остава само ако няма „Учи“ (иначе пада на нов ред).
     if (small && !m.skills) h += '<a class="btn btn-ghost' + sz + '" href="' + branchHref(b.id) + '">Отвори<span class="sr-only"> „' + esc(b.title) + '“</span></a>';
     return h;
@@ -2166,6 +2174,11 @@ window.KOREN = window.KOREN || {};
         (unit ? '<a class="btn btn-ghost" href="#/quiz/' + encodeURIComponent(unit.id) + '">Тест на раздела</a>' : "") + "</div>";
       if (src) html += '<p class="src-line small muted">Източник: ' + esc(src) + "</p>";
     }
+    // v0.6: 3D преживяване (15.3) и „Научи повече“ (15.2).
+    var xps = experiencesOf(id);
+    if (xps.length) html += experienceCard(xps);
+    var more = resourcesOf(id, 3);
+    if (more.length) html += '<section class="card learn-more-card"><h2 class="h-small">Научи повече</h2>' + resourceList(more) + "</section>";
     html += "</div><aside>";
 
     function otherTag(id) {
@@ -2206,6 +2219,7 @@ window.KOREN = window.KOREN || {};
     var slots = {};
     (sk.lesson || []).forEach(function (b, i) { slots["b" + i] = sanitize(b.html); });
     fill(app, slots);
+    bindExperiences(app);
   }
 
   /* ================= Сесии: упражнение, тест, предизвикателство, преговор ================= */
@@ -3300,8 +3314,14 @@ window.KOREN = window.KOREN || {};
     var v = MENTOR_VIEWS[which];
     setTitle(v[1]);
     var fn = K.mentor && K.mentor[v[0]];
-    if (typeof fn !== "function") { app.innerHTML = comingSoon(v[1]); return; }
+    if (typeof fn !== "function") {
+      app.innerHTML = comingSoon(v[1]);
+      if (which === "progress" && Q.mode === "change") app.insertBefore(checkupChangePanel(), app.firstChild);
+      return;
+    }
     app.innerHTML = "";
+    // v0.6, 15.4: след теста за напредъка — режим „промяна“ над обичайния изглед.
+    if (which === "progress" && Q.mode === "change") app.appendChild(checkupChangePanel());
     var el = document.createElement("div");
     el.className = "mentor-root";
     app.appendChild(el);
@@ -3731,7 +3751,11 @@ window.KOREN = window.KOREN || {};
     if (e && typeof e.on === "function") {
       // При внос/нулиране на напредъка (извън сесия) — опресни екрана.
       safe(function () { e.on("reset", render); });
+      // Игра: аватарът и „✦“ в горната лента следват напредъка (играта смята при същото събитие).
+      safe(function () { e.on("progress", function () { setTimeout(refreshMini, 0); }); });
     }
+    if (hasGame() && typeof K.game.config === "function") safe(function () { K.game.config({ albumHref: "#/album" }); });
+    refreshMini();
     render();
   };
   ui.render = render;

@@ -904,3 +904,107 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .map-branches { margin: -6px 0 12px; }
 .map-branches a { color: var(--link); font-weight: 700; }
 .bkinds .muted { font-weight: 400; }
+
+/* ================= v0.6: ментор (ИИ), видеа, 3D, изпити, тест за напредъка, игра ================= */
+:root {
+  --chg-up-bg: #EAF6EC;     /* светло зелено (= --green-soft) */
+  --chg-up-ink: #1C5E27;    /* 7,1:1 върху светлото зелено */
+  --chg-up-line: #3CB44B;
+  --chg-down-bg: #FFF4E6;   /* светло оранжево (= --accent-soft) */
+  --chg-down-ink: #8A4A00;  /* 6,3:1 върху светлото оранжево */
+  --chg-down-line: #FA961E;
+}
+
+/* Шапка: на компютър менюто е на втори ред (10 точки не се побират до логото). */
+.game-mini { display: flex; align-items: center; flex-shrink: 0; margin-left: auto; }
+.game-mini[hidden] { display: none; }
+@media (min-width: 1181px) {
+  .header-inner { flex-wrap: wrap; row-gap: 4px; }
+  .main-nav { order: 10; flex-basis: 100%; }
+  .main-nav ul { flex-wrap: wrap; justify-content: center; }
+  .btn-donate { margin-left: 0; }
+}
+@media (max-width: 1180px) {
+  .game-mini { order: 1; }
+  .game-mini:not([hidden]) ~ .btn-donate { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  .game-mini:not([hidden]) ~ .nav-toggle { margin-left: 0; }
+  .game-mini .kg-mini-success { display: none; }   /* числото е в aria-label; на телефон — само аватарът */
+  .game-mini .kg-mini { padding: 0 2px; }
+}
+
+/* Задача: „Попитай ментора (ИИ)“ и „Научи повече“ */
+.help-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.help-row:empty { display: none; }
+.tutor-slot:empty { display: none; }
+.tutor-slot { margin-top: 12px; }
+.learn-more { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: var(--radius-sm); background: var(--bg); }
+.learn-more .h-small, .learn-more-card .h-small { margin: 0 0 6px; }
+.res-list { list-style: none; margin: 0; padding: 0; }
+.res-list li { padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.res-list li:last-child { border-bottom: 0; }
+.res-list a { color: var(--link); font-weight: 700; }
+.res-type { display: inline-block; font-size: .78rem; font-weight: 700; color: var(--navy); background: var(--navy-soft); border-radius: 999px; padding: 1px 8px; margin-right: 4px; }
+.learn-more-card, .xp-card { margin-top: 16px; }
+.success-delta { color: var(--orange-text); font-weight: 700; white-space: nowrap; }
+
+/* 3D преживяване */
+.xp-item + .xp-item { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.xp-title { margin: 0 0 4px; overflow-wrap: anywhere; }
+.xp-acts { flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
+
+/* Изпити */
+.exam-group { margin-top: 18px; }
+.exam-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.exam-card { display: flex; flex-direction: column; gap: 6px; border-top: 5px solid var(--navy); min-width: 0; }
+.exam-card h3 { margin: 0; font-size: 1.1rem; }
+.exam-card h3 a { color: var(--navy); text-decoration: none; }
+.exam-card h3 a:hover { text-decoration: underline; }
+.exam-card p { margin: 0; overflow-wrap: anywhere; }
+.exam-acts { margin-top: auto; flex-wrap: wrap; gap: 6px; }
+.exam-notice { color: var(--orange-text); font-weight: 700; }
+.exam-best { color: var(--navy); }
+.exam-intro p { overflow-wrap: anywhere; }
+.exam-review { list-style: none; margin: 0; padding: 0; }
+.er-item { padding: 10px 0 10px 12px; border-bottom: 1px solid var(--line); border-left: 4px solid var(--chg-up-line); margin-bottom: 4px; }
+.er-item.is-bad { border-left-color: var(--chg-down-line); }
+.er-head, .er-line { margin: 0 0 2px; overflow-wrap: anywhere; }
+.er-ok { color: var(--chg-up-ink); font-weight: 700; }
+.er-bad { color: var(--chg-down-ink); font-weight: 700; }
+.er-skip { color: var(--text-2); font-weight: 700; }
+
+/* Тест за напредъка: избор */
+.checkup-form fieldset { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; }
+.checkup-form legend { font-weight: 700; color: var(--navy); font-size: 1.05rem; margin-bottom: 6px; padding: 0; }
+.ck-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); cursor: pointer; font-weight: 700; }
+.ck-chip:has(input:checked) { border-color: var(--navy); background: var(--navy-soft); }
+.ck-own input { width: 6.5em; min-height: 44px; font: inherit; font-size: 16px; padding: 0 10px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); }
+.ck-own input:disabled { background: var(--bg); color: var(--text-2); }
+.ck-group { border: 1px solid var(--line); border-radius: var(--radius-sm); margin-top: 8px; background: var(--card); }
+.ck-group summary { cursor: pointer; padding: 10px 12px; font-weight: 700; color: var(--navy); min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.ck-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 12px; padding: 0 12px 10px; }
+.ck-item { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; overflow-wrap: anywhere; }
+.ck-item.is-child { padding-left: 18px; }
+.ck-item input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--btn); }
+.ck-t { flex: 1; min-width: 0; }
+.ck-sum { font-weight: 700; color: var(--navy); margin: 10px 0 0; }
+
+/* „Моят напредък“ в режим „промяна“: зелено ▲ — напред, оранжево ▼ — назад */
+.chg-card { margin-bottom: 18px; border-left: 4px solid var(--navy); }
+.chg-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 8px 0; font-size: .9rem; }
+.chg-key { display: inline-block; padding: 1px 8px; border-radius: 6px; font-weight: 700; border: 1.5px solid var(--line); background: var(--card); color: var(--text); }
+.chg-key.up, .chg-cell.up { background: var(--chg-up-bg); border-color: var(--chg-up-line); color: var(--chg-up-ink); }
+.chg-key.down, .chg-cell.down { background: var(--chg-down-bg); border-color: var(--chg-down-line); color: var(--chg-down-ink); }
+.chg-up-t { color: var(--chg-up-ink); font-weight: 700; }
+.chg-down-t { color: var(--chg-down-ink); font-weight: 700; }
+.chg-row { --c: var(--navy); margin-top: 14px; padding-left: 10px; border-left: 4px solid var(--c); }
+.chg-subj { font-size: 1rem; margin: 0 0 6px; }
+.chg-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.chg-cell { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--card); color: var(--text); min-width: 0; }
+.chg-cell b { font-size: .85rem; }
+.chg-pct { font-size: 1.1rem; font-weight: 700; }
+.chg-d { font-size: .85rem; font-weight: 700; white-space: nowrap; }
+.chg-skills { margin-top: 14px; }
+.chg-skills summary { cursor: pointer; font-weight: 700; color: var(--navy); min-height: 44px; display: flex; align-items: center; }
+.chg-acts { margin-top: 12px; flex-wrap: wrap; gap: 8px; }
