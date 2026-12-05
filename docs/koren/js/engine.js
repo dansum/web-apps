@@ -546,6 +546,17 @@ window.KOREN = window.KOREN || {};
     emit("progress", { profile: id });
     return true;
   }
+  // T07-1: напредъкът на профил от това устройство (JSON като „Изтегли напредъка“, без играта) – за таблото „За учители“.
+  function exportProfile(id) {
+    st();
+    if (!profs().list.some(function (x) { return x.id === id; })) return null;
+    if (id === currentProfile()) return JSON.stringify(state);
+    var raw = null;
+    if (ls) { try { raw = ls.getItem(profileKey(STORAGE_KEY, id)); } catch (e) { raw = null; } }
+    var clean = null;
+    if (raw) { try { clean = sanitizeState(JSON.parse(raw)); } catch (e) { clean = null; } }
+    return JSON.stringify(clean || emptyState());
+  }
   function profileDataKeys(id) {
     var k = profileKey(STORAGE_KEY, id);
     return [k, k + ".backup", profileKey("koren.game.v1", id)];
@@ -3137,7 +3148,7 @@ window.KOREN = window.KOREN || {};
     experiences: experiences, experience: experience, experiencesFor: experiencesFor, openExperience: openExperience,
     keepSession: keepSession, resumeSession: resumeSession, forgetSession: forgetSession,
     profiles: profiles, currentProfile: currentProfile, addProfile: addProfile, renameProfile: renameProfile,
-    switchProfile: switchProfile, deleteProfile: deleteProfile, profileKey: function (base) { return profileKey(String(base)); },
+    switchProfile: switchProfile, deleteProfile: deleteProfile, exportProfile: exportProfile, profileKey: function (base) { return profileKey(String(base)); },
     startCheckup: startCheckup, checkupScope: checkupScope, checkupLast: checkupLast, checkupChange: checkupChange,
     validateExtras: validateExtras,
     totals: totals, activity: activity,

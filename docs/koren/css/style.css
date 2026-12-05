@@ -114,7 +114,7 @@ html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h, 
 body {
   margin: 0;
   font-family: var(--font);
-  font-size: 17px;
+  font-size: 1.0625rem;   /* 17 px; в rem, за да расте с „Размер на шрифта“ в браузъра */
   line-height: 1.55;
   color: var(--text);
   background: var(--bg);
@@ -619,7 +619,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
   .card.subject-card { gap: 6px; padding: 10px 14px 12px; border-top-width: 4px; }
   .subject-card .subject-icon { width: 38px; height: 38px; font-size: 1.3rem; border-radius: 10px; }
   .subject-card h3 { font-size: 1rem; }
-  body { font-size: 16px; }
+  body { font-size: 1rem; }
   .container { padding: 0 14px; }
   .site-main { padding-top: 18px; }
   .card { padding: 16px; }

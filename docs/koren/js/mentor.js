@@ -117,8 +117,12 @@ window.KOREN = window.KOREN || {};
       // снимка на нивата в началото на седмицата (за „какво се промени тази седмица“)
       wk: { week: null, levels: {} },
       // кога за последно сме показали съвета „забави“ (ms) и колко пъти тази седмица
-      guess: { last: 0, week: null, count: 0 }
+      guess: { last: 0, week: null, count: 0 },
+      // T07-8: последно избраният клас в „За учители“
+      teacherGrade: null
     };
+    var tgr = Math.floor(+d.teacherGrade);
+    if (tgr >= 1 && tgr <= 12) out.teacherGrade = tgr;
     if (d.wk && typeof d.wk === "object" && isDateKey(d.wk.week) && d.wk.levels && typeof d.wk.levels === "object") {
       out.wk.week = d.wk.week;
       Object.keys(d.wk.levels).slice(0, 3000).forEach(function (k) {
@@ -2541,6 +2545,21 @@ window.KOREN = window.KOREN || {};
       });
     });
     msg.id = "mn-roster-msg";
+    // T07-1: профилите на това устройство (братя и сестри, един таблет за няколко деца) – с един бутон.
+    var e = E(), profs = e && typeof e.profiles === "function" && typeof e.exportProfile === "function" ? safe(function () { return e.profiles(); }, []) : [];
+    if (profs.length > 1) {
+      card.appendChild(h("div", { class: "mn-row" }, h("button", { type: "button", class: "mn-btn mn-ghost", onclick: function () {
+        var added = 0, flagged = 0;
+        profs.forEach(function (p) {
+          if (roster.some(function (r) { return r.profile === p.id; })) return;
+          var res = M.parseStudentFile(safe(function () { return e.exportProfile(p.id); }, null), p.name);
+          if (res.ok) { res.student.profile = p.id; if (M.rosterAdd(res.student)) { added++; if (res.student.unbacked) flagged++; } }
+        });
+        M.renderTeacherView(el);
+        var m = el.querySelector("#mn-roster-msg");
+        if (m) m.textContent = "Добавени профили: " + added + "." + (flagged ? " При " + plural(flagged, "профил", "профила") + " има нива без решени задачи – отбелязани са с ⚠." : "");
+      } }, "Добави профилите от това устройство (" + profs.length + ")")));
+    }
     card.appendChild(msg);
     if (roster.length) {
       var ul = h("ul", { class: "mn-list" });
@@ -2725,7 +2744,10 @@ window.KOREN = window.KOREN || {};
     var table = h("table", { class: "mn-heat" });
     table.appendChild(h("caption", { class: "mn-muted", style: { textAlign: "left" } }, "Ниво по предмета за " + gradeLabel(ov.grade) + " в %" + (ov.real ? "" : " (ДЕМО)") + ". Последните колони: точност и дни без активност." + (ov.real ? " ⚠ – има нива без решени задачи." : "")));
     var trh = h("tr", null, h("th", { scope: "col", class: "mn-name" }, "Ученик"));
-    ov.subjects.forEach(function (s) { trh.appendChild(h("th", { scope: "col", class: "mn-subjh", title: s.name }, h("span", { "aria-hidden": "true" }, (s.icon || "") + " "), s.name.split(" ")[0])); });
+    // T07-8: кратко име; ако първата дума се повтаря („Човекът и природата“ / „Човекът и обществото“) – последната дума.
+    var firstW = {}; ov.subjects.forEach(function (s) { var w = s.name.split(" ")[0]; firstW[w] = (firstW[w] || 0) + 1; });
+    var shortName = function (s) { var w = s.name.split(" "); if (firstW[w[0]] < 2 || w.length < 2) return w[0]; var l = w[w.length - 1]; return l.charAt(0).toUpperCase() + l.slice(1); };
+    ov.subjects.forEach(function (s) { trh.appendChild(h("th", { scope: "col", class: "mn-subjh", title: s.name }, h("span", { "aria-hidden": "true" }, (s.icon || "") + " "), shortName(s))); });
     trh.appendChild(h("th", { scope: "col", class: "mn-subjh" }, "точност"));
     trh.appendChild(h("th", { scope: "col", class: "mn-subjh", title: "Дни без активност" }, "дни"));
     table.appendChild(h("thead", null, trh));
@@ -2846,7 +2868,10 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(h("h1", { class: "page-title mn-title", text: "За учители и ментори" }));
     var tg = teacherGrades();
     if (!teacherSel.grade || !tg.some(function (x) { return x.grade === teacherSel.grade; })) {
-      var fs = focusSubject(), pg = fs ? preferredGrade(fs) : null;
+      // T07-8: първо последно избраният клас тук, после „Твоят клас“ от Началото, после класа, в който се учи най-много.
+      var saved = loadData().teacherGrade, mine = gradeNum(uiPrefs().grade);
+      var fs = focusSubject(), pg = saved && tg.some(function (x) { return x.grade === saved; }) ? saved
+        : mine && tg.some(function (x) { return x.grade === mine; }) ? mine : fs ? preferredGrade(fs) : null;
       var best = tg.slice().sort(function (a, b) { return b.skills - a.skills || a.grade - b.grade; })[0];
       teacherSel.grade = pg && tg.some(function (x) { return x.grade === pg; }) ? pg : best ? best.grade : null;
     }
@@ -2870,7 +2895,7 @@ window.KOREN = window.KOREN || {};
       var o = h("option", { value: String(x.grade) }, gradeLabel(x.grade) + " (" + x.skills + ")");
       if (x.grade === teacherSel.grade) o.selected = true; selG.appendChild(o);
     });
-    selG.addEventListener("change", function () { teacherSel.grade = gradeNum(selG.value); teacherSel.unit = ""; M.renderTeacherView(el); var f = el.querySelector("#mn-t-grade"); if (f) f.focus(); });
+    selG.addEventListener("change", function () { teacherSel.grade = gradeNum(selG.value); teacherSel.unit = ""; var dd = loadData(); dd.teacherGrade = teacherSel.grade; saveData(dd); M.renderTeacherView(el); var f = el.querySelector("#mn-t-grade"); if (f) f.focus(); });
 
     var selS = h("select", { id: "mn-t-subj" }, h("option", { value: ALL }, "Всички предмети"));
     subsG.forEach(function (s) { var o = h("option", { value: s.id }, s.name); if (s.id === teacherSel.subject) o.selected = true; selS.appendChild(o); });

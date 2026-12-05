@@ -2515,7 +2515,7 @@ window.KOREN = window.KOREN || {};
         (meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
           : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
-            (meta.kind === "exam" && meta.paper ? " Изпитът тук е непълен: без задачите с чертежи и със свободен отговор." : "") +
+            (meta.kind === "exam" && meta.paper ? " Изпитът тук е непълен: без задачите с чертежи и без тези, в които се пише цяло решение." : "") +
             (meta.kind === "placement" && askConfidence() ? " Ако си сигурен, натисни „Знам го“: така доказваш и умения със задачи с 2–3 избора." : "")) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         (resumedNote ? '<p class="calm-note resume-note" role="note">Продължаваш оттам, докъдето стигна. ' +
@@ -3844,8 +3844,8 @@ window.KOREN = window.KOREN || {};
       i++;
     }
     return "Тук са " + plural(p.taskCount, "задача", "задачи") + " от изпита." +
-      (ranges.length ? " Липсват задачи " + ranges.join(", ") + "." : "") +
-      " Задачите с чертежи и със свободен отговор не са включени" + (p.lastTask ? ", вкл. тези след задача " + p.lastTask + ", ако има такива" : "") + "." +
+      (ranges.length ? (ranges.length === 1 && ranges[0].indexOf("–") < 0 ? " Липсва задача " : " Липсват задачи ") + ranges.join(", ") + "." : "") +
+      " Задачите с чертежи и тези, в които се пише цяло решение, не са включени" + (p.lastTask ? ", вкл. тези след задача " + p.lastTask + ", ако има такива" : "") + "." +
       " Точките са само за задачите тук, не за целия изпит.";
   }
   function examResultLine(p) {
@@ -4010,7 +4010,7 @@ window.KOREN = window.KOREN || {};
         }).join("") + "</div>" +
         (br ? '<p class="small"><a href="' + branchHref(br.id) + '">Клончето „' + esc(br.title) + "“ →</a></p>" : "") + "</section>";
     });
-    html += '<p class="small muted">Пропуснати са задачите с чертежи, които не могат да се опишат точно с думи, и задачите със свободен отговор. Изпитът не сменя нивата на уменията — за това е „Тест за напредъка“.</p>';
+    html += '<p class="small muted">Пропуснати са задачите с чертежи, които не могат да се опишат точно с думи, и задачите, в които се пише цяло решение. Изпитът не сменя нивата на уменията — за това е „Тест за напредъка“.</p>';
     app.innerHTML = html;
   }
   function viewExam(id) {
@@ -4071,6 +4071,7 @@ window.KOREN = window.KOREN || {};
       (officialMax(p) > res.maxPoints ? " (целият изпит е от " + fmtPts(officialMax(p)) + " точки)" : "") +
       (g ? ' · <span class="success-delta">+' + g + " ✦</span>" : "") + "</p>" +
       (res.answered < res.total ? '<p class="small muted">Отговорени: ' + (res.answered | 0) + " от " + (res.total | 0) + ".</p>" : "") +
+      (res.repeat || (session && session.repeat) ? '<p class="small calm">Вече си виждал отговорите на този изпит, затова няма ✦. Резултатът се пази.</p>' : "") +
       '<p class="small exam-partial">' + esc(examPartial(p)) + "</p>" +
       '<p class="small">' + (res.first ? "Това е първото ти решаване на този изпит." : "Най-добър резултат досега: " + (res.best | 0) + " от " + (res.total | 0) + ".") + "</p></div>";
     html += '<section class="card"><h2 class="h-small">Отговорите спрямо официалния ключ</h2><ol class="exam-review">';
