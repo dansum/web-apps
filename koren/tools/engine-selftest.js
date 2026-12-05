@@ -126,7 +126,9 @@ eq(E.getSkillState("math.a.one").level, 1, "<70% → Опитано");
 eq(res.score, 50, "score 50");
 res = answerAll(E, E.startPractice("math.a.one", 6), function (i) { return i < 5; }); // 83%
 eq(E.getSkillState("math.a.one").level, 2, "≥70% → Запознат");
-eq(res.changes, [{ skillId: "math.a.one", oldLevel: 1, newLevel: 2, pointsDelta: 50 }], "changes при ново ниво");
+// Доклад 8, т. 4: math.a.one има точно 6 статични задачи и няма генератор — повтор до 24 ч е без точки, но нивото расте.
+eq(res.changes, [{ skillId: "math.a.one", oldLevel: 1, newLevel: 2, pointsDelta: 0 }], "changes при ново ниво (повтор до 24 ч — без точки)");
+ok(res.noPoints === true && /вече си решавал/.test(res.repeatNote) && res.points === 0, "повтор на същите 6 задачи до 24 ч: без точки и с бележка");
 ok(!E.isUnlocked("math.b.three"), "math.b.three още е заключено (math.a.two не е Запознат)");
 ok(E.isUnlocked("math.a.two"), "math.a.two се отключи");
 res = answerAll(E, E.startPractice("math.a.one", 6), "wrong");
@@ -227,7 +229,11 @@ ok(E.checkAnswer({ type: "number", answer: 3, unit: "книги" }, "3 книг�
 ok(E.checkAnswer({ type: "number", answer: 1, unit: "книги" }, "1 книга").correct, "брой: „1 книга“ (друго окончание)");
 ok(E.checkAnswer({ type: "number", answer: 4, unit: "бонбона" }, "4 бонбони").correct, "брой: „4 бонбони“");
 ok(E.checkAnswer({ type: "number", answer: 4, unit: "бонбона" }, "4 ябълки").wrongUnit, "брой: „4 ябълки“ при бонбона → wrongUnit");
-ok(E.checkAnswer({ type: "number", answer: 35 }, "35 ябълки").wrongUnit, "задача без единица: опашка → wrongUnit");
+// Доклад 8, т. 6: задача без единица и дума след числото — не е опит (noUnit); ако думата е от условието — приема се.
+(function () { var r = E.checkAnswer({ type: "number", answer: 35 }, "35 ябълки"); ok(r.invalid && r.noUnit && !r.correct, "задача без единица: чужда дума → invalid + noUnit"); })();
+ok(E.checkAnswer({ type: "number", prompt: "Колко ябълки има?", answer: 35 }, "35 ябълки").correct, "задача без единица: думата от условието се приема");
+ok(E.checkAnswer({ type: "number", prompt: "През коя година?", answer: 2007 }, "2007 г.").correct, "задача без единица: „2007 г.“ при „година“");
+ok(E.checkAnswer({ type: "number", prompt: "Колко монети?", answer: 3 }, "4 монети").correct === false && !E.checkAnswer({ type: "number", prompt: "Колко монети?", answer: 3 }, "4 монети").invalid, "задача без единица: грешно число с дума от условието е опит");
 ok(E.checkAnswer({ type: "number", answer: 35 }, "35").correct, "задача без единица: само число е вярно");
 ok(E.checkAnswer({ type: "number", answer: 100000 }, "1e5").correct, "С2: научният запис не се чупи");
 ok(E.checkAnswer({ type: "number", answer: 3.5 }, "7/2").correct, "С2: дробта не се чупи");
@@ -317,7 +323,8 @@ eq(E.submitAnswer(sY, "499", { timeMs: 3000 }).correct, true, "number-масив
 var inv = N("2 + 3 = ?", 5);
 ["abc", "пет", "5,5,5", "-", "?"].forEach(function (a) { var r = E.checkAnswer(inv, a); ok(r.invalid && !r.correct, "т.12: „" + a + "“ → invalid"); });
 ["", "   ", null].forEach(function (a) { ok(!E.checkAnswer(inv, a).invalid, "т.12: празен отговор не е invalid"); });
-ok(!E.checkAnswer(inv, "5 abc").invalid && E.checkAnswer(inv, "5 abc").wrongUnit, "т.12: „5 abc“ е опит с грешна единица");
+ok(E.checkAnswer(inv, "5 abc").invalid && E.checkAnswer(inv, "5 abc").noUnit, "т.12 + доклад 8: „5 abc“ в задача без единица не е опит");
+ok(!E.checkAnswer(N("Колко е?", 5, "см"), "5 abc").invalid && E.checkAnswer(N("Колко е?", 5, "см"), "5 abc").wrongUnit, "т.12: „5 abc“ при задача с единица е опит с грешна единица");
 ok(!E.checkAnswer(inv, "7").invalid, "т.12: грешно число не е invalid");
 ok(!E.checkAnswer(dice, "abc").invalid, "т.12: invalid е само за числови задачи");
 var k12 = makeCtx(fakeStorage(false)), E12 = k12.E; E12.init();
@@ -537,7 +544,7 @@ var pBad = E3.getSkillState("math.a.one").pKnown;
 ok(typeof pBad === "number" && pBad >= 0 && pBad <= 1, "pKnown при повредена история е число 0..1 (" + pBad + ")");
 eq(E3.calibration(null).total, 0, "calibration при повредена история");
 eq(E3.getSkillState("math.a.one").history, [{ t: 0, kind: "", correct: true, hint: false }, { t: 0, kind: "", correct: false, hint: false }], "импортът чисти историята до познатите полета");
-eq(E3.version, "0.3", "версия на ядрото");
+eq(E3.version, "0.5", "версия на ядрото");
 
 // 16. v0.3: planned умения, класове, проценти
 function makeCtx3() {
@@ -623,6 +630,9 @@ var pm = V.startPlacement({ subject: "math" }, { maxItems: 4, seed: 3 });
 eq([pm.items.length, pm.skillIds.length], [4, 2], "maxItems ограничава");
 ok(pm.skillIds.every(function (id) { return V.getSkillState(id).level < 3; }), "първо недоказаните");
 eq(V.startPlacement({}).items.length, 0, "без обхват → празна сесия");
+var pAgain = answerAll(V, V.startPlacement({ subject: "math", grade: 6 }, { seed: 7 }), "right");
+eq(pAgain.points, 0, "повторен тест на доказани умения → 0 точки");
+ok(pAgain.noPoints === true && /не носи точки/.test(pAgain.repeatNote || ""), "повторен тест → бележка, че не носи точки");
 
 // 18. Препитване
 eq(V.dueForRetest(), [], "още няма препитване");
@@ -760,7 +770,205 @@ ok(tPct < 500, "проценти, пътища и nextUp на 1005 умения:
  [2, "mGy", "2 гр"], [5, "mSv", "5 mGy"], [5, "mSv", "5 Sv"]
 ].forEach(function (c) { ok(uBad(c[0], c[1], c[2]), "друга единица: „" + c[2] + "“ при " + c[0] + " " + c[1]); });
 ok(E.checkAnswer({ type: "number", answer: 1, unit: "г" }, "1 гр").correct, "„гр“ остава грам");
+// 22б. v0.4: киловатчас (Технологии): кВт.ч = kWh; 1 кВт.ч = 1000 Вт.ч = 3 600 000 Дж; кВт (мощност) е друго.
+[[12, "кВт.ч", "12 kWh"], [12, "кВт.ч", "12 кВтч"], [12, "kWh", "12 кВт.ч"], [12, "кВт.ч", "12 киловатчаса"], [12, "кВт.ч", "12 kW·h"],
+ [1.5, "кВт.ч", "1500 Wh"], [2, "кВт.ч", "2 кВт ч"]
+].forEach(function (c) { ok(uOk(c[0], c[1], c[2]), "единица: „" + c[2] + "“ при " + c[0] + " " + c[1]); });
+[[12, "кВт.ч", "12 кВт"], [12, "кВт.ч", "12 Вт"], [12, "кВт.ч", "12 ч"]
+].forEach(function (c) { ok(uBad(c[0], c[1], c[2]), "друга единица: „" + c[2] + "“ при " + c[0] + " " + c[1]); });
 ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в нанометри.", answer: 620, unit: "нм" }, "0,62 мкм").correct, "при превръщане друга единица не се приема");
+
+// 23. v0.4: 17 предмета — редът на предметите; валидаторът знае новите файлове и page: null само с note.
+(function () {
+  var cx = { localStorage: fakeStorage(false), console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
+  cx.window = cx; vm.createContext(cx);
+  ["js/registry.js", "js/engine.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), cx, { filename: f }); });
+  var K2 = cx.KOREN, ids = ["art", "music", "tech", "it", "civics", "philosophy", "geography", "history", "biology", "chemistry", "physics", "society", "nature", "homeland", "world", "bulgarian", "math"];
+  ids.forEach(function (id) { K2.registerSubject({ id: id, name: id, color: "#0A2A66", icon: "x" }); });
+  eq(K2.engine.getSubjects().map(function (x) { return x.id; }), ids.slice().reverse(), "v0.4: ред на 17-те предмета");
+
+  // Валидаторът върху малко изкуствено съдържание (KOREN_DOCS), в koren/tmp.
+  var cp = require("child_process");
+  var fx = path.join(__dirname, "..", "tmp", "selftest-v04-" + process.pid);
+  fs.mkdirSync(path.join(fx, "data"), { recursive: true }); fs.mkdirSync(path.join(fx, "js"), { recursive: true });
+  ["registry.js", "engine.js"].forEach(function (f) { fs.copyFileSync(path.join(ROOT, "js", f), path.join(fx, "js", f)); });
+  function planned(id, subj, unit, note, page) {
+    var src = { doc: "Наредба 5 – " + subj }; if (page !== undefined) src.page = page; if (note) src.note = note;
+    return { id: id, subject: subj, unitId: unit, grade: 1, order: 1, title: id, summary: "Ще научиш нещо.", prereqs: [], planned: true, source: src };
+  }
+  function file(name, subs, skills) {
+    return "(function () { var K = window.KOREN;\n" + subs.map(function (x) { return "K.registerSubject(" + JSON.stringify({ id: x, name: x, color: "#0A2A66", icon: "x" }) + ");\n" +
+      "K.registerUnits([" + JSON.stringify({ id: x + ".g1", subject: x, title: "Р", grade: 1, order: 1 }) + "]);\n"; }).join("") +
+      "K.registerSkills(" + JSON.stringify(skills) + ");\n})();\n";
+  }
+  function run(files) {
+    fs.readdirSync(path.join(fx, "data")).forEach(function (f) { fs.unlinkSync(path.join(fx, "data", f)); });
+    Object.keys(files).forEach(function (f) { fs.writeFileSync(path.join(fx, "data", f), files[f]); });
+    var res = cp.spawnSync(process.execPath, [path.join(__dirname, "validate-content.js")], { env: Object.assign({}, process.env, { KOREN_DOCS: fx }), encoding: "utf8" });
+    return { code: res.status, out: res.stdout || "" };
+  }
+  try {
+    var good = run({ "arts.js": file("arts", ["music", "art"], [planned("music.g1.a", "music", "music.g1", "няма файл — за проверка", null), planned("art.g1.a", "art", "art.g1", "клас по памет — за проверка")]) });
+    ok(good.code === 0, "валидатор: arts.js с music и art и page: null + note минава" + (good.code ? "\n" + good.out.split("\n").filter(function (l) { return /✗/.test(l); }).join("\n") : ""));
+    ok(/Музика\s+0\/1/.test(good.out) && /Изобр\. изкуство\s+0\/1/.test(good.out), "валидатор: таблицата „с урок / планирани“ има новите предмети");
+    var bad = run({ "world.js": file("world", ["world", "homeland"], [planned("world.g1.a", "world", "world.g1", "", null)]) });
+    ok(bad.code === 1 && /source\.page е null без source\.note/.test(bad.out), "валидатор: page: null без note е грешка");
+    var wrong = run({ "philosophy.js": file("philosophy", ["philosophy"], [planned("music.g1.b", "music", "philosophy.g1", "x", null)]) });
+    ok(wrong.code === 1 && /а файлът е за/.test(wrong.out), "валидатор: умение от чужд предмет във файла е грешка");
+  } finally {
+    fs.rmSync(fx, { recursive: true, force: true });
+  }
+})();
+
+// 24. v0.5: клончета — автоматични (all, subj.*, grade.*, tb.*, „Мой учебник“), записани, умения, процент, тест за ниво, учене.
+(function () {
+  var cb = makeCtx(fakeStorage(false)), K = cb.K, Eb = cb.E;
+  K.registerTextbook({ id: "tb.math.5.test", subject: "math", grade: 5, title: "Учебник 5", publisher: "Изд.", year: 2026, note: "тест",
+    chapters: [{ title: "Гл. 1", skills: ["math.a.two", "math.a.one"] }] });
+  K.registerBranch({ id: "pkg.math.alg", kind: "package", title: "Алгебра", summary: "s", select: { subjects: ["math"], grades: [5, 6] } });
+  K.registerBranch({ id: "exam.x", kind: "exam", title: "Изпит", summary: "s", skills: ["math.a.solo"], select: { idPrefix: ["physics."] } });
+  K.registerBranch({ id: "exam.x.sub", kind: "exam", parent: "exam.x", title: "Под", summary: "s", select: { units: ["math.b"] } });
+  K.registerBranch({ id: "theme.empty-parent", kind: "theme", title: "Група", summary: "s" });
+  K.registerBranch({ id: "theme.kid", kind: "theme", parent: "theme.empty-parent", title: "Дете", summary: "s", skills: ["math.a.one"] });
+  K.registerBranch({ id: "theme.multi", kind: "theme", title: "Две правила", summary: "s", select: [{ subjects: ["physics"] }, { grades: 4 }] });
+  K.registerBranch({ id: "std.math", kind: "standard", title: "ДОС", summary: "s", select: { subjects: ["math"] }, link: { url: "https://mon.bg/x.pdf#page=3", label: "Наредба" } });
+  K.registerBranch({ id: "exp", kind: "experience", title: "Преживявания", summary: "s", skills: ["math.a.one"] });            // v0.6, раздел 15.3
+  K.registerBranch({ id: "exp.chp", kind: "experience", parent: "exp", title: "3D", summary: "s", skills: ["physics.m.speed"] });
+  K.registerBranch({ id: "subj.math", kind: "subject", title: "Чуждо", summary: "s", select: { subjects: ["math"] } });   // запазено id → пропуска се
+  K.registerBranch({ id: "pkg.bad", kind: "package", title: "Празно", summary: "s", select: {} });                        // празно правило → нищо
+  K.registerBranch({ id: "theme.loop-a", kind: "theme", parent: "theme.loop-b", title: "A", summary: "s", skills: ["math.a.one"] });
+  K.registerBranch({ id: "theme.loop-b", kind: "theme", parent: "theme.loop-a", title: "B", summary: "s", skills: ["math.a.one"] });
+  Eb.init();
+  var ids = Eb.branches().map(function (b) { return b.id; });
+  ok(ids[0] === "all" && ids.indexOf("subj.math") > 0 && ids.indexOf("subj.physics") > 0 && ids.indexOf("grade.4") > 0 && ids.indexOf("grade.7") > 0, "клончета: all, subj.*, grade.* се правят сами");
+  eq(Eb.branches({ kind: "grade" }).map(function (b) { return b.id; }), ["grade.4", "grade.5", "grade.6", "grade.7"], "клончета: класове само с умения, по ред");
+  ok(ids.indexOf("tb.math.5.test") > 0 && Eb.branch("tb.math.5.test").kind === "textbook", "клончета: учебникът е клонче tb.*");
+  eq(Eb.branchSkills("tb.math.5.test"), ["math.a.two", "math.a.one"], "клончета: учебникът пази реда на главите");
+  eq(Eb.branchSkills("all").length, 5, "клончета: all има всички умения");
+  eq(Eb.branchSkills("subj.physics"), ["physics.m.speed"], "клончета: предмет");
+  eq(Eb.branch("subj.math").title, "Математика", "клончета: запазено id не подменя автоматичното клонче");
+  eq(Eb.branchSkills("grade.5").sort(), ["math.a.one", "math.a.two"], "клончета: клас");
+  eq(Eb.branchSkills("pkg.math.alg"), ["math.a.one", "math.a.two", "math.b.three"], "клончета: select по предмет и обхват на класове, ред клас → програма");
+  eq(Eb.branchSkills("exam.x"), ["math.a.solo", "physics.m.speed"], "клончета: skills ∪ select (idPrefix)");
+  eq(Eb.branchSkills("exam.x.sub"), ["math.b.three"], "клончета: select по раздел");
+  eq(Eb.branch("exam.x").children, ["exam.x.sub"], "клончета: под-клончета");
+  eq(Eb.branches({ parent: "exam.x" }).map(function (b) { return b.id; }), ["exam.x.sub"], "клончета: филтър по parent");
+  eq(Eb.branchSkills("theme.empty-parent"), ["math.a.one"], "клончета: родител без умения = обединение на децата");
+  eq(Eb.branchSkills("theme.multi"), ["math.a.solo", "physics.m.speed"], "клончета: масив от правила = обединение");
+  eq(Eb.branchSkills("pkg.bad"), [], "клончета: празно правило не хваща нищо");
+  ok(Eb.branch("theme.loop-a").parent === null || Eb.branch("theme.loop-b").parent === null, "клончета: цикъл в parent се прекъсва");
+  eq(Eb.branch("std.math").link.url, "https://mon.bg/x.pdf#page=3", "клончета: връзка към стандарта");
+  eq(Eb.branchSkills("няма"), [], "клончета: непознато id → []");
+  ok(Eb.branch("няма") === null && Eb.branchMastery("няма") === null, "клончета: непознато id → null");
+  eq(K.branch("pkg.math.alg").title, "Алгебра", "клончета: KOREN.branch");
+  ok(K.branches({ kind: "exam" }).length === 2, "клончета: KOREN.branches({kind})");
+  eq(Eb.branches({ subject: "physics" }).map(function (b) { return b.id; }), ["subj.physics", "exam.x", "theme.multi", "exp.chp"], "клончета: филтър по предмет (без all и класове)");
+  var vb = Eb.validateBranches(), msgs = vb.errors.map(function (e) { return e.id + ": " + e.msg; }).join(" | ");
+  ok(/subj\.math: id „subj\.math“ е запазено/.test(msgs) && /pkg\.bad: select е празен/.test(msgs) && /цикъл в parent/.test(msgs), "клончета: validateBranches хваща запазено id, празно правило, цикъл");
+  ok(!vb.errors.some(function (e) { return /^(pkg\.math\.alg|exam\.x|std\.math|theme\.multi|exp|exp\.chp)$/.test(e.id); }), "клончета: верните клончета нямат грешки" + " " + msgs);
+  eq(Eb.branches({ kind: "experience" }).map(function (b) { return b.id; }), ["exp", "exp.chp"], "клончета: вид „experience“ (exp, exp.<курс>)");
+
+  // Процент като при предмет; planned не се брои.
+  var m0 = Eb.branchMastery("pkg.math.alg");
+  ok(m0.percent === 0 && m0.skills === 3 && m0.total === 3 && m0.subjects.length === 1 && m0.grades.length === 2, "клончета: branchMastery в началото");
+  answerAll(Eb, Eb.startPractice("math.a.one", 7, { seed: 9 }), "right");
+  var m1 = Eb.branchMastery("pkg.math.alg");
+  eq(m1.percent, Math.round(100 * 80 / 300), "клончета: branchMastery след „Владее“ на едно от три");
+  eq(m1.grades[0], { grade: 5, percent: 40, skills: 2, planned: 0, total: 2 }, "клончета: напредък по клас в клончето");
+
+  // Учене по клонче: следващото умение.
+  var nx = Eb.branchNext("pkg.math.alg", 3);
+  eq(nx[0].skillId, "math.a.two", "клончета: branchNext — следващото отключено недоказано");
+  ok(nx.every(function (x) { return x.branchId === "pkg.math.alg"; }), "клончета: branchNext връща branchId");
+  var nxp = Eb.branchNext("subj.physics", 3);
+  var nxpIds = nxp.map(function (x) { return x.skillId; });
+  ok(nxpIds.indexOf("math.a.two") >= 0 || nxp.some(function (x) { return x.kind === "placement"; }), "клончета: заключено → липсващата предпоставка (извън клончето) или „Тествай ме“");
+  var phG = Math.min.apply(null, Eb.branchSkills("subj.physics").map(function (id) { return (Eb.getSkill(id) || {}).grade || 99; }));
+  var twoG = (Eb.getSkill("math.a.two") || {}).grade || 0;
+  ok(phG - twoG > 1 ? nxp.some(function (x) { return x.kind === "placement"; }) && nxpIds.indexOf("math.a.two") < 0 : nxpIds.indexOf("math.a.two") >= 0,
+    "клончета: далечна предпоставка (над 1 клас) → „Тествай ме“, близка → самата предпоставка");
+  var pg = Eb.startPlacement({ branch: "all", grade: 5 }, { seed: 4 });
+  ok(pg.skillIds.length > 0 && pg.skillIds.every(function (id) { return (Eb.getSkill(id) || {}).grade <= 5; }), "клончета: тест по клонче с клас → само умения до класа");
+  var pg2 = Eb.startPlacement({ branch: "grade.7", grade: 4 }, { seed: 4 });
+  ok(pg2.skillIds.length > 0, "клончета: тест по клонче над класа → всички умения на клончето");
+  var far = Eb.branchNext("grade.7", 3, { grade: 11 });
+  ok(far.every(function (x) { return x.kind === "placement" || !x.skillId || (Eb.getSkill(x.skillId) || {}).grade >= 6 || x.kind === "review"; }), "клончета: клас на клончето е с предимство пред opts.grade");
+  var ord = Eb.branchNext("all", 3, { grade: 5 });
+  ok(!ord.length || ord[0].kind === "placement" || (Eb.getSkill(ord[0].skillId) || {}).grade >= 4, "клончета: „Твоят клас“ подрежда най-близкото първо");
+
+  // Тест за ниво по клонче.
+  var pl = Eb.startPlacement({ branch: "exam.x" }, { seed: 11 });
+  ok(pl.kind === "placement" && pl.branchId === "exam.x" && pl.items.length === 4, "клончета: startPlacement({branch}) — по 2 задачи на умение");
+  ok(pl.items.every(function (it) { return ["math.a.solo", "physics.m.speed"].indexOf(it.skillId) >= 0; }), "клончета: тестът е само от клончето");
+  var pr = answerAll(Eb, pl, "right");
+  ok(Eb.getSkillState("math.a.solo").level >= 3 && Eb.getSkillState("physics.m.speed").level >= 3, "клончета: тестът доказва уменията");
+  ok(Eb.getSkillState("math.b.three").level === 0, "клончета: предпоставка от друг предмет не се отбелязва");
+  ok(Array.isArray(pr.unlocked), "клончета: резултатът има unlocked");
+  eq(Eb.startPlacement({ branch: "pkg.bad" }).items.length, 0, "клончета: празно клонче → празен тест");
+
+  // „Мой учебник“ е клонче tb.my.*.
+  var sp = Eb.saveCustomPath({ subject: "math", grade: 6, title: "Моят ред", chapters: [{ title: "А", skills: ["math.b.three", "math.a.one"] }] });
+  var myId = "tb.my." + sp.path.id.replace(/^custom:/, "");
+  var my = Eb.branch(myId);
+  ok(my && my.kind === "textbook" && my.mine === true && my.title === "Моят ред", "клончета: „Мой учебник“ е клонче");
+  eq(Eb.branchSkills(myId), ["math.b.three", "math.a.one"], "клончета: „Мой учебник“ пази реда");
+  ok(Eb.branches({ kind: "textbook" }).some(function (b) { return b.id === myId; }), "клончета: „Мой учебник“ е сред учебниците");
+  Eb.deleteCustomPath(sp.path.id);
+  ok(Eb.branch(myId) === null, "клончета: изтрит „Мой учебник“ изчезва");
+
+  // Без registerBranch в регистъра (стар registry.js) ядрото пак дава функцията.
+  var cx = { localStorage: fakeStorage(false), console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
+  cx.window = cx; vm.createContext(cx);
+  vm.runInContext("window.KOREN = { content: { subjects: [], units: [], skills: [], generators: {} } };", cx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/engine.js"), "utf8"), cx, { filename: "engine.js" });
+  ok(typeof cx.KOREN.registerBranch === "function" && typeof cx.KOREN.branches === "function", "клончета: engine.js дава registerBranch и без registry.js");
+
+  // Скорост: клончета върху ~1000 умения.
+  var cs = makeCtx(fakeStorage(false)), Ks = cs.K;
+  var big = []; for (var i = 0; i < 1000; i++) big.push({ id: "math.big.s" + i, subject: "math", unitId: "math.a", grade: 1 + (i % 12), title: "S" + i, prereqs: i ? ["math.big.s" + (i - 1)] : [], exercises: [] , planned: true, summary: "x" });
+  Ks.registerSkills(big);
+  for (var j = 0; j < 40; j++) Ks.registerBranch({ id: "pkg.math.p" + j, kind: "package", title: "P" + j, summary: "s", select: { subjects: ["math"], grades: [1 + (j % 12), 12] } });
+  var t1 = Date.now();
+  cs.E.branches().forEach(function (b) { cs.E.branchMastery(b.id); });
+  ok(Date.now() - t1 < 1500, "клончета: 70 клончета × 1000 умения се смятат бързо (" + (Date.now() - t1) + " ms)");
+})();
+
+// 25. Доклад 8: повтор без точки (24 ч), генератор → с точки, доказано умение е отключено.
+(function () {
+  var c8 = makeCtx(fakeStorage(false)), E8 = c8.E, now8 = Date.UTC(2026, 11, 5, 9, 0, 0);
+  E8._setNow(function () { return now8; });
+  E8.init();
+  var r1 = answerAll(E8, E8.startPractice("math.a.solo", 7, { seed: 1 }), "right");
+  ok(r1.points > 0 && !r1.noPoints, "първо упражнение: с точки");
+  var s2 = E8.startPractice("math.a.solo", 7, { seed: 2 });
+  ok(s2.noPoints === true && s2.repeatNote, "повтор до 24 ч: сесията е без точки");
+  var p0 = E8.totals().points, r2 = answerAll(E8, s2, "right");
+  eq(E8.totals().points, p0, "повтор до 24 ч: точките не растат");
+  eq(r2.points, 0, "повтор до 24 ч: result.points = 0");
+  now8 += 25 * 3600 * 1000;
+  ok(!E8.startPractice("math.a.solo", 7).noPoints, "след 24 ч — пак с точки");
+  answerAll(E8, E8.startPractice("math.b.three", 7, { seed: 3 }), "right");
+  ok(!E8.startPractice("math.b.three", 7).noPoints, "умение с генератор: повторът е с точки");
+  // доказано в тест за ниво, а предпоставката сгрешена → пак е отключено
+  var pl = E8.startPlacement({ subject: "math", grade: 5 }, { seed: 4 });
+  answerAll(E8, pl, function (i) { return pl.items[i].skillId !== "math.a.one"; });
+  ok(E8.getSkillState("math.a.two").level >= 3 && E8.getSkillState("math.a.one").level < 2, "тест за ниво: math.a.two доказано, math.a.one не");
+  ok(E8.isUnlocked("math.a.two"), "доказано умение е отключено, дори предпоставката да е под „Запознат“");
+  // строг внос: файл от „Мой учебник“ и произволен обект се отказват и не трият напредъка
+  var before = E8.totals().points;
+  ok(!E8.checkProgressFile({ format: "koren.path", version: 1, title: "x", chapters: [] }).ok, "внос: файл от „Мой учебник“ не е напредък");
+  ok(!E8.checkProgressFile({ a: 1 }).ok && !E8.checkProgressFile({ version: 1 }).ok && !E8.checkProgressFile("[]").ok, "внос: непознат JSON не е напредък");
+  ok(!E8.checkProgressFile({ version: 1, skills: { "Не е id": { level: 2 } } }).ok, "внос: умения с чужди ключове се отказват");
+  ok(E8.importProgress({ format: "koren.path", version: 1, chapters: [] }) === false && E8.totals().points === before, "внос: чужд файл не пипа напредъка");
+  var ce = E8.checkProgressFile({ version: 1, skills: {}, activity: {}, points: 0 });
+  ok(ce.ok && ce.empty === true, "внос: празен напредък се разпознава (за второ потвърждение)");
+  ok(E8.hasProgress(), "hasProgress: има напредък");
+  var cf = E8.checkProgressFile(E8.exportProgress());
+  ok(cf.ok && !cf.empty && cf.skills >= 2, "внос: собственият износ минава проверката");
+  // practicedAt оцелява след износ/внос
+  var j = E8.exportProgress(); E8.importProgress(j);
+  ok(typeof E8.getSkillState("math.a.solo").practicedAt === "number", "practicedAt се пази при внос");
+})();
 
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);

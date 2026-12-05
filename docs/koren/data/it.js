@@ -1,0 +1,2555 @@
+/* Корен — Компютърно моделиране и ИТ, 3.–10. клас. Собственик: агент „Компютърно моделиране и ИТ“.
+   3.–4. кл.: Компютърно моделиране (Наредба 5, прил. 4; УП 3 кл.).
+   5.–7. кл.: Компютърно моделиране и информационни технологии (прил. 5; УП 5–7 кл.).
+   8.–10. кл.: Информационни технологии (прил. 7; УП 8–10 кл.) и Информатика 8 кл.
+   Задачите се проверяват еднозначно: понятия, алгоритми, бройни системи, файлове, формули, безопасност.
+   Кодът в задачите е на Python (скриптов език от програмите за 6.–10. клас).
+   Генераторите получават rng() → [0,1) от ядрото и връщат нова задача.
+   Сглобява се от koren/tmp/it/parts/ с koren/tmp/it/build.sh. */
+(function (K) {
+  "use strict";
+  var S = "it";
+
+  /* ---------- помощни функции за статичните задачи ---------- */
+  function N(prompt, answer, hints, explanation, unit, tolerance) {
+    var e = { type: "number", prompt: prompt, answer: answer, hints: hints, explanation: explanation };
+    if (unit) e.unit = unit;
+    if (tolerance != null) e.tolerance = tolerance;
+    else if (typeof answer === "number" && answer % 1 !== 0) e.tolerance = 0.001;
+    return e;
+  }
+  /* Изборите се завъртат с отместване, което зависи от текста на задачата. Така верният отговор
+     не е все на едно място, а редът е един и същ при всяко зареждане. */
+  function rot(prompt, n) { var h = 0; for (var i = 0; i < prompt.length; i++) h = (h * 31 + prompt.charCodeAt(i)) % 9973; return h % n; }
+  function C(prompt, choices, answer, hints, explanation) {
+    var k = rot(prompt, choices.length), ch = choices.slice(k).concat(choices.slice(0, k));
+    return { type: "choice", prompt: prompt, choices: ch, answer: (answer - k + choices.length) % choices.length, hints: hints, explanation: explanation };
+  }
+  function M(prompt, choices, answer, hints, explanation) {
+    var n = choices.length, k = rot(prompt, n), ch = choices.slice(k).concat(choices.slice(0, k));
+    return { type: "multi", prompt: prompt, choices: ch, answer: answer.map(function (a) { return (a - k + n) % n; }).sort(function (a, b) { return a - b; }), hints: hints, explanation: explanation };
+  }
+  function T(prompt, answer, hints, explanation) {
+    return { type: "text", prompt: prompt, answer: Array.isArray(answer) ? answer : [answer], hints: hints, explanation: explanation };
+  }
+
+  /* ---------- помощни функции за генераторите ---------- */
+  function ri(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
+  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+  function shuffle(rng, arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  /* задача с избор: верният отговор + различни грешни, разбъркани */
+  function choiceEx(rng, prompt, correct, wrong, hints, explanation) {
+    var opts = [String(correct)];
+    for (var i = 0; i < wrong.length && opts.length < 4; i++) {
+      var w = String(wrong[i]);
+      if (opts.indexOf(w) < 0) opts.push(w);
+    }
+    var sh = shuffle(rng, opts);
+    return { type: "choice", prompt: prompt, choices: sh, answer: sh.indexOf(String(correct)), hints: hints, explanation: explanation };
+  }
+  function numEx(prompt, answer, hints, explanation, unit) {
+    var e = { type: "number", prompt: prompt, answer: answer, hints: hints, explanation: explanation };
+    if (unit) e.unit = unit;
+    return e;
+  }
+  /* число за показване: десетична запетая */
+  function fmt(x) { return String(Math.round(x * 1e6) / 1e6).replace(".", ","); }
+  /* код за показване: всеки ред в <code>, отстъпът – с неразделими интервали, < и > – като &lt; и &gt; */
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function code(lines) {
+    return lines.map(function (l) {
+      var m = /^( *)(.*)$/.exec(l), ind = "";
+      for (var i = 0; i < m[1].length; i++) ind += "&nbsp;";
+      return ind + "<code>" + esc(m[2]) + "</code>";
+    }).join("<br>");
+  }
+
+  K.registerSubject({ id: S, name: "Компютърно моделиране и ИТ", color: "#0A2A66", icon: "💻" });
+
+  var G = K.registerGenerator;
+  var skills = [];
+  function add(s) { s.subject = S; skills.push(s); }
+
+  /* =================== ГЕНЕРАТОРИ: 3.–6. клас =================== */
+
+  /* --- 3 кл.: робот на решетка. Колони А–Д отляво надясно, редове 1–5 отдолу нагоре. --- */
+  var COLS = ["А", "Б", "В", "Г", "Д"];
+  var ARROW = { "↑": [0, 1], "↓": [0, -1], "→": [1, 0], "←": [-1, 0] };
+  function cellName(c, r) { return COLS[c] + (r + 1); }
+  function inGrid(c, r) { return c >= 0 && c < 5 && r >= 0 && r < 5; }
+  function runMoves(c, r, moves) {
+    for (var i = 0; i < moves.length; i++) { var d = ARROW[moves[i]]; c += d[0]; r += d[1]; }
+    return [c, r];
+  }
+  var GRID_NOTE = " (Колоните са А, Б, В, Г, Д отляво надясно. Редовете са 1–5 отдолу нагоре.)";
+  G("itGridMoves", function (rng) {
+    var k = ri(rng, 0, 1), c0 = ri(rng, 0, 4), r0 = ri(rng, 0, 4), moves = [], c = c0, r = r0, n = ri(rng, 3, 6), keys = Object.keys(ARROW);
+    while (moves.length < n) {
+      var m = pick(rng, keys), d = ARROW[m];
+      if (inGrid(c + d[0], r + d[1])) { moves.push(m); c += d[0]; r += d[1]; }
+    }
+    if (c === c0 && r === r0) { /* да не се връща в началото */
+      for (var t = 0; t < keys.length; t++) { var d2 = ARROW[keys[t]]; if (inGrid(c + d2[0], r + d2[1])) { moves.push(keys[t]); c += d2[0]; r += d2[1]; break; } }
+    }
+    var end = cellName(c, r), start = cellName(c0, r0), seq = moves.join(" ");
+    if (k === 0) {
+      var wrong = [];
+      var flipV = runMoves(c0, r0, moves.map(function (m) { return m === "↑" ? "↓" : m === "↓" ? "↑" : m; }));
+      var flipH = runMoves(c0, r0, moves.map(function (m) { return m === "→" ? "←" : m === "←" ? "→" : m; }));
+      var less = runMoves(c0, r0, moves.slice(0, -1));
+      [flipV, flipH, less].forEach(function (p) { if (inGrid(p[0], p[1])) wrong.push(cellName(p[0], p[1])); });
+      for (var dc = -1; dc <= 1; dc++) for (var dr = -1; dr <= 1; dr++) if (inGrid(c + dc, r + dr)) wrong.push(cellName(c + dc, r + dr));
+      wrong = wrong.filter(function (w) { return w !== end; });
+      return choiceEx(rng, "Роботът е в клетка " + start + ". Изпълнява командите: " + seq + ". В коя клетка спира?" + GRID_NOTE, end, wrong,
+        ["Изпълнявай командите една по една. ↑ е нагоре с един ред, → е надясно с една колона.",
+          "Брой: колко пъти отива надясно и колко наляво, колко нагоре и колко надолу."],
+        "От " + start + " след " + seq + " роботът стига до " + end + ".");
+    }
+    /* кой път води до целта */
+    var good = moves.slice(), bad = [];
+    var v1 = moves.map(function (m) { return m === "↑" ? "↓" : m === "↓" ? "↑" : m; });
+    var v2 = moves.map(function (m) { return m === "→" ? "←" : m === "←" ? "→" : m; });
+    var v3 = moves.slice(0, -1);
+    var v4 = moves.concat([moves[moves.length - 1]]);
+    [v1, v2, v3, v4].forEach(function (v) {
+      var p = runMoves(c0, r0, v);
+      if (v.length && (p[0] !== c || p[1] !== r)) bad.push(v.join(" "));
+    });
+    return choiceEx(rng, "Роботът е в клетка " + start + " и трябва да стигне до " + end + ". Кои команди го водят точно там?" + GRID_NOTE, seq, bad,
+      ["Провери всеки път стъпка по стъпка, като започнеш от " + start + ".",
+        "От " + start + " до " + end + ": сравни колоните (буквите) и редовете (числата)."],
+      "Командите " + seq + " водят от " + start + " до " + end + ".");
+  });
+
+  /* --- 3 кл.: блок „повтори“ --- */
+  var HEROES = ["Котето", "Кучето", "Роботът", "Зайчето", "Пиленцето"];
+  G("itRepeat", function (rng) {
+    var k = ri(rng, 0, 2), h = pick(rng, HEROES);
+    if (k === 0) {
+      var n = ri(rng, 2, 9), s = pick(rng, [2, 3, 5, 10]);
+      return numEx(h + " изпълнява: повтори " + n + " пъти [ премести се с " + s + " стъпки ]. С колко стъпки общо се премества?", n * s,
+        ["Блокът вътре се изпълнява толкова пъти, колкото пише в „повтори“.", "Всеки път по " + s + " стъпки, общо " + n + " пъти: " + n + " · " + s + "."],
+        n + " · " + s + " = " + (n * s) + " стъпки.");
+    }
+    if (k === 1) {
+      var a = ri(rng, 2, 5), b = ri(rng, 2, 5);
+      return numEx(h + " изпълнява: повтори " + a + " пъти [ повтори " + b + " пъти [ скочи ] ]. Колко пъти скача общо?", a * b,
+        ["Вътрешният блок прави " + b + " скока. Външният го повтаря " + a + " пъти.", "Умножи: " + a + " · " + b + "."],
+        a + " · " + b + " = " + (a * b) + " скока.");
+    }
+    var m = ri(rng, 2, 8);
+    return numEx(h + " изпълнява: повтори " + m + " пъти [ нарисувай звезда, нарисувай кръг ]. Колко фигури рисува общо?", 2 * m,
+      ["При всяко повторение се рисуват 2 фигури.", "Повторенията са " + m + ". Умножи по 2."],
+      m + " · 2 = " + (2 * m) + " фигури.");
+  });
+
+  /* --- 4 кл.: големина на файл --- */
+  var UNIT_POW = { "B": 0, "KB": 1, "MB": 2, "GB": 3 };
+  G("itFileSize", function (rng) {
+    var k = ri(rng, 0, 2);
+    if (k === 0) {
+      var names = shuffle(rng, ["снимка.jpg", "песен.mp3", "филм.mp4", "игра.zip", "текст.docx", "рисунка.png"]).slice(0, 4);
+      var units = shuffle(rng, ["B", "KB", "MB", "GB"]);
+      var files = names.map(function (nm, i) { return { n: nm, v: ri(rng, 2, 900), u: units[i] }; });
+      var biggest = rng() < 0.5;
+      var best = files.reduce(function (a, f) { return (biggest ? UNIT_POW[f.u] > UNIT_POW[a.u] : UNIT_POW[f.u] < UNIT_POW[a.u]) ? f : a; });
+      var label = function (f) { return f.n + " – " + f.v + " " + f.u; };
+      return choiceEx(rng, "Кой файл е " + (biggest ? "най-голям" : "най-малък") + "?", label(best), files.filter(function (f) { return f !== best; }).map(label),
+        ["Сравни първо мерните единици: B &lt; KB &lt; MB &lt; GB.", "Всяка следваща единица е около 1000 пъти по-голяма. Числото пред нея е по-малко от 1000."],
+        "Единиците са B (байт), KB, MB и GB. " + best.v + " " + best.u + " е " + (biggest ? "най-голямата" : "най-малката") + " стойност.");
+    }
+    if (k === 1) {
+      var from = pick(rng, ["KB", "MB", "GB"]), to = from === "KB" ? "B" : from === "MB" ? "KB" : "MB", v = ri(rng, 2, 9);
+      return numEx("1 " + from + " = 1000 " + to + ". Колко " + to + " са " + v + " " + from + "?", v * 1000,
+        ["Всеки " + from + " е 1000 " + to + ".", "Умножи " + v + " по 1000."],
+        v + " · 1000 = " + (v * 1000) + " " + to + ".");
+    }
+    var size = pick(rng, [1, 2, 4]), drive = size * pick(rng, [2, 4, 8, 16]);
+    return numEx("Флашката е " + drive + " GB. Един филм е " + size + " GB. Колко такива филма се побират най-много?", drive / size,
+      ["Раздели мястото на флашката на големината на един филм.", drive + " : " + size + " = ?"],
+      drive + " : " + size + " = " + (drive / size) + " филма.");
+  });
+
+  /* --- 4 кл.: „ако … иначе“ --- */
+  G("itIfElse", function (rng) {
+    var k = ri(rng, 0, 2), h = pick(rng, HEROES), lim = ri(rng, 5, 20);
+    if (k === 0) {
+      var x = ri(rng, 1, 30); if (x === lim) x++;
+      var yes = x > lim;
+      return choiceEx(rng, "Ако числото е по-голямо от " + lim + ", " + h.toLowerCase() + " казва „Голямо“, иначе казва „Малко“. Числото е " + x + ". Какво казва?", yes ? "„Голямо“" : "„Малко“", [yes ? "„Малко“" : "„Голямо“", "Казва и двете", "Не казва нищо"],
+        ["Провери условието: " + x + " по-голямо ли е от " + lim + "?", "Ако условието е вярно, се изпълнява първата част. Ако не е – частта след „иначе“."],
+        x + (yes ? " е по-голямо от " : " не е по-голямо от ") + lim + ", затова казва " + (yes ? "„Голямо“" : "„Малко“") + ".");
+    }
+    if (k === 1) {
+      var nums = [], i, cnt = 0;
+      for (i = 0; i < 6; i++) { var v = ri(rng, 1, 30); if (v === lim) v++; nums.push(v); }
+      nums.forEach(function (v) { if (v > lim) cnt++; });
+      return numEx("За всяко от числата " + nums.join(", ") + ": ако числото е по-голямо от " + lim + ", " + h.toLowerCase() + " скача. Колко пъти скача?", cnt,
+        ["Провери числата едно по едно.", "Брой само числата, по-големи от " + lim + "."],
+        "По-големи от " + lim + " са " + cnt + " от числата, затова скача " + cnt + " пъти.");
+    }
+    var even = ri(rng, 0, 1), y = ri(rng, 2, 40);
+    var isEven = y % 2 === 0;
+    return choiceEx(rng, "Ако числото е четно, " + h.toLowerCase() + " отива наляво, иначе отива надясно. Числото е " + y + ". Накъде отива?", isEven ? "наляво" : "надясно", [isEven ? "надясно" : "наляво", "остава на място", "нагоре"],
+      ["Четните числа се делят на 2 без остатък.", "Погледни последната цифра на " + y + ": 0, 2, 4, 6 и 8 показват четно число."],
+      y + (isEven ? " е четно – отива наляво." : " е нечетно – отива надясно."));
+  });
+
+  /* --- 4 кл.: повторение с условие --- */
+  G("itRepeatUntil", function (rng) {
+    var k = ri(rng, 0, 1), a = ri(rng, 0, 10), d = ri(rng, 2, 6), L = a + ri(rng, 6, 30);
+    var x = a, n = 0;
+    while (!(x > L)) { x += d; n++; }
+    var base = "Числото е " + a + ". Повтаряй, докато числото стане по-голямо от " + L + ": добави " + d + ". ";
+    if (k === 0) return numEx(base + "Колко пъти се добавя " + d + "?", n,
+      ["Пиши числата: " + a + ", " + (a + d) + ", " + (a + 2 * d) + ", … Спри, когато минеш " + L + ".", "Брой колко пъти си добавил " + d + " до първото число, по-голямо от " + L + "."],
+      "Числото расте с " + d + ", докато стане " + x + " (по-голямо от " + L + "). Това са " + n + " повторения.");
+    return numEx(base + "Какво е числото накрая?", x,
+      ["Добавяй " + d + " и след всяко добавяне проверявай: по-голямо ли е от " + L + "?", "Спри при първото число, по-голямо от " + L + "."],
+      "Числата са " + a + ", " + (a + d) + ", … Първото по-голямо от " + L + " е " + x + ".");
+  });
+
+  /* --- 5 кл.: разширения на файлове --- */
+  var EXT = { txt: "текст", docx: "текст", odt: "текст", jpg: "изображение", png: "изображение", gif: "изображение", bmp: "изображение",
+    mp3: "звук", wav: "звук", mp4: "видео", avi: "видео", pptx: "презентация", odp: "презентация", xlsx: "електронна таблица", ods: "електронна таблица" };
+  var KINDS = ["текст", "изображение", "звук", "видео", "презентация", "електронна таблица"];
+  var BASENAMES = ["екскурзия", "проект", "домашно", "лято", "клас", "рожден-ден", "урок"];
+  G("itFileExt", function (rng) {
+    var k = ri(rng, 0, 1), exts = Object.keys(EXT);
+    if (k === 0) {
+      var e = pick(rng, exts), kind = EXT[e];
+      return choiceEx(rng, "Файлът се казва „" + pick(rng, BASENAMES) + "." + e + "“. Какво съдържа?", kind, shuffle(rng, KINDS.filter(function (x) { return x !== kind; })),
+        ["Видът на файла се познава по разширението – буквите след последната точка.", "Разширението е ." + e + ". Спомни си: .jpg и .png са картинки, .mp3 – звук, .mp4 – видео."],
+        "Разширението ." + e + " е за файл с вид „" + kind + "“.");
+    }
+    var want = pick(rng, KINDS), okE = pick(rng, exts.filter(function (x) { return EXT[x] === want; }));
+    var others = shuffle(rng, exts.filter(function (x) { return EXT[x] !== want; }));
+    var used = {}; used[want] = 1;
+    var wrong = [];
+    others.forEach(function (x) { if (!used[EXT[x]] && wrong.length < 3) { used[EXT[x]] = 1; wrong.push(x); } });
+    var b = pick(rng, BASENAMES);
+    return choiceEx(rng, "Кой файл е от вида „" + want + "“?", b + "." + okE, wrong.map(function (x) { return b + "." + x; }),
+      ["Гледай разширението след точката.", "Търсиш вид „" + want + "“."],
+      "„" + b + "." + okE + "“ – разширението ." + okE + " е за „" + want + "“.");
+  });
+
+  /* --- 5 кл.: пиксели --- */
+  G("itPixels", function (rng) {
+    var k = ri(rng, 0, 1), w = ri(rng, 4, 40) * 5, h = ri(rng, 4, 30) * 5;
+    if (k === 0) return numEx("Растерно изображение е широко " + w + " пиксела и високо " + h + " пиксела. От колко пиксела се състои?", w * h,
+      ["Пикселите са подредени в редове и колони – като клетки в правоъгълник.", "Умножи ширината по височината: " + w + " · " + h + "."],
+      w + " · " + h + " = " + (w * h) + " пиксела.");
+    var w2 = ri(rng, 5, 30), h2 = ri(rng, 5, 30), f = pick(rng, [2, 3]);
+    return numEx("Изображение е " + w2 + " × " + h2 + " пиксела. Увеличаваш го " + f + " пъти и по ширина, и по височина. Колко пиксела има новото изображение?", w2 * f * h2 * f,
+      ["Новата ширина е " + w2 + " · " + f + ", а новата височина е " + h2 + " · " + f + ".", "Умножи новата ширина по новата височина: " + (w2 * f) + " · " + (h2 * f) + "."],
+      (w2 * f) + " · " + (h2 * f) + " = " + (w2 * f * h2 * f) + " пиксела – " + (f * f) + " пъти повече от преди.");
+  });
+
+  /* --- 5 кл.: мащабиране без изкривяване --- */
+  G("itResize", function (rng) {
+    var base = pick(rng, [[4, 3], [3, 2], [16, 9], [5, 4], [1, 1], [2, 3]]), m = ri(rng, 4, 40) * 5, m2 = ri(rng, 2, 40) * 5;
+    while (m2 === m) m2 = ri(rng, 2, 40) * 5;
+    var W = base[0] * m, H = base[1] * m, W2 = base[0] * m2, H2 = base[1] * m2;
+    var byW = rng() < 0.5;
+    if (byW) return numEx("Снимката е " + W + " × " + H + " пиксела (ширина × височина). Променяш ширината на " + W2 + " пиксела, като пазиш пропорциите. Каква става височината в пиксели?", H2,
+      ["Пропорциите се пазят, когато ширината и височината се променят еднакъв брой пъти.", "Височината се отнася към ширината както " + H + " към " + W + ". Пресметни " + W2 + " · " + H + " : " + W + "."],
+      W2 + " · " + H + " : " + W + " = " + H2 + " пиксела.");
+    return numEx("Снимката е " + W + " × " + H + " пиксела (ширина × височина). Променяш височината на " + H2 + " пиксела, като пазиш пропорциите. Каква става ширината в пиксели?", W2,
+      ["Пропорциите се пазят, когато ширината и височината се променят еднакъв брой пъти.", "Ширината се отнася към височината както " + W + " към " + H + ". Пресметни " + H2 + " · " + W + " : " + H + "."],
+      H2 + " · " + W + " : " + H + " = " + W2 + " пиксела.");
+  });
+
+  /* --- 5 кл.: правилен многоъгълник с повторение --- */
+  var POLY = { 3: "триъгълник", 4: "квадрат", 5: "петоъгълник", 6: "шестоъгълник", 8: "осмоъгълник", 9: "деветоъгълник", 10: "десетоъгълник", 12: "дванадесетоъгълник" };
+  G("itPolygonTurn", function (rng) {
+    var k = ri(rng, 0, 2), n = pick(rng, [3, 4, 5, 6, 8, 9, 10, 12]), a = 360 / n, s = pick(rng, [20, 30, 40, 50, 60, 100]);
+    if (k === 0) return numEx("Героят чертае правилен " + POLY[n] + ": повтори " + n + " пъти [ напред " + s + ", завий надясно на ? градуса ]. Какво число трябва да е на мястото на въпросителния знак?", a,
+      ["За една обиколка героят се завърта общо на 360°.", "Завъртанията са " + n + " и са еднакви: 360 : " + n + "."],
+      "360° : " + n + " = " + a + "°.", "°");
+    if (k === 1) return numEx("Програма: повтори ? пъти [ напред " + s + ", завий надясно на " + a + " градуса ]. Колко пъти трябва да се повтори, за да се затвори правилен многоъгълник?", n,
+      ["Героят трябва да се завърти общо на 360°.", "Колко пъти по " + a + "° правят 360°? Пресметни 360 : " + a + "."],
+      "360 : " + a + " = " + n + ", значи многоъгълникът е " + POLY[n] + ".");
+    return numEx("Програма: повтори " + n + " пъти [ напред " + s + ", завий надясно на " + a + " градуса ]. Колко стъпки е обиколката на начертаната фигура?", n * s,
+      ["Всяка страна е " + s + " стъпки.", "Страните са " + n + ": " + n + " · " + s + "."],
+      n + " · " + s + " = " + (n * s) + " стъпки.");
+  });
+
+  /* --- 5 кл.: размяна, броене, най-голямо --- */
+  G("itTraceSwap", function (rng) {
+    var k = ri(rng, 0, 2);
+    if (k === 0) {
+      var a = ri(rng, 1, 30), b = ri(rng, 1, 30); while (b === a) b = ri(rng, 1, 30);
+      var ask = pick(rng, ["a", "b"]);
+      return numEx("a = " + a + ", b = " + b + ". Изпълняваме по ред: 1) t = a; 2) a = b; 3) b = t. Колко е " + ask + " накрая?", ask === "a" ? b : a,
+        ["t пази старата стойност на a.", "След стъпка 2 a взима стойността на b, а след стъпка 3 b взима старата стойност на a."],
+        "Стойностите се разменят: a = " + b + ", b = " + a + ".");
+    }
+    if (k === 1) {
+      var x = [ri(rng, 1, 50), ri(rng, 1, 50), ri(rng, 1, 50)], mode = pick(rng, ["max", "min"]);
+      var res = mode === "max" ? Math.max.apply(null, x) : Math.min.apply(null, x), sign = mode === "max" ? "по-голямо" : "по-малко";
+      return numEx("a = " + x[0] + ", b = " + x[1] + ", c = " + x[2] + ". Алгоритъм: m = a; ако b е " + sign + " от m, то m = b; ако c е " + sign + " от m, то m = c. Колко е m накрая?", res,
+        ["Започни с m = " + x[0] + ". После сравни m с b, а после – с c.", "Алгоритъмът намира " + (mode === "max" ? "най-голямото" : "най-малкото") + " от трите числа."],
+        "m е " + (mode === "max" ? "най-голямото" : "най-малкото") + " от " + x.join(", ") + ", т.е. " + res + ".");
+    }
+    var list = [], lim = ri(rng, 4, 12), cnt = 0;
+    for (var i = 0; i < 6; i++) list.push(ri(rng, 1, 20));
+    list.forEach(function (v) { if (v > lim) cnt++; });
+    return numEx("брояч = 0. За всяко число от " + list.join(", ") + ": ако числото е по-голямо от " + lim + ", то брояч = брояч + 1. Колко е брояч накрая?", cnt,
+      ["Брояч се увеличава с 1 само за числата, по-големи от " + lim + ".", "Провери шестте числа едно по едно."],
+      "Числата, по-големи от " + lim + ", са " + cnt + ", затова брояч = " + cnt + ".");
+  });
+
+  /* --- 5 кл.: клетка и област в електронна таблица --- */
+  var LET = "ABCDEFGH";
+  G("itCellRange", function (rng) {
+    var k = ri(rng, 0, 1);
+    if (k === 0) {
+      var c1 = ri(rng, 0, 4), c2 = c1 + ri(rng, 0, 3), r1 = ri(rng, 1, 6), r2 = r1 + ri(rng, 1, 6);
+      var rows = r2 - r1 + 1, cols = c2 - c1 + 1;
+      return numEx("Колко клетки има в областта " + LET[c1] + r1 + ":" + LET[c2] + r2 + "?", rows * cols,
+        ["Областта е правоъгълник от горната лява до долната дясна клетка.", "Колоните са от " + LET[c1] + " до " + LET[c2] + ", редовете – от " + r1 + " до " + r2 + ". Умножи броя на колоните по броя на редовете."],
+        "Колони: " + cols + ", редове: " + rows + ". " + cols + " · " + rows + " = " + (rows * cols) + " клетки.");
+    }
+    var c = ri(rng, 1, 6), r = ri(rng, 2, 9), good = LET[c] + r;
+    return choiceEx(rng, "Коя е клетката в колона " + LET[c] + " и ред " + r + "?", good, [LET[c] + (r + 1), LET[c - 1] + r, LET[c + 1] + r, LET[c] + (r - 1)],
+      ["Адресът на клетка е буквата на колоната и после номерът на реда.", "Буквата е " + LET[c] + "."],
+      "Адресът е " + good + ": колона " + LET[c] + ", ред " + r + ".");
+  });
+
+  /* --- 6 кл.: единици за информация --- */
+  var UNITS6 = [
+    ["байта", "бита", 8, "1 байт = 8 бита"], ["килобайта (KB)", "байта", 1000, "1 KB = 1000 байта"], ["кибибайта (KiB)", "байта", 1024, "1 KiB = 1024 байта"],
+    ["мегабайта (MB)", "килобайта (KB)", 1000, "1 MB = 1000 KB"], ["мебибайта (MiB)", "кибибайта (KiB)", 1024, "1 MiB = 1024 KiB"], ["гигабайта (GB)", "мегабайта (MB)", 1000, "1 GB = 1000 MB"]
+  ];
+  G("itUnits", function (rng) {
+    var u = pick(rng, UNITS6), n = ri(rng, 2, 16), down = rng() < 0.6;
+    if (down) return numEx("Колко " + u[1] + " са " + n + " " + u[0] + "? (" + u[3] + ")", n * u[2],
+      ["От по-голяма към по-малка единица се умножава.", "Умножи " + n + " по " + u[2] + "."],
+      n + " · " + u[2] + " = " + (n * u[2]) + " " + u[1] + ".");
+    return numEx("Колко " + u[0] + " са " + (n * u[2]) + " " + u[1] + "? (" + u[3] + ")", n,
+      ["От по-малка към по-голяма единица се дели.", "Раздели " + (n * u[2]) + " на " + u[2] + "."],
+      (n * u[2]) + " : " + u[2] + " = " + n + " " + u[0] + ".");
+  });
+
+  /* --- 6 кл.: колко страници ще се отпечатат --- */
+  G("itPrintPages", function (rng) {
+    var a = ri(rng, 1, 6), b = a + ri(rng, 1, 5), c = b + ri(rng, 2, 6), copies = ri(rng, 1, 5), d = c + ri(rng, 1, 4);
+    var two = rng() < 0.5, spec = two ? a + "-" + b + ", " + c + "-" + d : a + "-" + b + ", " + c;
+    var count = (b - a + 1) + (two ? d - c + 1 : 1);
+    return numEx("В полето „Страници“ пишеш „" + spec + "“ и избираш " + copies + (copies === 1 ? " копие" : " копия") + ". Колко страници ще отпечата принтерът общо?", count * copies,
+      ["„" + a + "-" + b + "“ значи всички страници от " + a + " до " + b + " включително.", "Преброй страниците в едно копие и умножи по броя на копията."],
+      "В едно копие има " + count + " страници. " + count + " · " + copies + " = " + (count * copies) + ".");
+  });
+
+  /* --- 6 кл.: формула в клетка --- */
+  var FORMS = [
+    ["=A1+B1*C1", function (a, b, c) { return a + b * c; }], ["=(A1+B1)*C1", function (a, b, c) { return (a + b) * c; }],
+    ["=A1*B1-C1", function (a, b, c) { return a * b - c; }], ["=A1-B1+C1", function (a, b, c) { return a - b + c; }],
+    ["=A1*2+B1", function (a, b) { return a * 2 + b; }], ["=(A1+B1)/C1", function (a, b, c) { return (a + b) / c; }],
+    ["=A1+B1+C1", function (a, b, c) { return a + b + c; }], ["=A1*(B1-C1)", function (a, b, c) { return a * (b - c); }]
+  ];
+  G("itFormula", function (rng) {
+    var f, a, b, c, v, tries = 0;
+    do {
+      f = pick(rng, FORMS); a = ri(rng, 1, 20); b = ri(rng, 1, 12); c = ri(rng, 1, 9); v = f[1](a, b, c); tries++;
+    } while ((v % 1 !== 0 || v < 0) && tries < 50);
+    if (v % 1 !== 0 || v < 0) { f = FORMS[0]; v = a + b * c; }
+    return numEx("В A1 е " + a + ", в B1 е " + b + ", в C1 е " + c + ". В D1 е формулата " + f[0] + ". Какво число показва D1?", v,
+      ["Замести адресите с числата от клетките.", "Спазвай реда на действията: първо скобите, после * и /, накрая + и −."],
+      "Формулата " + f[0] + " дава " + v + ".");
+  });
+
+  /* --- 6 кл.: SUM, AVERAGE, MIN, MAX --- */
+  G("itFunctions", function (rng) {
+    var vals = [], i, n = 5;
+    for (i = 0; i < n; i++) vals.push(ri(rng, 1, 30));
+    var fn = pick(rng, ["SUM", "AVERAGE", "MIN", "MAX"]), from = ri(rng, 1, 2), to = ri(rng, from + 2, 5);
+    var part = vals.slice(from - 1, to);
+    if (fn === "AVERAGE") { /* средното да е цяло число */
+      var s0 = part.reduce(function (x, y) { return x + y; }, 0), r = s0 % part.length;
+      if (r) vals[to - 1] += part.length - r;
+      part = vals.slice(from - 1, to);
+    }
+    var sum = part.reduce(function (x, y) { return x + y; }, 0);
+    var res = fn === "SUM" ? sum : fn === "AVERAGE" ? sum / part.length : fn === "MIN" ? Math.min.apply(null, part) : Math.max.apply(null, part);
+    var cells = vals.map(function (v, j) { return "A" + (j + 1) + " = " + v; }).join(", ");
+    var what = { SUM: "сумата", AVERAGE: "средното аритметично", MIN: "най-малкото число", MAX: "най-голямото число" }[fn];
+    return numEx("Клетките са: " + cells + ". Какво показва формулата =" + fn + "(A" + from + ":A" + to + ")?", res,
+      [fn + " намира " + what + ".", "Внимание: областта A" + from + ":A" + to + " съдържа само клетките от A" + from + " до A" + to + "."],
+      "В областта са " + part.join(", ") + ". " + fn + " дава " + res + ".");
+  });
+
+  /* --- 6 кл.: мегапиксели и dpi --- */
+  var MP = [[4000, 3000], [3000, 2000], [6000, 4000], [2000, 1500], [4000, 2000], [5000, 4000], [8000, 6000], [2500, 2000]];
+  G("itMegapixels", function (rng) {
+    var k = ri(rng, 0, 2);
+    if (k === 0) {
+      var p = pick(rng, MP), mp = p[0] * p[1] / 1000000;
+      return numEx("Фотоапарат прави снимки " + p[0] + " × " + p[1] + " пиксела. Колко мегапиксела е снимката? (1 мегапиксел = 1 000 000 пиксела)", mp,
+        ["Първо намери броя на всички пиксели: ширина · височина.", p[0] + " · " + p[1] + " = " + (p[0] * p[1]) + ". Раздели на 1 000 000."],
+        p[0] + " · " + p[1] + " = " + (p[0] * p[1]) + " пиксела = " + fmt(mp) + " мегапиксела.");
+    }
+    var inch = ri(rng, 2, 10), dpi = pick(rng, [100, 150, 200, 300, 600]);
+    if (k === 1) return numEx("Сканираш снимка, широка " + inch + " инча, с разделителна способност " + dpi + " dpi (точки на инч). Колко пиксела е широко изображението?", inch * dpi,
+      ["dpi показва колко точки (пиксела) има в един инч.", "Умножи инчовете по dpi: " + inch + " · " + dpi + "."],
+      inch + " · " + dpi + " = " + (inch * dpi) + " пиксела.");
+    return numEx("Изображение, широко " + (inch * dpi) + " пиксела, се отпечатва с " + dpi + " dpi. Колко инча ще е широко?", inch,
+      ["При " + dpi + " dpi всеки инч съдържа " + dpi + " пиксела.", "Раздели " + (inch * dpi) + " на " + dpi + "."],
+      (inch * dpi) + " : " + dpi + " = " + inch + " инча.");
+  });
+
+  /* =================== ГЕНЕРАТОРИ: код на Python (6.–10. клас) =================== */
+  /* Всеки шаблон връща {lines, out: [изведени редове], ask, wrong?}. Отговорът се смята тук, направо;
+     koren/tmp/it/check.js го проверява отделно със собствен малък интерпретатор. */
+  var Q_NUM = "Какво число ще изведе програмата?", Q_LAST = "Кое е последното число, което ще изведе програмата?",
+    Q_COUNT = "Колко реда ще изведе програмата?", Q_WHAT = "Какво ще изведе програмата?";
+  function codeEx(rng, t, hints, explanation) {
+    var prompt = "Програма на Python:<br>" + code(t.lines) + "<br>" + t.ask;
+    if (t.ask === Q_COUNT) return numEx(prompt, t.out.length, hints, explanation);
+    if (t.ask === Q_LAST) return numEx(prompt, Number(t.out[t.out.length - 1]), hints, explanation);
+    if (t.ask === Q_NUM) return numEx(prompt, Number(t.out[0]), hints, explanation);
+    return choiceEx(rng, prompt, t.out[0], t.wrong, hints, explanation);
+  }
+  function tri(n) { return n * (n + 1) / 2; }
+
+  /* --- 6 кл.: променливи и присвояване --- */
+  G("itCodeVars", function (rng) {
+    var k = ri(rng, 0, 4), A = ri(rng, 2, 20), B = ri(rng, 2, 20), t;
+    if (k === 0) {
+      var askA = rng() < 0.5;
+      t = { lines: ["a = " + A, "b = " + B, "a = a + b", "b = a - b", "print(" + (askA ? "a" : "b") + ")"], out: [String(askA ? A + B : A)], ask: Q_NUM };
+      return codeEx(rng, t, ["Следи стойностите ред по ред. След третия ред a = " + (A + B) + ".", "На четвъртия ред b взима стойността a − b с новото a."],
+        "След a = a + b имаме a = " + (A + B) + ". После b = " + (A + B) + " − " + B + " = " + A + ". Програмата извежда " + t.out[0] + ".");
+    }
+    if (k === 1) {
+      var K2 = ri(rng, 2, 5), D = ri(rng, 1, 9);
+      t = { lines: ["x = " + A, "x = x * " + K2, "x = x - " + D, "print(x)"], out: [String(A * K2 - D)], ask: Q_NUM };
+      return codeEx(rng, t, ["Знакът = не е „равно“, а „запиши в променливата“. Вдясно се използва старата стойност.", "x става " + A + " · " + K2 + ", после от това се вади " + D + "."],
+        A + " · " + K2 + " = " + (A * K2) + "; " + (A * K2) + " − " + D + " = " + (A * K2 - D) + ".");
+    }
+    if (k === 2) {
+      while (B === A) B = ri(rng, 2, 20);
+      t = { lines: ["a = " + A, "b = " + B, "t = a", "a = b", "b = t", "print(a, b)"], out: [B + " " + A], ask: Q_WHAT, wrong: [A + " " + B, B + " " + B, A + " " + A] };
+      return codeEx(rng, t, ["t пази старата стойност на a.", "Трите реда с t разменят стойностите на a и b."],
+        "Стойностите се разменят: a = " + B + ", b = " + A + ". print(a, b) извежда „" + B + " " + A + "“.");
+    }
+    if (k === 3) {
+      var x = ri(rng, 1, 9), y = ri(rng, 1, 9);
+      t = { lines: ["a = \"" + x + "\"", "b = \"" + y + "\"", "print(a + b)"], out: ["" + x + y], ask: Q_WHAT, wrong: [String(x + y), x + " + " + y, "ab"] };
+      if (String(x + y) === "" + x + y) t.wrong = [x + " + " + y, "ab", x + " " + y];
+      return codeEx(rng, t, ["Кавичките показват, че стойностите са текст (низ), а не числа.", "При текст знакът + долепя двата текста един до друг."],
+        "\"" + x + "\" + \"" + y + "\" е „" + x + y + "“ – текстовете се долепят.");
+    }
+    t = { lines: ["x = " + A, "y = x", "x = x + " + B, "print(y)"], out: [String(A)], ask: Q_NUM };
+    return codeEx(rng, t, ["y = x записва в y стойността, която x има в този момент.", "После се променя само x, а y не се пипа."],
+      "y получава " + A + ". След това се променя само x, затова y остава " + A + ".");
+  });
+
+  /* --- 6 кл.: условие и цикъл --- */
+  G("itCodeBranch", function (rng) {
+    var k = ri(rng, 0, 3), t;
+    if (k === 0) {
+      var x = ri(rng, 1, 50), y = ri(rng, 1, 50); while (y === x) y = ri(rng, 1, 50);
+      t = { lines: ["x = " + x, "y = " + y, "if x > y:", "    print(x)", "else:", "    print(y)"], out: [String(Math.max(x, y))], ask: Q_NUM };
+      return codeEx(rng, t, ["Провери условието x > y с числата.", "Ако условието е вярно, се изпълнява редът под if, иначе – редът под else."],
+        "Програмата извежда по-голямото от двете числа: " + Math.max(x, y) + ".");
+    }
+    if (k === 1) {
+      var a = ri(rng, 0, 5), b = a + ri(rng, 2, 9), one = a === 0 && rng() < 0.5;
+      var r = one ? "range(" + b + ")" : "range(" + a + ", " + b + ")", n = one ? b : b - a;
+      t = { lines: ["for i in " + r + ":", "    print(\"*\")"], out: [], ask: Q_COUNT };
+      for (var i = 0; i < n; i++) t.out.push("*");
+      return codeEx(rng, t, ["range(a, b) дава числата от a до b, без b. range(b) започва от 0.", one ? "range(" + b + ") е 0, 1, …, " + (b - 1) + "." : "Числата са от " + a + " до " + (b - 1) + ". Преброй ги: " + b + " − " + a + "."],
+        "Цикълът се изпълнява " + n + " пъти, затова се извеждат " + n + " реда.");
+    }
+    if (k === 2) {
+      var N = ri(rng, 3, 10);
+      t = { lines: ["s = 0", "for i in range(1, " + (N + 1) + "):", "    s = s + i", "print(s)"], out: [String(tri(N))], ask: Q_NUM };
+      return codeEx(rng, t, ["i минава през 1, 2, …, " + N + ". Числото " + (N + 1) + " не влиза.", "s събира тези числа: 1 + 2 + … + " + N + "."],
+        "1 + 2 + … + " + N + " = " + tri(N) + ".");
+    }
+    var temp = ri(rng, 10, 35), lim = pick(rng, [20, 25, 30]); if (temp === lim) temp++;
+    var hot = temp >= lim;
+    t = { lines: ["t = " + temp, "if t >= " + lim + ":", "    print(\"плаж\")", "else:", "    print(\"парк\")"], out: [hot ? "плаж" : "парк"], ask: Q_WHAT, wrong: [hot ? "парк" : "плаж", "плаж парк", "нищо"] };
+    return codeEx(rng, t, ["&gt;= значи „по-голямо или равно“.", "Сравни " + temp + " и " + lim + "."],
+      temp + (hot ? " е по-голямо или равно на " : " е по-малко от ") + lim + ", затова програмата извежда „" + t.out[0] + "“.");
+  });
+
+  /* --- 7 кл.: цикли --- */
+  G("itCodeLoops7", function (rng) {
+    var k = ri(rng, 0, 4), t, s, i;
+    if (k === 0) {
+      var a = ri(rng, 1, 6), b = a + ri(rng, 3, 7);
+      for (s = 0, i = a; i < b; i++) s += i;
+      t = { lines: ["s = 0", "for i in range(" + a + ", " + b + "):", "    s = s + i", "print(s)"], out: [String(s)], ask: Q_NUM };
+      return codeEx(rng, t, ["range(" + a + ", " + b + ") дава числата от " + a + " до " + (b - 1) + ".", "Събери тези числа."], "Сумата на числата от " + a + " до " + (b - 1) + " е " + s + ".");
+    }
+    if (k === 1) {
+      var n = ri(rng, 10, 40), d = ri(rng, 2, 7), c = Math.floor(n / d);
+      t = { lines: ["c = 0", "for i in range(1, " + (n + 1) + "):", "    if i % " + d + " == 0:", "        c = c + 1", "print(c)"], out: [String(c)], ask: Q_NUM };
+      return codeEx(rng, t, ["i % " + d + " == 0 е вярно, когато i се дели на " + d + " без остатък.", "Преброй кратните на " + d + " от 1 до " + n + ": " + d + ", " + (2 * d) + ", " + (3 * d) + ", …"],
+        "Кратните на " + d + " до " + n + " са " + c + ".");
+    }
+    if (k === 2) {
+      var x = ri(rng, 1, 5), L = ri(rng, 20, 200), st = 0, v = x;
+      while (v < L) { v *= 2; st++; }
+      t = { lines: ["x = " + x, "steps = 0", "while x < " + L + ":", "    x = x * 2", "    steps = steps + 1", "print(steps)"], out: [String(st)], ask: Q_NUM };
+      return codeEx(rng, t, ["Цикълът удвоява x, докато x стане " + L + " или повече.", "Пиши: " + x + ", " + (2 * x) + ", " + (4 * x) + ", … и брой удвояванията."],
+        "x стига " + v + " след " + st + " удвоявания.");
+    }
+    if (k === 3) {
+      var m = ri(rng, 3, 6), p = 1;
+      for (i = 1; i <= m; i++) p *= i;
+      t = { lines: ["p = 1", "for i in range(1, " + (m + 1) + "):", "    p = p * i", "print(p)"], out: [String(p)], ask: Q_NUM };
+      return codeEx(rng, t, ["p се умножава по 1, 2, …, " + m + ".", "Пресметни 1 · 2 · … · " + m + "."], "1 · 2 · … · " + m + " = " + p + ".");
+    }
+    var a2 = ri(rng, 0, 5), step = ri(rng, 2, 5), b2 = a2 + step * ri(rng, 2, 6) + ri(rng, 0, step - 1), last = a2;
+    t = { lines: ["for i in range(" + a2 + ", " + b2 + ", " + step + "):", "    print(i)"], out: [], ask: Q_LAST };
+    for (i = a2; i < b2; i += step) { t.out.push(String(i)); last = i; }
+    return codeEx(rng, t, ["range(начало, край, стъпка) започва от началото и добавя стъпката. Краят не влиза.", "Пиши: " + a2 + ", " + (a2 + step) + ", " + (a2 + 2 * step) + ", … докато числото е по-малко от " + b2 + "."],
+      "Числата са " + t.out.join(", ") + ". Последното е " + last + ".");
+  });
+
+  /* --- 8 кл.: // и % --- */
+  G("itCodeIntOps", function (rng) {
+    var k = ri(rng, 0, 4), t;
+    if (k <= 1) {
+      var B = ri(rng, 2, 9), A = B * ri(rng, 2, 15) + ri(rng, 1, B - 1), op = k === 0 ? "//" : "%";
+      var r = k === 0 ? Math.floor(A / B) : A % B;
+      t = { lines: ["print(" + A + " " + op + " " + B + ")"], out: [String(r)], ask: Q_NUM };
+      return codeEx(rng, t, ["// дава цялата част от делението, а % – остатъка.", A + " = " + B + " · " + Math.floor(A / B) + " + " + (A % B) + "."],
+        A + " " + op + " " + B + " = " + r + ".");
+    }
+    if (k === 2) {
+      var n = ri(rng, 100, 999), which = ri(rng, 0, 2);
+      var expr = ["n // 100", "n // 10 % 10", "n % 10"][which], res = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10][which];
+      t = { lines: ["n = " + n, "print(" + expr + ")"], out: [String(res)], ask: Q_NUM };
+      return codeEx(rng, t, ["n % 10 дава последната цифра, а n // 10 маха последната цифра.", "Изпълни действията отляво надясно: " + expr + "."],
+        expr + " за n = " + n + " дава " + res + " – " + ["първата", "средната", "последната"][which] + " цифра.");
+    }
+    if (k === 3) {
+      var mins = ri(rng, 61, 600), h = Math.floor(mins / 60), mm = mins % 60;
+      t = { lines: ["t = " + mins, "h = t // 60", "m = t % 60", "print(h, m)"], out: [h + " " + mm], ask: Q_WHAT, wrong: [mm + " " + h, h + " " + (mm + 1), (h + 1) + " " + mm, h + " " + (mins - h * 50)] };
+      return codeEx(rng, t, ["В един час има 60 минути.", mins + " = 60 · " + h + " + " + mm + "."],
+        mins + " минути са " + h + " часа и " + mm + " минути. Програмата извежда „" + h + " " + mm + "“.");
+    }
+    var v = ri(rng, 10, 99), ev = v % 2 === 0;
+    t = { lines: ["n = " + v, "print(n % 2 == 0)"], out: [ev ? "True" : "False"], ask: Q_WHAT, wrong: [ev ? "False" : "True", "0", "1"] };
+    return codeEx(rng, t, ["n % 2 е остатъкът при деление на 2.", "Сравнението == 0 дава True, ако остатъкът е 0."],
+      v + " % 2 = " + (v % 2) + ", затова резултатът е " + t.out[0] + ".");
+  });
+
+  /* --- 8 кл.: изрази с приоритет и вградени функции --- */
+  var EXPRS = [
+    ["a + b * c", function (a, b, c) { return a + b * c; }], ["(a + b) * c", function (a, b, c) { return (a + b) * c; }],
+    ["a - b // c", function (a, b, c) { return a - Math.floor(b / c); }], ["a ** 2 - b", function (a, b) { return a * a - b; }],
+    ["abs(a - b) * c", function (a, b, c) { return Math.abs(a - b) * c; }], ["a * b % c", function (a, b, c) { return (a * b) % c; }],
+    ["a + b * c ** 2", function (a, b, c) { return a + b * c * c; }], ["max(a, b) - min(b, c)", function (a, b, c) { return Math.max(a, b) - Math.min(b, c); }],
+    ["(a + b) // c", function (a, b, c) { return Math.floor((a + b) / c); }], ["round(a / c)", function (a, b, c) { return Math.round(a / c); }]
+  ];
+  G("itCodeExpr", function (rng) {
+    var e, a, b, c, v, tries = 0;
+    do {
+      e = pick(rng, EXPRS); a = ri(rng, 1, 12); b = ri(rng, 1, 12); c = ri(rng, 2, 5); tries++;
+    } while (e[0] === "round(a / c)" && (a % c) * 2 === c && tries < 50);
+    if (e[0] === "round(a / c)" && (a % c) * 2 === c) a++;
+    v = e[1](a, b, c);
+    var t = { lines: ["a = " + a, "b = " + b, "c = " + c, "print(" + e[0] + ")"], out: [String(v)], ask: Q_NUM };
+    return codeEx(rng, t, ["Ред: първо скоби и функции, после ** (степен), после * / // %, накрая + и −.", "Замести: a = " + a + ", b = " + b + ", c = " + c + " и смятай по реда."],
+      e[0] + " при a = " + a + ", b = " + b + ", c = " + c + " е " + v + ".");
+  });
+
+  /* --- 8 кл.: булеви изрази --- */
+  var BOOLS = [
+    ["x > 3 and y < 10", function (x, y) { return x > 3 && y < 10; }], ["x > 3 or y < 10", function (x, y) { return x > 3 || y < 10; }],
+    ["not x > y", function (x, y) { return !(x > y); }], ["x % 2 == 0 and y % 2 == 1", function (x, y) { return x % 2 === 0 && y % 2 === 1; }],
+    ["x != y and x + y > 10", function (x, y) { return x !== y && x + y > 10; }], ["not (x < 5 or y < 5)", function (x, y) { return !(x < 5 || y < 5); }],
+    ["x >= y or x == 0", function (x, y) { return x >= y || x === 0; }]
+  ];
+  G("itCodeBool", function (rng) {
+    var e = pick(rng, BOOLS), x = ri(rng, 0, 12), y = ri(rng, 0, 12), v = e[1](x, y) ? "True" : "False";
+    var t = { lines: ["x = " + x, "y = " + y, "print(" + e[0] + ")"], out: [v], ask: Q_WHAT, wrong: [v === "True" ? "False" : "True", "Грешка"] };
+    return codeEx(rng, t, ["and е вярно само ако и двете части са верни; or – ако поне едната е вярна; not обръща стойността.", "Пресметни поотделно всяко сравнение с x = " + x + " и y = " + y + "."],
+      "При x = " + x + " и y = " + y + " изразът " + esc(e[0]) + " е " + v + ".");
+  });
+
+  /* --- 8 кл.: условен оператор --- */
+  G("itCodeIf", function (rng) {
+    var k = ri(rng, 0, 2), t;
+    if (k === 0) {
+      var x = ri(rng, -9, 15), ans = x > 0 ? (x % 2 === 0 ? "положително четно" : "положително нечетно") : x === 0 ? "нула" : "отрицателно";
+      t = { lines: ["x = " + x, "if x > 0:", "    if x % 2 == 0:", "        print(\"положително четно\")", "    else:", "        print(\"положително нечетно\")", "elif x == 0:", "    print(\"нула\")", "else:", "    print(\"отрицателно\")"],
+        out: [ans], ask: Q_WHAT, wrong: ["положително четно", "положително нечетно", "нула", "отрицателно"].filter(function (w) { return w !== ans; }) };
+      return codeEx(rng, t, ["Първо провери външното условие x > 0.", "Само ако x > 0, се проверява вътрешното условие за четност."],
+        "x = " + x + ", затова програмата извежда „" + ans + "“.");
+    }
+    if (k === 1) {
+      var sc = ri(rng, 20, 100), g = sc >= 90 ? "A" : sc >= 75 ? "B" : sc >= 50 ? "C" : "D";
+      t = { lines: ["score = " + sc, "if score >= 90:", "    print(\"A\")", "elif score >= 75:", "    print(\"B\")", "elif score >= 50:", "    print(\"C\")", "else:", "    print(\"D\")"],
+        out: [g], ask: Q_WHAT, wrong: ["A", "B", "C", "D"].filter(function (w) { return w !== g; }) };
+      return codeEx(rng, t, ["Условията се проверяват отгоре надолу. Изпълнява се само първият клон с вярно условие.", "Сравни " + sc + " с 90, после със 75, после с 50."],
+        "За score = " + sc + " първото вярно условие води до „" + g + "“.");
+    }
+    var a = ri(rng, 1, 30), b = ri(rng, 1, 30), c = ri(rng, 1, 30);
+    t = { lines: ["a = " + a, "b = " + b, "c = " + c, "if a > b:", "    if a > c:", "        print(a)", "    else:", "        print(c)", "else:", "    if b > c:", "        print(b)", "    else:", "        print(c)"],
+      out: [String(Math.max(a, b, c))], ask: Q_NUM };
+    return codeEx(rng, t, ["Следи кой клон се изпълнява: първо a > b, после вътрешното условие.", "Програмата намира най-голямото от трите числа."],
+      "Най-голямото от " + a + ", " + b + ", " + c + " е " + Math.max(a, b, c) + ".");
+  });
+
+  /* --- 8 кл.: цикли с брояч и с условие --- */
+  G("itCodeLoops8", function (rng) {
+    var k = ri(rng, 0, 4), t, i;
+    if (k === 0) {
+      var n = ri(rng, 100, 9999), s = 0, m = n;
+      while (m > 0) { s += m % 10; m = Math.floor(m / 10); }
+      t = { lines: ["n = " + n, "s = 0", "while n > 0:", "    s = s + n % 10", "    n = n // 10", "print(s)"], out: [String(s)], ask: Q_NUM };
+      return codeEx(rng, t, ["n % 10 е последната цифра, а n // 10 я маха.", "Цикълът събира цифрите на " + n + "."], "Сборът от цифрите на " + n + " е " + s + ".");
+    }
+    if (k === 1) {
+      var n2 = ri(rng, 5, 999999), c = String(n2).length;
+      t = { lines: ["n = " + n2, "c = 0", "while n > 0:", "    n = n // 10", "    c = c + 1", "print(c)"], out: [String(c)], ask: Q_NUM };
+      return codeEx(rng, t, ["Всяко n // 10 маха една цифра.", "Брой колко пъти можеш да махнеш цифра, докато стигнеш 0."], "Числото " + n2 + " има " + c + " цифри.");
+    }
+    if (k === 2) {
+      var a = ri(rng, 1, 10), st = ri(rng, 2, 6), b = a + st * ri(rng, 2, 8) + ri(rng, 0, st - 1);
+      t = { lines: ["for i in range(" + a + ", " + b + ", " + st + "):", "    print(i)"], out: [], ask: Q_COUNT };
+      for (i = a; i < b; i += st) t.out.push(String(i));
+      return codeEx(rng, t, ["Числата започват от " + a + " и растат с " + st + ". " + b + " не влиза.", "Пиши ги: " + a + ", " + (a + st) + ", " + (a + 2 * st) + ", … и ги преброй."],
+        "Числата са " + t.out.join(", ") + " – общо " + t.out.length + ".");
+    }
+    if (k === 3) {
+      var nums = []; for (i = 0; i < 6; i++) nums.push(ri(rng, 1, 60));
+      var mode = rng() < 0.5 ? "<" : ">", best = nums[0];
+      nums.forEach(function (v) { if (mode === "<" ? v < best : v > best) best = v; });
+      t = { lines: ["nums = [" + nums.join(", ") + "]", "m = nums[0]", "for x in nums:", "    if x " + mode + " m:", "        m = x", "print(m)"], out: [String(best)], ask: Q_NUM };
+      return codeEx(rng, t, ["m започва от първото число в списъка.", "m се сменя, когато срещне по-" + (mode === "<" ? "малко" : "голямо") + " число."],
+        "Програмата намира " + (mode === "<" ? "най-малкото" : "най-голямото") + " число: " + best + ".");
+    }
+    var L = ri(rng, 10, 60), s2 = 0, j = 1;
+    while (s2 < L) { s2 += j; j++; }
+    t = { lines: ["s = 0", "i = 1", "while s < " + L + ":", "    s = s + i", "    i = i + 1", "print(s)"], out: [String(s2)], ask: Q_NUM };
+    return codeEx(rng, t, ["Към s се добавят 1, 2, 3, … докато s стане поне " + L + ".", "Пиши сумите: 1, 3, 6, 10, 15, … и спри при първата, която не е по-малка от " + L + "."],
+      "Първата сума, която не е по-малка от " + L + ", е " + s2 + ".");
+  });
+
+  /* --- 10 кл.: резултат от алгоритъм --- */
+  function gcd(a, b) { while (b) { var t = b; b = a % b; a = t; } return a; }
+  G("itCodePseudo", function (rng) {
+    var k = ri(rng, 0, 5), t, i;
+    if (k === 0) {
+      var g = ri(rng, 2, 12), A = g * ri(rng, 2, 12), B = g * ri(rng, 2, 12); while (B === A) B += g;
+      t = { lines: ["a = " + A, "b = " + B, "while b != 0:", "    t = b", "    b = a % b", "    a = t", "print(a)"], out: [String(gcd(A, B))], ask: Q_NUM };
+      return codeEx(rng, t, ["Това е алгоритъмът на Евклид: двойката (a, b) се сменя с (b, a % b).", "Повтаряй, докато b стане 0. Отговорът е a – най-големият общ делител."],
+        "НОД(" + A + ", " + B + ") = " + gcd(A, B) + ".");
+    }
+    if (k === 1) {
+      var p = ri(rng, 2, 8), q = ri(rng, 2, 8);
+      t = { lines: ["c = 0", "for i in range(" + p + "):", "    for j in range(" + q + "):", "        c = c + 1", "print(c)"], out: [String(p * q)], ask: Q_NUM };
+      return codeEx(rng, t, ["Вътрешният цикъл се изпълнява изцяло при всяко повторение на външния.", "Външният цикъл е " + p + " пъти, вътрешният – " + q + " пъти."], p + " · " + q + " = " + (p * q) + ".");
+    }
+    if (k === 2) {
+      var n = ri(rng, 3, 9);
+      t = { lines: ["c = 0", "for i in range(1, " + (n + 1) + "):", "    for j in range(i):", "        c = c + 1", "print(c)"], out: [String(tri(n))], ask: Q_NUM };
+      return codeEx(rng, t, ["При i = 1 вътрешният цикъл е 1 път, при i = 2 – 2 пъти и т.н.", "Събери 1 + 2 + … + " + n + "."], "1 + 2 + … + " + n + " = " + tri(n) + ".");
+    }
+    if (k === 3) {
+      var m = ri(rng, 3, 12), a = 0, b = 1;
+      for (i = 0; i < m; i++) { var s = a + b; a = b; b = s; }
+      t = { lines: ["a = 0", "b = 1", "for i in range(" + m + "):", "    t = a + b", "    a = b", "    b = t", "print(a)"], out: [String(a)], ask: Q_NUM };
+      return codeEx(rng, t, ["Всяко ново число е сбор от предишните две: 0, 1, 1, 2, 3, 5, 8, …", "След всяко повторение a е следващото число от редицата. Повторенията са " + m + "."],
+        "След " + m + " повторения a = " + a + " (числа на Фибоначи).");
+    }
+    if (k === 4) {
+      var N = ri(rng, 12, 9876); while (N % 10 === 0) N++;
+      var r = Number(String(N).split("").reverse().join(""));
+      t = { lines: ["n = " + N, "r = 0", "while n > 0:", "    r = r * 10 + n % 10", "    n = n // 10", "print(r)"], out: [String(r)], ask: Q_NUM };
+      return codeEx(rng, t, ["n % 10 взима последната цифра на n, а r * 10 + … я долепя отдясно на r.", "Цифрите се прехвърлят една по една от края на n."], "Програмата обръща числото: " + r + ".");
+    }
+    var L = ri(rng, 10, 1000), x = 1, kk = 0;
+    while (x < L) { x *= 2; kk++; }
+    t = { lines: ["x = 1", "k = 0", "while x < " + L + ":", "    x = x * 2", "    k = k + 1", "print(k)"], out: [String(kk)], ask: Q_NUM };
+    return codeEx(rng, t, ["x минава през степените на 2: 1, 2, 4, 8, 16, …", "k брои удвояванията, докато x стане поне " + L + "."], "2 на степен " + kk + " = " + x + " е първата степен, не по-малка от " + L + ".");
+  });
+
+  /* --- 10 кл.: обработка на набор от данни --- */
+  G("itCodeData", function (rng) {
+    var k = ri(rng, 0, 4), data = [], i, n = ri(rng, 5, 8), t;
+    for (i = 0; i < n; i++) data.push(ri(rng, 1, 50));
+    var D = "data = [" + data.join(", ") + "]";
+    if (k === 0) {
+      var T0 = ri(rng, 10, 40), c = data.filter(function (v) { return v > T0; }).length;
+      t = { lines: [D, "c = 0", "for x in data:", "    if x > " + T0 + ":", "        c = c + 1", "print(c)"], out: [String(c)], ask: Q_NUM };
+      return codeEx(rng, t, ["Цикълът минава през всички числа в списъка.", "Брой числата, по-големи от " + T0 + "."], "По-големи от " + T0 + " са " + c + " числа.");
+    }
+    if (k === 1) {
+      var sum = data.reduce(function (a, b) { return a + b; }, 0), r = sum % n;
+      if (r) { data[n - 1] += n - r; sum += n - r; D = "data = [" + data.join(", ") + "]"; }
+      t = { lines: [D, "s = 0", "for x in data:", "    s = s + x", "print(s / len(data))"], out: [String(sum / n) + ".0"], ask: Q_NUM };
+      return codeEx(rng, t, ["len(data) е броят на елементите – тук " + n + ".", "Първо намери сумата, после я раздели на броя."], "Сумата е " + sum + ", а " + sum + " / " + n + " = " + (sum / n) + " – средното аритметично.");
+    }
+    if (k === 2) {
+      var mx = Math.max.apply(null, data);
+      t = { lines: [D, "m = data[0]", "for x in data:", "    if x > m:", "        m = x", "print(m)"], out: [String(mx)], ask: Q_NUM };
+      return codeEx(rng, t, ["data[0] е първият елемент на списъка.", "m се сменя всеки път, когато се намери по-голямо число."], "Програмата намира най-голямото число: " + mx + ".");
+    }
+    if (k === 3) {
+      var se = data.filter(function (v) { return v % 2 === 0; }).reduce(function (a, b) { return a + b; }, 0);
+      t = { lines: [D, "s = 0", "for x in data:", "    if x % 2 == 0:", "        s = s + x", "print(s)"], out: [String(se)], ask: Q_NUM };
+      return codeEx(rng, t, ["x % 2 == 0 е вярно за четните числа.", "Събери само четните числа от списъка."], "Сборът на четните числа е " + se + ".");
+    }
+    var T1 = ri(rng, 5, 45), pos = -1;
+    for (i = 0; i < n; i++) if (data[i] > T1 && pos === -1) pos = i;
+    if (pos === -1) { data[n - 1] = T1 + ri(rng, 1, 5); pos = n - 1; for (i = 0; i < n; i++) if (data[i] > T1) { pos = i; break; } D = "data = [" + data.join(", ") + "]"; }
+    t = { lines: [D, "pos = -1", "for i in range(len(data)):", "    if data[i] > " + T1 + " and pos == -1:", "        pos = i", "print(pos)"], out: [String(pos)], ask: Q_NUM };
+    return codeEx(rng, t, ["Номерата (индексите) в списъка започват от 0.", "Намери първото число, по-голямо от " + T1 + ", и виж на кое място е, като броиш от 0."],
+      "Първото число, по-голямо от " + T1 + ", е " + data[pos] + " с индекс " + pos + ".");
+  });
+
+  /* =================== ГЕНЕРАТОРИ: 7.–9. клас =================== */
+
+  /* --- 7 кл.: относителни и абсолютни адреси при копиране --- */
+  var COLL = "ABCDEFGHIJKLMN";
+  /* ref = {c, r, ac, ar} – колона, ред и дали са с $ */
+  function refStr(f) { return (f.ac ? "$" : "") + COLL[f.c] + (f.ar ? "$" : "") + (f.r + 1); }
+  function shiftRef(f, dc, dr) { return { c: f.ac ? f.c : f.c + dc, r: f.ar ? f.r : f.r + dr, ac: f.ac, ar: f.ar }; }
+  G("itAddressing", function (rng) {
+    var kind = ri(rng, 0, 3); /* 0: двата относителни; 1: вторият абсолютен; 2: смесен $A1; 3: смесен A$1 */
+    var r1 = { c: 0, r: ri(rng, 0, 2), ac: false, ar: false }, r2 = { c: 1, r: r1.r, ac: false, ar: false };
+    if (kind === 1) { r2 = { c: ri(rng, 4, 6), r: 0, ac: true, ar: true }; }
+    if (kind === 2) { r2.ac = true; }
+    if (kind === 3) { r2.ar = true; }
+    var op = pick(rng, ["+", "*", "-"]), src = { c: 2, r: r1.r }, down = rng() < 0.6;
+    var dc = down ? 0 : ri(rng, 1, 2), dr = down ? ri(rng, 1, 5) : 0;
+    var dst = { c: src.c + dc, r: src.r + dr };
+    var F = function (a, b) { return "=" + refStr(a) + op + refStr(b); };
+    var good = F(shiftRef(r1, dc, dr), shiftRef(r2, dc, dr));
+    var plain = function (f) { return { c: f.c, r: f.r, ac: false, ar: false }; };
+    var wrong = [F(r1, r2), F(shiftRef(plain(r1), dc, dr), shiftRef(plain(r2), dc, dr)), F(shiftRef(r1, dr, dc), shiftRef(r2, dr, dc)),
+      F(shiftRef(r1, dc, dr), r2), F(r1, shiftRef(r2, dc, dr))];
+    return choiceEx(rng, "В клетка " + COLL[src.c] + (src.r + 1) + " е формулата " + F(r1, r2) + ". Копираш я в клетка " + COLL[dst.c] + (dst.r + 1) + ". Каква ще е формулата там?", good, wrong,
+      ["При копиране " + (down ? dr + " реда надолу номерата на редовете растат с " + dr : dc + " колони надясно буквите на колоните се местят с " + dc) + ".",
+        "Знакът $ заключва това, което е точно след него: $A – колоната, $1 – реда."],
+      "Относителните части се преместват, а частите с $ остават. Формулата става " + good + ".");
+  });
+
+  /* --- 7 кл.: сортиране --- */
+  var NAMES = ["Ани", "Борис", "Вера", "Галя", "Дари", "Емил", "Жана", "Иво", "Калин", "Лора", "Мира", "Никола"];
+  G("itSort", function (rng) {
+    var names = shuffle(rng, NAMES).slice(0, 5), pts = shuffle(rng, [12, 15, 18, 21, 24, 27, 30, 33, 36, 40, 45, 50]).slice(0, 5);
+    var rows = names.map(function (n, i) { return { n: n, p: pts[i] }; });
+    var desc = rng() < 0.5, place = ri(rng, 1, 5);
+    var sorted = rows.slice().sort(function (a, b) { return desc ? b.p - a.p : a.p - b.p; });
+    var who = sorted[place - 1].n;
+    return choiceEx(rng, "Таблицата има колони „Име“ и „Точки“: " + rows.map(function (r) { return r.n + " – " + r.p; }).join("; ") + ". Сортираш по „Точки“ в " + (desc ? "низходящ" : "възходящ") + " ред. Кой ще е на ред " + place + "?", who,
+      names.filter(function (n) { return n !== who; }),
+      [(desc ? "Низходящ значи от най-голямото към най-малкото." : "Възходящ значи от най-малкото към най-голямото."), "Подреди точките и вземи " + place + "-ото число."],
+      "Подредени: " + sorted.map(function (r) { return r.n + " (" + r.p + ")"; }).join(", ") + ". На ред " + place + " е " + who + ".");
+  });
+
+  /* --- 7 кл.: тип на стойност --- */
+  var TYPES = ["цяло число (int)", "дробно число (float)", "текст (str)", "логическа стойност (bool)"];
+  G("itDataType", function (rng) {
+    var k = ri(rng, 0, 3), v;
+    if (k === 0) v = String(ri(rng, -50, 500));
+    else if (k === 1) v = ri(rng, 0, 99) + "." + ri(rng, 1, 9);
+    else if (k === 2) v = pick(rng, ["\"" + ri(rng, 1, 99) + "\"", "\"здравей\"", "\"3.14\"", "\"True\"", "\"България\"", "\"a\""]);
+    else v = pick(rng, ["True", "False"]);
+    return choiceEx(rng, "От какъв тип е стойността " + v + " в Python?", TYPES[k], TYPES.filter(function (x, i) { return i !== k; }),
+      ["Стойност в кавички винаги е текст, каквото и да пише вътре.", "Число с точка е дробно; True и False без кавички са логически стойности."],
+      v + " е " + TYPES[k] + ".");
+  });
+
+  /* --- 7 кл.: видео --- */
+  G("itVideo", function (rng) {
+    var k = ri(rng, 0, 2), fps = pick(rng, [24, 25, 30, 50, 60]), s = ri(rng, 2, 30);
+    if (k === 0) return numEx("Видео е с " + fps + " кадъра в секунда и трае " + s + " секунди. От колко кадъра се състои?", fps * s,
+      ["Всяка секунда съдържа " + fps + " кадъра.", "Умножи " + fps + " по " + s + "."], fps + " · " + s + " = " + (fps * s) + " кадъра.");
+    if (k === 1) return numEx("Анимация има " + (fps * s) + " кадъра и се показва с " + fps + " кадъра в секунда. Колко секунди трае?", s,
+      ["Всяка секунда показва " + fps + " кадъра.", "Раздели " + (fps * s) + " на " + fps + "."], (fps * s) + " : " + fps + " = " + s + " секунди.");
+    var mb = pick(rng, [2, 3, 4, 5, 8, 10]), min = ri(rng, 2, 15);
+    return numEx("Една минута видео заема " + mb + " MB. Колко MB заема видео от " + min + " минути?", mb * min,
+      ["Всяка минута заема " + mb + " MB.", "Умножи " + mb + " по " + min + "."], mb + " · " + min + " = " + (mb * min) + " MB.");
+  });
+
+  /* --- 8 кл.: двоична система --- */
+  function bin(n) { return n.toString(2); }
+  G("itBinary", function (rng) {
+    var k = ri(rng, 0, 1), n = ri(rng, 3, 255);
+    if (k === 0) return numEx("Запиши числото " + n + " в двоична бройна система (само с цифрите 0 и 1).", Number(bin(n)),
+      ["Дели последователно на 2 и записвай остатъците. Прочети ги отдолу нагоре.", "Или: представи " + n + " като сбор от степени на 2 (128, 64, 32, 16, 8, 4, 2, 1)."],
+      n + " = " + bin(n).split("").map(function (d, i, a) { return d === "1" ? Math.pow(2, a.length - 1 - i) : null; }).filter(function (x) { return x !== null; }).join(" + ") + ", затова в двоична система е " + bin(n) + ".");
+    return numEx("Двоичното число " + bin(n) + " колко е в десетична система?", n,
+      ["Всяка цифра има тегло – степен на 2. Най-дясната цифра е с тегло 1, следващата – 2, после 4, 8, 16, …", "Събери теглата на цифрите, които са 1."],
+      bin(n) + " в двоична система е " + n + " в десетична.");
+  });
+  G("itBinaryOps", function (rng) {
+    var k = ri(rng, 0, 2), a, b, r, sign;
+    if (k === 0) { a = ri(rng, 3, 63); b = ri(rng, 3, 63); r = a + b; sign = "+"; }
+    else if (k === 1) { a = ri(rng, 10, 63); b = ri(rng, 2, a - 1); r = a - b; sign = "−"; }
+    else { a = ri(rng, 3, 15); b = ri(rng, 2, 7); r = a * b; sign = "·"; }
+    return numEx("Пресметни в двоична система: " + bin(a) + " " + sign + " " + bin(b) + ". Запиши отговора в двоична система.", Number(bin(r)),
+      ["В двоична система: 0 + 0 = 0, 0 + 1 = 1, 1 + 1 = 10 (пишеш 0, пренасяш 1).", "Можеш да провериш: " + bin(a) + " е " + a + ", а " + bin(b) + " е " + b + " в десетична система."],
+      a + " " + sign + " " + b + " = " + r + ", а " + r + " в двоична система е " + bin(r) + ".");
+  });
+  G("itHex", function (rng) {
+    var k = ri(rng, 0, 2), n = ri(rng, 16, 255), h = n.toString(16).toUpperCase();
+    if (k === 0) return numEx("Шестнадесетичното число " + h + " колко е в десетична система?", n,
+      ["Цифрите A, B, C, D, E, F означават 10, 11, 12, 13, 14, 15.", "Първата цифра има тегло 16, втората – 1: " + h.charAt(0) + " · 16 + " + h.charAt(1) + "."],
+      h + " = " + parseInt(h.charAt(0), 16) + " · 16 + " + parseInt(h.charAt(1), 16) + " = " + n + ".");
+    if (k === 1) {
+      var w1 = ((n + 16) % 256 || 17).toString(16).toUpperCase(), w2 = h.split("").reverse().join(""), w3 = (n + 1).toString(16).toUpperCase(), w4 = String(n);
+      return choiceEx(rng, "Как се записва числото " + n + " в шестнадесетична система?", h, [w2, w1, w3, w4],
+        ["Раздели " + n + " на 16. Частното е първата цифра, остатъкът – втората.", n + " = 16 · " + Math.floor(n / 16) + " + " + (n % 16) + ". Числата от 10 до 15 се пишат с A–F."],
+        n + " = 16 · " + Math.floor(n / 16) + " + " + (n % 16) + ", затова е " + h + ".");
+    }
+    var d = ri(rng, 1, 15), hd = d.toString(16).toUpperCase(), b4 = ("000" + bin(d)).slice(-4);
+    return numEx("Всяка шестнадесетична цифра е 4 двоични цифри. Запиши шестнадесетичната цифра " + hd + " с 4 двоични цифри.", Number(b4),
+      ["Цифрата " + hd + " е числото " + d + " в десетична система.", "Представи " + d + " като сбор от 8, 4, 2 и 1."],
+      hd + " = " + d + " = " + b4 + " в двоична система.");
+  });
+
+  /* --- 8 кл.: компресия --- */
+  G("itCompress", function (rng) {
+    var k = ri(rng, 0, 1), S0 = pick(rng, [20, 40, 50, 80, 100, 200, 400, 500]), p = pick(rng, [10, 20, 25, 40, 50, 60, 75, 80, 90]), C0 = S0 * (100 - p) / 100;
+    if (k === 0) return numEx("Файл от " + S0 + " MB след архивиране заема " + fmt(C0) + " MB. С колко процента е намалял размерът?", p,
+      ["Намалението е " + S0 + " − " + fmt(C0) + " MB.", "Раздели намалението на първоначалния размер и умножи по 100."],
+      "Намаление " + fmt(S0 - C0) + " MB от " + S0 + " MB е " + p + " %.", "%");
+    return numEx("Архивирането намалява файл от " + S0 + " MB с " + p + " %. Колко MB заема архивът?", C0,
+      ["Остават " + (100 - p) + " % от файла.", "Пресметни " + (100 - p) + " % от " + S0 + "."],
+      (100 - p) + " % от " + S0 + " MB = " + fmt(C0) + " MB.", "MB");
+  });
+
+  /* --- 8 кл.: колко възможни пароли --- */
+  G("itPasswords", function (rng) {
+    var k = ri(rng, 0, 3);
+    if (k === 0) { var n = ri(rng, 3, 6); return numEx("ПИН кодът е от " + n + " цифри (0–9). Колко различни ПИН кода има?", Math.pow(10, n),
+      ["За всяко място има 10 възможности.", "Правило за умножение: 10 · 10 · … (" + n + " пъти)."], "10 на степен " + n + " = " + Math.pow(10, n) + " кода."); }
+    if (k === 1) { var m = ri(rng, 2, 3); return numEx("Парола от " + m + " малки латински букви (26 букви). Колко различни пароли има?", Math.pow(26, m),
+      ["За всяко място има 26 възможности.", "Умножи 26 по себе си " + m + " пъти."], "26 на степен " + m + " = " + Math.pow(26, m) + " пароли."); }
+    if (k === 2) { var q = ri(rng, 2, 3); return numEx("Парола от " + q + " знака; всеки знак е малка латинска буква (26) или цифра (10). Колко различни пароли има?", Math.pow(36, q),
+      ["За всяко място има 26 + 10 = 36 възможности.", "Умножи 36 по себе си " + q + " пъти."], "36 на степен " + q + " = " + Math.pow(36, q) + " пароли."); }
+    var al = pick(rng, [10, 26, 36, 62]);
+    return numEx("Паролата е от знаци, всеки от които има " + al + " възможности. Колко пъти се увеличава броят на възможните пароли, ако добавиш още един знак?", al,
+      ["Новият знак може да е всеки от " + al + " възможни.", "Всяка стара парола дава " + al + " нови."], "Броят се умножава по " + al + " – затова дългите пароли са по-сигурни.");
+  });
+
+  /* --- 9 кл.: време за изтегляне --- */
+  G("itDownload", function (rng) {
+    var k = ri(rng, 0, 1), sp = pick(rng, [8, 10, 16, 20, 40, 50, 80, 100]), t = ri(rng, 2, 60), mb = sp * t / 8;
+    while (mb % 1 !== 0) { t++; mb = sp * t / 8; }
+    if (k === 0) return numEx("Файл от " + mb + " MB (мегабайта) се изтегля със скорост " + sp + " Mbit/s (мегабита в секунда). За колко секунди ще се изтегли? (1 байт = 8 бита)", t,
+      ["Първо превърни мегабайтите в мегабити: умножи по 8.", "Раздели мегабитите на скоростта: " + (mb * 8) + " : " + sp + "."],
+      mb + " MB = " + (mb * 8) + " Mbit; " + (mb * 8) + " : " + sp + " = " + t + " секунди.");
+    return numEx("Връзката е " + sp + " Mbit/s. Колко MB (мегабайта) се изтеглят за " + t + " секунди? (1 байт = 8 бита)", mb,
+      ["За " + t + " секунди се изтеглят " + sp + " · " + t + " мегабита.", "Раздели мегабитите на 8, за да получиш мегабайти."],
+      sp + " · " + t + " = " + (sp * t) + " Mbit = " + mb + " MB.");
+  });
+
+  /* --- 9 кл.: правилен IPv4 адрес --- */
+  G("itIp", function (rng) {
+    var oct = function () { return ri(rng, 0, 255); };
+    var good = function () { return [pick(rng, [10, 172, 192, 8, 85, 212]), oct(), oct(), ri(rng, 1, 254)].join("."); };
+    var bads = [
+      function () { return [ri(rng, 1, 255), ri(rng, 256, 999), oct(), oct()].join("."); },
+      function () { return [oct(), oct(), oct()].join("."); },
+      function () { return [oct(), oct(), oct(), oct(), oct()].join("."); },
+      function () { return [oct(), oct(), oct(), ri(rng, 300, 400)].join("."); },
+      function () { return [oct(), oct(), "-" + ri(rng, 1, 9), oct()].join("."); }
+    ];
+    var dev = pick(rng, ["компютърът в кабинета", "училищният принтер", "телефонът ти в домашната мрежа", "рутерът у дома", "уеб сървърът на сайта", "таблетът в библиотеката"]);
+    var hints = ["IPv4 адресът има точно 4 числа, разделени с точки.", "Всяко от четирите числа е от 0 до 255 (един байт)."];
+    if (ri(rng, 0, 1) === 0) {
+      var g = good();
+      return choiceEx(rng, "Кой от записите може да е IPv4 адресът, който има " + dev + "?", g, shuffle(rng, bads).map(function (f) { return f(); }), hints,
+        g + " има 4 числа от 0 до 255. Другите имат число извън 0–255 или грешен брой части.");
+    }
+    var b = pick(rng, bads)(), goods = [good(), good(), good()];
+    return choiceEx(rng, "Кой от записите НЕ може да е IPv4 адресът, който има " + dev + "?", b, goods, hints,
+      b + " не е правилен: има число извън 0–255 или не са точно 4 части. Другите три са правилни.");
+  });
+
+  /* --- 9 кл.: COUNTIF, SUMIF, IF --- */
+  G("itCountIf", function (rng) {
+    var k = ri(rng, 0, 2), vals = [], i;
+    for (i = 0; i < 6; i++) vals.push(ri(rng, 2, 6));
+    var cells = vals.map(function (v, j) { return "B" + (j + 2) + " = " + v; }).join(", ");
+    if (k === 0) {
+      var op = pick(rng, [">=", ">", "<", "="]), lim = ri(rng, 3, 5);
+      var test = function (v) { return op === ">=" ? v >= lim : op === ">" ? v > lim : op === "<" ? v < lim : v === lim; };
+      var c = vals.filter(test).length;
+      return numEx("Оценките са: " + cells + ". Какво показва =COUNTIF(B2:B7;\"" + esc(op) + lim + "\")?", c,
+        ["COUNTIF брои клетките в областта, които отговарят на условието.", "Провери шестте оценки за условието " + esc(op) + " " + lim + "."],
+        "Условието " + esc(op) + lim + " изпълняват " + c + " оценки.");
+    }
+    if (k === 1) {
+      var lim2 = ri(rng, 3, 5), s = vals.filter(function (v) { return v > lim2; }).reduce(function (a, b) { return a + b; }, 0);
+      return numEx("Оценките са: " + cells + ". Какво показва =SUMIF(B2:B7;\"&gt;" + lim2 + "\")?", s,
+        ["SUMIF събира само клетките, които отговарят на условието.", "Събери оценките, по-големи от " + lim2 + "."],
+        "Оценките над " + lim2 + " са със сбор " + s + ".");
+    }
+    var p = ri(rng, 20, 100), border = pick(rng, [40, 50, 60]); if (p === border) p++;
+    var pass = p >= border;
+    return choiceEx(rng, "В B2 е " + p + ". В C2 е =IF(B2&gt;=" + border + ";\"издържал\";\"неиздържал\"). Какво показва C2?", pass ? "издържал" : "неиздържал",
+      [pass ? "неиздържал" : "издържал", "TRUE", "B2"],
+      ["IF(условие; ако е вярно; ако не е вярно).", "Провери дали " + p + " е по-голямо или равно на " + border + "."],
+      p + (pass ? " ≥ " : " &lt; ") + border + ", затова C2 показва „" + (pass ? "издържал" : "неиздържал") + "“.");
+  });
+
+  /* =================== 3. КЛАС =================== */
+  add({ id: "it.g3.information",
+    lesson: [
+      { type: "text", html: "<p>Около нас има много <b>информация</b>. Тя бива различни видове:</p><ul><li><b>текст</b> – думи и изречения;</li><li><b>числа</b> – цени, часове, точки в игра;</li><li><b>звук</b> – музика, глас, сигнал;</li><li><b>изображение</b> – снимка, рисунка, карта;</li><li><b>видео</b> – движещи се картини, често със звук.</li></ul>" },
+      { type: "example", html: "<p>Книжката с приказки съдържа текст и изображения. Песента по радиото е звук. Филмът е видео.</p>" },
+      { type: "tip", html: "<p>Питай се: с кое сетиво я приемам? Ако я <b>слушам</b> – звук. Ако я <b>гледам</b> и тя се движи – видео.</p>" }
+    ],
+    exercises: [
+      C("Какъв вид информация е песен, която слушаш?", ["текст", "звук", "изображение", "число"], 1, ["Песента се приема с ушите.", "Това, което чуваме, е звук."], "Песента е звукова информация."),
+      C("Какъв вид информация е снимка на твоя клас?", ["видео", "звук", "изображение", "текст"], 2, ["Снимката не се движи и не издава звук.", "Неподвижната картина е изображение."], "Снимката е изображение."),
+      C("Какъв вид информация е 7:45 на часовника?", ["число", "звук", "видео", "изображение"], 0, ["Часът се записва с цифри.", "Цифрите показват число."], "Часът е числова информация."),
+      M("Кои от тези съдържат видео?", ["анимационен филм", "приказка в книжка", "запис от мача", "песен по радиото"], [0, 2], ["Видеото е движещи се картини.", "Книжката и радиото нямат движещи се картини."], "Филмът и записът от мача са видео."),
+      M("Кои са видове информация?", ["текст", "звук", "изображение", "мишка"], [0, 1, 2], ["Мишката е предмет, с който работим.", "Информацията може да се чете, слуша или гледа."], "Текст, звук и изображение са видове информация. Мишката е устройство."),
+      C("Писмо от баба, написано с думи, е:", ["звук", "текст", "видео", "число"], 1, ["Писмото се чете.", "Думите и изреченията са текст."], "Писмото е текст.")
+    ] });
+
+  add({ id: "it.g3.devices",
+    lesson: [
+      { type: "text", html: "<p><b>Дигитални устройства</b> са компютър, лаптоп, таблет, смартфон, умен часовник.</p><ul><li><b>Стационарни</b> – стоят на едно място (настолен компютър).</li><li><b>Мобилни</b> – носим ги с нас (смартфон, таблет, лаптоп).</li></ul>" },
+      { type: "example", html: "<p>Допълнителни устройства:</p><ul><li><b>клавиатура</b> – пишем букви и цифри;</li><li><b>мишка</b> – посочваме и щракваме;</li><li><b>екран</b> – виждаме картината;</li><li><b>принтер</b> – печатаме на хартия;</li><li><b>тонколони</b> и слушалки – чуваме звук.</li></ul>" },
+      { type: "tip", html: "<p>Работата започва с включване и <b>влизане</b> в профила. Завършва с <b>изключване</b> от менюто, а не с издърпване на кабела.</p>" }
+    ],
+    exercises: [
+      C("С кое устройство отпечатваш рисунка на хартия?", ["тонколони", "принтер", "мишка", "клавиатура"], 1, ["Търсим устройство, което дава лист хартия.", "Печатането става с принтер."], "Принтерът печата на хартия."),
+      C("Кое устройство е мобилно?", ["настолен компютър", "смартфон", "голям принтер", "стационарен монитор"], 1, ["Мобилно значи, че го носиш със себе си.", "Кое може да сложиш в джоба?"], "Смартфонът е мобилно устройство."),
+      C("С кое устройство чуваш музика от компютъра?", ["тонколони", "клавиатура", "мишка", "екран"], 0, ["Музиката е звук.", "Звукът излиза от тонколоните или слушалките."], "Тонколоните възпроизвеждат звука."),
+      M("Кои устройства са мобилни?", ["таблет", "лаптоп", "настолен компютър", "смартфон"], [0, 1, 3], ["Мобилните се носят лесно.", "Настолният компютър стои на бюрото."], "Таблетът, лаптопът и смартфонът са мобилни."),
+      C("Как е правилно да приключиш работа с компютъра?", ["Издърпваш кабела.", "Затваряш програмите и избираш „Изключване“ от менюто.", "Натискаш силно екрана.", "Оставяш го включен завинаги."], 1, ["Компютърът трябва да запази всичко, преди да спре.", "Изключването става през менюто."], "Затваряш програмите и избираш „Изключване“. Така нищо не се губи."),
+      C("С кое устройство посочваш и щракваш върху екрана?", ["принтер", "мишка", "тонколони", "микрофон"], 1, ["Устройството има бутони и се плъзга по масата.", "Това е мишката."], "С мишката посочваме и щракваме.")
+    ] });
+
+  add({ id: "it.g3.keyboard",
+    lesson: [
+      { type: "text", html: "<p>Важни клавиши:</p><ul><li><b>Shift</b> – задържан, дава главна буква;</li><li><b>Caps Lock</b> – включва главни букви за всички букви;</li><li><b>интервал</b> (най-дългият клавиш) – празно място между думите;</li><li><b>Enter</b> – нов ред;</li><li><b>Backspace</b> – трие знака <b>преди</b> курсора;</li><li><b>Delete</b> – трие знака <b>след</b> курсора.</li></ul>" },
+      { type: "example", html: "<p>За да напишеш „Ани“: задържаш <b>Shift</b> и натискаш А, после пускаш Shift и пишеш „ни“.</p>" },
+      { type: "tip", html: "<p>Езикът на клавиатурата (български или английски) се сменя с клавишна комбинация, например <b>Alt + Shift</b>, или от иконата на езика на екрана.</p>" }
+    ],
+    exercises: [
+      C("Кой клавиш прави празно място между думите?", ["Enter", "интервалът", "Shift", "Delete"], 1, ["Това е най-дългият клавиш.", "Празното място се казва интервал."], "Интервалът прави празно място."),
+      C("Кой клавиш задържаш, за да напишеш една главна буква?", ["Enter", "Backspace", "Shift", "Esc"], 2, ["Задържаш го и натискаш буквата.", "Името му започва с S."], "Задържаш Shift и натискаш буквата."),
+      C("Курсорът е след буква. Кой клавиш я изтрива?", ["Backspace", "Enter", "Shift", "интервалът"], 0, ["Буквата е преди курсора.", "Клавишът със стрелка наляво над Enter трие назад."], "Backspace трие знака преди курсора."),
+      C("Как минаваш на нов ред?", ["с интервала", "с Enter", "с Shift", "с Caps Lock"], 1, ["Клавишът е голям, вдясно.", "С него потвърждаваме и минаваме на нов ред."], "Enter започва нов ред."),
+      C("Пишеш, но излизат латински букви вместо български. Какво правиш?", ["Рестартираш компютъра.", "Сменяш езика на клавиатурата.", "Натискаш Enter.", "Изтриваш програмата."], 1, ["Клавиатурата има няколко езика.", "Езикът се сменя с Alt + Shift или от иконата."], "Сменяш езика на клавиатурата на български."),
+      M("Кои клавиши трият текст?", ["Backspace", "Delete", "Enter", "Shift"], [0, 1], ["Единият трие назад, другият – напред.", "Enter и Shift не трият."], "Backspace и Delete трият текст.")
+    ] });
+
+  add({ id: "it.g3.health",
+    lesson: [
+      { type: "text", html: "<p>Дългата работа пред екрана уморява очите, гърба и ръцете. Пази се:</p><ul><li>седи изправен, краката стъпват на пода;</li><li>екранът е на разстояние около една изпъната ръка;</li><li>стаята е добре осветена, екранът не блести;</li><li>звукът в слушалките е тих;</li><li>прави почивка на всеки 20–30 минути: стани, раздвижи се, погледни надалеч.</li></ul>" },
+      { type: "tip", html: "<p>Правило за очите: на всеки 20 минути гледай нещо далечно поне 20 секунди.</p>" }
+    ],
+    exercises: [
+      C("Колко далеч трябва да е екранът от очите?", ["колкото е дълъг пръстът", "около една изпъната ръка", "долепен до носа", "в другата стая"], 1, ["Близкият екран уморява очите.", "Изпъни ръката си към екрана."], "Около една изпъната ръка."),
+      C("Колко често е добре да правиш почивка от екрана?", ["на всеки 20–30 минути", "веднъж на ден", "никога", "само когато заспиш"], 0, ["Почивката трябва да е често.", "Не чакай да те заболят очите."], "На всеки 20–30 минути – стани и се раздвижи."),
+      M("Кои навици пазят здравето ти пред компютъра?", ["седиш изправен", "слушаш много силно в слушалките", "правиш почивки", "стаята е добре осветена"], [0, 2, 3], ["Силният звук вреди на слуха.", "Всичко останало помага."], "Изправена стойка, почивки и добра светлина пазят здравето."),
+      C("Какво правиш при почивка от екрана?", ["играеш на телефона", "ставаш и гледаш надалеч", "приближаваш екрана", "увеличаваш звука"], 1, ["Почивката е за очите и тялото.", "Телефонът също е екран."], "Ставаш, раздвижваш се и гледаш надалеч."),
+      C("Как да е звукът в слушалките?", ["тих", "колкото може по-силен", "с пукане", "без значение"], 0, ["Силният звук уврежда слуха.", "Трябва да чуваш и какво става около теб."], "Звукът да е тих."),
+      M("Кое е правилно за работното място?", ["краката стъпват на пода", "екранът блести от слънцето", "мишката е близо до ръката", "столът е удобен"], [0, 2, 3], ["Блестящият екран уморява очите.", "Другите неща помагат."], "Краката на пода, мишката близо и удобен стол.")
+    ] });
+
+  add({ id: "it.g3.identity",
+    lesson: [
+      { type: "text", html: "<p><b>Физическата идентичност</b> е кой си в живота: име, лице, адрес. <b>Дигиталната идентичност</b> е как се представяш в мрежата: <b>потребителско име</b>, <b>аватар</b> (картинка вместо снимка), профил.</p>" },
+      { type: "example", html: "<p>Профил в учебна платформа: потребителско име <b>zvezda_7</b>, аватар – рисувано коте, парола – тайна.</p>" },
+      { type: "tip", html: "<p><b>Паролата е тайна.</b> Казваш я само на родител. Добрата парола е дълга, с букви и цифри, и не е името ти или рожденият ти ден.</p>" }
+    ],
+    exercises: [
+      C("Кое е най-добре да е аватар в профила ти?", ["твоя снимка с адреса ти", "рисувана картинка", "снимка на личната ти карта", "снимка на дома ти"], 1, ["Аватарът не трябва да издава кой си и къде живееш.", "Избери картинка, не своя снимка."], "Рисувана картинка е най-безопасна."),
+      C("На кого можеш да кажеш паролата си?", ["на най-добрия си приятел", "на родител", "на всеки, който пита", "на непознат в играта"], 1, ["Паролата е тайна.", "Само възрастен, на когото имаш доверие вкъщи."], "Само на родител."),
+      C("Коя парола е най-сигурна?", ["12345", "мария", "Slon!Leti7Mnogo", "парола"], 2, ["Лесните пароли се отгатват бързо.", "Дълга, с букви, цифри и знаци."], "Slon!Leti7Mnogo е дълга и смесена – трудно се отгатва."),
+      C("Потребителското име е част от:", ["физическата идентичност", "дигиталната идентичност", "адреса", "рождения ден"], 1, ["Потребителското име го има само в мрежата.", "Как се представяш онлайн."], "То е част от дигиталната идентичност."),
+      M("Кои неща са част от дигиталната ти идентичност?", ["потребителско име", "аватар", "ръстът ти", "профил в игра"], [0, 1, 3], ["Ръстът е част от реалния ти вид.", "Другите са в мрежата."], "Потребителско име, аватар и профил."),
+      C("Довършил си работа на училищния компютър. Какво правиш с профила?", ["оставям го отворен", "излизам от профила", "казвам паролата на съседа", "записвам паролата на дъската"], 1, ["Следващият ще седне на същия компютър.", "Затвори профила си."], "Излизаш от профила, за да не го ползва друг.")
+    ] });
+
+  add({ id: "it.g3.personal-data",
+    lesson: [
+      { type: "text", html: "<p><b>Лични данни</b> са: трите ти имена, адрес, телефон, училище, снимки, пароли. Не ги пиши в игри, чатове и форуми.</p>" },
+      { type: "example", html: "<p>Непознат в игра пише: „Колко си голям? В кое училище учиш?“ Не отговаряш. Казваш на родител или учител.</p>" },
+      { type: "tip", html: "<p>Ако нещо в мрежата те плаши, обижда или е странно: <b>спри</b>, <b>не отговаряй</b>, <b>кажи на възрастен</b>. Не си виновен, когато ти пишат лоши неща.</p>" }
+    ],
+    exercises: [
+      M("Кои са лични данни?", ["адресът ти", "любимият ти цвят", "телефонът ти", "паролата ти"], [0, 2, 3], ["Лични данни са тези, по които могат да те намерят или да влязат в профила ти.", "Любимият цвят не издава кой си."], "Адрес, телефон и парола са лични данни."),
+      C("Непознат в игра те пита къде живееш. Какво правиш?", ["казвам адреса", "не отговарям и казвам на възрастен", "пращам снимка на къщата", "питам го къде живее той"], 1, ["Адресът е личен.", "Възрастен ще помогне."], "Не отговаряш и казваш на родител или учител."),
+      C("Получаваш съобщение „Спечели телефон! Напиши паролата си.“ Какво е това?", ["истинска награда", "опит за измама", "съобщение от учителя", "грешка на компютъра"], 1, ["Никой честен сайт не иска паролата ти.", "Наградите за пароли са капан."], "Това е измама. Не пишеш нищо и казваш на възрастен."),
+      C("Някой ти пише обидни неща в чата. Кое е правилно?", ["отговарям със същото", "казвам на възрастен и не отговарям", "крия се и не казвам на никого", "давам му паролата си"], 1, ["Отговорът с обида влошава нещата.", "Възрастният може да помогне и да спре това."], "Не отговаряш и казваш на възрастен."),
+      M("Какво можеш да споделиш в училищна игра?", ["измисленото си потребителско име", "домашния си адрес", "аватара си", "паролата си"], [0, 2], ["Адресът и паролата са тайни.", "Измисленото име и аватарът не издават кой си."], "Потребителското име и аватарът."),
+      C("Нов приятел от мрежата иска да се видите. Какво правиш?", ["отивам сам", "казвам на родителите си", "не казвам на никого", "пращам му адреса"], 1, ["Не знаеш кой е наистина.", "Родителите трябва да знаят."], "Казваш на родителите си. Не ходиш сам.")
+    ] });
+
+  add({ id: "it.g3.algorithm",
+    lesson: [
+      { type: "text", html: "<p><b>Алгоритъм</b> е поредица от ясни стъпки, които водят до резултат. Редът на стъпките е важен.</p>" },
+      { type: "example", html: "<p>Как да измиеш ръцете си:</p><ol><li>Пусни водата.</li><li>Намокри ръцете.</li><li>Сапуниса ги.</li><li>Изплакни ги.</li><li>Спри водата.</li><li>Подсуши ги.</li></ol>" },
+      { type: "tip", html: "<p>Компютърът прави точно това, което му кажеш, и в този ред. Затова командите трябва да са ясни и точни.</p>" }
+    ],
+    exercises: [
+      C("Коя стъпка е първа, когато пишеш писмо на хартия?", ["пускаш го в пощата", "взимаш лист и химикалка", "залепваш марка", "пишеш адреса на плика"], 1, ["Не можеш да пишеш без лист.", "Подготовката е първа."], "Първо взимаш лист и химикалка."),
+      T("Как се нарича поредица от ясни стъпки, които водят до резултат?", ["алгоритъм"], ["Думата започва с „алго“.", "Тя е основата на програмирането."], "Това е алгоритъм."),
+      C("Правиш сандвич. Коя стъпка е преди „сложи сиренето“?", ["изяж сандвича", "отрежи филия хляб", "измий чинията", "сложи го в хладилника"], 1, ["Сиренето се слага върху нещо.", "Първо трябва да има хляб."], "Преди това режеш филия хляб."),
+      C("Защо командите към компютъра трябва да са точни?", ["защото компютърът се досеща", "защото компютърът прави точно това, което му кажеш", "защото иначе се чупи", "не е нужно"], 1, ["Компютърът не може да отгатва.", "Той изпълнява командите буквално."], "Компютърът изпълнява точно командите, в техния ред."),
+      C("Подреди: А) облечи якето, Б) излез навън, В) обуй обувките. Кой ред е правилен?", ["Б, А, В", "А, В, Б", "В, Б, А", "Б, В, А"], 1, ["Излизаш навън последно.", "Обличаш се, преди да излезеш."], "Облечи якето, обуй обувките и излез: А, В, Б."),
+      M("Кои са алгоритми?", ["рецепта за кекс", "упътване за сглобяване на играчка", "цветът на небето", "стъпки за измиване на зъбите"], [0, 1, 3], ["Алгоритъмът е поредица от стъпки.", "Цветът не е стъпки."], "Рецептата, упътването и стъпките за миене на зъби са алгоритми.")
+    ] });
+
+  add({ id: "it.g3.moves", generator: "itGridMoves",
+    lesson: [
+      { type: "text", html: "<p>Героят се движи по решетка с команди: <b>↑</b> нагоре, <b>↓</b> надолу, <b>→</b> надясно, <b>←</b> наляво. Всяка команда е една клетка.</p><p>Клетките имат имена: буква за колоната и число за реда. Колоните са А, Б, В, Г, Д отляво надясно, а редовете са 1–5 отдолу нагоре.</p>" },
+      { type: "example", html: "<p>Роботът е в <b>Б2</b>. Командите са → → ↑.</p><ul><li>→ : В2</li><li>→ : Г2</li><li>↑ : Г3</li></ul><p>Роботът спира в <b>Г3</b>.</p>" },
+      { type: "tip", html: "<p>Следи пръста си по решетката и изпълнявай командите една по една.</p>" }
+    ],
+    exercises: [
+      C("Роботът е в А1. Командите са → →. Къде спира?", ["А3", "В1", "Б2", "Г1"], 1, ["→ премества с една колона надясно.", "А → Б → В, редът остава 1."], "А1 → Б1 → В1."),
+      C("Роботът е в В3. Командата е ↓. Къде спира?", ["В2", "В4", "Б3", "Г3"], 0, ["↓ е надолу.", "Колоната остава В, а редът намалява с 1."], "От В3 надолу е В2."),
+      C("Роботът е в Б1 и трябва да стигне до Б4. Кои команди са верни?", ["→ → →", "↑ ↑ ↑", "↓ ↓ ↓", "← ↑ ↑"], 1, ["Колоната е една и съща – Б.", "Трябва да стигне от ред 1 до ред 4."], "↑ ↑ ↑ води от Б1 до Б4."),
+      N("Роботът е в А2. Колко пъти трябва да изпълни →, за да стигне до Д2?", 4, ["Колоните са А, Б, В, Г, Д.", "Преброй стъпките от А до Д."], "А → Б → В → Г → Д: 4 команди →."),
+      C("Роботът е в Г4. Командите са ← ← ↓. Къде спира?", ["Б3", "Д3", "Б5", "Г2"], 0, ["← премества наляво: Г → В → Б.", "↓ намалява реда с 1."], "Г4 → В4 → Б4 → Б3.")
+    ] });
+
+  add({ id: "it.g3.repeat", generator: "itRepeat",
+    lesson: [
+      { type: "text", html: "<p>Когато едно действие се прави много пъти, използваме блок <b>„повтори … пъти“</b>. Вместо 5 еднакви блока пишем един блок вътре в „повтори 5 пъти“.</p>" },
+      { type: "example", html: "<p>„повтори 4 пъти [ премести се с 10 стъпки ]“ прави 4 · 10 = <b>40</b> стъпки.</p><p>„повтори 3 пъти [ повтори 2 пъти [ скочи ] ]“ прави 3 · 2 = <b>6</b> скока.</p>" },
+      { type: "tip", html: "<p>Повторението прави програмата по-кратка. Броят на повторенията умножава действията вътре – като таблицата за умножение.</p>" }
+    ],
+    exercises: [
+      N("„повтори 6 пъти [ мяукай ]“. Колко пъти мяука котето?", 6, ["Блокът вътре се изпълнява толкова пъти, колкото пише.", "Пише 6."], "Котето мяука 6 пъти."),
+      C("Програмата е „скочи, скочи, скочи, скочи“. Как да я напишем по-кратко?", ["повтори 2 пъти [ скочи ]", "повтори 4 пъти [ скочи ]", "скочи", "повтори 4 пъти [ скочи, скочи ]"], 1, ["Броят еднаквите блокове.", "Блокът „скочи“ е 4 пъти."], "„повтори 4 пъти [ скочи ]“."),
+      N("„повтори 5 пъти [ премести се с 10 стъпки ]“. С колко стъпки общо се премества героят?", 50, ["Всеки път по 10 стъпки.", "5 пъти по 10."], "5 · 10 = 50 стъпки."),
+      C("Кое е предимството на блока „повтори“?", ["програмата става по-кратка", "героят става по-голям", "компютърът работи по-бавно", "няма предимство"], 0, ["Сравни 10 еднакви блока с един блок „повтори 10 пъти“.", "Пишем по-малко."], "Програмата е по-кратка и по-лесна за промяна.")
+    ] });
+
+  add({ id: "it.g3.bugs",
+    lesson: [
+      { type: "text", html: "<p>Грешката в програма се нарича <b>бъг</b>. Тя може да е: липсваща стъпка, излишна стъпка, грешна посока или грешен ред.</p>" },
+      { type: "example", html: "<p>Котето трябва да отиде от А1 до В1, но програмата е „→ ↑“. Грешката е ↑: котето отива нагоре вместо още веднъж надясно. Поправката е „→ →“.</p>" },
+      { type: "tip", html: "<p>Изпълни програмата наум стъпка по стъпка. Там, където героят се отклони, е бъгът.</p>" }
+    ],
+    exercises: [
+      C("Роботът трябва да отиде от А1 до А3. Програмата е „↑ ↓“. Какво трябва да се поправи?", ["↓ да стане ↑", "↑ да стане →", "да се махне ↑", "нищо"], 0, ["От ред 1 до ред 3 трябва да вървиш нагоре два пъти.", "Втората команда връща робота назад."], "↓ трябва да стане ↑: „↑ ↑“."),
+      C("Котето трябва да каже „Здравей“ и после да скочи. Програмата е „скочи, кажи Здравей“. Каква е грешката?", ["липсва стъпка", "грешен ред на стъпките", "излишна стъпка", "няма грешка"], 1, ["Двете стъпки ги има.", "Сравни реда им със заданието."], "Стъпките са разменени – грешен ред."),
+      C("Роботът трябва да отиде от Б2 до Г2. Програмата е „→“. Каква е грешката?", ["излишна стъпка", "липсва стъпка", "грешна посока", "няма грешка"], 1, ["От Б до Г има две колони.", "Една команда → не стига."], "Липсва още едно →."),
+      T("Как се нарича грешка в програма? (една дума, на кирилица)", ["бъг", "бъгове", "грешка"], ["Думата идва от английски – „буболечка“.", "Пише се с три букви."], "Грешката в програма се нарича бъг."),
+      C("Героят трябва да върви надясно, но върви наляво. Каква е грешката?", ["грешна посока", "липсва стъпка", "грешен ред", "няма грешка"], 0, ["Стъпката я има.", "Но е в другата посока."], "Грешна посока: ← вместо →."),
+      C("Как се откриват бъгове най-лесно?", ["като изтрием цялата програма", "като изпълним програмата стъпка по стъпка", "като затворим компютъра", "като добавим още блокове"], 1, ["Трябва да видим къде героят се отклонява.", "Следи всяка команда."], "Изпълняваме програмата стъпка по стъпка и гледаме къде се обърква.")
+    ] });
+
+  add({ id: "it.g3.stage",
+    lesson: [
+      { type: "text", html: "<p>Във визуалната среда за програмиране (например Скрач) има:</p><ul><li><b>сцена</b> – където се случва историята; фонът ѝ може да се сменя;</li><li><b>герои</b> (спрайтове) – които се движат и говорят;</li><li><b>костюми</b> – различни картинки на един герой;</li><li><b>блокове</b> – команди, които влачим и подреждаме;</li><li><b>зелено флагче</b> – пуска програмата, <b>червеният знак</b> – я спира.</li></ul>" },
+      { type: "example", html: "<p>Ако котето редува два костюма с крачета в различна поза, изглежда, че ходи. Така се прави проста анимация.</p>" },
+      { type: "tip", html: "<p>Блоковете се влачат с мишката и се залепват един под друг. Изпълняват се отгоре надолу.</p>" }
+    ],
+    exercises: [
+      C("Как се казва фонът, на който се движат героите?", ["костюм", "сцена", "блок", "папка"], 1, ["Мястото на историята.", "Като сцена в театър."], "Това е сцената."),
+      C("Как се казват различните картинки на един герой?", ["сцени", "костюми", "блокове", "файлове"], 1, ["С тях героят изглежда различно.", "Като дрехи, които сменя."], "Това са костюмите."),
+      C("С какво се пуска програмата в Скрач?", ["със зеленото флагче", "с червения знак", "с изтриване на героя", "със смяна на сцената"], 0, ["Зеленото значи „тръгвай“.", "Червеното спира."], "Със зеленото флагче."),
+      C("В какъв ред се изпълняват залепените блокове?", ["отдолу нагоре", "отгоре надолу", "случайно", "всички наведнъж"], 1, ["Четем ги като текст.", "Първо горният блок."], "Отгоре надолу."),
+      M("Какво можеш да промениш във визуалната среда?", ["фона на сцената", "костюма на героя", "позицията на героя", "размера на екрана на компютъра"], [0, 1, 2], ["Средата променя героите и сцената.", "Екранът е част от устройството."], "Фона, костюма и позицията на героя."),
+      C("Как изглежда, че котето ходи?", ["като редува костюми", "като изтрием сцената", "като спрем програмата", "като сменим езика"], 0, ["Анимацията е бърза смяна на картинки.", "Котето има два костюма с различни крачета."], "Редува костюмите си.")
+    ] });
+
+  add({ id: "it.g3.files",
+    lesson: [
+      { type: "text", html: "<p>Всичко в компютъра се пази във <b>файлове</b>: рисунка, текст, проект. Файловете се подреждат в <b>папки</b>, както листовете – в папки в чантата.</p>" },
+      { type: "example", html: "<p>Проектът „Котето танцува“ се запазва с бутона <b>„Запази“</b> като файл с име <b>kote-tanci</b> в папка <b>Проекти</b>.</p>" },
+      { type: "tip", html: "<p>Давай на файла кратко и ясно име, по което да го познаеш. Внимавай, когато триеш: изтритият файл отива в кошчето и може да се изгуби завинаги.</p>" }
+    ],
+    exercises: [
+      C("Къде подреждаме файловете?", ["в папки", "в принтера", "в мишката", "в тонколоните"], 0, ["Като листове в чантата.", "Папката събира много файлове."], "В папки."),
+      C("Кое е най-добро име за рисунка на куче?", ["asdf", "kuche-risunka", "1", "файл"], 1, ["Името трябва да подсказва какво има вътре.", "Кое име ще разпознаеш след месец?"], "„kuche-risunka“ казва какво има във файла."),
+      C("Какво става с изтрит файл?", ["отива в кошчето", "отпечатва се", "става по-голям", "изпраща се на учителя"], 0, ["Компютърът пази изтритото за малко.", "Има специално място за изтритото."], "Отива в кошчето."),
+      C("Защо запазваме проекта?", ["за да не се изгуби, когато затворим програмата", "за да стане по-бърз", "за да се изтрие", "не е нужно"], 0, ["Ако не запазиш, работата изчезва.", "Запазването я пази във файл."], "За да не се изгуби работата."),
+      M("Кои неща могат да се пазят във файлове?", ["рисунка", "текст", "проект от Скрач", "стол"], [0, 1, 2], ["Файлът е информация в компютъра.", "Столът е предмет."], "Рисунка, текст и проект."),
+      T("Как се казва мястото в компютъра, в което се събират много файлове? (една дума)", ["папка", "папката"], ["Подобна е на папка в чантата.", "Започва с „па“."], "Папка.")
+    ] });
+
+  /* =================== 4. КЛАС =================== */
+  add({ id: "it.g4.os",
+    lesson: [
+      { type: "text", html: "<p><b>Операционната система</b> е главната програма на устройството. Тя го пуска, показва работния плот, пуска другите програми и пази файловете. Примери: Windows, macOS, Linux, Android, iOS.</p>" },
+      { type: "example", html: "<p>Основни части на компютъра:</p><ul><li><b>процесор</b> – „мозъкът“, който изпълнява командите;</li><li><b>памет</b> – където се пазят данните;</li><li><b>екран, клавиатура, мишка</b> – чрез тях общуваме с компютъра.</li></ul>" },
+      { type: "tip", html: "<p>Устройството изпълнява задача само ако му дадем ясна и точна команда. Операционната система „превежда“ нашите щраквания в команди за частите на устройството.</p>" }
+    ],
+    exercises: [
+      C("Коя е операционна система?", ["Android", "клавиатура", "Скрач", "принтер"], 0, ["Операционната система е програма, не устройство.", "Тя работи на телефоните."], "Android е операционна система за телефони и таблети."),
+      C("Коя част на компютъра изпълнява командите?", ["процесорът", "мишката", "тонколоните", "кабелът"], 0, ["Наричат я „мозъкът“ на компютъра.", "Името започва с „про“."], "Процесорът изпълнява командите."),
+      C("Какво прави операционната система?", ["пуска програмите и пази файловете", "печата на хартия", "издава звук", "зарежда тока"], 0, ["Тя е главната програма.", "Без нея не може да се пусне нито една друга програма."], "Пуска другите програми, показва работния плот и пази файловете."),
+      M("Кои са операционни системи?", ["Windows", "Linux", "iOS", "Paint"], [0, 1, 2], ["Paint е програма за рисуване.", "Другите управляват цялото устройство."], "Windows, Linux и iOS са операционни системи."),
+      T("Как се нарича главната програма, която управлява компютъра? (две думи)", ["операционна система", "операционната система", "ОС"], ["Пускат я първа при включване.", "Първата дума започва с „опер“."], "Операционна система."),
+      C("Защо компютърът „не разбира“ команда като „направи нещо хубаво“?", ["командата не е ясна и точна", "компютърът е изключен", "мишката е счупена", "няма интернет"], 0, ["Компютърът изпълнява точни команди.", "Какво точно значи „хубаво“?"], "Командата не е ясна и точна.")
+    ] });
+
+  add({ id: "it.g4.file-types",
+    lesson: [
+      { type: "text", html: "<p>Файлът има <b>име</b> и <b>разширение</b> – буквите след точката. Разширението показва какъв е файлът.</p><table><tr><th>Вид</th><th>Разширения</th></tr><tr><td>текст</td><td>.txt, .docx</td></tr><tr><td>изображение</td><td>.jpg, .png</td></tr><tr><td>звук</td><td>.mp3, .wav</td></tr><tr><td>видео</td><td>.mp4</td></tr></table>" },
+      { type: "example", html: "<p><b>more.jpg</b> – снимка на морето; <b>pesen.mp3</b> – песен; <b>domashno.docx</b> – текст.</p>" },
+      { type: "tip", html: "<p>Иконата на файла също подсказва вида му, но разширението е по-сигурно.</p>" }
+    ],
+    exercises: [
+      C("Какво съдържа файлът „lyato.jpg“?", ["звук", "изображение", "видео", "текст"], 1, ["Гледай буквите след точката.", ".jpg е за снимки."], ".jpg е изображение."),
+      C("Какво съдържа файлът „hor.mp3“?", ["звук", "изображение", "текст", "таблица"], 0, ["Разширението е .mp3.", "MP3 е за музика."], ".mp3 е звук."),
+      C("Кой файл е видео?", ["film.mp4", "film.txt", "film.png", "film.mp3"], 0, ["Видеото е движеща се картина.", "Разширението му често е .mp4."], "film.mp4 е видео."),
+      T("Как се казват буквите след точката в името на файла? (една дума)", ["разширение", "разширението"], ["Те „разширяват“ името.", "Например .jpg, .mp3."], "Това е разширението."),
+      M("Кои файлове са с текст?", ["pismo.txt", "pismo.docx", "pismo.mp3", "pismo.jpg"], [0, 1], [".mp3 е звук, .jpg е картинка.", "Текстът е в .txt и .docx."], "pismo.txt и pismo.docx съдържат текст."),
+      C("Кое е разширението на файла „kotka.png“?", ["kotka", "png", "kotka.png", "."], 1, ["Разширението е след точката.", "Името е преди точката."], "Разширението е png.")
+    ] });
+
+  add({ id: "it.g4.file-size", generator: "itFileSize",
+    lesson: [
+      { type: "text", html: "<p>Големината на файла се мери в <b>байтове</b> (B). По-големи единици:</p><ul><li>1 <b>килобайт</b> (KB) ≈ 1000 байта;</li><li>1 <b>мегабайт</b> (MB) ≈ 1000 KB;</li><li>1 <b>гигабайт</b> (GB) ≈ 1000 MB.</li></ul>" },
+      { type: "example", html: "<p>Кратък текст е няколко KB. Снимка е няколко MB. Филм е няколко GB. Затова 2 GB е повече от 900 MB.</p>" },
+      { type: "tip", html: "<p>Сравнявай първо единиците: B &lt; KB &lt; MB &lt; GB. Ако единиците са еднакви, сравни числата.</p>" }
+    ],
+    exercises: [
+      C("Кое е най-голямо?", ["1 KB", "1 MB", "1 GB", "1 B"], 2, ["Подреди единиците от малка към голяма.", "B, KB, MB, GB."], "1 GB е най-голямо."),
+      C("Кой файл обикновено е най-голям?", ["кратко писмо", "снимка", "филм", "песен"], 2, ["Филмът има много картини и звук.", "Той е в GB."], "Филмът обикновено е най-голям."),
+      N("1 MB е 1000 KB. Колко KB са 3 MB?", 3000, ["Всеки MB е 1000 KB.", "3 · 1000."], "3 · 1000 = 3000 KB."),
+      C("Кое е повече: 800 MB или 2 GB?", ["800 MB", "2 GB", "равни са", "не може да се сравни"], 1, ["1 GB ≈ 1000 MB.", "2 GB ≈ 2000 MB."], "2 GB ≈ 2000 MB е повече от 800 MB.")
+    ] });
+
+  add({ id: "it.g4.copyright",
+    lesson: [
+      { type: "text", html: "<p>Снимките, песните, игрите и текстовете в интернет са създадени от някого – от <b>автор</b>. Те не са свободни за копиране само защото са в мрежата.</p>" },
+      { type: "example", html: "<p>Можеш да ползваш картинка в училищен проект, ако тя е свободна за ползване (например с отбелязан лиценз) и напишеш кой е авторът или откъде е.</p>" },
+      { type: "tip", html: "<p>Не копирай чужди игри и програми. Ако не знаеш дали може – питай учителя.</p>" }
+    ],
+    exercises: [
+      C("Снимка е в интернет. Значи ли това, че можеш да я ползваш както искаш?", ["да, всичко в интернет е свободно", "не, тя има автор", "да, ако е красива", "да, ако е малка"], 1, ["Някой е направил снимката.", "Авторът решава как може да се ползва."], "Не. Снимката има автор и права."),
+      C("Ползваш свободна картинка в проект. Какво пишеш до нея?", ["кой е авторът или откъде е", "нищо", "своето име като автор", "паролата си"], 0, ["Честно е да покажеш чия е.", "Отбелязваш източника."], "Пишеш автора или източника."),
+      C("Приятел ти предлага копие на платена игра без разрешение. Какво е правилно?", ["взимам я", "отказвам", "продавам я", "раздавам я на всички"], 1, ["Играта е чужд труд.", "Копирането без разрешение не е позволено."], "Отказваш – това не е законно."),
+      T("Как се нарича човекът, който е създал песен, снимка или текст? (една дума)", ["автор", "авторът", "създател"], ["Пише се на корицата на книгата.", "Започва с „ав“."], "Автор."),
+      M("Кои действия уважават авторите?", ["пишеш източника", "ползваш само позволено", "казваш, че чужда рисунка е твоя", "питаш учителя, ако не знаеш"], [0, 1, 3], ["Да присвоиш чужда работа е нечестно.", "Другите са правилни."], "Да пишеш източника, да ползваш позволеното и да питаш."),
+      C("Нарисувал си картина на компютъра. Кой е авторът ѝ?", ["ти", "компютърът", "производителят на мишката", "никой"], 0, ["Картината е твое дело.", "Компютърът е само инструмент."], "Ти си авторът.")
+    ] });
+
+  add({ id: "it.g4.help",
+    lesson: [
+      { type: "text", html: "<p>Опасности в мрежата: <b>кибертормоз</b> (обиди, подигравки, заплахи), <b>непознати</b>, които искат лични данни или среща, <b>измамни съобщения</b> („Спечели!“, „Кликни тук!“), неподходящи снимки и видеа.</p>" },
+      { type: "example", html: "<p>Какво правиш:</p><ol><li>Не отговаряш и не кликваш.</li><li>Запазваш доказателство (снимка на екрана), ако можеш.</li><li>Казваш на родител или учител.</li><li>Блокираш и докладваш профила.</li></ol>" },
+      { type: "tip", html: "<p>В България има безплатна Национална телефонна линия за деца <b>116 111</b>. Можеш да се обадиш и ако не искаш да кажеш името си.</p>" }
+    ],
+    exercises: [
+      C("Някой пише подигравки за теб в групата на класа. Какво правиш?", ["отговарям с обиди", "казвам на възрастен и запазвам съобщенията", "изтривам всичко и мълча", "пиша същото за друг"], 1, ["Отговорът с обида влошава нещата.", "Доказателството помага на възрастните."], "Казваш на възрастен и пазиш съобщенията."),
+      C("Как се нарича тормозът в интернет?", ["кибертормоз", "интернет игра", "антивирус", "реклама"], 0, ["„Кибер“ означава свързан с компютрите.", "Той е вид тормоз."], "Кибертормоз."),
+      C("Изскача прозорец: „Спечели таблет! Кликни сега!“ Какво правиш?", ["кликвам веднага", "затварям го и не кликвам", "пиша името и адреса си", "пращам на приятелите си"], 1, ["Такива „награди“ обикновено са измама.", "Не кликвай."], "Затваряш прозореца, без да кликваш."),
+      N("Кой е номерът на Националната телефонна линия за деца? (само цифрите)", 116111, ["Номерът има шест цифри.", "Започва с 116."], "116 111."),
+      M("Какво правиш, ако те тормозят в мрежата?", ["казвам на възрастен", "блокирам профила", "отговарям със заплахи", "докладвам профила"], [0, 1, 3], ["Заплахите са също тормоз.", "Другите действия те пазят."], "Казваш на възрастен, блокираш и докладваш."),
+      C("Чия е вината, когато някой те тормози онлайн?", ["твоя", "на този, който тормози", "на компютъра", "на учителя"], 1, ["Ти не си направил нищо лошо.", "Отговорен е този, който пише обидите."], "Вината е на този, който тормози.")
+    ] });
+
+  add({ id: "it.g4.conditions", generator: "itIfElse",
+    lesson: [
+      { type: "text", html: "<p>Блокът <b>„ако … то … иначе …“</b> проверява <b>условие</b>. Ако условието е вярно, се изпълнява първата част. Ако не е вярно – частта след „иначе“.</p>" },
+      { type: "example", html: "<p>„Ако докосва червено, то кажи „Ох!“, иначе продължи напред.“</p><ul><li>Котето е на червено – казва „Ох!“.</li><li>Котето е на зелено – продължава напред.</li></ul>" },
+      { type: "tip", html: "<p>Всеки път се изпълнява <b>само една</b> от двете части – никога и двете.</p>" }
+    ],
+    exercises: [
+      C("„Ако вали, вземи чадър, иначе вземи шапка.“ Не вали. Какво взимаш?", ["чадър", "шапка", "и двете", "нищо"], 1, ["Условието е „вали“.", "Не вали – изпълнява се частта след „иначе“."], "Взимаш шапка."),
+      C("Колко от частите на „ако … иначе …“ се изпълняват всеки път?", ["нито една", "само една", "и двете", "зависи от компютъра"], 1, ["Условието е или вярно, или не.", "Едното изключва другото."], "Само една."),
+      C("„Ако числото е по-малко от 10, кажи „Малко“, иначе кажи „Голямо“.“ Числото е 10. Какво казва?", ["„Малко“", "„Голямо“", "и двете", "нищо"], 1, ["10 по-малко ли е от 10?", "Не е – значи „иначе“."], "10 не е по-малко от 10, затова казва „Голямо“."),
+      N("„Ако числото е четно, добави 1, иначе добави 2.“ Числото е 7. Какво става числото?", 9, ["7 четно ли е?", "7 е нечетно – добавяш 2."], "7 е нечетно, 7 + 2 = 9.")
+    ] });
+
+  add({ id: "it.g4.repeat-until", generator: "itRepeatUntil",
+    lesson: [
+      { type: "text", html: "<p>Блокът <b>„повтаряй, докато …“</b> повтаря действия, докато условието стане вярно. Не знаем предварително колко пъти – проверяваме след всяко повторение.</p>" },
+      { type: "example", html: "<p>Числото е 1. „Повтаряй, докато числото стане по-голямо от 10: добави 4.“</p><p>1 → 5 → 9 → 13. 13 е по-голямо от 10 – спираме. Повторенията са <b>3</b>.</p>" },
+      { type: "tip", html: "<p>Пиши числата едно след друго и спри при първото, което изпълнява условието.</p>" }
+    ],
+    exercises: [
+      N("Числото е 0. Повтаряй, докато числото стане по-голямо от 5: добави 2. Колко пъти се добавя 2?", 3, ["0 → 2 → 4 → 6.", "Спри, когато минеш 5."], "0, 2, 4, 6 – три добавяния."),
+      C("Котето върви, докато докосне стената. Кое е условието за спиране?", ["докосва стената", "върви", "мяука", "скача"], 0, ["Котето спира, когато нещо стане вярно.", "Какво трябва да се случи?"], "Условието е „докосва стената“."),
+      N("Числото е 10. Повтаряй, докато числото стане по-голямо от 20: добави 5. Какво е числото накрая?", 25, ["10 → 15 → 20 → 25.", "20 не е по-голямо от 20."], "Първото число над 20 е 25."),
+      C("Каква е разликата между „повтори 5 пъти“ и „повтаряй, докато …“?", ["няма разлика", "при първото знаем броя, при второто спираме по условие", "второто никога не спира", "първото е по-бавно"], 1, ["При „повтори 5 пъти“ броят е написан.", "При „докато“ се проверява условие."], "При „повтори N пъти“ броят е известен, а „докато“ спира, когато условието стане вярно.")
+    ] });
+
+  add({ id: "it.g4.animation",
+    lesson: [
+      { type: "text", html: "<p>Анимиран проект има: <b>сцена</b>, няколко <b>героя</b>, <b>звук</b> и <b>текст</b> (реплики). Всеки герой има собствени блокове.</p><p><b>Събитие</b> пуска блоковете: „когато щракнем зеленото флагче“, „когато натиснем клавиш“, „когато героят е щракнат“.</p>" },
+      { type: "example", html: "<p>Диалог: котето казва „Здравей!“ за 2 секунди. Кучето <b>изчаква 2 секунди</b> и казва „Здрасти!“. Така репликите не се застъпват.</p>" },
+      { type: "tip", html: "<p>Преди да програмираш, напиши <b>сценарий</b>: кой какво казва и прави и в какъв ред.</p>" }
+    ],
+    exercises: [
+      C("Кое е събитие в Скрач?", ["„когато щракнем зеленото флагче“", "„премести се с 10 стъпки“", "„смени костюма“", "„кажи Здравей“"], 0, ["Събитието пуска програмата.", "Започва с „когато“."], "„когато щракнем зеленото флагче“ е събитие."),
+      C("Котето казва реплика за 3 секунди. Колко секунди да изчака кучето, преди да отговори?", ["0", "1", "3", "10"], 2, ["Кучето трябва да говори след котето.", "Котето говори 3 секунди."], "3 секунди – колкото трае репликата на котето."),
+      M("Какво може да има в анимиран проект?", ["няколко героя", "звук", "текст", "истинска храна"], [0, 1, 2], ["Проектът е в компютъра.", "Всичко дигитално може."], "Герои, звук и текст."),
+      C("Какво пишем, преди да започнем да програмираме история?", ["сценарий", "парола", "имейл", "сметка"], 0, ["Като план на филм.", "Кой какво казва и прави."], "Сценарий."),
+      C("Искаш героят да скача, когато натиснеш интервала. Кое събитие ползваш?", ["„когато натиснем клавиш интервал“", "„когато щракнем зеленото флагче“", "„изчакай 1 секунда“", "„повтори 10 пъти“"], 0, ["Действието започва от клавиатурата.", "Събитието е свързано с клавиш."], "„когато натиснем клавиш интервал“."),
+      T("Как се казват картинките на героя, които сменяме, за да изглежда, че се движи? (една дума)", ["костюми", "костюм"], ["Като дрехи.", "Започва с „кос“."], "Костюми.")
+    ] });
+
+  /* =================== 5. КЛАС =================== */
+  add({ id: "it.g5.hardware-software",
+    lesson: [
+      { type: "text", html: "<p><b>Хардуер</b> са частите, които можеш да докоснеш: процесор, памет, екран, клавиатура. <b>Софтуер</b> са програмите: операционна система, браузър, игри, текстообработка.</p><p><b>Компютърна система</b> = хардуер + софтуер, които работят заедно.</p>" },
+      { type: "example", html: "<p>Хардуерът без софтуер е като пиано без музикант. Софтуерът без хардуер е като ноти без пиано.</p>" },
+      { type: "tip", html: "<p><b>Информационни дейности</b> са: събиране, съхраняване, обработване и предаване на информация. Компютърът прави и четирите.</p>" }
+    ],
+    exercises: [
+      C("Кое е хардуер?", ["браузър", "процесор", "игра", "операционна система"], 1, ["Хардуерът се докосва.", "Само едно от тях е физическа част."], "Процесорът е хардуер."),
+      C("Кое е софтуер?", ["мишка", "монитор", "текстообработваща програма", "кабел"], 2, ["Софтуерът е програма.", "Не може да се пипне."], "Текстообработващата програма е софтуер."),
+      M("Кои са хардуер?", ["клавиатура", "памет (RAM)", "калкулатор (програмата)", "екран"], [0, 1, 3], ["Програмата „Калкулатор“ е софтуер.", "Другите са физически части."], "Клавиатура, памет и екран."),
+      C("Какво е компютърна система?", ["само кутията на компютъра", "хардуер и софтуер, които работят заедно", "само програмите", "интернет"], 1, ["Нужни са и двете части.", "Едното без другото не работи."], "Хардуер и софтуер заедно."),
+      M("Кои са информационни дейности?", ["съхраняване на информация", "обработване на информация", "предаване на информация", "боядисване на стая"], [0, 1, 2], ["Информационните дейности са с информация.", "Боядисването е физическа работа."], "Съхраняване, обработване и предаване."),
+      C("Запазваш снимка във файл. Коя информационна дейност е това?", ["предаване", "съхраняване", "обработване", "събиране"], 1, ["Снимката остава в компютъра.", "Пазим я за после."], "Съхраняване.")
+    ] });
+
+  add({ id: "it.g5.io-devices",
+    lesson: [
+      { type: "text", html: "<ul><li><b>Входни</b> устройства въвеждат информация в компютъра: клавиатура, мишка, микрофон, скенер, камера.</li><li><b>Изходни</b> извеждат информация от компютъра: монитор, принтер, тонколони, слушалки.</li><li><b>Входно-изходни</b> правят и двете: сензорен екран, слушалки с микрофон.</li></ul>" },
+      { type: "tip", html: "<p>Питай: информацията <b>влиза</b> в компютъра или <b>излиза</b> от него?</p>" }
+    ],
+    exercises: [
+      C("Какво устройство е микрофонът?", ["входно", "изходно", "входно-изходно", "не е устройство"], 0, ["Гласът влиза в компютъра.", "Информацията влиза."], "Микрофонът е входно устройство."),
+      C("Какво устройство е принтерът?", ["входно", "изходно", "входно-изходно", "памет"], 1, ["Принтерът дава лист с отпечатан текст.", "Информацията излиза."], "Принтерът е изходно устройство."),
+      C("Какво устройство е сензорният екран?", ["само входно", "само изходно", "входно-изходно", "не е устройство"], 2, ["Той показва картина.", "И приема докосвания."], "Сензорният екран е входно-изходно устройство."),
+      M("Кои са входни устройства?", ["скенер", "клавиатура", "тонколони", "камера"], [0, 1, 3], ["Тонколоните издават звук – той излиза.", "Другите въвеждат информация."], "Скенер, клавиатура и камера."),
+      M("Кои са изходни устройства?", ["монитор", "слушалки", "мишка", "принтер"], [0, 1, 3], ["Мишката въвежда движения.", "Другите извеждат."], "Монитор, слушалки и принтер."),
+      C("Сканираш рисунка. Накъде отива информацията?", ["от компютъра към листа", "от листа към компютъра", "от тонколоните към мишката", "никъде"], 1, ["Скенерът е входно устройство.", "Рисунката влиза."], "От листа към компютъра.")
+    ] });
+
+  add({ id: "it.g5.window",
+    lesson: [
+      { type: "text", html: "<p>Всяка програма се отваря в <b>прозорец</b>. Той има <b>заглавен ред</b> (името на програмата и бутоните за смаляване, уголемяване и затваряне), <b>лента с менюта</b>, <b>лента с инструменти</b> и <b>плъзгачи</b> за превъртане.</p>" },
+      { type: "example", html: "<p>В <b>диалоговия прозорец</b> избираш настройки:</p><ul><li><b>поле за отметка</b> (квадратче) – може да отметнеш няколко;</li><li><b>радиобутон</b> (кръгче) – избираш само един от групата;</li><li><b>текстово поле</b> – пишеш текст.</li></ul>" },
+      { type: "tip", html: "<p>Чети съобщенията на компютъра, преди да щракнеш „ОК“ или „Да“.</p>" }
+    ],
+    exercises: [
+      C("Къде е името на отворената програма?", ["в заглавния ред", "в плъзгача", "в лентата за задачи на принтера", "в радиобутона"], 0, ["Най-горният ред на прозореца.", "Там са и бутоните за затваряне."], "В заглавния ред."),
+      C("Колко радиобутона от една група можеш да избереш?", ["само един", "два", "всички", "нито един"], 0, ["Радиобутонът е кръгче.", "Избираш един от няколко."], "Само един."),
+      C("Колко полета за отметка можеш да отметнеш?", ["само едно", "колкото искаш", "нито едно", "точно две"], 1, ["Полето за отметка е квадратче.", "Те са независими."], "Колкото искаш."),
+      C("С какво превърташ дълъг документ?", ["с плъзгача", "със заглавния ред", "с радиобутона", "с бутона „Затвори“"], 0, ["Той е отстрани на прозореца.", "Плъзга се нагоре и надолу."], "С плъзгача."),
+      T("Как се казва прозорецът, в който избираш настройки и натискаш „ОК“? (две думи)", ["диалогов прозорец", "диалоговия прозорец", "диалоговият прозорец"], ["Компютърът „разговаря“ с теб.", "Първата дума е от „диалог“."], "Диалогов прозорец."),
+      M("Кои са части на прозореца?", ["заглавен ред", "лента с менюта", "плъзгач", "процесор"], [0, 1, 2], ["Процесорът е хардуер.", "Другите се виждат на екрана."], "Заглавен ред, лента с менюта и плъзгач.")
+    ] });
+
+  add({ id: "it.g5.storage",
+    lesson: [
+      { type: "text", html: "<p><b>Носители на информация</b> пазят файловете: твърд диск (HDD), SSD диск, флашка (USB памет), карта с памет, оптичен диск (CD, DVD), облак в интернет.</p><p>Устройството, което чете носителя, е нужно: флашката влиза в USB порт, картата – в четец за карти.</p>" },
+      { type: "tip", html: "<p>Правила: пази носителите от вода, удари, топлина и магнити. Преди да извадиш флашка, избери „Безопасно премахване“. Пази копие на важните файлове на друг носител.</p>" }
+    ],
+    exercises: [
+      M("Кои са носители на информация?", ["флашка", "карта с памет", "SSD диск", "мишка"], [0, 1, 2], ["Носителят пази файлове.", "Мишката не пази файлове."], "Флашка, карта с памет и SSD."),
+      C("Какво правиш, преди да извадиш флашката?", ["„Безопасно премахване“", "удрям я леко", "изключвам монитора", "нищо"], 0, ["Компютърът може още да записва на нея.", "Има специална команда."], "Избираш „Безопасно премахване“."),
+      C("В какво се включва флашката?", ["в USB порт", "в слушалките", "в микрофона", "в мрежовия кабел"], 0, ["USB означава вид връзка.", "Флашката се нарича и USB памет."], "В USB порт."),
+      C("Как пазиш важните файлове от загуба?", ["пазя копие на друг носител", "пазя ги само на една флашка", "трия ги", "слагам флашката до магнит"], 0, ["Всеки носител може да се повреди.", "Две копия са по-сигурни."], "Пазиш копие на друг носител."),
+      C("Кое вреди на носителите?", ["вода и магнити", "сух шкаф", "калъф", "„Безопасно премахване“"], 0, ["Пази ги от влага и удари.", "Магнитите вредят на някои дискове."], "Водата и магнитите."),
+      T("Как се казва малкият носител, който се включва в USB порт? (една дума)", ["флашка", "флашката"], ["Носиш я в джоба.", "Започва с „фл“."], "Флашка.")
+    ] });
+
+  add({ id: "it.g5.file-structure", generator: "itFileExt",
+    lesson: [
+      { type: "text", html: "<p>Файловете и папките образуват <b>дърво</b>: в диска има папки, в папките – други папки и файлове. Пътят до файла показва папките една в друга:</p><p><code>D:\\Училище\\ИТ\\проект.pptx</code></p>" },
+      { type: "example", html: "<p>Основни действия: <b>създаване</b> на папка, <b>преименуване</b>, <b>копиране</b> (остава и в старото място), <b>преместване</b> (остава само в новото място), <b>изтриване</b>.</p>" },
+      { type: "tip", html: "<p>Добро име: кратко, ясно, без знаците <code>\\ / : * ? \" &lt; &gt; |</code>. Разширението не се трие – по него компютърът знае с коя програма да отвори файла.</p>" }
+    ],
+    exercises: [
+      C("Пътят е D:\\Училище\\ИТ\\проект.pptx. В коя папка е файлът?", ["Училище", "ИТ", "D:", "проект"], 1, ["Файлът е след последната папка.", "Последната папка преди името на файла."], "Файлът е в папка ИТ."),
+      C("Каква е разликата между копиране и преместване?", ["няма разлика", "при копиране файлът остава и на старото място", "при преместване файлът се изтрива завинаги", "копирането е само за папки"], 1, ["Копие значи още един.", "При преместване той вече не е на старото място."], "При копиране файлът остава и на старото място."),
+      C("Кое име на файл е неправилно?", ["domashno-1.docx", "проект?.pptx", "snimka_2.jpg", "ekskurzia.mp4"], 1, ["Някои знаци са забранени в имената.", "Въпросителният знак е забранен."], "„проект?.pptx“ съдържа забранения знак ?."),
+      N("Пътят е C:\\Документи\\Училище\\5клас\\БЕЛ\\есе.docx. В колко папки една в друга е файлът (без диска)?", 4, ["Броиш имената между диска и файла.", "Документи, Училище, 5клас, БЕЛ."], "Четири папки: Документи, Училище, 5клас, БЕЛ.")
+    ] });
+
+  add({ id: "it.g5.web",
+    lesson: [
+      { type: "text", html: "<p><b>Браузърът</b> е програма за разглеждане на уебсайтове (Firefox, Chrome, Edge, Safari). В <b>адресното поле</b> пишеш <b>уеб адреса</b>, например <code>https://www.mon.bg</code>. <b>Хипервръзката</b> е текст или картинка, която при щракване отваря друга страница.</p>" },
+      { type: "example", html: "<p>Частите на адреса <code>https://bg.wikipedia.org</code>: <b>https</b> – защитена връзка (катинарче); <b>bg.wikipedia.org</b> – името на сайта.</p>" },
+      { type: "tip", html: "<p>Правила: влизай в сайтове, подходящи за възрастта ти; не сваляй файлове от непознати сайтове; не кликвай реклами „Спечели!“; ако нещо те притесни – затвори и кажи на възрастен.</p>" }
+    ],
+    exercises: [
+      C("Коя програма отваря уебсайтове?", ["браузър", "текстообработка", "калкулатор", "Paint"], 0, ["Програмата „разглежда“ интернет.", "Firefox и Chrome са такива."], "Браузърът."),
+      C("Къде пишеш уеб адреса?", ["в адресното поле", "в полето за отметка", "в плъзгача", "в кошчето"], 0, ["Полето е най-горе в браузъра.", "Името му е свързано с адрес."], "В адресното поле."),
+      C("Какво става, когато щракнеш хипервръзка?", ["отваря се друга страница или място", "компютърът се изключва", "трие се файл", "печата се страницата"], 0, ["Връзката „води“ някъде.", "Тя свързва страници."], "Отваря се друга страница."),
+      C("Какво показва катинарчето и „https“ в адреса?", ["че връзката е защитена", "че сайтът е безплатен", "че сайтът е за игри", "че няма интернет"], 0, ["S идва от „secure“ – сигурен.", "Данните се пренасят шифровани."], "Връзката е защитена (шифрована)."),
+      M("Кои са правила за безопасност в интернет?", ["не кликвам реклами „Спечели!“", "не свалям файлове от непознати сайтове", "казвам паролата си в чата", "казвам на възрастен, ако нещо ме притесни"], [0, 1, 3], ["Паролата е тайна.", "Другите те пазят."], "Без съмнителни реклами и файлове, а при нужда – към възрастен."),
+      T("Как се казва програмата за разглеждане на уебсайтове? (една дума)", ["браузър", "браузъра", "браузърът"], ["Chrome и Firefox са примери.", "Започва с „бр“."], "Браузър.")
+    ] });
+
+  add({ id: "it.g5.email",
+    lesson: [
+      { type: "text", html: "<p>Адресът на електронната поща има вида <code>ime@domain.bg</code>. Знакът <b>@</b> (маймунско а) разделя потребителското име от пощенската услуга.</p><p>Части на писмото: <b>до</b> (получател), <b>тема</b>, <b>текст</b>, <b>прикачен файл</b>.</p>" },
+      { type: "example", html: "<p>Действия: <b>отговор</b> (само на подателя), <b>отговор до всички</b>, <b>препращане</b> (изпращаш полученото писмо на друг човек).</p>" },
+      { type: "tip", html: "<p>Етика: пиши тема, поздрав и подпис; не пиши само с главни букви (значи викане). Безопасност: не отваряй прикачени файлове от непознати и не отговаряй на писма, които искат пароли.</p>" }
+    ],
+    exercises: [
+      C("Кой е правилен имейл адрес?", ["maria.ivanova@abv.bg", "maria ivanova abv.bg", "@maria", "www.maria.bg"], 0, ["Адресът съдържа знака @.", "Без интервали."], "maria.ivanova@abv.bg."),
+      C("Как се казва изпращането на получено писмо на друг човек?", ["препращане", "отговор", "изтриване", "чернова"], 0, ["Писмото продължава нататък.", "„Пре-“ + „пращане“."], "Препращане."),
+      C("Получаваш писмо от непознат с прикачен файл „награда.exe“. Какво правиш?", ["отварям файла", "не го отварям и казвам на възрастен", "препращам го на приятели", "отговарям с паролата си"], 1, ["Файл от непознат може да е вирус.", ".exe е програма."], "Не го отваряш и казваш на възрастен."),
+      C("Какво означава текст, написан само с главни букви, в писмо?", ["викане", "учтивост", "бързане", "нищо"], 0, ["В мрежата главните букви се четат като висок глас.", "Не е учтиво."], "Възприема се като викане."),
+      M("Кои части има писмото?", ["получател", "тема", "прикачен файл", "звукова карта"], [0, 1, 2], ["Звуковата карта е хардуер.", "Другите са в писмото."], "Получател, тема и прикачен файл."),
+      T("Как се казва знакът @ на български? (две думи)", ["маймунско а", "маймунско „а“", "кльомба"], ["Прилича на маймунка с опашка.", "„Маймунско …“."], "Маймунско а.")
+    ] });
+
+  add({ id: "it.g5.search",
+    lesson: [
+      { type: "text", html: "<p><b>Търсещата машина</b> (Google, Bing, DuckDuckGo) намира страници по <b>ключови думи</b>. Добрите ключови думи са кратки и точни.</p>" },
+      { type: "example", html: "<p>Търсиш колко е висок Мусала. Вместо „искам да разбера колко метра е висок върхът“ пиши: <b>Мусала височина</b>.</p><p>Кавичките търсят точен израз: <b>\"Под игото\"</b>.</p>" },
+      { type: "tip", html: "<p>Проверявай: кой е авторът на сайта, има ли дата, пише ли същото в друг надежден източник (енциклопедия, учебник, официален сайт).</p>" }
+    ],
+    exercises: [
+      C("Кои ключови думи са най-добри, ако търсиш колко е дълъг Дунав?", ["Дунав дължина", "здравей кажи ми нещо", "река", "дълго"], 0, ["Кратко и точно.", "Нужни са името и какво търсиш."], "„Дунав дължина“."),
+      C("Какво правят кавичките в търсенето „Под игото“?", ["търсят точния израз", "забраняват търсенето", "търсят картинки", "превеждат"], 0, ["Думите трябва да са заедно и в този ред.", "Точен израз."], "Търсят точния израз."),
+      M("Кои са търсещи машини?", ["Google", "Bing", "DuckDuckGo", "Paint"], [0, 1, 2], ["Paint е за рисуване.", "Другите търсят в интернет."], "Google, Bing и DuckDuckGo."),
+      C("Как проверяваш дали информацията е вярна?", ["търся я и в друг надежден източник", "вярвам на първия резултат", "питам непознат в чата", "гледам дали страницата е цветна"], 0, ["Първият резултат не винаги е верен.", "Сравни източниците."], "Сравняваш с друг надежден източник."),
+      C("Как се наричат думите, които пишеш в търсачката?", ["ключови думи", "пароли", "адреси", "файлове"], 0, ["Те „отключват“ резултатите.", "„Ключ…“."], "Ключови думи."),
+      M("Кое прави един сайт по-надежден?", ["има автор", "има дата", "пише „100 % истина!!!“", "е официален сайт на институция"], [0, 1, 3], ["Силните възклицания не доказват нищо.", "Автор, дата и официален източник помагат."], "Автор, дата и официален източник.")
+    ] });
+
+  add({ id: "it.g5.sound-video",
+    lesson: [
+      { type: "text", html: "<p>За звука в компютъра работят <b>звуковата карта</b>, <b>тонколоните</b> или <b>слушалките</b> (изход) и <b>микрофонът</b> (вход). За картината – <b>видеокартата</b> и <b>мониторът</b>.</p>" },
+      { type: "example", html: "<p>Бутони на плейъра: ▶ пусни, ⏸ пауза, ⏹ стоп, плъзгач за сила на звука, лента за превъртане.</p>" },
+      { type: "tip", html: "<p>Ако няма звук: провери дали тонколоните са включени и свързани, дали звукът не е спрян (иконата на високоговорителя) и дали силата не е на нула.</p>" }
+    ],
+    exercises: [
+      C("Кое устройство записва гласа ти?", ["микрофон", "тонколони", "монитор", "принтер"], 0, ["Гласът влиза в компютъра.", "Входно устройство за звук."], "Микрофонът."),
+      C("Коя част на компютъра обработва звука?", ["звуковата карта", "видеокартата", "мишката", "флашката"], 0, ["Името ѝ съдържа „звук“.", "Тя е вътре в компютъра."], "Звуковата карта."),
+      C("Кой бутон спира видеото за малко, без да го връща в началото?", ["пауза", "стоп", "пусни", "затвори"], 0, ["Стоп връща в началото.", "Временно спиране."], "Пауза."),
+      M("Няма звук. Какво проверяваш?", ["включени ли са тонколоните", "спрян ли е звукът от иконата", "силата не е ли на нула", "цвета на мишката"], [0, 1, 2], ["Цветът на мишката няма значение.", "Другите влияят на звука."], "Тонколоните, иконата за звука и силата му."),
+      C("Коя част обработва картината на екрана?", ["видеокартата", "звуковата карта", "микрофонът", "клавиатурата"], 0, ["Свързана е с „видео“.", "Тя подава картината на монитора."], "Видеокартата."),
+      T("Кое изходно устройство за звук слагаш на ушите си? (една дума)", ["слушалки", "слушалките"], ["Не пречат на другите.", "Започва с „слу“."], "Слушалки.")
+    ] });
+
+  add({ id: "it.g5.raster-vector", generator: "itPixels",
+    lesson: [
+      { type: "text", html: "<p><b>Растерното</b> изображение е мрежа от малки цветни квадратчета – <b>пиксели</b>. Снимките са растерни. Ако го уголемиш много, се вижда „на квадратчета“.</p><p><b>Векторното</b> изображение се пази като фигури: линии, кръгове, криви. При уголемяване остава гладко. Логата и схемите често са векторни.</p>" },
+      { type: "example", html: "<p>Картинка 20 × 10 пиксела има 20 · 10 = <b>200</b> пиксела – като лицето на правоъгълник.</p>" },
+      { type: "tip", html: "<p>Цветовете на екрана се смесват от три светлини: <b>червено, зелено, синьо</b> (RGB). Червено + зелено дава жълто, а трите заедно – бяло.</p>" }
+    ],
+    exercises: [
+      C("Как се казва най-малкото цветно квадратче на растерното изображение?", ["пиксел", "вектор", "байт", "кадър"], 0, ["Вижда се при силно уголемяване.", "Започва с „пи“."], "Пиксел."),
+      C("Кое изображение остава гладко при голямо уголемяване?", ["векторното", "растерното", "снимката от телефона", "сканираната рисунка"], 0, ["Пази се като фигури.", "Не е от квадратчета."], "Векторното."),
+      M("Кои са основните цветове в RGB?", ["червено", "зелено", "синьо", "жълто"], [0, 1, 2], ["R, G, B са първите букви на английските думи.", "Red, Green, Blue."], "Червено, зелено, синьо."),
+      C("Какъв цвят дава смесването на червена и зелена светлина на екрана?", ["жълт", "кафяв", "черен", "лилав"], 0, ["При светлината смесването е различно от боите.", "Червено + зелено светлина дава светъл цвят."], "Жълт.")
+    ] });
+
+  add({ id: "it.g5.transform", generator: "itResize",
+    lesson: [
+      { type: "text", html: "<p>Трансформации в графичния редактор:</p><ul><li><b>завъртане</b> – на 90° или 180°;</li><li><b>обръщане</b> – като в огледало, хоризонтално или вертикално;</li><li><b>изрязване</b> – запазва само избрана част;</li><li><b>промяна на размера</b> (мащабиране);</li><li><b>накланяне</b>.</li></ul>" },
+      { type: "example", html: "<p>Снимка 800 × 600. Намаляваш ширината на 400 – два пъти. За да не се изкриви, и височината се намалява два пъти: 300.</p>" },
+      { type: "tip", html: "<p>Отметни „Запази пропорциите“, когато мащабираш. Иначе хората на снимката стават прекалено тесни или широки.</p>" }
+    ],
+    exercises: [
+      C("Искаш да запазиш само лицето от голяма снимка. Коя операция ползваш?", ["изрязване", "завъртане", "обръщане", "накланяне"], 0, ["Махаш излишното около лицето.", "Остава избраната част."], "Изрязване."),
+      C("Снимката е легнала на една страна. Какво правиш?", ["завъртам я на 90°", "изрязвам я", "намалявам я", "сменям цвета"], 0, ["Трябва да я изправиш.", "Една четвърт оборот."], "Завъртане на 90°."),
+      N("Снимката е 1000 × 800 пиксела. Намаляваш я наполовина, като пазиш пропорциите. Каква е новата височина?", 400, ["Наполовина значи раздели на 2.", "800 : 2."], "800 : 2 = 400."),
+      C("Какво става, ако промениш само ширината, без да пазиш пропорциите?", ["изображението се изкривява", "нищо", "става векторно", "изтрива се"], 0, ["Ширината и височината вече не са в същото отношение.", "Предметите изглеждат разтеглени."], "Изображението се изкривява.")
+    ] });
+
+  add({ id: "it.g5.shapes-code", generator: "itPolygonTurn",
+    lesson: [
+      { type: "text", html: "<p>Героят чертае, докато се движи. За <b>правилен многоъгълник</b> с n страни:</p><p><code>повтори n пъти [ напред 100, завий надясно на 360/n градуса ]</code></p>" },
+      { type: "example", html: "<p>Квадрат: 4 страни, завой 360 : 4 = <b>90°</b>. Шестоъгълник: 360 : 6 = <b>60°</b>.</p>" },
+      { type: "tip", html: "<p>Еднаквите действия, които се повтарят на много места, се събират в <b>собствен блок</b> (подпрограма), например „квадрат“. После го ползваш с едно име, колкото пъти искаш.</p>" }
+    ],
+    exercises: [
+      N("На колко градуса завива героят при всеки ъгъл, когато чертае квадрат?", 90, ["За цяла обиколка героят се завърта на 360°.", "Квадратът има 4 ъгъла."], "360 : 4 = 90°.", "°"),
+      N("Героят завива на 120° след всяка страна. Колко страни има фигурата?", 3, ["Завоите събират 360°.", "360 : 120."], "360 : 120 = 3 – триъгълник."),
+      C("Защо правим собствен блок „квадрат“?", ["за да ползваме едни и същи действия много пъти с едно име", "за да стане героят по-бърз", "за да изтрием програмата", "за да сменим костюма"], 0, ["Повтарящите се действия се събират.", "Програмата става по-кратка и ясна."], "За да ползваме същите действия много пъти с едно име."),
+      N("Героят чертае квадрат със страна 50 стъпки. Колко стъпки изминава общо?", 200, ["Квадратът има 4 страни.", "4 · 50."], "4 · 50 = 200 стъпки.")
+    ] });
+
+  add({ id: "it.g5.swap-max", generator: "itTraceSwap",
+    lesson: [
+      { type: "text", html: "<p><b>Променливата</b> е „кутийка“ с име, в която пазим стойност. Важни алгоритми:</p><ul><li><b>размяна</b> на a и b с помощна променлива t: t = a; a = b; b = t;</li><li><b>броене</b>: брояч = 0, после брояч = брояч + 1 при всяко подходящо число;</li><li><b>най-голямо</b> от три: m = a; ако b &gt; m, то m = b; ако c &gt; m, то m = c.</li></ul>" },
+      { type: "example", html: "<p>a = 3, b = 8. След t = a; a = b; b = t имаме a = 8, b = 3.</p>" },
+      { type: "tip", html: "<p>Без помощната променлива t размяната не става: след a = b старата стойност на a се губи.</p>" }
+    ],
+    exercises: [
+      C("a = 5, b = 2. Изпълняваме само a = b; b = a. Какво става?", ["a = 2, b = 2", "a = 2, b = 5", "a = 5, b = 5", "a = 5, b = 2"], 0, ["След a = b, a вече е 2.", "После b = a взима новото a."], "И двете стават 2 – затова е нужна помощна променлива."),
+      N("a = 9, b = 4, c = 11. m = a; ако b е по-голямо от m, то m = b; ако c е по-голямо от m, то m = c. Колко е m?", 11, ["Започни с m = 9.", "Сравни с 4, после с 11."], "m = 11 – най-голямото."),
+      N("брояч = 0. За числата 2, 7, 4, 9 – ако числото е четно, брояч = брояч + 1. Колко е брояч?", 2, ["Четни са числата, които се делят на 2.", "2 и 4."], "Четните са 2 и 4, брояч = 2."),
+      C("Защо при размяна ползваме помощна променлива t?", ["за да не загубим старата стойност на a", "за да стане по-бързо", "защото така е по-красиво", "не е нужна"], 0, ["След a = b старото a изчезва.", "t го пази."], "t пази старата стойност на a.")
+    ] });
+
+  add({ id: "it.g5.text",
+    lesson: [
+      { type: "text", html: "<p>Структурни единици на текста: <b>символ</b> (буква, цифра, знак), <b>дума</b>, <b>изречение</b>, <b>абзац</b> (част, която завършва с Enter).</p>" },
+      { type: "example", html: "<p>Правила при въвеждане:</p><ul><li>между думите – <b>един</b> интервал;</li><li>препинателният знак се пише <b>залепен</b> за думата пред него, а след него има интервал: „Здравей, Мария!“;</li><li><b>Enter</b> само за нов абзац, не за нов ред в изречението.</li></ul>" },
+      { type: "tip", html: "<p>Маркирай текст (с мишката или Shift + стрелки), за да го копираш (Ctrl + C), изрежеш (Ctrl + X), поставиш (Ctrl + V) или изтриеш.</p>" }
+    ],
+    exercises: [
+      C("Къде се поставя интервал около запетаята при въвеждане на текст?", ["само преди запетаята", "само след запетаята", "и преди, и след нея", "никъде"], 1, ["Запетаята е залепена за думата пред нея.", "Следващата дума се отделя."], "Само след запетаята: „Здравей, Мария!“."),
+      C("Кога натискаш Enter при въвеждане на текст?", ["в края на всеки ред", "в края на абзаца", "след всяка дума", "никога"], 1, ["Програмата сама пренася на нов ред.", "Enter започва нов абзац."], "В края на абзаца."),
+      C("Коя клавишна комбинация копира маркиран текст?", ["Ctrl + C", "Ctrl + V", "Ctrl + X", "Ctrl + Z"], 0, ["C от „copy“.", "V е за поставяне."], "Ctrl + C."),
+      N("Колко интервала има в правилно въведеното изречение „Днес е хубав ден.“?", 3, ["Между думите има по един интервал.", "Думите са четири."], "Четири думи – три интервала."),
+      M("Кои са структурни единици на текста?", ["символ", "дума", "абзац", "пиксел"], [0, 1, 2], ["Пикселът е част от изображение.", "Другите са от текста."], "Символ, дума, абзац."),
+      C("Коя комбинация поставя копирания текст?", ["Ctrl + V", "Ctrl + C", "Ctrl + A", "Ctrl + S"], 0, ["C копира, V поставя.", "Буквата е до C на клавиатурата."], "Ctrl + V.")
+    ] });
+
+  add({ id: "it.g5.format",
+    lesson: [
+      { type: "text", html: "<p><b>Форматиране на символи</b>: шрифт, размер, цвят, <b>получер</b>, <i>курсив</i>, подчертаване. Засяга само маркираните символи.</p><p><b>Форматиране на абзац</b>: подравняване (ляво, центрирано, дясно, двустранно), отстъп, междуредие. Засяга целия абзац.</p>" },
+      { type: "example", html: "<p>Заглавието е <b>центрирано</b> (абзац) и <b>получер шрифт 16</b> (символи).</p>" },
+      { type: "tip", html: "<p>Бутонът ¶ показва <b>скритите символи</b>: интервали (·) и краища на абзаци (¶). Така виждаш излишните интервали.</p>" }
+    ],
+    exercises: [
+      C("Подравняването е форматиране на:", ["символи", "абзац", "страница", "файл"], 1, ["Подравнява се целият абзац.", "Не отделни букви."], "На абзац."),
+      C("Цветът на буквите е форматиране на:", ["символи", "абзац", "папка", "таблица"], 0, ["Може да оцветиш само една дума.", "Засяга маркираните символи."], "На символи."),
+      M("Кое е форматиране на символи?", ["получер шрифт", "размер на шрифта", "междуредие", "курсив"], [0, 1, 3], ["Междуредието е между редовете на абзаца.", "Другите засягат буквите."], "Получер, размер и курсив."),
+      M("Кое е форматиране на абзац?", ["центриране", "отстъп", "междуредие", "подчертаване"], [0, 1, 2], ["Подчертаването е за символи.", "Другите засягат целия абзац."], "Центриране, отстъп и междуредие."),
+      C("Какво показва знакът ¶ при включени скрити символи?", ["край на абзац", "интервал", "грешка", "картинка"], 0, ["Появява се там, където си натиснал Enter.", "Не се печата."], "Край на абзац."),
+      T("Как се казва наклоненият шрифт? (една дума)", ["курсив", "курсивен"], ["Бутонът е с буква I.", "Започва с „кур“."], "Курсив.")
+    ] });
+
+  add({ id: "it.g5.spreadsheet", generator: "itCellRange",
+    lesson: [
+      { type: "text", html: "<p><b>Електронната таблица</b> е мрежа от <b>клетки</b>. <b>Колоните</b> се означават с букви (A, B, C, …), а <b>редовете</b> – с числа (1, 2, 3, …).</p><p><b>Адресът</b> на клетка е буквата на колоната и номерът на реда: <b>B3</b> е в колона B и ред 3.</p>" },
+      { type: "example", html: "<p><b>Област</b> е правоъгълник от клетки. A1:C2 съдържа A1, B1, C1, A2, B2, C2 – 3 колони · 2 реда = 6 клетки.</p>" },
+      { type: "tip", html: "<p>Таблиците пресмятат автоматично: смениш ли едно число, всички резултати се обновяват. Затова се ползват за оценки, бюджет, резултати от опити.</p>" }
+    ],
+    exercises: [
+      C("Какъв е адресът на клетката в колона D и ред 5?", ["D5", "5D", "D:5", "DE5"], 0, ["Първо буквата, после числото.", "Без знаци между тях."], "D5."),
+      N("Колко клетки има в областта A1:B4?", 8, ["Колони A и B – 2.", "Редове от 1 до 4 – 4."], "2 · 4 = 8 клетки."),
+      C("С какво се означават колоните?", ["с букви", "с числа", "с цветове", "с имена на хора"], 0, ["A, B, C …", "Редовете са с числа."], "С букви."),
+      C("За какво е полезна електронната таблица?", ["за пресмятане и подреждане на данни", "за рисуване със свободна ръка", "за слушане на музика", "за писане на писма"], 0, ["Тя смята сама.", "Данни в редове и колони."], "За пресмятане и подреждане на данни.")
+    ] });
+
+  add({ id: "it.g5.charts",
+    lesson: [
+      { type: "text", html: "<p><b>Диаграмата</b> показва данните от таблица като картина. Така се сравнява по-лесно.</p><ul><li><b>Стълбовидна</b> – сравнява стойности (по-висок стълб = по-голямо число).</li><li><b>Кръгова</b> – показва части от цяло.</li><li><b>Линейна</b> – показва промяна във времето.</li></ul>" },
+      { type: "example", html: "<table><tr><th>Ден</th><th>Пн</th><th>Вт</th><th>Ср</th></tr><tr><td>Прочетени страници</td><td>10</td><td>25</td><td>15</td></tr></table><p>В стълбовидната диаграма най-високият стълб е за вторник.</p>" },
+      { type: "tip", html: "<p>Винаги чети <b>заглавието</b> и <b>скалата</b> на диаграмата – иначе може да сбъркаш числата.</p>" }
+    ],
+    exercises: [
+      C("Таблица: Пн – 10, Вт – 25, Ср – 15 страници. Кой ден стълбът е най-висок?", ["понеделник", "вторник", "сряда", "всички са равни"], 1, ["Най-висок стълб = най-голямо число.", "Сравни 10, 25 и 15."], "Вторник – 25 страници."),
+      N("Таблица: Пн – 10, Вт – 25, Ср – 15 страници. Колко страници общо са прочетени?", 50, ["Събери трите числа.", "10 + 25 + 15."], "10 + 25 + 15 = 50."),
+      C("Коя диаграма показва части от цяло (например как харчиш джобните си)?", ["кръгова", "линейна", "стълбовидна", "никоя"], 0, ["Цялото е като пица.", "Частите са резени."], "Кръгова."),
+      C("Коя диаграма показва как температурата се мени през седмицата?", ["линейна", "кръгова", "никоя", "таблица без числа"], 0, ["Промяна във времето.", "Точките се свързват с линия."], "Линейна."),
+      N("Стълбът за „ябълки“ стига до 12, а за „круши“ – до 7. С колко повече са ябълките?", 5, ["Извади по-малкото от по-голямото.", "12 − 7."], "12 − 7 = 5."),
+      C("Какво трябва да прочетеш, за да разбереш числата на диаграмата?", ["скалата и заглавието", "само цветовете", "само легендата на картата", "нищо"], 0, ["Скалата показва стойностите.", "Заглавието казва какво се показва."], "Скалата и заглавието.")
+    ] });
+
+  add({ id: "it.g5.presentation",
+    lesson: [
+      { type: "text", html: "<p><b>Компютърната презентация</b> се състои от <b>слайдове</b>. Всеки слайд има заглавие и кратко съдържание: ключови думи, картинка, диаграма.</p>" },
+      { type: "example", html: "<p>Добрата презентация:</p><ul><li>малко текст на слайд (до 5–6 реда);</li><li>голям, четлив шрифт;</li><li>контраст – тъмен текст на светъл фон или обратно;</li><li>картинки, които помагат, а не украсяват.</li></ul>" },
+      { type: "tip", html: "<p>Не чети слайдовете дума по дума – те са опора, а ти разказваш.</p>" }
+    ],
+    exercises: [
+      C("Как се казва една „страница“ от презентацията?", ["слайд", "клетка", "абзац", "пиксел"], 0, ["Сменят се един след друг.", "Започва със „с“."], "Слайд."),
+      C("Колко текст е добре да има на един слайд?", ["малко – ключови думи", "цялото есе", "нито една дума", "колкото повече, толкова по-добре"], 0, ["Публиката слуша теб.", "Слайдът е опора."], "Малко текст – ключови думи."),
+      C("Кой текст се чете най-лесно на слайд?", ["тъмен текст на светъл фон", "жълт текст на бял фон", "сив текст на сив фон", "много малък шрифт"], 0, ["Нужен е контраст.", "Цветовете трябва да се различават силно."], "Тъмен текст на светъл фон."),
+      M("Кои правила правят презентацията по-добра?", ["голям, четлив шрифт", "картинки по темата", "много анимации на всеки ред", "кратки текстове"], [0, 1, 3], ["Прекалените анимации разсейват.", "Другите помагат."], "Четлив шрифт, картинки по темата, кратки текстове."),
+      C("Как представяш презентацията?", ["разказвам и гледам публиката", "чета слайдовете дума по дума", "обръщам гръб на класа", "мълча"], 0, ["Слайдовете са опора.", "Говори към хората."], "Разказваш и гледаш към публиката."),
+      T("От какво се състои компютърната презентация? (една дума, множествено число)", ["слайдове", "слайди"], ["Сменят се с щракване.", "Започва със „сл“."], "От слайдове.")
+    ] });
+
+  /* =================== 6. КЛАС =================== */
+  add({ id: "it.g6.units", generator: "itUnits",
+    lesson: [
+      { type: "text", html: "<p><b>Бит</b> е най-малкото количество информация: 0 или 1. <b>1 байт = 8 бита</b> – с един байт се записва например една латинска буква.</p><table><tr><th>Десетични (SI)</th><th>Двоични (IEC)</th></tr><tr><td>1 KB (килобайт) = 1000 B</td><td>1 KiB (кибибайт) = 1024 B</td></tr><tr><td>1 MB (мегабайт) = 1000 KB</td><td>1 MiB (мебибайт) = 1024 KiB</td></tr><tr><td>1 GB (гигабайт) = 1000 MB</td><td>1 GiB (гибибайт) = 1024 MiB</td></tr></table>" },
+      { type: "example", html: "<p>1024 = 2<sup>10</sup>. Затова 1 KiB е малко повече от 1 KB.</p><p>3 KB = 3 · 1000 = 3000 B, а 3 KiB = 3 · 1024 = 3072 B.</p>" },
+      { type: "tip", html: "<p>Към по-малка единица – умножаваш. Към по-голяма – делиш.</p>" }
+    ],
+    exercises: [
+      N("Колко бита има в 1 байт?", 8, ["Байтът е група от битове.", "Числото е степен на 2 – 2³."], "1 байт = 8 бита."),
+      C("Кое е по-голямо: 1 KB или 1 KiB?", ["1 KB", "1 KiB", "равни са", "не може да се сравни"], 1, ["1 KB = 1000 B.", "1 KiB = 1024 B."], "1 KiB = 1024 B е по-голямо от 1 KB = 1000 B."),
+      N("Колко байта е 1 KiB?", 1024, ["KiB е двоична единица.", "2 на степен 10."], "1 KiB = 2¹⁰ = 1024 B."),
+      C("Кое е най-малкото количество информация?", ["бит", "байт", "килобайт", "пиксел"], 0, ["То има само две стойности: 0 или 1.", "Байтът е 8 такива."], "Битът.")
+    ] });
+
+  add({ id: "it.g6.formats",
+    lesson: [
+      { type: "text", html: "<p><b>Операционната система</b> управлява устройството: файловете, програмите, паметта и връзката с потребителя. В настройките можеш да промениш лентата за задачи, стартовото меню, фона, езика.</p><table><tr><th>Вид</th><th>Формати</th><th>Програма</th></tr><tr><td>текст</td><td>.docx, .odt, .txt, .pdf</td><td>текстообработка, четец на PDF</td></tr><tr><td>таблица</td><td>.xlsx, .ods</td><td>електронни таблици</td></tr><tr><td>презентация</td><td>.pptx, .odp</td><td>програма за презентации</td></tr><tr><td>звук</td><td>.mp3, .wav</td><td>плейър</td></tr><tr><td>видео</td><td>.mp4, .avi</td><td>видеоплейър</td></tr></table>" },
+      { type: "tip", html: "<p>Включи „Покажи разширенията на файловете“ във файловия мениджър. Така няма да те заблуди файл „снимка.jpg.exe“ – това е програма, а не снимка.</p>" }
+    ],
+    exercises: [
+      C("С каква програма отваряш „бюджет.xlsx“?", ["електронни таблици", "плейър за музика", "графичен редактор", "браузър за видео"], 0, [".xlsx е от Excel.", "Excel е програма за таблици."], "С програма за електронни таблици."),
+      C("Какъв е файлът „снимка.jpg.exe“?", ["снимка", "програма – може да е опасна", "текст", "песен"], 1, ["Важно е последното разширение.", ".exe е изпълним файл."], "Това е програма (.exe), маскирана като снимка – може да е вирус."),
+      M("Кои формати са за презентации?", [".pptx", ".odp", ".mp3", ".xlsx"], [0, 1], [".mp3 е звук, .xlsx е таблица.", "Остават два."], ".pptx и .odp."),
+      C("Коя е основната задача на операционната система?", ["да управлява устройството и програмите", "само да печата", "само да показва снимки", "да пише есета"], 0, ["Тя е посредник между хардуера и програмите.", "Без нея нищо не тръгва."], "Управлява устройството, файловете и програмите."),
+      C("Кой формат е подходящ, за да изпратиш документ, който да изглежда еднакво на всеки компютър?", [".pdf", ".txt", ".mp4", ".wav"], 0, ["Форматът пази оформлението.", "Отваря се с четец на документи."], ".pdf."),
+      T("Как се казват буквите след последната точка в името на файла? (една дума)", ["разширение", "разширението"], ["По тях се познава форматът.", "Например .mp3."], "Разширение.")
+    ] });
+
+  add({ id: "it.g6.symbols-images",
+    lesson: [
+      { type: "text", html: "<p><b>Специални символи</b> като ©, €, °, ±, ≠, α се вмъкват от менюто „Вмъкване → Символ“. Нужни са например за температура (20 °C), цена (5 €) или формула.</p>" },
+      { type: "example", html: "<p>Картинка се вмъква от файл или от библиотека. Начини на <b>обтичане</b>:</p><ul><li><b>в реда на текста</b> – стои като голяма буква;</li><li><b>квадрат</b> – текстът я обикаля;</li><li><b>зад текста</b> / <b>пред текста</b>.</li></ul>" },
+      { type: "tip", html: "<p>Мащабирай картинката от ъгъла, за да не се изкриви.</p>" }
+    ],
+    exercises: [
+      C("Кой символ означава градус?", ["°", "©", "€", "±"], 0, ["Пише се след температура.", "20 …C."], "° – градус."),
+      C("Кой символ означава авторско право?", ["©", "°", "≠", "§"], 0, ["C в кръгче.", "От „copyright“."], "©."),
+      C("Искаш текстът да обикаля картинката отстрани. Кое обтичане избираш?", ["квадрат", "зад текста", "пред текста", "в реда на текста"], 0, ["Текстът е около картинката.", "Обвива я като рамка."], "„Квадрат“."),
+      C("Как мащабираш картинката, без да я изкривиш?", ["влача от ъгъла", "влача само отстрани", "сменям шрифта", "трия я"], 0, ["Ъгълът променя двете страни заедно.", "Пропорциите се пазят."], "Влачиш от ъгъла."),
+      M("Кои са специални символи?", ["€", "≠", "°", "б"], [0, 1, 2], ["Буквата е на клавиатурата.", "Другите се вмъкват от меню."], "€, ≠ и °."),
+      C("От кое меню вмъкваш специален символ?", ["Вмъкване", "Файл", "Изглед", "Помощ"], 0, ["Добавяш нещо в текста.", "Там са и картинките."], "„Вмъкване → Символ“.")
+    ] });
+
+  add({ id: "it.g6.find-replace",
+    lesson: [
+      { type: "text", html: "<p><b>Търсене</b> (Ctrl + F) намира дума в текста. <b>Замяна</b> (Ctrl + H) сменя търсеното с нов текст – едно по едно или всички наведнъж („Замени всички“).</p>" },
+      { type: "example", html: "<p>Текст: „котка, котето и котката“. „Замени всички“ „кот“ → „куч“ дава „кучка, кучето и кучката“. Внимание: сменят се и части от думи!</p><p>Опцията <b>„Само цели думи“</b> сменя само цялата дума „котка“.</p>" },
+      { type: "tip", html: "<p><b>Помощната система</b> (клавиш F1 или менюто „Помощ“) обяснява как се работи с програмата.</p>" }
+    ],
+    exercises: [
+      C("Коя комбинация отваря търсене в текста?", ["Ctrl + F", "Ctrl + P", "Ctrl + S", "Ctrl + B"], 0, ["F от „find“.", "Използва се и в браузъра."], "Ctrl + F."),
+      N("В текста „рак, рака, ракета, рак“ търсиш „рак“ като цяла дума. Колко съвпадения има?", 2, ["„Цяла дума“ не брои части от други думи.", "„рака“ и „ракета“ не са точно „рак“."], "Само първото и последното „рак“ – 2."),
+      N("В текста „рак, рака, ракета, рак“ търсиш „рак“ без „Само цели думи“. Колко съвпадения има?", 4, ["Брои се и когато „рак“ е част от дума.", "Провери всяка от четирите думи."], "„рак“ е във всяка дума – 4."),
+      C("Текстът е „лале и лалета“. „Замени всички“ „лале“ → „роза“. Какво става?", ["„роза и розата“", "„роза и лалета“", "„лале и розата“", "нищо не се сменя"], 0, ["Без „цели думи“ се сменят и части от думи.", "„лалета“ съдържа „лале“."], "„лале“ → „роза“, а „лалета“ → „розата“."),
+      C("Кой клавиш обикновено отваря помощната система?", ["F1", "F5", "Esc", "Delete"], 0, ["Функционален клавиш.", "Първият от тях."], "F1."),
+      C("Какво прави „Само цели думи“?", ["сменя само думи, които съвпадат изцяло", "сменя всички букви", "трие текста", "проверява правописа"], 0, ["Без нея се сменят и части от думи.", "Цялата дума трябва да съвпадне."], "Търси само цели думи.")
+    ] });
+
+  add({ id: "it.g6.print", generator: "itPrintPages",
+    lesson: [
+      { type: "text", html: "<p>Настройки на страницата: <b>размер</b> (A4), <b>ориентация</b> (книжна – изправена, албумна – легнала), <b>полета</b> (празното място по краищата), <b>номерация</b> на страниците.</p>" },
+      { type: "example", html: "<p>При печат в полето „Страници“: <b>3-6</b> значи 3, 4, 5, 6; <b>2, 8</b> значи само 2 и 8. С <b>„Копия: 2“</b> всичко се печата два пъти.</p>" },
+      { type: "tip", html: "<p>Преди печат виж <b>„Преглед преди печат“</b>, за да не хабиш хартия.</p>" }
+    ],
+    exercises: [
+      C("Как се казва ориентацията, при която листът е легнал (по-широк, отколкото висок)?", ["албумна", "книжна", "портретна", "вертикална"], 0, ["Като фотоалбум.", "Книжната е изправена."], "Албумна."),
+      N("Пишеш „2-5“ в полето „Страници“. Колко страници ще се отпечатат?", 4, ["Включват се и 2, и 5.", "2, 3, 4, 5."], "4 страници."),
+      C("Как се казва празното място по краищата на страницата?", ["полета", "колони", "абзаци", "клетки"], 0, ["Там няма текст.", "Като полетата на тетрадка."], "Полета."),
+      C("Как да не хабиш хартия при печат?", ["гледам „Преглед преди печат“", "печатам три пъти за проба", "печатам без да гледам", "сменям шрифта на всеки ред"], 0, ["Виж как изглежда, преди да печаташ.", "Има бутон за това."], "С „Преглед преди печат“.")
+    ] });
+
+  add({ id: "it.g6.data-formats",
+    lesson: [
+      { type: "text", html: "<p>В клетката може да има различни <b>типове данни</b>: <b>число</b> (12,5), <b>текст</b> (Иван), <b>дата</b> (15.09.2026), <b>час</b>, <b>процент</b> (25 %), <b>валута</b> (12,50 лв.).</p>" },
+      { type: "example", html: "<p>Числото 0,25 във формат „Процент“ се вижда като 25 %. Стойността остава същата – мени се само видът.</p>" },
+      { type: "tip", html: "<p>Чести грешки: десетична точка вместо запетая (в българските настройки се пише запетая); число, въведено като текст – не се смята. Числата се подравняват вдясно, текстът – вляво.</p>" }
+    ],
+    exercises: [
+      C("Клетката съдържа 0,25 и е във формат „Процент“. Какво се вижда?", ["25 %", "0,25 %", "2,5 %", "250 %"], 0, ["0,25 е една четвърт.", "Умножи по 100."], "0,25 = 25 %."),
+      C("Как се подравнява текстът в клетка по подразбиране?", ["вляво", "вдясно", "в средата", "отгоре"], 0, ["Числата отиват вдясно.", "Текстът – обратно."], "Вляво."),
+      C("Сменяш формата на клетка от „Число“ на „Валута“. Какво се променя?", ["само видът, стойността остава", "стойността се удвоява", "клетката се трие", "числото става текст"], 0, ["Форматът е как се показва.", "Числото вътре е същото."], "Само видът."),
+      M("Кои са типове данни в електронна таблица?", ["число", "дата", "текст", "шрифт"], [0, 1, 2], ["Шрифтът е оформление.", "Другите са видове стойности."], "Число, дата и текст."),
+      C("Числата в колона не се събират, а стоят вляво. Каква е най-вероятната причина?", ["въведени са като текст", "шрифтът е малък", "клетките са оцветени", "таблицата е голяма"], 0, ["Числата по подразбиране са вдясно.", "Вляво стои текст."], "Въведени са като текст."),
+      C("Как се пише десетична дроб при българските настройки?", ["със запетая: 3,5", "с точка: 3.5", "с интервал: 3 5", "с наклонена черта: 3/5"], 0, ["В България десетичният знак е запетая.", "Както в учебника по математика."], "Със запетая: 3,5.")
+    ] });
+
+  add({ id: "it.g6.formulas", generator: "itFormula",
+    lesson: [
+      { type: "text", html: "<p><b>Формулата</b> започва със знак <b>=</b>. В нея пишем адреси на клетки и действия: <b>+ − * /</b>.</p><p><code>=A1+B1</code> събира числата от A1 и B1. Смениш ли A1, резултатът се обновява сам.</p>" },
+      { type: "example", html: "<p>A1 = 4, B1 = 3, C1 = 2.</p><ul><li><code>=A1+B1*C1</code> → 4 + 3 · 2 = <b>10</b> (първо умножението);</li><li><code>=(A1+B1)*C1</code> → (4 + 3) · 2 = <b>14</b>.</li></ul>" },
+      { type: "tip", html: "<p>Редът на действията е както в математиката: скоби, после * и /, накрая + и −.</p>" }
+    ],
+    exercises: [
+      C("С какъв знак започва формулата?", ["=", "+", "*", "#"], 0, ["Без него таблицата вижда текст.", "Знакът за равенство."], "Със знака =."),
+      N("A1 = 6, B1 = 4. Какво показва =A1*B1-A1?", 18, ["Първо умножението.", "6 · 4 − 6."], "6 · 4 − 6 = 18."),
+      N("A1 = 10, B1 = 5, C1 = 3. Какво показва =A1-B1*C1?", -5, ["Първо умножението: 5 · 3.", "10 − 15."], "10 − 15 = −5."),
+      C("Кой знак означава умножение във формула?", ["*", "x", "·", ":"], 0, ["На клавиатурата е звездичка.", "Не буквата x."], "*.")
+    ] });
+
+  add({ id: "it.g6.functions", generator: "itFunctions",
+    lesson: [
+      { type: "text", html: "<p><b>Вградените функции</b> смятат за цяла област:</p><ul><li><code>=SUM(A1:A5)</code> – сума;</li><li><code>=AVERAGE(A1:A5)</code> – средно аритметично;</li><li><code>=MIN(A1:A5)</code> – най-малкото число;</li><li><code>=MAX(A1:A5)</code> – най-голямото число.</li></ul>" },
+      { type: "example", html: "<p>A1 = 4, A2 = 6, A3 = 8. SUM(A1:A3) = 18; AVERAGE(A1:A3) = 18 : 3 = 6; MIN = 4; MAX = 8.</p>" },
+      { type: "tip", html: "<p>Двоеточието означава „от … до“. A2:A4 са само A2, A3 и A4.</p>" }
+    ],
+    exercises: [
+      C("Коя функция намира средното аритметично?", ["AVERAGE", "SUM", "MAX", "MIN"], 0, ["„Average“ значи „средно“.", "Не е сумата."], "AVERAGE."),
+      N("A1 = 5, A2 = 9, A3 = 1, A4 = 7. Какво показва =MAX(A1:A4)?", 9, ["MAX намира най-голямото.", "Сравни четирите числа."], "Най-голямото е 9."),
+      N("A1 = 2, A2 = 4, A3 = 6. Какво показва =SUM(A1:A3)?", 12, ["Събери числата.", "2 + 4 + 6."], "2 + 4 + 6 = 12."),
+      N("Колко клетки има в A2:A6?", 5, ["От A2 до A6 включително.", "A2, A3, A4, A5, A6."], "5 клетки.")
+    ] });
+
+  add({ id: "it.g6.image-formats",
+    lesson: [
+      { type: "text", html: "<table><tr><th>Формат</th><th>За какво</th></tr><tr><td>.jpg</td><td>снимки; малък файл, губи малко качество</td></tr><tr><td>.png</td><td>рисунки, логота, екранни снимки; пази качеството, поддържа <b>прозрачност</b></td></tr><tr><td>.gif</td><td>прости анимации, малко цветове</td></tr><tr><td>.bmp</td><td>без компресия, много голям файл</td></tr><tr><td>.tiff</td><td>високо качество за печат</td></tr><tr><td>.svg</td><td>векторни изображения</td></tr></table>" },
+      { type: "tip", html: "<p>За екран (сайт, презентация) – по-малки файлове (.jpg, .png). За печат – високо качество и разделителна способност (.tiff, .png).</p>" }
+    ],
+    exercises: [
+      C("Кой формат е най-подходящ за лого с прозрачен фон?", [".png", ".jpg", ".bmp", ".mp3"], 0, [".jpg не поддържа прозрачност.", "Форматът пази качеството."], ".png."),
+      C("Кой формат е обичаен за снимки от телефона?", [".jpg", ".gif", ".svg", ".txt"], 0, ["Снимките трябва да са малки файлове.", "Най-разпространеният формат."], ".jpg."),
+      C("Кой формат се ползва за кратки прости анимации?", [".gif", ".tiff", ".bmp", ".pdf"], 0, ["Движещите се емотикони.", "Започва с G."], ".gif."),
+      C("Кой формат е за векторни изображения?", [".svg", ".jpg", ".bmp", ".png"], 0, ["V от „vector“.", "Scalable Vector Graphics."], ".svg."),
+      M("Кои формати са растерни?", [".jpg", ".png", ".bmp", ".svg"], [0, 1, 2], ["Векторният е само един от тях.", ".svg е векторен."], ".jpg, .png и .bmp."),
+      C("Кой формат дава най-голям файл, защото не се компресира?", [".bmp", ".jpg", ".png", ".gif"], 0, ["Пази всеки пиксел както е.", "Започва с B."], ".bmp.")
+    ] });
+
+  add({ id: "it.g6.resolution", generator: "itMegapixels",
+    lesson: [
+      { type: "text", html: "<p><b>Разделителната способност</b> показва колко пиксела има изображението, например 4000 × 3000. Колкото повече пиксели, толкова повече подробности.</p><p><b>Мегапиксел</b> = 1 000 000 пиксела. 4000 · 3000 = 12 000 000 = 12 мегапиксела.</p>" },
+      { type: "example", html: "<p>При <b>сканиране</b> се задава <b>dpi</b> – точки на инч (1 инч ≈ 2,54 см). Лист, широк 8 инча, сканиран с 300 dpi, дава 8 · 300 = 2400 пиксела ширина.</p>" },
+      { type: "tip", html: "<p>Изображение се дигитализира със скенер, смартфон или цифров фотоапарат и се прехвърля на компютъра с кабел, карта с памет или облак. За сайт намали размера – файлът ще се отваря по-бързо.</p>" }
+    ],
+    exercises: [
+      N("Колко пиксела има в 1 мегапиксел?", 1000000, ["„Мега“ значи милион.", "Шест нули."], "1 000 000 пиксела."),
+      C("Какво означава dpi?", ["точки на инч", "пиксели на секунда", "байтове на диск", "цветове на пиксел"], 0, ["d – dots (точки), i – inch.", "Мери се при печат и сканиране."], "Точки на инч."),
+      N("Снимка е 3000 × 2000 пиксела. Колко мегапиксела е?", 6, ["3000 · 2000 = 6 000 000.", "Раздели на 1 000 000."], "6 мегапиксела."),
+      C("Как прехвърляш снимка от фотоапарат на компютър?", ["с кабел или карта с памет", "с принтер", "с микрофон", "с тонколони"], 0, ["Нужна е връзка за данни.", "Или носител, който се мести."], "С кабел или карта с памет.")
+    ] });
+
+  add({ id: "it.g6.presentation",
+    lesson: [
+      { type: "text", html: "<p><b>Анимационен ефект</b> – как се появява обект в слайда. <b>Преход</b> – как се сменя един слайд с друг. <b>Времетраене</b> – колко секунди стои слайдът при автоматично показване.</p>" },
+      { type: "example", html: "<p>Формати: <b>.pptx</b> (за редактиране), <b>.pdf</b> (за изпращане и печат, без анимации), <b>.ppsx</b> (отваря се направо като прожекция).</p>" },
+      { type: "tip", html: "<p>Пред публика: говори ясно, гледай хората, не чети от екрана, спазвай времето. Звуците и ефектите да са малко – да помагат, а не да разсейват.</p>" }
+    ],
+    exercises: [
+      C("Как се казва ефектът при смяна на един слайд с друг?", ["преход", "абзац", "обтичане", "филтър"], 0, ["Преминаваш от един слайд към друг.", "Започва с „пре“."], "Преход."),
+      C("В кой формат презентацията се праща за печат и изглежда еднакво навсякъде, но без анимации?", [".pdf", ".pptx", ".mp3", ".gif"], 0, ["Форматът е за документи.", "Пази оформлението."], ".pdf."),
+      N("Презентацията има 12 слайда, всеки по 5 секунди. Колко секунди трае автоматичното показване?", 60, ["Всеки слайд стои 5 секунди.", "12 · 5."], "12 · 5 = 60 секунди."),
+      M("Кои правила важат при представяне пред публика?", ["говоря ясно", "гледам хората", "чета всичко от екрана", "спазвам времето"], [0, 1, 3], ["Четенето от екрана отегчава.", "Другите помагат."], "Ясна реч, поглед към хората, точно време."),
+      C("Кой формат се отваря направо като прожекция?", [".ppsx", ".docx", ".xlsx", ".txt"], 0, ["S – slide show.", "Прилича на .pptx."], ".ppsx."),
+      C("Колко ефекти е добре да има?", ["малко, които помагат", "на всеки ред различен", "всеки със звук", "колкото повече, толкова по-добре"], 0, ["Ефектите могат да разсейват.", "Те трябва да подкрепят съдържанието."], "Малко, които помагат.")
+    ] });
+
+  add({ id: "it.g6.internet",
+    lesson: [
+      { type: "text", html: "<p><b>Интернет</b> е глобална мрежа, която свързва милиони компютърни мрежи по света.</p><p>Как се свързваме: <b>кабел</b> (оптичен или мрежов), <b>Wi-Fi</b> (безжично), <b>мобилен интернет</b> (4G/5G).</p>" },
+      { type: "example", html: "<p>Устройства у дома: <b>модемът</b> свързва дома с доставчика на интернет; <b>рутерът</b> разпределя връзката към телефоните и компютрите (често по Wi-Fi). Често двете са в една кутия.</p>" },
+      { type: "tip", html: "<p>Запазвай полезните сайтове в <b>отметки</b> (любими) в браузъра. Сайтът може да се отвори с различни браузъри.</p>" }
+    ],
+    exercises: [
+      C("Кое устройство разпределя интернет към устройствата у дома по Wi-Fi?", ["рутер", "принтер", "скенер", "микрофон"], 0, ["Той „насочва“ данните.", "Route – маршрут."], "Рутерът."),
+      C("Какво е интернет?", ["глобална мрежа от свързани мрежи", "една програма", "един голям компютър", "уебсайт"], 0, ["„Inter“ – между, „net“ – мрежа.", "Свързва мрежи по целия свят."], "Глобална мрежа от мрежи."),
+      M("Кои са начини за достъп до интернет?", ["Wi-Fi", "мобилен интернет", "кабел", "флашка без мрежа"], [0, 1, 2], ["Флашката е носител, не връзка.", "Другите са връзки."], "Wi-Fi, мобилен интернет и кабел."),
+      C("Как запазваш адреса на полезен сайт в браузъра?", ["с отметка", "с принтер", "със снимка на екрана", "с антивирус"], 0, ["Като отметка в книга.", "Наричат се и „любими“."], "С отметка."),
+      C("Кое устройство свързва дома с доставчика на интернет?", ["модем", "мишка", "тонколона", "монитор"], 0, ["Превръща сигнала от линията.", "Започва с „мо“."], "Модемът."),
+      T("Как се казва безжичната връзка към рутера у дома? (с латински букви)", ["Wi-Fi", "WiFi", "wifi", "уайфай"], ["Пише се с латински букви и тире.", "Произнася се „уай-фай“."], "Wi-Fi.")
+    ] });
+
+  add({ id: "it.g6.chat-safety",
+    lesson: [
+      { type: "text", html: "<p>Разговорите в реално време (чат, видеовръзка) са удобни, но и рискови. Настрой профила си:</p><ul><li>ползвай <b>псевдоним</b>, а не трите си имена;</li><li>профилът да е видим само за приятели;</li><li>не споделяй адрес, телефон, училище, местоположение;</li><li>включвай камерата само с хора, които познаваш.</li></ul>" },
+      { type: "example", html: "<p>Непознат пише мило, иска снимки и казва „не казвай на родителите си“. Това е сигнал за опасност. Спри разговора, блокирай, кажи на възрастен.</p>" },
+      { type: "tip", html: "<p>Помни: това, което пратиш, може да бъде запазено и разпратено. Не пращай нищо, което не би показал на цялото училище.</p>" }
+    ],
+    exercises: [
+      C("Кое е по-безопасно име в чат?", ["псевдоним, например Звездичка12", "трите ти имена", "името и училището ти", "името и телефона ти"], 0, ["Името не трябва да издава кой си.", "Измислено име."], "Псевдоним."),
+      C("Непознат иска снимки и казва „не казвай на никого“. Какво правиш?", ["спирам, блокирам и казвам на възрастен", "пращам снимки", "пазя тайната", "давам му адреса си"], 0, ["Тайната е сигнал за опасност.", "Възрастният ще помогне."], "Спираш, блокираш и казваш на възрастен."),
+      M("Кои настройки пазят профила ти?", ["видим само за приятели", "без адрес и телефон", "изключено споделяне на местоположение", "публична снимка с адреса"], [0, 1, 2], ["Публичен адрес е опасен.", "Другите те пазят."], "Само за приятели, без адрес и телефон, без местоположение."),
+      C("Може ли нещо пратено в чат да се разпространи?", ["да, може да се запази и препрати", "не, изчезва", "само ако е видео", "само в събота"], 0, ["Другият може да направи снимка на екрана.", "Нищо не е напълно тайно."], "Да."),
+      C("Кога включваш камерата във видеоразговор?", ["само с хора, които познаваш", "с всеки, който поиска", "винаги", "с непознати от игрите"], 0, ["Камерата показва теб и дома ти.", "Само познати."], "Само с хора, които познаваш."),
+      T("Как се казва измисленото име, което ползваш в мрежата? (една дума)", ["псевдоним", "никнейм", "ник"], ["Не е истинското ти име.", "Започва с „псев“."], "Псевдоним.")
+    ] });
+
+  add({ id: "it.g6.copyright",
+    lesson: [
+      { type: "text", html: "<p><b>Авторското право</b> пази творбите: текстове, снимки, музика, програми. Ползваш чужда творба, само ако авторът позволява, и <b>цитираш източника</b>.</p>" },
+      { type: "example", html: "<p>Лицензи:</p><ul><li><b>Creative Commons (CC)</b> – авторът позволява ползване при условия. <b>BY</b> – посочи автора; <b>NC</b> – без търговска цел; <b>ND</b> – без промени; <b>SA</b> – споделяй със същия лиценз.</li><li><b>GPL</b> – за свободни програми: можеш да ползваш, променяш и разпространяваш кода, но и промените трябва да са с GPL.</li></ul>" },
+      { type: "tip", html: "<p>Цитат: автор, заглавие, сайт, дата. Например: „Иван Петров, Рилски манастир, снимка, bg.wikipedia.org, 2024“.</p>" }
+    ],
+    exercises: [
+      C("Какво изисква означението BY в лиценз Creative Commons?", ["да посочиш автора", "да платиш", "да не ползваш", "да промениш творбата"], 0, ["By – „от“ (автора).", "Пише се чие е."], "Да посочиш автора."),
+      C("Какво забранява NC?", ["търговската употреба", "посочването на автора", "гледането", "печата"], 0, ["NC – NonCommercial.", "Без печалба."], "Търговската употреба."),
+      C("Какво забранява ND?", ["промени в творбата", "посочване на автора", "споделяне с приятел", "четене"], 0, ["ND – NoDerivatives.", "Творбата трябва да остане същата."], "Промени в творбата."),
+      C("Лицензът GPL е за:", ["свободни програми", "снимки на природата", "музика за филми", "учебници"], 0, ["G – General, P – Public.", "Свързан е с програмен код."], "За свободни програми."),
+      M("Какво пишеш, когато цитираш снимка от сайт?", ["автор", "заглавие", "сайт", "твоя парола"], [0, 1, 2], ["Паролата е тайна.", "Другото казва откъде е снимката."], "Автор, заглавие и сайт."),
+      C("Ползваш снимка с лиценз CC BY в презентация. Какво правиш?", ["пиша автора до снимката", "казвам, че е моя", "я продавам", "нищо"], 0, ["BY изисква автор.", "Посочваш го на слайда."], "Пишеш автора.")
+    ] });
+
+  add({ id: "it.g6.variables", generator: "itCodeVars",
+    lesson: [
+      { type: "text", html: "<p>В <b>текстовия</b> език за програмиране (например Python) пишем команди с думи и знаци. <b>Променливата</b> има име и стойност. <b>Присвояването</b> се пише със знака =:</p><p><code>x = 5</code> – запиши 5 в x.<br><code>x = x + 1</code> – вземи старото x, добави 1 и запиши резултата в x.</p>" },
+      { type: "example", html: "<p><code>a = 3</code><br><code>b = a * 2</code><br><code>print(b)</code></p><p>Програмата <b>извежда</b> 6. <code>print</code> показва стойност на екрана.</p>" },
+      { type: "tip", html: "<p>Текстът се пише в кавички: <code>\"5\" + \"3\"</code> дава „53“ (долепя), а <code>5 + 3</code> дава 8.</p>" }
+    ],
+    exercises: [
+      N("x = 4, после x = x + 3, после x = x * 2. Колко е x?", 14, ["Изпълни командите по ред.", "4 + 3 = 7, после 7 · 2."], "(4 + 3) · 2 = 14."),
+      C("Какво прави командата print(x)?", ["показва стойността на x", "изтрива x", "чете x от клавиатурата", "печата на принтера"], 0, ["Въпреки името не е принтер.", "Извежда на екрана."], "Показва стойността на x на екрана."),
+      C("Какво означава x = x + 1?", ["увеличи x с 1", "x е равно на x + 1 – невъзможно", "сравни x с 1", "изтрий x"], 0, ["= е присвояване, не равенство.", "Отдясно е старата стойност."], "Увеличава x с 1."),
+      C("Какво ще изведе print(\"2\" + \"2\")?", ["22", "4", "2 + 2", "грешка"], 0, ["Кавичките правят числата текст.", "Текстовете се долепят."], "„22“ – текстовете се долепят.")
+    ] });
+
+  add({ id: "it.g6.branch-loop", generator: "itCodeBranch",
+    lesson: [
+      { type: "text", html: "<p><b>Разклонен алгоритъм</b>:</p><p><code>if x &gt; 10:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>print(\"голямо\")</code><br><code>else:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>print(\"малко\")</code></p><p>Редовете с <b>отстъп</b> принадлежат на if или else.</p>" },
+      { type: "example", html: "<p><b>Цикличен алгоритъм</b>:</p><p><code>for i in range(1, 4):</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>print(i)</code></p><p>Извежда 1, 2, 3. <code>range(1, 4)</code> е от 1 до 4, <b>без 4</b>. <code>range(5)</code> е 0, 1, 2, 3, 4.</p>" },
+      { type: "tip", html: "<p>Сравнения: <code>&gt;</code> по-голямо, <code>&lt;</code> по-малко, <code>&gt;=</code> по-голямо или равно, <code>==</code> равно, <code>!=</code> различно.</p>" }
+    ],
+    exercises: [
+      N("Колко числа дава range(2, 7)?", 5, ["Започва от 2, свършва преди 7.", "2, 3, 4, 5, 6."], "5 числа."),
+      C("Какво означава == в Python?", ["проверка дали са равни", "присвояване", "събиране", "коментар"], 0, ["Единичното = е присвояване.", "Двойното сравнява."], "Проверка за равенство."),
+      C("Кое е първото число в range(4)?", ["0", "1", "4", "3"], 0, ["Когато има само едно число, започва от нулата.", "range(4) е 0, 1, 2, 3."], "0."),
+      C("Как Python разбира кои редове са вътре в if?", ["по отстъпа", "по цвета", "по дължината", "по кавичките"], 0, ["Редовете вътре са изместени надясно.", "Отстъп от 4 интервала."], "По отстъпа.")
+    ] });
+
+  add({ id: "it.g6.animation",
+    lesson: [
+      { type: "text", html: "<p>Преди анимацията пишем <b>сценарий</b> и го <b>декомпозираме</b> – разделяме на малки части, които могат да се програмират:</p><ul><li><b>герои</b> и техните костюми;</li><li><b>фон</b> (сцена);</li><li><b>действия</b> – движение, реплики, звук;</li><li><b>събития</b> – кога започва всяко действие;</li><li><b>повторения</b> и <b>условия</b>.</li></ul>" },
+      { type: "example", html: "<p>Сценарий „Рибката търси храна“: рибка (2 костюма), фон – море. Рибката плува напред (цикъл), обръща се при стената (условие), казва „Ням!“ при допир до храната (условие + реплика).</p>" },
+      { type: "tip", html: "<p>Ползвай <b>случайни числа</b> (например случайна позиция на храната), за да е анимацията различна всеки път.</p>" }
+    ],
+    exercises: [
+      C("Как се казва разделянето на сценария на малки части за програмиране?", ["декомпозиция", "компилация", "архивиране", "форматиране"], 0, ["„Де-“ значи разделяне.", "Обратното на „композиция“."], "Декомпозиция."),
+      C("Рибката трябва да се обръща, когато стигне стената. Какво ползваш?", ["условие", "само звук", "смяна на фона", "нищо"], 0, ["„Ако докосва стената, обърни се“.", "Проверка на нещо."], "Условие."),
+      C("Рибката плува непрекъснато. Какво ползваш?", ["цикъл", "условие без цикъл", "един блок „напред“", "изтриване"], 0, ["Действието се повтаря.", "Повторение без край."], "Цикъл (повторение)."),
+      M("Какво описва сценарият на анимация?", ["героите", "фона", "действията и репликите", "цената на компютъра"], [0, 1, 2], ["Цената няма връзка.", "Другото е част от историята."], "Героите, фона, действията и репликите."),
+      C("Как храната да се появява на различно място всеки път?", ["със случайно число за позицията", "с едно и също число", "без позиция", "с изтриване на храната"], 0, ["Трябва нещо различно при всяко пускане.", "Случайно."], "Със случайни координати."),
+      T("Какво пишем преди да програмираме анимацията? (една дума)", ["сценарий", "сценария", "сценарият"], ["Като при филм.", "Започва със „сце“."], "Сценарий.")
+    ] });
+
+  /* =================== 7. КЛАС =================== */
+  add({ id: "it.g7.components",
+    lesson: [
+      { type: "text", html: "<p>Основни части и техните параметри:</p><ul><li><b>Процесор (CPU)</b> – тактова честота в GHz и брой ядра. Повече ядра – повече задачи едновременно.</li><li><b>Оперативна памет (RAM)</b> – в GB; пази данните на отворените програми. Изтрива се при изключване.</li><li><b>Диск</b> (HDD или SSD) – в GB или TB; пази файловете трайно. SSD е много по-бърз от HDD.</li><li><b>Видеокарта</b> – за картината, игри и видео.</li></ul>" },
+      { type: "example", html: "<p>Описание: „Процесор 4 ядра, 3,2 GHz; RAM 16 GB; SSD 512 GB“. Това значи бърз процесор, достатъчно памет за много отворени програми и бърз диск с място за файлове.</p>" },
+      { type: "tip", html: "<p>Ако компютърът забавя при много отворени раздели в браузъра, обикновено помага повече RAM.</p>" }
+    ],
+    exercises: [
+      C("Коя памет се изтрива при изключване на компютъра?", ["RAM", "SSD", "HDD", "флашка"], 0, ["Тя е „работна“ памет.", "Пази отворените програми."], "Оперативната памет (RAM)."),
+      C("В какви единици се мери тактовата честота на процесора?", ["GHz", "GB", "dpi", "Mbit/s"], 0, ["Херц е единица за честота.", "Гига + херц."], "В GHz."),
+      C("Кой диск е по-бърз?", ["SSD", "HDD", "еднакви са", "дискета"], 0, ["Няма въртящи се части.", "Работи като голяма флашка."], "SSD."),
+      C("Описание: „SSD 512 GB“. Какво показва 512 GB?", ["колко файлове могат да се пазят на диска", "скоростта на процесора", "размера на екрана", "броя на ядрата"], 0, ["GB е единица за информация.", "Това е капацитетът на диска."], "Капацитета на диска."),
+      M("Кои параметри се отнасят до процесора?", ["брой ядра", "тактова честота", "капацитет в TB", "кеш памет"], [0, 1, 3], ["TB е за дискове.", "Другите са на процесора."], "Ядра, честота и кеш."),
+      N("Компютър има 8 GB RAM. Колко MB е това, ако 1 GB = 1024 MB?", 8192, ["Умножи по 1024.", "8 · 1024."], "8 · 1024 = 8192 MB.")
+    ] });
+
+  add({ id: "it.g7.malware",
+    lesson: [
+      { type: "text", html: "<p><b>Зловреден софтуер</b> са програми, които вредят: <b>вируси</b> (закачат се за файлове и се разпространяват), <b>червеи</b> (минават сами по мрежата), <b>троянски коне</b> (прикриват се като полезна програма), <b>шпионски софтуер</b>, <b>рансъмуер</b> (заключва файловете и иска откуп).</p>" },
+      { type: "example", html: "<p>Признаци: компютърът забавя, появяват се странни прозорци, файлове изчезват или не се отварят, антивирусът е спрян без причина.</p>" },
+      { type: "tip", html: "<p>Защита: антивирусна програма с актуални бази; обновления на системата; програми само от официални източници; без отваряне на прикачени файлове от непознати; редовни резервни копия. Ако антивирусът покаже предупреждение – изпълни препоръката му („Карантина“) и кажи на възрастен.</p>" }
+    ],
+    exercises: [
+      C("Кой зловреден софтуер се прикрива като полезна програма?", ["троянски кон", "червей", "рансъмуер", "антивирус"], 0, ["Като дървения кон в Троя.", "Изглежда като подарък."], "Троянският кон."),
+      C("Програма заключва файловете ти и иска пари. Как се нарича?", ["рансъмуер", "браузър", "червей", "архиватор"], 0, ["Ransom – откуп.", "Ransom + software."], "Рансъмуер."),
+      M("Кое пази компютъра от вируси?", ["антивирус с актуални бази", "обновления на системата", "резервни копия", "сваляне на игри от съмнителни сайтове"], [0, 1, 2], ["Съмнителните сайтове носят вируси.", "Другото пази."], "Антивирус, обновления и резервни копия."),
+      C("Антивирусът показва „Открита заплаха“. Какво правиш?", ["изпълнявам препоръката (карантина) и казвам на възрастен", "спирам антивируса", "игнорирам", "пращам файла на приятели"], 0, ["Антивирусът знае какво да прави.", "Карантината изолира файла."], "Слагаш файла в карантина и казваш на възрастен."),
+      M("Кои са признаци за зловреден софтуер?", ["странни прозорци", "компютърът забавя много", "антивирусът се изключва сам", "екранът е чист"], [0, 1, 2], ["Чистият екран е нормален.", "Другите са тревожни."], "Странни прозорци, забавяне, спрян антивирус."),
+      C("Кой зловреден софтуер се разпространява сам по мрежата?", ["червей", "троянски кон", "текстов файл", "шрифт"], 0, ["Не му трябва да го пускаш.", "Пълзи от компютър на компютър."], "Червеят.")
+    ] });
+
+  add({ id: "it.g7.word-tables",
+    lesson: [
+      { type: "text", html: "<p>В текстов документ таблицата се вмъква от „Вмъкване → Таблица“, като се задава брой <b>колони</b> и <b>редове</b>. Можеш да:</p><ul><li>вмъкваш и изтриваш редове и колони;</li><li><b>обединяваш</b> клетки (няколко стават една);</li><li><b>разделяш</b> клетка на няколко;</li><li>задаваш рамки, фон и готови стилове.</li></ul>" },
+      { type: "example", html: "<p>Таблица 3 колони × 4 реда има 12 клетки. Ако обединиш трите клетки на първия ред за заглавие, остават 1 + 9 = 10 клетки.</p>" },
+      { type: "tip", html: "<p>Данни между отворени документи се прехвърлят с копиране и поставяне (Ctrl + C, Ctrl + V).</p>" }
+    ],
+    exercises: [
+      N("Таблица е с 4 колони и 5 реда. Колко клетки има?", 20, ["Всеки ред има 4 клетки.", "4 · 5."], "4 · 5 = 20."),
+      N("Таблица 3 × 3 (9 клетки). Обединяваш трите клетки на първия ред. Колко клетки остават?", 7, ["Трите стават една.", "9 − 3 + 1."], "9 − 3 + 1 = 7."),
+      C("Как от няколко клетки се прави една?", ["обединяване", "разделяне", "сортиране", "изтриване"], 0, ["Клетките се сливат.", "Обратното на разделяне."], "С обединяване."),
+      C("Добавяш ред в таблица 4 × 5 (4 колони, 5 реда). Колко клетки има тя сега?", ["24", "20", "25", "21"], 0, ["Новият ред има 4 клетки.", "20 + 4."], "20 + 4 = 24."),
+      M("Какво можеш да промениш в таблица в текстов документ?", ["рамките", "фона на клетките", "броя на редовете", "разширението на файла"], [0, 1, 2], ["Разширението е на файла.", "Другото е в таблицата."], "Рамките, фона и броя на редовете."),
+      C("Откъде вмъкваш таблица?", ["Вмъкване → Таблица", "Файл → Изход", "Изглед → Мащаб", "Помощ"], 0, ["Добавяш нещо в документа.", "Менюто за добавяне."], "От „Вмъкване → Таблица“.")
+    ] });
+
+  add({ id: "it.g7.addressing", generator: "itAddressing",
+    lesson: [
+      { type: "text", html: "<p>При копиране на формула <b>относителните</b> адреси се променят: формула <code>=A1+B1</code> в C1, копирана в C2, става <code>=A2+B2</code>.</p><p><b>Абсолютният</b> адрес с <b>$</b> не се променя: <code>=A1*$E$1</code>, копирана надолу, става <code>=A2*$E$1</code>.</p>" },
+      { type: "example", html: "<p><b>Смесен</b> адрес: <code>$A1</code> – колоната е заключена, редът се мени; <code>A$1</code> – редът е заключен, колоната се мени.</p>" },
+      { type: "tip", html: "<p>Абсолютен адрес ползвай за клетка, която е обща за всички редове: курс на валута, ДДС, цена на единица.</p>" }
+    ],
+    exercises: [
+      C("В C1 е =A1+B1. Копираш в C3. Каква е формулата?", ["=A3+B3", "=A1+B1", "=C3+D3", "=A2+B2"], 0, ["Копираш с 2 реда надолу.", "Редовете растат с 2."], "=A3+B3."),
+      C("В B2 е =A2*$D$1. Копираш в B5. Каква е формулата?", ["=A5*$D$1", "=A5*$D$4", "=A2*$D$1", "=B5*$D$1"], 0, ["$D$1 не се мени.", "A2 става A5."], "=A5*$D$1."),
+      N("В C1 е =A1+B1. Копираш я в C6. Кой е номерът на реда в адресите на новата формула?", 6, ["Копираш с 5 реда надолу.", "1 + 5."], "Формулата става =A6+B6."),
+      C("Кой адрес не се променя при копиране в никоя посока?", ["$B$2", "B2", "$B2", "B$2"], 0, ["$ заключва.", "Трябват два знака $."], "$B$2."),
+      C("Цената за брой е в E1 и важи за всички редове. Как я пишеш във формулите?", ["$E$1", "E1", "E$", "1E"], 0, ["Адресът не трябва да се мести.", "Абсолютен адрес."], "$E$1.")
+    ] });
+
+  add({ id: "it.g7.sort", generator: "itSort",
+    lesson: [
+      { type: "text", html: "<p><b>Сортиране</b> подрежда редовете на таблицата по колона: <b>възходящо</b> (от малко към голямо, А→Я) или <b>низходящо</b> (от голямо към малко, Я→А). Сортира се целият ред, не само една клетка.</p>" },
+      { type: "example", html: "<p>Може да се сортира по <b>няколко критерия</b>: първо по клас, а при еднакъв клас – по име.</p>" },
+      { type: "tip", html: "<p><b>Търсене и замяна</b> (Ctrl + F, Ctrl + H) работи и в електронните таблици – например смяна на „5 клас“ с „5. клас“ навсякъде.</p>" }
+    ],
+    exercises: [
+      C("Числата 7, 2, 9, 4 са сортирани възходящо. Кое е първо?", ["2", "9", "7", "4"], 0, ["Възходящо – от малко към голямо.", "Най-малкото е първо."], "2."),
+      C("Сортираш имената Петър, Ана, Мария низходящо (Я→А). Кое е първо?", ["Петър", "Ана", "Мария", "без значение"], 0, ["Низходящо – от Я към А.", "Коя буква е най-близо до Я: П, А или М?"], "Петър (П е след М и А)."),
+      N("Числата 15, 3, 22, 8, 10 се сортират низходящо. Кое число е на трето място?", 10, ["Низходящо – от най-голямото.", "22, 15, …"], "22, 15, 10, 8, 3 – третото е 10."),
+      C("При сортиране по колона „Точки“ какво се мести?", ["целият ред", "само клетката с точките", "само заглавието", "нищо"], 0, ["Иначе имената и точките ще се разбъркат.", "Редът остава заедно."], "Целият ред."),
+      C("Сортираш първо по „Клас“, после по „Име“. Кога се гледа името?", ["когато класът е еднакъв", "винаги първо", "никога", "само за първия ред"], 0, ["Вторият критерий решава при равенство.", "Първо класът."], "Когато класът е еднакъв.")
+    ] });
+
+  add({ id: "it.g7.charts",
+    lesson: [
+      { type: "text", html: "<p>Избор на диаграма:</p><ul><li><b>стълбовидна</b> – сравнение на стойности;</li><li><b>кръгова</b> – части от цяло (процентите са 100 % общо);</li><li><b>линейна</b> – промяна във времето;</li><li><b>точкова</b> – връзка между две величини.</li></ul>" },
+      { type: "example", html: "<p>Елементи: <b>заглавие</b>, <b>легенда</b> (кой цвят какво е), <b>оси</b> със <b>скала</b>, етикети с данни.</p>" },
+      { type: "tip", html: "<p>Диаграмата може да е в същия лист или в отделен <b>лист с диаграма</b>. Тя се обновява, когато смениш данните в таблицата.</p>" }
+    ],
+    exercises: [
+      C("Коя диаграма е подходяща за температурата по месеци?", ["линейна", "кръгова", "никоя", "таблица без числа"], 0, ["Промяна във времето.", "Точки, свързани с линия."], "Линейна."),
+      C("Коя диаграма показва как са разпределени гласовете на 100 % от класа?", ["кръгова", "линейна", "точкова", "никоя"], 0, ["Части от цяло.", "Като торта."], "Кръгова."),
+      C("Как се казва частта, която обяснява кой цвят какво означава?", ["легенда", "скала", "заглавие", "ос"], 0, ["Като легендата на картата.", "Започва с „лег“."], "Легенда."),
+      N("В кръгова диаграма има три части: 50 %, 30 % и още една. Колко процента е третата?", 20, ["Всички части са 100 %.", "100 − 50 − 30."], "100 − 50 − 30 = 20 %.", "%"),
+      C("Сменяш число в таблицата. Какво става с диаграмата?", ["обновява се", "изтрива се", "остава старата", "става кръгова"], 0, ["Диаграмата е свързана с данните.", "Тя следи таблицата."], "Обновява се."),
+      M("Кои са елементи на диаграмата?", ["заглавие", "легенда", "скала", "парола"], [0, 1, 2], ["Паролата не е част от диаграма.", "Другите са."], "Заглавие, легенда и скала.")
+    ] });
+
+  add({ id: "it.g7.data-types", generator: "itDataType",
+    lesson: [
+      { type: "text", html: "<p>Основни типове данни в Python:</p><ul><li><code>int</code> – цели числа: 7, −3, 2026;</li><li><code>float</code> – дробни (реални) числа: 3.14, 0.5 (с точка!);</li><li><code>str</code> – текст (низ) в кавички: \"Ани\", \"42\";</li><li><code>bool</code> – логическа стойност: True или False.</li></ul>" },
+      { type: "example", html: "<p>Брой ученици – <code>int</code>; ръст в метри – <code>float</code>; име – <code>str</code>; „присъства ли“ – <code>bool</code>.</p><p><code>int(\"42\")</code> превръща текста „42“ в числото 42.</p>" },
+      { type: "tip", html: "<p>Всичко в кавички е текст, дори да изглежда като число.</p>" }
+    ],
+    exercises: [
+      C("Какъв тип е подходящ за броя на учениците в клас?", ["int", "float", "str", "bool"], 0, ["Учениците се броят с цели числа.", "Няма половин ученик."], "int."),
+      C("Какъв тип е подходящ за отговора на въпроса „Включена ли е лампата?“", ["bool", "int", "str", "float"], 0, ["Отговорът е да или не.", "True или False."], "bool."),
+      C("Какво ще изведе print(int(\"7\") + 1)?", ["8", "71", "7 + 1", "грешка"], 0, ["int() превръща текста в число.", "7 + 1."], "8."),
+      N("Какво число ще изведе print(int(\"12\") + 3)?", 15, ["int() превръща текста „12“ в число.", "12 + 3."], "12 + 3 = 15."),
+      C("Какъв тип е подходящ за ръст в метри, например 1.52?", ["float", "int", "bool", "str"], 0, ["Числото има дробна част.", "Пише се с точка."], "float.")
+    ] });
+
+  add({ id: "it.g7.loops", generator: "itCodeLoops7",
+    lesson: [
+      { type: "text", html: "<p><b>Цикъл с брояч</b>: <code>for i in range(a, b):</code> – i минава от a до b − 1.</p><p><b>Цикъл с условие</b>: <code>while условие:</code> – повтаря, докато условието е вярно.</p>" },
+      { type: "example", html: "<p>Сума на числата от 1 до 5:</p><p><code>s = 0</code><br><code>for i in range(1, 6):</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>s = s + i</code><br><code>print(s)</code></p><p>s минава през 1, 3, 6, 10, 15. Извежда <b>15</b>.</p>" },
+      { type: "tip", html: "<p>При while внимавай условието някога да стане невярно – иначе цикълът е безкраен.</p>" }
+    ],
+    exercises: [
+      N("for i in range(3, 8): print(i). Колко числа ще се изведат?", 5, ["От 3 до 7 включително.", "8 − 3."], "3, 4, 5, 6, 7 – 5 числа."),
+      C("x = 1; while x &gt; 0: x = x + 1. Какво става?", ["безкраен цикъл", "изпълнява се веднъж", "не се изпълнява", "x става 0"], 0, ["x расте и винаги е по-голямо от 0.", "Условието никога не става невярно."], "Безкраен цикъл."),
+      N("s = 0; for i in range(1, 5): s = s + 2. Колко е s накрая?", 8, ["Цикълът се изпълнява 4 пъти.", "Всеки път + 2."], "4 · 2 = 8."),
+      C("Кога е по-удобен while, а не for?", ["когато не знаем броя на повторенията предварително", "когато знаем точно броя", "никога", "само за текст"], 0, ["for е за известен брой.", "while проверява условие."], "Когато броят не е известен.")
+    ] });
+
+  add({ id: "it.g7.project",
+    lesson: [
+      { type: "text", html: "<p>Фази на проекта:</p><ol><li><b>Идея и цел</b> – какво правим и за кого.</li><li><b>Проучване</b> – източници, факти (с цитиране!).</li><li><b>План</b> – задачи, срокове, кой какво прави.</li><li><b>Изпълнение</b> – създаване на продукта.</li><li><b>Тестване</b> и поправки.</li><li><b>Представяне и защита</b>.</li></ol>" },
+      { type: "example", html: "<p>Проект „Птиците в парка“: проучване в енциклопедии, снимки с лиценз CC, програма-викторина на Python, презентация за защита.</p>" },
+      { type: "tip", html: "<p>При защитата обясни <b>защо</b> си избрал тези програми и средства. В екип разделете ролите и се договорете за общите файлове.</p>" }
+    ],
+    exercises: [
+      C("Коя фаза е първа?", ["идея и цел", "защита", "тестване", "отпечатване"], 0, ["Първо решаваме какво правим.", "Без цел няма план."], "Идея и цел."),
+      C("Кога проверяваш дали продуктът работи правилно?", ["при тестването", "при идеята", "преди проучването", "никога"], 0, ["След като е направен.", "Търсим грешки."], "При тестването."),
+      M("Какво включва планът на проекта?", ["задачи", "срокове", "кой какво прави", "цвета на обувките"], [0, 1, 2], ["Обувките нямат връзка.", "Другите са важни."], "Задачи, срокове и роли."),
+      C("Ползваш снимки от интернет в проекта. Какво задължително правиш?", ["цитирам източника и спазвам лиценза", "казвам, че са мои", "ги променям, за да не се познаят", "нищо"], 0, ["Снимките имат автори.", "Авторското право важи."], "Цитираш и спазваш лиценза."),
+      C("Какво обясняваш при защитата на проекта?", ["защо си избрал тези средства и какво си постигнал", "само името си", "колко струва компютърът", "нищо"], 0, ["Защитата показва мисленето ти.", "Аргументирай избора."], "Защо си избрал средствата и какво си постигнал."),
+      T("Как се казва последната фаза, в която представяш проекта пред публика? (една дума)", ["защита", "защитата", "представяне"], ["Отговаряш на въпроси.", "Започва със „за“."], "Защита.")
+    ] });
+
+  add({ id: "it.g7.video", generator: "itVideo",
+    lesson: [
+      { type: "text", html: "<p>Видеото е поредица от <b>кадри</b> (картини). <b>Кадри в секунда</b> (fps): филмите са 24 fps, много видеа – 30 или 60 fps.</p><p>Видео с 25 fps, дълго 10 секунди, има 25 · 10 = 250 кадъра.</p>" },
+      { type: "example", html: "<p>В програма за видео: изрязваш излишното, подреждаш клиповете, добавяш преходи, надписи и музика, после <b>експортираш</b> (.mp4 е най-разпространен).</p>" },
+      { type: "tip", html: "<p>По-високо качество (например 1080p, 4K) значи по-голям файл. За споделяне в мрежата избери умерено качество.</p>" }
+    ],
+    exercises: [
+      C("Какво означава fps?", ["кадри в секунда", "файлове на секунда", "пиксели на сантиметър", "фонове на слайд"], 0, ["f – frames (кадри).", "s – second."], "Кадри в секунда."),
+      C("Кой формат е най-разпространен за видео?", [".mp4", ".docx", ".xlsx", ".png"], 0, ["Пускат го почти всички устройства.", "MP4."], ".mp4."),
+      N("Видео е 30 fps и трае 4 секунди. Колко кадъра има?", 120, ["30 кадъра всяка секунда.", "30 · 4."], "30 · 4 = 120."),
+      C("Какво става с файла, ако избереш по-високо качество (4K)?", ["става по-голям", "става по-малък", "не се мени", "става звуков"], 0, ["Повече пиксели.", "Повече данни."], "Става по-голям.")
+    ] });
+
+  add({ id: "it.g7.presentation",
+    lesson: [
+      { type: "text", html: "<p>В презентацията могат да се вграждат <b>звук</b> и <b>видео</b>: задаваш кога да тръгнат (автоматично или при щракване), силата на звука, дали да се повтарят.</p>" },
+      { type: "example", html: "<p>Обобщена информация се показва с <b>диаграми</b> (числа) и <b>графични схеми</b> (стъпки, връзки, йерархия). Елементите на диаграмата могат да се появяват един по един с анимация.</p>" },
+      { type: "tip", html: "<p>Преди представянето провери видеото и звука на компютъра в залата. Обект от слайда може да се запази като картинка (.png).</p>" }
+    ],
+    exercises: [
+      C("Искаш да покажеш стъпките на процес (например кръговрат на водата). Какво ползваш?", ["графична схема", "кръгова диаграма", "таблица с числа", "само текст"], 0, ["Стъпките се свързват със стрелки.", "Схема."], "Графична схема."),
+      C("Искаш да покажеш как се разпределят 100 % от бюджета. Какво ползваш?", ["кръгова диаграма", "линейна диаграма", "видео", "звук"], 0, ["Части от цяло.", "Като пица."], "Кръгова диаграма."),
+      M("Какво можеш да настроиш за вградено видео?", ["кога да тръгне", "сила на звука", "повторение", "разширението на презентацията"], [0, 1, 2], ["Разширението е на файла.", "Другите са настройки на видеото."], "Кога тръгва, силата на звука и повторението."),
+      C("Какво правиш преди представяне в друга зала?", ["проверявам звука и видеото на място", "нищо", "трия видеото", "сменям темата"], 0, ["Компютърът там може да е различен.", "Пробвай предварително."], "Проверяваш звука и видеото."),
+      C("В какъв формат запазваш обект от слайда като картинка?", [".png", ".mp3", ".xlsx", ".txt"], 0, ["Картинка.", "Растерен формат с прозрачност."], ".png."),
+      C("Как да покажеш стълбовете на диаграма един по един?", ["с анимация на елементите", "с нов слайд за всеки", "с изтриване", "не може"], 0, ["Анимациите могат да са по части.", "„По категории“."], "С анимация по елементи.")
+    ] });
+
+  add({ id: "it.g7.social",
+    lesson: [
+      { type: "text", html: "<p><b>Социалните мрежи</b> свързват хора, но събират и много лични данни. Повечето изискват възраст поне 13 години (в България за съгласие за данните – 14).</p><p>Настройки за поверителност: кой вижда публикациите ти, кой може да ти пише, кой може да те отбелязва, споделяне на местоположение.</p>" },
+      { type: "example", html: "<p>Ако някой публикува твоя снимка без съгласие или се представя за теб: запази доказателства, <b>докладвай</b> публикацията или профила в мрежата, кажи на родител или учител. Можеш да се обърнеш и към Националната линия за деца 116 111.</p>" },
+      { type: "tip", html: "<p>Уважавай и другите: не публикувай чужди снимки и данни без разрешение.</p>" }
+    ],
+    exercises: [
+      C("Някой се представя за теб с фалшив профил. Какво правиш?", ["докладвам профила и казвам на възрастен", "правя фалшив профил на него", "мълча", "давам му паролата си"], 0, ["Мрежите имат бутон за докладване.", "Възрастният помага."], "Докладваш и казваш на възрастен."),
+      M("Кои настройки пазят личните ти данни?", ["публикациите са само за приятели", "местоположението е изключено", "само приятели могат да ми пишат", "профилът е публичен с телефона ми"], [0, 1, 2], ["Публичният телефон е риск.", "Другите пазят."], "Само за приятели, без местоположение, писма само от приятели."),
+      C("Може ли да публикуваш снимка на съученик без да го питаш?", ["не, трябва разрешение", "да, ако е смешна", "да, ако е на училищен излет", "да, винаги"], 0, ["Снимката е лични данни.", "Уважавай правото му."], "Не – трябва разрешение."),
+      C("От коя възраст повечето социални мрежи разрешават профил?", ["13 години", "6 години", "10 години", "няма ограничение"], 0, ["Пише го в правилата им.", "Тийнейджъри."], "От 13 години."),
+      C("Какво значи „лична неприкосновеност“ в мрежата?", ["правото да решаваш кой знае какво за теб", "да нямаш профил", "да публикуваш всичко", "скорост на интернета"], 0, ["Свързано е с личните данни.", "Ти решаваш."], "Правото да решаваш кой какво знае за теб."),
+      C("Какво правиш, преди да публикуваш нещо?", ["питам се дали бих искал всички да го видят завинаги", "публикувам веднага", "питам непознат", "изключвам поверителността"], 0, ["Публикуваното трудно се изтрива напълно.", "Помисли за бъдещето."], "Мислиш дали би искал всички да го видят завинаги.")
+    ] });
+
+  /* =================== 8. КЛАС =================== */
+  add({ id: "it.g8.number-systems",
+    lesson: [
+      { type: "text", html: "<p><b>Бройната система</b> е начин за записване на числа с цифри.</p><ul><li><b>Непозиционна</b> – стойността на знака не зависи от мястото му. Пример: римските цифри (I = 1, V = 5, X = 10, L = 50, C = 100).</li><li><b>Позиционна</b> – стойността на цифрата зависи от позицията ѝ. Пример: десетичната система: в 352 цифрата 3 означава 300.</li></ul>" },
+      { type: "example", html: "<p><b>Основата</b> на системата е броят на цифрите: десетична – 10 (0–9), двоична – 2 (0, 1), шестнадесетична – 16 (0–9 и A–F).</p><p>352 = 3 · 10<sup>2</sup> + 5 · 10<sup>1</sup> + 2 · 10<sup>0</sup>.</p>" },
+      { type: "tip", html: "<p><b>Експоненциален</b> запис за много големи и малки числа: 3,2 · 10<sup>6</sup> = 3 200 000. В програмите се пише 3.2e6.</p>" }
+    ],
+    exercises: [
+      C("Коя бройна система е непозиционна?", ["римската", "десетичната", "двоичната", "шестнадесетичната"], 0, ["В нея X винаги е 10, където и да стои.", "Използва букви."], "Римската."),
+      N("Колко цифри има шестнадесетичната система?", 16, ["Основата е равна на броя на цифрите.", "0–9 и A–F."], "16 цифри: 0–9 и A–F."),
+      N("Каква стойност има цифрата 7 в числото 4729?", 700, ["Позицията на 7 е стотици.", "7 · 100."], "7 · 100 = 700."),
+      C("Как се пише 3.2e6 по друг начин?", ["3 200 000", "3,26", "32 000", "0,0000032"], 0, ["e6 значи · 10⁶.", "Шест нули след 32 … внимавай за десетичната запетая."], "3,2 · 10⁶ = 3 200 000."),
+      N("Колко е римското число XIV?", 14, ["X = 10, IV = 4.", "10 + 4."], "XIV = 14."),
+      C("Каква е основата на двоичната система?", ["2", "10", "8", "16"], 0, ["Цифрите са само 0 и 1.", "Колко цифри?"], "2.")
+    ] });
+
+  add({ id: "it.g8.binary", generator: "itBinary",
+    lesson: [
+      { type: "text", html: "<p>В <b>двоичната</b> система цифрите са 0 и 1, а позициите отдясно наляво имат тегла 1, 2, 4, 8, 16, 32, 64, 128 (степени на 2).</p><p>1011<sub>2</sub> = 1·8 + 0·4 + 1·2 + 1·1 = <b>11</b>.</p>" },
+      { type: "example", html: "<p>13 в двоична система – делим на 2 и записваме остатъците:</p><p>13 : 2 = 6, ост. 1<br>6 : 2 = 3, ост. 0<br>3 : 2 = 1, ост. 1<br>1 : 2 = 0, ост. 1</p><p>Четем отдолу нагоре: <b>1101</b>.</p>" },
+      { type: "tip", html: "<p>Компютрите ползват двоична система, защото е лесно да се различат две състояния: има ток / няма ток.</p>" }
+    ],
+    exercises: [
+      N("Колко е двоичното число 101 в десетична система?", 5, ["Теглата отдясно наляво са 1, 2, 4.", "4 + 1."], "4 + 0 + 1 = 5."),
+      N("Запиши 8 в двоична система.", 1000, ["8 е степен на 2.", "Една единица и три нули."], "8 = 1000 в двоична система."),
+      C("Защо компютрите ползват двоична система?", ["лесно се различават две състояния", "защото е най-кратка", "по традиция", "защото е десетична"], 0, ["Ток / няма ток.", "Две възможности."], "Лесно се различават две състояния."),
+      N("Кое е най-голямото число, което се записва с 4 двоични цифри? (в десетична система)", 15, ["1111 в двоична.", "8 + 4 + 2 + 1."], "1111 = 15.")
+    ] });
+
+  add({ id: "it.g8.binary-ops", generator: "itBinaryOps",
+    lesson: [
+      { type: "text", html: "<p>Събиране в двоична система:</p><p>0 + 0 = 0; 0 + 1 = 1; 1 + 1 = <b>10</b> (пиши 0, пренеси 1); 1 + 1 + 1 = <b>11</b>.</p>" },
+      { type: "example", html: "<p>101 + 11:</p><p>&nbsp;&nbsp;101<br>+&nbsp;&nbsp;11<br>= 1000</p><p>Проверка: 5 + 3 = 8 = 1000<sub>2</sub>.</p>" },
+      { type: "tip", html: "<p>Изваждане: 10 − 1 = 1 (заемаш от съседната позиция). Умножение – като в десетичната система, но таблицата е само 0 · 0, 0 · 1, 1 · 1. Винаги можеш да провериш, като превърнеш в десетична система.</p>" }
+    ],
+    exercises: [
+      N("Пресметни в двоична система: 1 + 1.", 10, ["Резултатът е 2 в десетична.", "2 в двоична е …"], "1 + 1 = 10 в двоична система."),
+      N("Пресметни в двоична система: 110 + 1.", 111, ["Няма пренос.", "Последната цифра 0 + 1."], "110 + 1 = 111 (6 + 1 = 7)."),
+      N("Пресметни в двоична система: 100 − 1.", 11, ["100 е 4 в десетична.", "4 − 1 = 3."], "4 − 1 = 3 = 11 в двоична система."),
+      N("Пресметни в двоична система: 11 · 10.", 110, ["Умножението по 10 в двоична е като по 2.", "Добави нула отдясно."], "11 · 10 = 110 (3 · 2 = 6)."),
+      C("Колко е 1 + 1 + 1 в двоична система?", ["11", "3", "111", "10"], 0, ["В десетична е 3.", "3 = 2 + 1."], "11 (тоест 3).")
+    ] });
+
+  add({ id: "it.g8.hex", generator: "itHex",
+    lesson: [
+      { type: "text", html: "<p><b>Шестнадесетичната</b> система има 16 цифри: 0–9 и A = 10, B = 11, C = 12, D = 13, E = 14, F = 15.</p><p>2F<sub>16</sub> = 2 · 16 + 15 = <b>47</b>.</p>" },
+      { type: "example", html: "<p>Всяка шестнадесетична цифра е точно 4 двоични цифри: F = 1111, A = 1010. Затова 1010 1111<sub>2</sub> = AF<sub>16</sub>.</p>" },
+      { type: "tip", html: "<p>Употреба: цветове в уеб (#FF0000 е червено: максимум червено, без зелено и синьо), адреси в паметта, MAC адреси.</p>" }
+    ],
+    exercises: [
+      N("Колко е цифрата F в десетична система?", 15, ["A = 10, B = 11, …", "F е шестата буква."], "F = 15."),
+      N("Колко е 10 в шестнадесетична система, превърнато в десетична?", 16, ["Единицата е на позицията с тегло 16.", "1 · 16 + 0."], "1 · 16 = 16."),
+      C("Какъв цвят е #00FF00 в уеб?", ["зелен", "червен", "син", "черен"], 0, ["Трите двойки са червено, зелено, синьо.", "Максимум е втората двойка."], "Зелен."),
+      N("Колко двоични цифри отговарят на една шестнадесетична цифра?", 4, ["16 = 2 на степен …", "2⁴ = 16."], "4 двоични цифри.")
+    ] });
+
+  add({ id: "it.g8.info-data",
+    lesson: [
+      { type: "text", html: "<p><b>Данните</b> са записани факти: числа, знаци, сигнали. <b>Информацията</b> е смисълът, който хората извличат от данните.</p><p>Пример: „38,5“ са данни. „Детето има температура“ е информация.</p>" },
+      { type: "example", html: "<p>Информационни дейности: <b>събиране</b>, <b>съхраняване</b>, <b>обработване</b>, <b>разпространение</b> (предаване). <b>Информационен процес</b> е поредица от такива дейности – например прогнозата за времето: събиране на измервания → обработка с модели → публикуване.</p>" },
+      { type: "tip", html: "<p>За да се обработи от компютър, информацията се представя <b>дискретно</b> – с краен брой стойности (числа, кодове). Например звукът се измерва много пъти в секунда и всяко измерване става число.</p>" }
+    ],
+    exercises: [
+      C("„38,5“ без обяснение е:", ["данни", "информация", "алгоритъм", "програма"], 0, ["Само число, без смисъл.", "Записан факт."], "Данни."),
+      C("„Днес температурата е 38,5 °C – горещо е.“ е:", ["информация", "само данни", "хардуер", "шум"], 0, ["Има смисъл за хората.", "Извод от данните."], "Информация."),
+      M("Кои са информационни дейности?", ["събиране", "съхраняване", "обработване", "разпространение"], [0, 1, 2, 3], ["Всички са с информация.", "Помисли за прогнозата за времето."], "И четирите."),
+      C("Как звукът се превръща в данни за компютъра?", ["измерва се много пъти в секунда и всяко измерване става число", "записва се на хартия", "превежда се на английски", "не може"], 0, ["Дискретно представяне.", "Много отделни измервания."], "Чрез много измервания в секунда – дискретно."),
+      C("Прогнозата за времето по телевизията е пример за:", ["информационен процес", "хардуер", "бройна система", "файлов формат"], 0, ["Събиране, обработка, разпространение.", "Поредица от дейности."], "Информационен процес."),
+      T("Как се казва представянето с краен брой отделни стойности? (една дума)", ["дискретно", "дискретно представяне"], ["Обратното на непрекъснато.", "Започва с „дис“."], "Дискретно.")
+    ] });
+
+  add({ id: "it.g8.algorithm",
+    lesson: [
+      { type: "text", html: "<p><b>Алгоритъм</b> е крайна поредица от точни указания за решаване на задача. Свойства:</p><ul><li><b>резултатност</b> – води до резултат;</li><li><b>крайност</b> – завършва след краен брой стъпки;</li><li><b>детерминираност</b> (определеност) – всяка стъпка е еднозначна;</li><li><b>масовост</b> – решава цял клас задачи, не само една.</li></ul>" },
+      { type: "example", html: "<p>Видове: <b>линеен</b> (стъпки една след друга), <b>разклонен</b> (с условие), <b>цикличен</b> (с повторение).</p><p><b>Език за програмиране</b> – формален език за записване на алгоритми (Python, C++, C#, Java). <b>Транслатор</b> превежда програмата на машинен език: <b>компилаторът</b> превежда цялата програма предварително, а <b>интерпретаторът</b> – ред по ред при изпълнение.</p>" },
+      { type: "tip", html: "<p>Първият език от високо ниво, широко използван, е FORTRAN (1957). Python е създаден от Гвидо ван Росум (1991).</p>" }
+    ],
+    exercises: [
+      C("Кое свойство изисква алгоритъмът да завършва?", ["крайност", "масовост", "детерминираност", "дискретност"], 0, ["Свързано е с края.", "Краен брой стъпки."], "Крайност."),
+      C("Алгоритъм за събиране на две числа работи за всякакви две числа. Кое свойство е това?", ["масовост", "крайност", "резултатност", "дискретност"], 0, ["Решава цял клас задачи.", "„Масово“ – за много случаи."], "Масовост."),
+      C("Какво прави компилаторът?", ["превежда цялата програма на машинен код преди изпълнение", "изпълнява ред по ред", "рисува интерфейса", "пази файловете"], 0, ["Работи предварително.", "Интерпретаторът е ред по ред."], "Превежда цялата програма предварително."),
+      C("Алгоритъм с условие „ако … иначе …“ е:", ["разклонен", "линеен", "цикличен", "безкраен"], 0, ["Пътят се разделя.", "Като разклонение на път."], "Разклонен."),
+      M("Кои са езици за програмиране?", ["Python", "C++", "Java", "HTML"], [0, 1, 2], ["HTML описва страници, не алгоритми.", "Другите пишат програми."], "Python, C++ и Java (HTML е език за маркиране)."),
+      C("Кой е създал езика Python?", ["Гвидо ван Росум", "Бил Гейтс", "Ада Лъвлейс", "Джон Атанасов"], 0, ["Холандски програмист.", "1991 г."], "Гвидо ван Росум.")
+    ] });
+
+  add({ id: "it.g8.errors",
+    lesson: [
+      { type: "text", html: "<ul><li><b>Синтактична</b> грешка – нарушено е правило на езика (липсва скоба, грешна дума). Програмата не тръгва.</li><li><b>Грешка по време на изпълнение</b> – програмата тръгва, но спира аварийно (деление на нула, липсващ файл).</li><li><b>Логическа</b> грешка – програмата работи, но дава грешен резултат (+ вместо *).</li></ul>" },
+      { type: "example", html: "<p><code>print(\"Здравей\"</code> – синтактична (липсва скоба).<br><code>x = 5 / 0</code> – по време на изпълнение.<br>Лице на правоъгълник <code>s = a + b</code> – логическа.</p>" },
+      { type: "tip", html: "<p><b>Тестването</b> с примери с известен отговор открива логическите грешки. <b>Дебъгерът</b> изпълнява програмата стъпка по стъпка и показва стойностите на променливите.</p>" }
+    ],
+    exercises: [
+      C("Програмата пресмята лицето на правоъгълник като a + b. Каква е грешката?", ["логическа", "синтактична", "по време на изпълнение", "няма грешка"], 0, ["Програмата работи без прекъсване.", "Но резултатът е грешен."], "Логическа."),
+      C("Липсва затваряща скоба. Каква е грешката?", ["синтактична", "логическа", "по време на изпълнение", "няма грешка"], 0, ["Нарушено е правило на езика.", "Програмата изобщо не тръгва."], "Синтактична."),
+      C("Програмата спира с „division by zero“. Каква е грешката?", ["по време на изпълнение", "синтактична", "логическа", "няма грешка"], 0, ["Програмата е тръгнала.", "Делението на нула е невъзможно."], "Грешка по време на изпълнение."),
+      C("Кой инструмент изпълнява програмата стъпка по стъпка?", ["дебъгер", "компилатор", "браузър", "архиватор"], 0, ["„Debug“ – махане на бъгове.", "Показва стойностите."], "Дебъгерът."),
+      C("Коя грешка е най-трудна за откриване?", ["логическата", "синтактичната", "липсващата скоба", "грешно написаната дума print"], 0, ["Програмата не съобщава нищо.", "Само резултатът е грешен."], "Логическата – програмата не дава съобщение."),
+      M("Как се откриват логически грешки?", ["тестване с известни отговори", "проследяване с дебъгер", "проверка на стойностите на променливите", "по-голям шрифт на кода"], [0, 1, 2], ["Шрифтът не помага.", "Другите помагат."], "Тестване, дебъгер и проследяване на стойностите.")
+    ] });
+
+  add({ id: "it.g8.int-ops", generator: "itCodeIntOps",
+    lesson: [
+      { type: "text", html: "<p>Целочислени операции в Python:</p><ul><li><code>//</code> – цяла част от делението: <code>17 // 5</code> = 3;</li><li><code>%</code> – остатък: <code>17 % 5</code> = 2;</li><li><code>/</code> – обикновено деление, винаги дробно число: <code>17 / 5</code> = 3.4.</li></ul>" },
+      { type: "example", html: "<p>За трицифрено n = 472: <code>n // 100</code> = 4 (стотици), <code>n // 10 % 10</code> = 7 (десетици), <code>n % 10</code> = 2 (единици).</p>" },
+      { type: "tip", html: "<p><code>n % 2 == 0</code> проверява дали n е четно. <code>t // 60</code> и <code>t % 60</code> превръщат минути в часове и минути.</p>" }
+    ],
+    exercises: [
+      N("Колко е 23 // 4 в Python?", 5, ["Цялата част от делението.", "4 · 5 = 20."], "23 // 4 = 5."),
+      N("Колко е 23 % 4 в Python?", 3, ["Остатъкът.", "23 − 20."], "23 % 4 = 3."),
+      C("Какво връща 10 / 4 в Python?", ["2.5", "2", "2 ост. 2", "3"], 0, ["/ е обикновено деление.", "Резултатът е дробен."], "2.5."),
+      C("Кой израз дава последната цифра на n?", ["n % 10", "n // 10", "n / 10", "n * 10"], 0, ["Остатъкът при деление на 10.", "Например 472 % 10."], "n % 10.")
+    ] });
+
+  add({ id: "it.g8.expressions", generator: "itCodeExpr",
+    lesson: [
+      { type: "text", html: "<p>Приоритет на операциите (от най-висок):</p><ol><li>скоби и функции: <code>( )</code>, <code>abs()</code>, <code>round()</code>;</li><li>степен <code>**</code>;</li><li><code>*</code>, <code>/</code>, <code>//</code>, <code>%</code> – отляво надясно;</li><li><code>+</code>, <code>-</code> – отляво надясно.</li></ol>" },
+      { type: "example", html: "<p><code>2 + 3 * 4 ** 2</code> = 2 + 3 · 16 = 50.<br><code>abs(3 - 10)</code> = 7.<br><code>round(7 / 2.5)</code> = round(2.8) = 3.<br><code>pow(2, 5)</code> = 32.</p>" },
+      { type: "tip", html: "<p>Математическият израз <i>a</i>² + 2<i>ab</i> се пише <code>a ** 2 + 2 * a * b</code> – знакът * не се изпуска.</p>" }
+    ],
+    exercises: [
+      N("Колко е 2 + 3 * 4 ** 2 в Python?", 50, ["Първо степента: 4 ** 2 = 16.", "После 3 · 16, накрая + 2."], "2 + 48 = 50."),
+      N("Колко е abs(4 - 13)?", 9, ["4 − 13 = −9.", "abs маха знака минус."], "|−9| = 9."),
+      C("Как се записва a² + 2ab в Python?", ["a ** 2 + 2 * a * b", "a2 + 2ab", "a ^ 2 + 2ab", "a * 2 + 2 * a * b"], 0, ["Степента е **.", "Умножението винаги се пише."], "a ** 2 + 2 * a * b."),
+      N("Колко е (8 + 4) // 5 * 2?", 4, ["Скобите: 12.", "12 // 5 = 2, после · 2."], "12 // 5 = 2; 2 · 2 = 4.")
+    ] });
+
+  add({ id: "it.g8.boolean", generator: "itCodeBool",
+    lesson: [
+      { type: "text", html: "<p><b>Булевият тип</b> (<code>bool</code>) има две стойности: <code>True</code> (истина) и <code>False</code> (лъжа). Сравненията дават булева стойност: <code>5 &gt; 3</code> е True.</p><table><tr><th>A</th><th>B</th><th>A and B</th><th>A or B</th><th>not A</th></tr><tr><td>True</td><td>True</td><td>True</td><td>True</td><td>False</td></tr><tr><td>True</td><td>False</td><td>False</td><td>True</td><td>False</td></tr><tr><td>False</td><td>True</td><td>False</td><td>True</td><td>True</td></tr><tr><td>False</td><td>False</td><td>False</td><td>False</td><td>True</td></tr></table>" },
+      { type: "tip", html: "<p>Приоритет: първо сравненията, после <code>not</code>, после <code>and</code>, накрая <code>or</code>. Използвай скоби, когато се съмняваш.</p>" }
+    ],
+    exercises: [
+      C("Какво е True and False?", ["False", "True", "грешка", "None"], 0, ["and изисква и двете да са верни.", "Едното не е."], "False."),
+      C("Какво е not (3 &gt; 5)?", ["True", "False", "3", "5"], 0, ["3 &gt; 5 е False.", "not го обръща."], "True."),
+      C("Кой израз проверява дали x е между 1 и 10 включително?", ["x &gt;= 1 and x &lt;= 10", "x &gt;= 1 or x &lt;= 10", "not x &gt; 1", "x == 1 and x == 10"], 0, ["Двете условия трябва да са верни едновременно.", "Свързваш ги с and."], "x &gt;= 1 and x &lt;= 10."),
+      C("Колко стойности има булевият тип?", ["2", "1", "10", "безброй"], 0, ["True и …", "Истина и лъжа."], "Две: True и False."),
+      N("x = 7. Колко от изразите са True: x &gt; 5, x % 2 == 0, x &lt; 10 and x != 7?", 1, ["Провери всеки поотделно.", "7 е нечетно; x != 7 е False."], "Само x &gt; 5 е True – един израз.")
+    ] });
+
+  add({ id: "it.g8.if", generator: "itCodeIf",
+    lesson: [
+      { type: "text", html: "<p><b>Условният оператор</b> има кратка форма (само if) и пълна форма (if … else). За повече случаи – <code>elif</code>:</p><p><code>if t &lt; 0:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>print(\"лед\")</code><br><code>elif t &lt; 100:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>print(\"вода\")</code><br><code>else:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>print(\"пара\")</code></p>" },
+      { type: "example", html: "<p>Условията се проверяват отгоре надолу. Изпълнява се <b>само първият</b> клон с вярно условие.</p><p><b>Вложен</b> if е if вътре в друг if – вътрешното условие се проверява само ако външното е вярно.</p>" },
+      { type: "tip", html: "<p>Условният оператор се ползва и за проверка на входа: <code>if age &lt; 0: print(\"Грешна възраст\")</code>.</p>" }
+    ],
+    exercises: [
+      C("t = 100. Какво извежда програмата с лед/вода/пара от урока?", ["пара", "вода", "лед", "нищо"], 0, ["100 &lt; 100 е False.", "Остава else."], "пара."),
+      C("Колко клона на if/elif/else се изпълняват най-много?", ["един", "два", "всички с вярно условие", "нито един"], 0, ["Проверката спира при първия верен.", "Само той."], "Един."),
+      C("Кога се проверява вътрешното условие на вложен if?", ["само ако външното е вярно", "винаги", "никога", "само ако външното е невярно"], 0, ["То е вътре в блока на външния if.", "Отстъпът показва това."], "Само ако външното е вярно."),
+      C("Как се нарича формата само с if, без else?", ["кратка форма", "пълна форма", "цикъл", "функция"], 0, ["Има само една част.", "Обратното на пълна."], "Кратка форма."),
+      N("a = 12. Какво извежда програмата?<br><code>if a % 3 == 0:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>a = a // 3</code><br><code>else:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>a = a + 1</code><br><code>print(a)</code>", 4, ["12 % 3 е 0.", "Изпълнява се 12 // 3."], "12 се дели на 3, затова a = 4.")
+    ] });
+
+  add({ id: "it.g8.loops", generator: "itCodeLoops8",
+    lesson: [
+      { type: "text", html: "<p>Елементи на цикъла: <b>инициализация</b> (начални стойности), <b>условие</b>, <b>тяло</b> (какво се повтаря).</p><ul><li>Цикъл, управляван от брояч: <code>for i in range(1, 11):</code></li><li>Цикъл с предусловие: <code>while n &gt; 0:</code> – условието се проверява преди всяко повторение.</li></ul>" },
+      { type: "example", html: "<p>Най-голям елемент:</p><p><code>m = nums[0]</code><br><code>for x in nums:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>if x &gt; m:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<code>m = x</code></p><p>Сума на цифрите: <code>s = s + n % 10</code> и <code>n = n // 10</code>, докато n &gt; 0.</p>" },
+      { type: "tip", html: "<p>for с брояч може да се замени с while: <code>i = 1; while i &lt;= 10: …; i = i + 1</code>. Забравиш ли <code>i = i + 1</code>, цикълът е безкраен.</p>" }
+    ],
+    exercises: [
+      C("Кое е тялото на цикъла?", ["командите, които се повтарят", "условието", "началната стойност", "името на променливата"], 0, ["То е с отстъп.", "Изпълнява се многократно."], "Командите, които се повтарят."),
+      N("Колко пъти се изпълнява тялото на for i in range(0, 20, 5)?", 4, ["i е 0, 5, 10, 15.", "20 не влиза."], "4 пъти."),
+      C("i = 1; while i &lt;= 5: print(i). Какъв е проблемът?", ["безкраен цикъл – i не се увеличава", "синтактична грешка", "извежда 1–5", "не извежда нищо"], 0, ["i остава 1.", "Липсва i = i + 1."], "Безкраен цикъл."),
+      C("Как започва алгоритъмът за най-малък елемент?", ["m = първият елемент", "m = 0", "m = 1000000", "m = последният индекс"], 0, ["Ако започнеш с 0, може никога да не я надминеш.", "Сигурното начало е елемент от списъка."], "m = първият елемент.")
+    ] });
+
+  add({ id: "it.g8.software",
+    lesson: [
+      { type: "text", html: "<p><b>Системен софтуер</b> управлява компютъра: операционна система (Windows, Linux, macOS, Android, iOS), драйвери, помощни програми. <b>Приложен софтуер</b> решава задачи на потребителя: браузър, текстообработка, игри, графичен редактор.</p>" },
+      { type: "example", html: "<p>Функции на ОС: управлява процесора и паметта, файловете, устройствата (чрез драйвери), потребителите и правата им, дава интерфейс.</p>" },
+      { type: "tip", html: "<p><b>Актуализациите</b> поправят уязвимости в сигурността. Инсталирай програми само от официални източници (сайта на производителя, официален магазин за приложения). Ненужните програми деинсталирай от настройките.</p>" }
+    ],
+    exercises: [
+      C("Кое е системен софтуер?", ["операционна система", "игра", "браузър", "графичен редактор"], 0, ["Управлява самия компютър.", "Без него нищо не тръгва."], "Операционната система."),
+      C("Какво е драйвер?", ["програма, чрез която ОС управлява устройство", "вид вирус", "игра", "кабел"], 0, ["Свързва ОС с хардуера.", "Например за принтера."], "Програма за управление на устройство."),
+      C("Защо се правят актуализации на ОС и браузъра?", ["за да се поправят уязвимости", "за да се изтрият файловете", "за да стане по-бавно", "за реклама"], 0, ["Хакерите търсят пролуки.", "Актуализацията ги затваря."], "За да се поправят уязвимости в сигурността."),
+      M("Кои са приложен софтуер?", ["браузър", "текстообработка", "игра", "драйвер за видеокарта"], [0, 1, 2], ["Драйверът е системен.", "Другите са за потребителя."], "Браузър, текстообработка и игра."),
+      C("Откъде е най-безопасно да инсталираш приложение?", ["от официалния магазин или сайта на производителя", "от непознат сайт с „безплатна“ версия", "от прикачен файл в непознат имейл", "от реклама"], 0, ["Неофициалните копия често носят вируси.", "Официален източник."], "От официален източник."),
+      M("Кои са операционни системи за мобилни устройства?", ["Android", "iOS", "Windows Server", "Excel"], [0, 1], ["Excel е приложение.", "Windows Server е за сървъри."], "Android и iOS.")
+    ] });
+
+  add({ id: "it.g8.archive", generator: "itCompress",
+    lesson: [
+      { type: "text", html: "<p><b>Архивирането</b> събира файлове в един архив (.zip, .7z, .rar) и обикновено ги <b>компресира</b> – намалява размера им. <b>Разархивирането</b> връща файловете.</p><p>Резервното копие (backup) се пази на друг носител или в облак.</p>" },
+      { type: "example", html: "<p>Файл от 50 MB се компресира до 20 MB. Намалението е 30 MB, т.е. 30 : 50 = 60 %.</p>" },
+      { type: "tip", html: "<p>Текстовете се компресират много добре. Снимките .jpg и видеата .mp4 почти не се свиват – те вече са компресирани.</p>" }
+    ],
+    exercises: [
+      C("Кой е формат на архив?", [".zip", ".mp3", ".docx", ".png"], 0, ["Архив събира много файлове.", "Най-разпространеният започва със z."], ".zip."),
+      N("Файл от 40 MB след компресиране е 10 MB. С колко процента е намалял?", 75, ["Намалението е 30 MB.", "30 от 40 е какъв процент?"], "30 : 40 = 75 %.", "%"),
+      C("Кои файлове се компресират най-добре?", ["текстовите", "снимките .jpg", "видеата .mp4", "архивите .zip"], 0, ["Някои формати вече са компресирани.", "Текстът има много повторения."], "Текстовите."),
+      C("Къде е най-добре да пазиш резервно копие?", ["на друг носител или в облак", "в същата папка", "в кошчето", "никъде"], 0, ["Ако дискът се повреди, копието трябва да оцелее.", "Отделно място."], "На друг носител или в облак.")
+    ] });
+
+  add({ id: "it.g8.cybersecurity", generator: "itPasswords",
+    lesson: [
+      { type: "text", html: "<p><b>Киберсигурност</b> е защитата на устройства, мрежи и данни от атаки и злоупотреби.</p><p>Силна парола: дълга (поне 12 знака), с малки и главни букви, цифри и знаци, различна за всеки профил. Удобно е да се ползва <b>фраза</b> от няколко думи или <b>мениджър на пароли</b>.</p>" },
+      { type: "example", html: "<p>С правилото за умножение: ПИН от 4 цифри има 10 · 10 · 10 · 10 = 10<sup>4</sup> = 10 000 възможности. Парола от 8 знака с 62 възможности за знак (малки, главни букви и цифри) има 62<sup>8</sup> ≈ 218 трилиона възможности.</p>" },
+      { type: "tip", html: "<p>Отговорност: публикуваното в социалните мрежи и форумите остава и може да навреди. Спазвай етичните норми – без обиди, без чужди лични данни.</p>" }
+    ],
+    exercises: [
+      C("Коя парола е най-силна?", ["Kotka-Pie-Mlqko-7!", "123456", "ivan2010", "qwerty"], 0, ["Дължина и разнообразие.", "Лесните думи и редици се отгатват веднага."], "Kotka-Pie-Mlqko-7! – дълга и смесена."),
+      C("Защо всеки профил трябва да е с различна парола?", ["ако изтече една, другите остават защитени", "така е по-бързо", "не е нужно", "за да ги забравим"], 0, ["Паролите понякога изтичат при пробив на сайт.", "Една парола за всичко е голям риск."], "Изтичането на една парола не отключва другите."),
+      N("Колко възможни ПИН кода от 4 цифри има?", 10000, ["За всяка позиция има 10 цифри.", "10 на степен 4."], "10⁴ = 10 000."),
+      M("Кои навици подобряват киберсигурността?", ["мениджър на пароли", "различни пароли", "двуфакторна защита", "една парола, записана на листче до монитора"], [0, 1, 2], ["Листче до монитора вижда всеки.", "Другите пазят."], "Мениджър на пароли, различни пароли, двуфакторна защита.")
+    ] });
+
+  add({ id: "it.g8.ai",
+    lesson: [
+      { type: "text", html: "<p><b>Изкуственият интелект (ИИ)</b> са програми, които се учат от данни и разпознават, предсказват или създават съдържание. Търсачките, социалните мрежи и платформите за видео ползват ИИ, за да ти показват <b>персонализирано</b> съдържание – според това, което си гледал и харесвал.</p>" },
+      { type: "example", html: "<p><b>Дълбок фалшификат</b> (deepfake) е видео, снимка или запис на глас, създадени с ИИ, които показват събитие, което не се е случило. Често не могат да се различат от истинските.</p>" },
+      { type: "tip", html: "<p>Каквото споделиш публично (снимки, глас, текст), може да се използва за обучение на ИИ. При заявки към „умни“ асистенти пиши ясно и конкретно, без лични данни.</p>" }
+    ],
+    exercises: [
+      C("Защо в социалната мрежа виждаш различни видеа от приятеля си?", ["ИИ персонализира съдържанието според интересите ти", "случайно е", "мрежата е повредена", "приятелят ти има по-бърз интернет"], 0, ["Алгоритъмът следи какво гледаш.", "Персонализация."], "ИИ персонализира съдържанието."),
+      C("Какво е deepfake?", ["фалшиво видео или запис, създаден с ИИ", "вид антивирус", "програма за таблици", "бърз интернет"], 0, ["„Fake“ значи фалшив.", "Създава събития, които не са станали."], "Фалшиво видео или запис, създаден с ИИ."),
+      M("Кое е добра заявка към ИИ асистент?", ["ясна", "конкретна", "без лични данни", "с паролата ми за проверка"], [0, 1, 2], ["Паролата никога не се дава.", "Другото помага."], "Ясна, конкретна, без лични данни."),
+      C("Публикуваш снимки и гласови записи публично. Какво може да стане с тях?", ["да се използват за обучение на ИИ или за фалшификати", "нищо", "изтриват се сами", "стават частни"], 0, ["Публичното е достъпно за всички.", "Включително за програми."], "Могат да се използват за ИИ и фалшификати."),
+      C("Как проверяваш съмнително видео с известна личност?", ["търся новината в надеждни медии", "вярвам, щом е видео", "споделям го веднага", "питам в коментарите"], 0, ["Видеото може да е deepfake.", "Сравни с надежден източник."], "Търсиш потвърждение в надеждни медии."),
+      T("Как се казва на английски фалшивото видео, създадено с ИИ? (една дума)", ["deepfake", "deep fake", "дийпфейк"], ["deep + fake.", "Пише се с латински букви."], "Deepfake.")
+    ] });
+
+  add({ id: "it.g8.web",
+    lesson: [
+      { type: "text", html: "<p><b>HTML</b> (HyperText Markup Language) е език за описание на уеб страници с <b>тагове</b>:</p><ul><li><code>&lt;h1&gt;</code> – заглавие;</li><li><code>&lt;p&gt;</code> – абзац;</li><li><code>&lt;a href=\"…\"&gt;</code> – хипервръзка;</li><li><code>&lt;img src=\"…\"&gt;</code> – изображение.</li></ul>" },
+      { type: "example", html: "<p><b>Статичен</b> сайт – страниците са едни и същи за всички. <b>Динамичен</b> – съдържанието се създава при поискване (вход с профил, търсене, коментари).</p><p>Публикуване: избор на <b>домейн</b> (име, напр. moyat-klas.bg) → <b>хостинг</b> (място на уеб сървър) → качване на файловете → проверка.</p>" },
+      { type: "tip", html: "<p><b>HTTPS</b> и сертификатът за сигурност шифроват данните между браузъра и сайта. Ти отговаряш за публикуваното: авторски права, лични данни, верни факти.</p>" }
+    ],
+    exercises: [
+      C("Кой таг прави хипервръзка?", ["&lt;a&gt;", "&lt;p&gt;", "&lt;h1&gt;", "&lt;img&gt;"], 0, ["От „anchor“ – котва.", "Има атрибут href."], "&lt;a&gt;."),
+      C("Какво означава HTML?", ["език за маркиране на хипертекст", "език за програмиране на игри", "формат на снимки", "вид мрежа"], 0, ["M – Markup.", "Описва страници."], "HyperText Markup Language – език за маркиране на хипертекст."),
+      C("Кой таг вмъква изображение?", ["&lt;img&gt;", "&lt;a&gt;", "&lt;p&gt;", "&lt;h1&gt;"], 0, ["img – image.", "Има атрибут src."], "&lt;img&gt;."),
+      C("Сайт с вход в профил и търсене е:", ["динамичен", "статичен", "архив", "драйвер"], 0, ["Съдържанието се създава при поискване.", "Различно е за всеки потребител."], "Динамичен."),
+      C("Какво е хостинг?", ["място на уеб сървър, където са файловете на сайта", "името на сайта", "вид таг", "браузър"], 0, ["Домейнът е името.", "Файловете трябва да са някъде в интернет."], "Място на сървър за файловете на сайта."),
+      M("Кои стъпки са нужни за публикуване на сайт?", ["домейн", "хостинг", "качване на файловете", "инсталиране на игра"], [0, 1, 2], ["Играта няма връзка.", "Другите са стъпки."], "Домейн, хостинг и качване.")
+    ] });
+
+  /* =================== 9. КЛАС =================== */
+  add({ id: "it.g9.mobile", generator: "itDownload",
+    lesson: [
+      { type: "text", html: "<p>Безжични връзки:</p><ul><li><b>Bluetooth</b> – на къси разстояния (около 10 m): слушалки, часовник, мишка;</li><li><b>Wi-Fi</b> – локална безжична мрежа в дома или училището (десетки метри);</li><li><b>мобилен интернет</b> (4G, 5G) – чрез базовите станции на мобилния оператор, почти навсякъде.</li></ul>" },
+      { type: "example", html: "<p>Скоростта се дава в <b>мегабити</b> в секунда (Mbit/s), а размерът на файла – в <b>мегабайти</b> (MB). 1 байт = 8 бита.</p><p>Файл 25 MB при 40 Mbit/s: 25 · 8 = 200 Mbit; 200 : 40 = <b>5 s</b>. Това е като задачите за път, скорост и време: <i>t</i> = <i>s</i> : <i>v</i>.</p>" },
+      { type: "tip", html: "<p>Мобилните данни по договор са ограничени. Големите изтегляния (обновления, видеа) прави през Wi-Fi.</p>" }
+    ],
+    exercises: [
+      C("С коя връзка безжичните слушалки се свързват с телефона?", ["Bluetooth", "мобилен интернет 5G", "оптичен кабел", "GPS"], 0, ["Разстоянието е много малко.", "Синият зъб."], "Bluetooth."),
+      N("Колко бита има в 1 байт?", 8, ["Един байт е група битове.", "2³."], "1 байт = 8 бита."),
+      N("Файл от 30 MB се изтегля при 60 Mbit/s. За колко секунди?", 4, ["30 MB = 240 Mbit.", "240 : 60."], "30 · 8 = 240 Mbit; 240 : 60 = 4 s.", "s"),
+      C("Какво означава 5G?", ["пето поколение мобилни мрежи", "5 гигабайта памет", "5 устройства в мрежата", "вид Wi-Fi рутер"], 0, ["G – generation.", "Преди него е 4G."], "Пето поколение мобилни мрежи.")
+    ] });
+
+  add({ id: "it.g9.gps",
+    lesson: [
+      { type: "text", html: "<p><b>Системите за глобално позициониране</b> определят мястото на приемника по сигнали от спътници. Всеки спътник изпраща точното си време и положение. Приемникът смята разстоянията до спътниците по времето, за което е пристигнал сигналът.</p><p>Системи: <b>GPS</b> (САЩ), <b>Galileo</b> (Европейски съюз), <b>ГЛОНАСС</b> (Русия), <b>BeiDou</b> (Китай). Телефоните често ползват няколко наведнъж.</p>" },
+      { type: "example", html: "<p>За местоположение в пространството (и точен час) приемникът трябва да „вижда“ поне <b>4 спътника</b>.</p><p>Мястото се дава с <b>географска ширина и дължина</b>: 42,70° с.ш., 23,32° и.д. е в центъра на София.</p>" },
+      { type: "tip", html: "<p>Приложенията виждат местоположението ти. Давай достъп само на тези, които наистина го ползват (карти, навигация). Снимките могат да пазят координатите на мястото, където са направени.</p>" }
+    ],
+    exercises: [
+      N("От поне колко спътника се нуждае приемникът, за да определи мястото си в пространството?", 4, ["Три не стигат, защото трябва да се уточни и часът.", "Повече от три."], "Поне 4 спътника."),
+      C("Коя система за позициониране е на Европейския съюз?", ["Galileo", "GPS", "ГЛОНАСС", "BeiDou"], 0, ["Носи името на италиански учен.", "GPS е на САЩ."], "Galileo."),
+      C("Как приемникът смята разстоянието до спътника?", ["по времето, за което сигналът е пристигнал", "по цвета на сигнала", "по размера на спътника", "пита мобилния оператор"], 0, ["Сигналът се движи със скоростта на светлината.", "Разстояние = скорост · време."], "По времето за пристигане на сигнала."),
+      C("Какво се записва с „42,70° с.ш., 23,32° и.д.“?", ["географски координати", "IP адрес", "скорост на връзката", "размер на файл"], 0, ["Ширина и дължина.", "Като в географията."], "Географски координати."),
+      M("Как пазиш местоположението си?", ["давам достъп само на нужните приложения", "проверявам дали снимките пазят координати", "не споделям публично къде съм в момента", "публикувам адреса си"], [0, 1, 2], ["Адресът е личен.", "Другото пази."], "Първите три пазят местоположението."),
+      T("Как се казва американската система за позициониране? (съкращение)", ["GPS", "ДжиПиЕс"], ["Global Positioning System.", "Три латински букви."], "GPS.")
+    ] });
+
+  add({ id: "it.g9.networks",
+    lesson: [
+      { type: "text", html: "<p><b>Компютърна мрежа</b> са свързани устройства, които обменят данни.</p><ul><li><b>LAN</b> (локална) – в стая, дом, училище;</li><li><b>WAN</b> (глобална) – между градове и държави. Най-голямата е <b>интернет</b>.</li></ul>" },
+      { type: "example", html: "<p>Устройства и преносни среди:</p><ul><li><b>комутатор</b> (switch) – свързва устройствата в локалната мрежа;</li><li><b>рутер</b> (маршрутизатор) – свързва различни мрежи, напр. домашната с интернет;</li><li><b>мрежова карта</b> – във всеки компютър;</li><li>среди: усукана двойка (UTP кабел), <b>оптичен кабел</b> (светлина – най-бърз), радиовълни (Wi-Fi).</li></ul>" },
+      { type: "tip", html: "<p><b>Сървърът</b> предлага услуга (уеб страници, поща, файлове). <b>Клиентът</b> я ползва – напр. браузърът е клиент на уеб сървъра.</p>" }
+    ],
+    exercises: [
+      C("Мрежата в компютърния кабинет е:", ["локална (LAN)", "глобална (WAN)", "спътникова", "мобилна"], 0, ["Малка територия.", "Local Area Network."], "Локална (LAN)."),
+      C("Кое устройство свързва домашната мрежа с интернет?", ["рутер", "мишка", "принтер", "монитор"], 0, ["Свързва различни мрежи.", "Маршрутизатор."], "Рутерът."),
+      C("По кой кабел данните се пренасят със светлина?", ["оптичен", "UTP (усукана двойка)", "захранващ", "USB"], 0, ["Стъклени влакна.", "Най-бърз."], "Оптичен."),
+      C("Браузърът спрямо уеб сървъра е:", ["клиент", "сървър", "рутер", "комутатор"], 0, ["Той иска страницата.", "Ползва услугата."], "Клиент."),
+      C("Коя е най-голямата глобална мрежа?", ["интернет", "Bluetooth", "LAN на училището", "Wi-Fi у дома"], 0, ["Свързва целия свят.", "Мрежа от мрежи."], "Интернет."),
+      M("Кои са мрежови устройства?", ["рутер", "комутатор", "мрежова карта", "клавиатура"], [0, 1, 2], ["Клавиатурата е входно устройство.", "Другите пренасят данни в мрежата."], "Рутер, комутатор и мрежова карта.")
+    ] });
+
+  add({ id: "it.g9.addresses", generator: "itIp",
+    lesson: [
+      { type: "text", html: "<p>Всяко устройство в мрежата има <b>IP адрес</b>. Адресът по IPv4 е от 4 числа от 0 до 255, разделени с точки: 192.168.1.15. Всяко число е 1 байт (8 бита) – общо 32 бита.</p><p>Новият стандарт <b>IPv6</b> има 128 бита и много повече адреси.</p>" },
+      { type: "example", html: "<p>Хората помнят имена, а не числа. <b>DNS</b> (системата за имена на домейни) превръща името, напр. obr.education, в IP адрес.</p><p>Името се чете отдясно наляво: <b>.bg</b>, .eu, .com, .education са домейни от първо ниво.</p>" },
+      { type: "tip", html: "<p>Защо числата са до 255? С 8 бита най-голямото число е 11111111<sub>2</sub> = 255.</p>" }
+    ],
+    exercises: [
+      N("Колко бита има IPv4 адресът?", 32, ["4 числа по 1 байт.", "4 · 8."], "4 · 8 = 32 бита."),
+      N("Кое е най-голямото число в IPv4 адрес?", 255, ["Всяко число е 8 бита.", "2⁸ − 1."], "255."),
+      C("Какво прави DNS?", ["превръща име на домейн в IP адрес", "изтегля файлове", "пази паролите", "ускорява процесора"], 0, ["Като телефонен указател.", "Име → число."], "Превръща името в IP адрес."),
+      C("Кой е домейнът от първо ниво в адреса www.example.bg?", [".bg", "www", "example", ".example.bg"], 0, ["Чети отдясно наляво.", "Последната част."], ".bg.")
+    ] });
+
+  add({ id: "it.g9.security",
+    lesson: [
+      { type: "text", html: "<p><b>Фишинг</b> е измама: писмо или съобщение, което се представя за банка, куриер или познат и иска парола, код или плащане. Белези: спешност („до 24 часа“), странен адрес на подателя, връзка към сходен, но различен сайт, грешки в текста.</p>" },
+      { type: "example", html: "<p>Средства за защита в мрежата:</p><ul><li><b>антивирусна програма</b> – открива зловреден софтуер;</li><li><b>защитна стена</b> (firewall) – пропуска само разрешените връзки;</li><li><b>HTTPS</b> – шифрована връзка със сайта;</li><li><b>актуализации</b> и <b>резервни копия</b>.</li></ul>" },
+      { type: "tip", html: "<p>Закони: личните данни пази Законът за защита на личните данни (и Общият регламент на ЕС – GDPR); компютърните престъпления са в Наказателния кодекс; програмите и данните пази Законът за авторското право и сродните му права. Ако някой те тормози онлайн, кажи на възрастен и запази доказателства.</p>" }
+    ],
+    exercises: [
+      C("Получаваш писмо „Профилът ви ще бъде спрян до 24 часа! Въведете паролата тук.“ Какво е това?", ["вероятно фишинг", "нормално писмо", "актуализация", "реклама на банка"], 0, ["Спешност и искане за парола.", "Истинските услуги не искат паролата ти по пощата."], "Вероятно фишинг."),
+      C("Какво прави защитната стена (firewall)?", ["пропуска само разрешените мрежови връзки", "почиства екрана", "ускорява интернета", "архивира файлове"], 0, ["Стена между компютъра и мрежата.", "Филтрира връзките."], "Пропуска само разрешените връзки."),
+      C("Кой адрес е подозрителен за сайт на банка „Примерна банка“ (primernabanka.bg)?", ["primerna-banka-login.xyz", "primernabanka.bg", "www.primernabanka.bg", "https://primernabanka.bg"], 0, ["Сравни имената внимателно.", "Сходно, но различно име и домейн."], "primerna-banka-login.xyz – различен домейн."),
+      M("Кои са белези на фишинг?", ["спешност и заплахи", "искане на парола или код", "странен адрес на подателя", "писмо от учителя с домашното, което очакваш"], [0, 1, 2], ["Очакваното писмо от познат е нормално.", "Другите са тревожни знаци."], "Спешност, искане на парола, странен подател."),
+      C("Кой закон пази личните данни в България?", ["Законът за защита на личните данни", "Законът за движението по пътищата", "Кодексът на труда", "Законът за туризма"], 0, ["Името му казва всичко.", "Заедно с GDPR на ЕС."], "Законът за защита на личните данни."),
+      C("Какво правиш, ако някой те тормози онлайн?", ["казвам на възрастен и пазя доказателства", "отвръщам със същото", "трия всичко", "не казвам на никого"], 0, ["Не си сам.", "Доказателствата помагат."], "Казваш на възрастен и пазиш доказателства.")
+    ] });
+
+  add({ id: "it.g9.eid",
+    lesson: [
+      { type: "text", html: "<p><b>Двуфакторното удостоверяване</b> иска две различни доказателства, че си ти:</p><ul><li>нещо, което <b>знаеш</b> (парола, ПИН);</li><li>нещо, което <b>имаш</b> (телефон с код, ключ);</li><li>нещо, което <b>си</b> (пръстов отпечатък, лице).</li></ul><p>Дори паролата да изтече, без втория фактор никой не влиза.</p>" },
+      { type: "example", html: "<p><b>Квалифицираният електронен подпис</b> (КЕП) идентифицира човека в интернет и има силата на саморъчен подпис. С него възрастните подават документи до държавата онлайн. Уредено е в Закона за електронния документ и електронните удостоверителни услуги.</p>" },
+      { type: "tip", html: "<p>Държавни институции и неправителствени организации дават информация и услуги онлайн: справки, заявления, записване. Ползвай само официалните им сайтове.</p>" }
+    ],
+    exercises: [
+      C("Парола + код по SMS е пример за:", ["двуфакторно удостоверяване", "само парола", "фишинг", "архивиране"], 0, ["Две различни неща.", "Знаеш + имаш."], "Двуфакторно удостоверяване."),
+      C("Пръстовият отпечатък е фактор от вида:", ["нещо, което си", "нещо, което знаеш", "нещо, което имаш", "не е фактор"], 0, ["Част от тялото.", "Биометрия."], "Нещо, което си."),
+      C("Каква сила има квалифицираният електронен подпис?", ["на саморъчен подпис", "никаква", "само за игри", "на парола за Wi-Fi"], 0, ["Ползва се за официални документи.", "Равен на подписа на ръка."], "На саморъчен подпис."),
+      N("Колко различни фактора има двуфакторното удостоверяване?", 2, ["„Дву-“.", "Например парола и код."], "Два."),
+      C("Някой ти пише: „Кажи ми кода, който току-що получи по SMS.“ Какво правиш?", ["не го казвам на никого", "казвам го веднага", "публикувам го", "пращам и паролата"], 0, ["Кодът е вторият фактор.", "С него влизат в профила ти."], "Не го казваш на никого."),
+      M("Кои са фактори „нещо, което имаш“?", ["телефон с приложение за кодове", "физически ключ за сигурност", "банкова карта", "паролата ми"], [0, 1, 2], ["Паролата я знаеш.", "Другото е предмет."], "Телефон, ключ, карта.")
+    ] });
+
+  add({ id: "it.g9.payments",
+    lesson: [
+      { type: "text", html: "<p><b>Електронно разплащане</b>: с карта в онлайн магазин, по банков път, с телефон или часовник, чрез платежни услуги. Удобно е, но крие рискове.</p>" },
+      { type: "example", html: "<p>Безопасно плащане:</p><ul><li>сайтът е с <b>HTTPS</b> и е познат магазин с адрес и контакти;</li><li>плащането се потвърждава с код или приложение на банката;</li><li>ПИН и код от банката <b>никога</b> не се казват на никого;</li><li>под 18 години – само със съгласие на родител.</li></ul>" },
+      { type: "tip", html: "<p>Опасности: фалшиви магазини с „твърде ниски“ цени, фалшиви SMS за „неплатена пратка“, кражба на данни от карта. При съмнение – спри и попитай възрастен.</p>" }
+    ],
+    exercises: [
+      C("Маратонки за 300 € се продават на непознат сайт за 15 €. Какво е най-вероятно?", ["измама", "голяма отстъпка", "грешка в моя полза", "подарък"], 0, ["Твърде добро, за да е вярно.", "Фалшиви магазини."], "Най-вероятно е измама."),
+      C("Банката ти „звъни“ и иска ПИН кода. Какво правиш?", ["затварям – банката не иска ПИН", "казвам го", "пращам го по SMS", "казвам половината"], 0, ["ПИН не се казва на никого.", "Истинската банка не го иска."], "Затваряш."),
+      M("Кои са признаци на сигурен онлайн магазин?", ["HTTPS", "адрес и контакти", "потвърждение на плащането от банката", "искане да платиш на непознат по телефона"], [0, 1, 2], ["Плащане на непознат е риск.", "Другите са добри знаци."], "HTTPS, контакти, потвърждение от банката."),
+      C("SMS: „Пратката ви чака. Платете 1 € такса на този линк.“ Не чакаш пратка. Какво е това?", ["вероятна измама", "известие от куриер", "реклама", "грешка"], 0, ["Не чакаш нищо.", "Линк за плащане от непознат."], "Вероятна измама."),
+      N("Купуваш 3 книги по 12 € и доставка 4 €. Колко ще платиш общо?", 40, ["3 · 12 = 36.", "Добави доставката."], "36 + 4 = 40 €.", "€"),
+      C("Кой трябва да даде съгласие, ако си на 15 г. и искаш да платиш онлайн?", ["родител", "никой", "приятел", "продавачът"], 0, ["Под 18 години.", "Възрастен в семейството."], "Родител.")
+    ] });
+
+  add({ id: "it.g9.templates",
+    lesson: [
+      { type: "text", html: "<p><b>Шаблонът</b> е готов документ с оформление, в който се попълва само съдържанието (покана, грамота, CV).</p><p><b>Циркулярното писмо</b> (сливане на поща) прави много лични писма от един шаблон и списък: в писмото стоят <b>полета</b>, напр. «Име», «Клас», които се попълват от таблицата.</p>" },
+      { type: "example", html: "<p>Шаблон: „Скъпа/и «Име», каним те на тържеството на «Клас» клас.“</p><p>Списък с 24 реда → 24 писма, всяко с името и класа на един ученик.</p>" },
+      { type: "tip", html: "<p>Първият ред на таблицата съдържа имената на полетата (Име, Клас). Провери данните, преди да слееш – грешка в таблицата става грешка в писмото.</p>" }
+    ],
+    exercises: [
+      N("Списъкът има заглавен ред и 30 реда с ученици. Колко писма ще се получат?", 30, ["Заглавният ред не е писмо.", "По едно писмо за всеки ученик."], "30 писма."),
+      C("Какво е «Име» в циркулярното писмо?", ["поле, което се попълва от таблицата", "грешка", "заглавие", "картинка"], 0, ["Заменя се при сливането.", "Връзка към колона."], "Поле от таблицата."),
+      C("Какво съдържа първият ред на списъка?", ["имената на полетата", "първото писмо", "подписа", "датата на печат"], 0, ["Име, Клас, …", "Заглавен ред."], "Имената на полетата."),
+      C("В таблицата има „Иванн“ вместо „Иван“. Какво ще стане?", ["писмото ще е с „Иванн“", "програмата ще поправи сама", "писмото няма да се създаде", "всички писма ще са грешни"], 0, ["Сливането копира данните точно.", "Грешката отива в едно писмо."], "Писмото ще е с грешката."),
+      C("Кое е добър пример за шаблон?", ["покана с място за име и дата", "снимка от екскурзия", "песен", "парола"], 0, ["Шаблонът се попълва многократно.", "Еднакво оформление, различно съдържание."], "Покана с място за попълване."),
+      M("Какво е нужно за циркулярни писма?", ["основен документ с полета", "таблица с данни", "сливане", "микрофон"], [0, 1, 2], ["Микрофонът не е нужен.", "Документ + данни + сливане."], "Документ с полета, таблица и сливане.")
+    ] });
+
+  add({ id: "it.g9.sheet-logic", generator: "itCountIf",
+    lesson: [
+      { type: "text", html: "<p>Функции с условие (в българската версия аргументите се делят с „;“):</p><ul><li><code>=COUNTIF(B2:B7;\"&gt;=5\")</code> – брои клетките, които отговарят на условието;</li><li><code>=SUMIF(B2:B7;\"&gt;4\")</code> – събира само тези клетки;</li><li><code>=IF(B2&gt;=50;\"да\";\"не\")</code> – показва едно или друго според условието.</li></ul>" },
+      { type: "example", html: "<p>B2:B7 = 6, 4, 5, 3, 6, 5. <code>=COUNTIF(B2:B7;\"&gt;=5\")</code> = 4 (6, 5, 6, 5). <code>=SUMIF(B2:B7;\"&gt;5\")</code> = 12 (6 + 6).</p>" },
+      { type: "tip", html: "<p><b>Филтърът</b> скрива редовете, които не отговарят на условието. Той не ги трие – като махнеш филтъра, те се показват отново.</p>" }
+    ],
+    exercises: [
+      N("A1:A5 = 2, 7, 9, 4, 7. Какво показва =COUNTIF(A1:A5;7)?", 2, ["Брои клетките, равни на 7.", "Колко пъти се среща 7?"], "7 се среща 2 пъти."),
+      N("A1:A5 = 2, 7, 9, 4, 7. Какво показва =SUMIF(A1:A5;\"&lt;5\")?", 6, ["Числата под 5 са 2 и 4.", "Събери ги."], "2 + 4 = 6."),
+      C("Какво става с редовете, които филтърът скрива?", ["остават в таблицата", "изтриват се", "отиват в кошчето", "сортират се"], 0, ["Филтърът само скрива.", "Махни филтъра и ще ги видиш."], "Остават – само са скрити."),
+      C("A2 = 3. Какво показва =IF(A2&gt;5;\"много\";\"малко\")?", ["малко", "много", "3", "FALSE"], 0, ["3 &gt; 5 е невярно.", "Тогава е третият аргумент."], "малко.")
+    ] });
+
+  /* =================== 10. КЛАС =================== */
+  add({ id: "it.g10.misinformation",
+    lesson: [
+      { type: "text", html: "<ul><li><b>Погрешна информация</b> – невярна, но разпространена без умисъл (човек е сбъркал).</li><li><b>Дезинформация</b> – невярна и разпространена <b>умишлено</b>, за да заблуди, да навреди или да спечели някой.</li></ul>" },
+      { type: "example", html: "<p>Как проверяваш:</p><ol><li><b>Кой</b> е източникът? Има ли автор, контакти, история?</li><li><b>Кога</b> е публикувано? Старите новини често се пускат като нови.</li><li>Пишат ли същото <b>други надеждни</b> източници?</li><li>Снимката от същото събитие ли е? Обратното търсене на изображения показва къде се е появявала по-рано.</li></ol>" },
+      { type: "tip", html: "<p>Силните чувства (гняв, страх) карат хората да споделят, без да проверят. Спри за минута преди да споделиш.</p>" }
+    ],
+    exercises: [
+      C("Някой сбъркал датата на концерт и споделил поста. Това е:", ["погрешна информация", "дезинформация", "реклама", "deepfake"], 0, ["Няма умисъл.", "Просто грешка."], "Погрешна информация."),
+      C("Сайт нарочно публикува измислена новина, за да привлече гласове. Това е:", ["дезинформация", "погрешна информация", "мнение", "реклама"], 0, ["Има умисъл.", "Цел да заблуди."], "Дезинформация."),
+      C("Как проверяваш дали снимката не е от друго, по-старо събитие?", ["с обратно търсене на изображения", "по броя харесвания", "по цвета", "по размера на файла"], 0, ["Търсиш по самата снимка.", "Показва къде се е появявала."], "С обратно търсене на изображения."),
+      M("Какво проверяваш при съмнителна новина?", ["източника и автора", "датата", "дали надеждни медии пишат същото", "колко пъти е споделена"], [0, 1, 2], ["Много споделяния не значат истина.", "Другото е важно."], "Източник, дата, други надеждни източници."),
+      C("Защо дезинформацията често предизвиква гняв или страх?", ["за да я споделяме, без да мислим", "по случайност", "защото е вярна", "за да е по-кратка"], 0, ["Силните чувства пречат на проверката.", "Целта е бързо разпространение."], "За да се споделя, без да се проверява."),
+      T("Как се казва умишлено разпространената невярна информация? (една дума)", ["дезинформация"], ["Започва с „дез“.", "Обратното на „по грешка“."], "Дезинформация.")
+    ] });
+
+  add({ id: "it.g10.clickbait-deepfake",
+    lesson: [
+      { type: "text", html: "<p><b>Примамващо заглавие</b> (clickbait) иска да кликнеш, а не да те информира. Белези: „Няма да повярвате…“, „Шокиращо!“, много удивителни, скрит отговор, заглавие, което не отговаря на текста.</p>" },
+      { type: "example", html: "<p><b>Дълбокият фалшификат</b> (deepfake) е видео, снимка или глас, създадени с ИИ. Възможни белези: неестествено мигане, устни, които не съвпадат с думите, размазани краища на лицето, странни ръце и пръсти, светлина и сенки, които не пасват, монотонен глас.</p>" },
+      { type: "tip", html: "<p>Новите фалшификати често нямат видими белези. Затова най-важното е <b>източникът</b>: къде е публикувано първо и потвърждават ли го надеждни медии.</p>" }
+    ],
+    exercises: [
+      C("Кое заглавие е clickbait?", ["„Няма да повярвате какво направи тя!!!“", "„Общината ремонтира моста до 30 юни“", "„Училищата започват на 15 септември“", "„Утре ще вали в Западна България“"], 0, ["Скрива информацията.", "Иска само клик."], "„Няма да повярвате…“ – примамващо заглавие."),
+      M("Кои са възможни белези на deepfake видео?", ["устните не съвпадат с думите", "неестествено мигане", "размазани краища на лицето", "видеото е в хоризонтален формат"], [0, 1, 2], ["Форматът не е белег.", "Другите са."], "Устни, мигане, размазани краища."),
+      C("Видео с известен човек изглежда напълно истинско, но казва нещо шокиращо. Какво правиш?", ["проверявам източника и надеждни медии", "споделям веднага", "вярвам, щом няма белези", "пиша гневен коментар"], 0, ["Новите фалшификати нямат видими белези.", "Източникът е най-важен."], "Проверяваш източника."),
+      C("Каква е целта на clickbait заглавието?", ["да те накара да кликнеш", "да те информира точно", "да е кратко", "да пази данните ти"], 0, ["Click + bait (примамка).", "Кликовете носят пари от реклама."], "Да те накара да кликнеш."),
+      C("Чий глас може да се фалшифицира с ИИ?", ["на всеки, чийто запис е достъпен", "само на актьори", "ничий", "само на роботи"], 0, ["Достатъчни са кратки записи.", "Пази гласовите си записи."], "На всеки с достъпен запис."),
+      C("Обаждане „от брат ти“ с неговия глас иска спешно пари. Какво правиш?", ["затварям и му звъня сам на неговия номер", "превеждам веднага", "давам данните на картата", "пращам код от SMS"], 0, ["Гласът може да е фалшив.", "Провери по друг канал."], "Проверяваш по друг канал.")
+    ] });
+
+  add({ id: "it.g10.cloud",
+    lesson: [
+      { type: "text", html: "<p><b>Облачните услуги</b> пазят файлове и пускат програми на сървъри в интернет. Предимства: достъп от всяко устройство, <b>синхронизация</b>, съвместна работа върху един документ, резервно копие.</p>" },
+      { type: "example", html: "<p>Споделяне с права:</p><ul><li><b>преглед</b> – само четене;</li><li><b>коментиране</b> – бележки без промяна на текста;</li><li><b>редактиране</b> – пълна промяна.</li></ul><p>„Всеки с връзката“ значи всеки, до когото тя стигне. За лични файлове споделяй само с конкретни хора.</p>" },
+      { type: "tip", html: "<p>Рискове: нужен е интернет; данните са при доставчика; слаба парола отключва всичко. Пази профила с двуфакторна защита.</p>" }
+    ],
+    exercises: [
+      C("Искаш съучениците да четат, но да не променят доклада. Кое право даваш?", ["преглед", "редактиране", "собственик", "изтриване"], 0, ["Само четене.", "Без промени."], "Преглед."),
+      N("Облакът има 15 GB свободно място. Снимка е 3 MB. Колко снимки се побират? (1 GB = 1000 MB)", 5000, ["15 GB = 15 000 MB.", "15 000 : 3."], "15 000 : 3 = 5000 снимки."),
+      C("Какво е синхронизация?", ["една и съща версия на файла на всички устройства", "изтриване на файлове", "печат", "компресиране"], 0, ["Промяна на телефона се вижда на компютъра.", "Като часовници, които показват еднакво."], "Еднаква версия на всички устройства."),
+      C("Какво значи „Всеки с връзката може да редактира“?", ["всеки, който получи връзката, може да променя файла", "само аз", "никой", "само учителят"], 0, ["Връзката може да се препраща.", "Няма проверка кой е."], "Всеки с връзката може да променя."),
+      M("Кои са предимства на облака?", ["достъп от всяко устройство", "съвместна работа", "резервно копие", "работи без интернет винаги"], [0, 1, 2], ["Облакът иска интернет.", "Другите са предимства."], "Достъп отвсякъде, съвместна работа, резервно копие."),
+      N("Трима души редактират общ документ. Всеки пише по 4 страници, а уводът е 2 страници. Колко страници е документът?", 14, ["3 · 4 = 12.", "Добави увода."], "12 + 2 = 14 страници.")
+    ] });
+
+  add({ id: "it.g10.wellbeing",
+    lesson: [
+      { type: "text", html: "<p><b>Здраве</b>: правилна стойка, екран на нивото на очите, почивки. Правило <b>20-20-20</b>: на всеки 20 минути гледай на около 6 метра (20 фута) за 20 секунди. Без екрани поне час преди сън – светлината и съдържанието пречат на заспиването.</p>" },
+      { type: "example", html: "<p><b>Природа</b>: старите устройства са <b>електронни отпадъци</b> – съдържат ценни и вредни вещества. Предават се в пунктове за събиране, не в кофата за боклук. Центровете за данни ползват много електроенергия и вода за охлаждане.</p>" },
+      { type: "tip", html: "<p>Разумна употреба: поправяй вместо да купуваш ново, спирай известията, които не ти трябват, и пази време за движение и хора без екран.</p>" }
+    ],
+    exercises: [
+      N("По правилото 20-20-20: на колко минути правиш почивка за очите?", 20, ["Първото число.", "Минутите."], "На всеки 20 минути."),
+      N("По правилото 20-20-20: колко секунди гледаш в далечината?", 20, ["Третото число.", "Секундите."], "20 секунди."),
+      C("Къде изхвърляш стар телефон?", ["в пункт за електронни отпадъци", "в кофата за смет", "в реката", "в кофата за хартия"], 0, ["Съдържа вредни вещества.", "Специален пункт."], "В пункт за електронни отпадъци."),
+      C("Защо не е добре да гледаш екран точно преди сън?", ["пречи на заспиването", "изхабява екрана", "харчи интернет", "няма значение"], 0, ["Светлината и съдържанието възбуждат.", "Сънят идва по-трудно."], "Пречи на заспиването."),
+      M("Кое е добър навик?", ["екранът е на нивото на очите", "почивки и движение", "спиране на ненужните известия", "телефонът в леглото цяла нощ"], [0, 1, 2], ["Телефонът в леглото пречи на съня.", "Другото помага."], "Първите три."),
+      C("Защо центровете за данни влияят на природата?", ["ползват много енергия и вода", "не влияят", "садят дървета", "произвеждат кислород"], 0, ["Сървърите работят денонощно.", "И трябва да се охлаждат."], "Ползват много енергия и вода.")
+    ] });
+
+  add({ id: "it.g10.algorithm-props",
+    lesson: [
+      { type: "text", html: "<p>Свойства на алгоритъма:</p><ul><li><b>дискретност</b> – състои се от отделни стъпки;</li><li><b>определеност</b> – всяка стъпка е точна и еднозначна;</li><li><b>формалност</b> – изпълнителят следва стъпките, без да разбира смисъла на задачата;</li><li><b>крайност</b> – завършва след краен брой стъпки;</li><li><b>резултатност</b> – дава резултат;</li><li><b>масовост</b> – решава цял клас задачи.</li></ul>" },
+      { type: "example", html: "<p>„Сложи малко сол“ нарушава <b>определеността</b> – колко е „малко“?</p><p>„Докато числото е положително, прибави 1“ при положително число нарушава <b>крайността</b> – никога не спира.</p>" },
+      { type: "tip", html: "<p>Компютърът е формален изпълнител: прави точно написаното, не каквото сме искали. Затова алгоритъмът трябва да е точен.</p>" }
+    ],
+    exercises: [
+      C("„Сложи малко сол“. Кое свойство е нарушено?", ["определеност", "масовост", "дискретност", "крайност"], 0, ["Колко е „малко“?", "Стъпката не е точна."], "Определеност."),
+      C("Програмата брои 1, 2, 3, … без да спира. Кое свойство е нарушено?", ["крайност", "определеност", "масовост", "дискретност"], 0, ["Никога не свършва.", "Краен брой стъпки."], "Крайност."),
+      C("Алгоритъмът намира НОД на всеки две естествени числа. Кое свойство показва това?", ["масовост", "крайност", "дискретност", "формалност"], 0, ["Не само за едно число.", "За цял клас задачи."], "Масовост."),
+      C("Робот следва стъпките, без да знае, че прави торта. Кое свойство е това?", ["формалност", "масовост", "резултатност", "крайност"], 0, ["Не разбира смисъла.", "Механично изпълнение."], "Формалност."),
+      N("Колко свойства на алгоритъма са изброени в урока?", 6, ["Преброй ги.", "Дискретност, определеност, …"], "Шест."),
+      T("Как се казва свойството „състои се от отделни стъпки“? (една дума)", ["дискретност"], ["Отделни, разделени.", "Започва с „диск“."], "Дискретност.")
+    ] });
+
+  add({ id: "it.g10.pseudocode", generator: "itCodePseudo",
+    lesson: [
+      { type: "text", html: "<p><b>Псевдокодът</b> описва алгоритъм с думи и прости команди, без строгите правила на език. Python е близо до псевдокода, затова тук пишем на Python.</p><p>За да намериш резултата, <b>проследи</b> програмата: пиши таблица със стойностите на променливите след всяка стъпка.</p>" },
+      { type: "example", html: "<p><code>a = 3</code><br><code>for i in range(3):</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>a = a * 2</code><br><code>print(a)</code></p><table><tr><th>i</th><th>a</th></tr><tr><td>–</td><td>3</td></tr><tr><td>0</td><td>6</td></tr><tr><td>1</td><td>12</td></tr><tr><td>2</td><td>24</td></tr></table><p>Резултат: <b>24</b>.</p>" },
+      { type: "tip", html: "<p>Алгоритъмът на Евклид за НОД: докато b ≠ 0, замени (a, b) с (b, a % b). Отговорът е a – връзка с делимостта в математиката.</p>" }
+    ],
+    exercises: [
+      N("Какво извежда програмата?<br>" + code(["s = 0", "for i in range(1, 5):", "    s = s + i", "print(s)"]), 10, ["i е 1, 2, 3, 4.", "1 + 2 + 3 + 4."], "s = 10."),
+      N("Какво извежда програмата?<br>" + code(["a = 24", "b = 18", "while b != 0:", "    a, b = b, a % b", "print(a)"]), 6, ["Това е алгоритъмът на Евклид.", "(24, 18) → (18, 6) → (6, 0)."], "НОД(24, 18) = 6."),
+      C("Какво е псевдокод?", ["описание на алгоритъм с прости команди и думи", "вид вирус", "фалшив код", "двоичен код"], 0, ["Близо до естествения език.", "Без строги правила."], "Описание на алгоритъм с прости команди."),
+      N("Колко пъти се извежда „*“?<br>" + code(["for i in range(3):", "    for j in range(4):", "        print(\"*\")"]), 12, ["Вътрешният цикъл е 4 пъти при всяко i.", "3 · 4."], "3 · 4 = 12.")
+    ] });
+
+  add({ id: "it.g10.data", generator: "itCodeData",
+    lesson: [
+      { type: "text", html: "<p>Наборът от данни в Python често е <b>списък</b>: <code>data = [5, 8, 3, 8]</code>. <code>len(data)</code> е броят елементи (4), <code>data[0]</code> е първият (5) – номерирането започва от 0.</p>" },
+      { type: "example", html: "<p>Средно аритметично (както в математиката):</p><p><code>s = 0</code><br><code>for x in data:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>s = s + x</code><br><code>print(s / len(data))</code></p><p>За [5, 8, 3, 8]: 24 : 4 = <b>6.0</b>.</p>" },
+      { type: "tip", html: "<p>Броене с условие: <code>if x % 2 == 0: c = c + 1</code>. Търсене на първа позиция: обхождаш с индекс и спираш при първото съвпадение.</p>" }
+    ],
+    exercises: [
+      N("data = [4, 9, 2, 7]. Колко е len(data)?", 4, ["Брой елементи.", "Преброй."], "4 елемента."),
+      N("data = [4, 9, 2, 7]. Колко е data[1]?", 9, ["Номерата започват от 0.", "data[0] е 4."], "data[1] = 9."),
+      N("data = [6, 2, 7, 5]. Какво извежда програмата за средно аритметично от урока?", 5, ["Сборът е 20.", "20 : 4."], "20 : 4 = 5 (Python ще изведе 5.0)."),
+      C("Кой е индексът на първия елемент в списък в Python?", ["0", "1", "−1", "len(data)"], 0, ["Номерирането започва от …", "data[0]."], "0.")
+    ] });
+
+  add({ id: "it.g10.ai",
+    lesson: [
+      { type: "text", html: "<p><b>Машинното обучение</b> е начин ИИ да се учи от примери вместо от правила, написани от човек. При <b>обучение с учител</b> моделът получава примери с верни отговори (снимка + „котка“) и се нагласява, докато греши по-рядко. После се проверява с <b>нови</b> примери, които не е виждал.</p>" },
+      { type: "example", html: "<p>Качеството зависи от <b>данните</b>. Ако за обучение има само снимки на бели котки, моделът ще греши при черни. Това е <b>пристрастие</b> (bias), дошло от данните.</p><p>Езиковите модели понякога „<b>халюцинират</b>“ – дават уверен, но измислен отговор. Затова проверявай фактите в надеждни източници.</p>" },
+      { type: "tip", html: "<p>Добра заявка: <b>задача</b> + <b>контекст</b> + <b>формат</b>. Например: „Обясни фотосинтезата за 10. клас в 5 точки.“ Не въвеждай лични данни и пароли. Отбелязвай, когато използваш ИИ в своя работа.</p>" }
+    ],
+    exercises: [
+      C("Как се учи ИИ при обучение с учител?", ["от примери с верни отговори", "от правила, написани ръчно за всеки случай", "сам, без данни", "от паролите на хората"], 0, ["Снимка + етикет.", "Учи се от примери."], "От примери с верни отговори."),
+      C("Моделът е учен само на снимки на бели котки и греши при черни. Защо?", ["пристрастие в данните за обучение", "вирус", "бавен интернет", "твърде много данни"], 0, ["Данните не са разнообразни.", "Bias."], "Пристрастие в данните."),
+      C("Какво е „халюцинация“ на езиков модел?", ["уверен, но измислен отговор", "грешка в звука", "видео", "бавен отговор"], 0, ["Звучи вярно, но не е.", "Затова проверяваш фактите."], "Уверен, но измислен отговор."),
+      M("Кое прави заявката към ИИ по-добра?", ["ясна задача", "контекст (за кого, за какво)", "желан формат на отговора", "личните ми данни"], [0, 1, 2], ["Личните данни не се дават.", "Задача + контекст + формат."], "Задача, контекст и формат."),
+      N("Имаш 1000 снимки. 80 % са за обучение, останалите – за проверка. Колко снимки са за проверка?", 200, ["Остават 20 %.", "20 % от 1000."], "20 % от 1000 = 200."),
+      C("Защо моделът се проверява с нови примери?", ["за да се види дали работи и с непознати данни", "за да е по-бърз", "за да се изтрият данните", "не е нужно"], 0, ["Наизустените примери не са доказателство.", "Като контролно с нови задачи."], "За да се види дали работи и с непознати данни.")
+    ] });
+
+  /* =================== КАТАЛОГ =================== */
+  /* Всички умения по класове. Ако едно id е и готово (add), и planned (P), важи готовото:
+     то взима заглавие, summary и предпоставки от каталога. */
+  var planned = {};
+  function P(id, title, summary, prereqs) {
+    planned[id] = { id: id, subject: S, title: title, summary: summary, prereqs: prereqs || [], planned: true };
+  }
+
+  /* ---------- 3. клас ---------- */
+  P("it.g3.information", "Видове информация", "Ще различаваш текст, число, звук, изображение и видео.", []);
+  P("it.g3.devices", "Дигитални устройства", "Ще познаеш стационарни и мобилни устройства и частите им: клавиатура, мишка, екран, принтер, тонколони.", ["it.g3.information"]);
+  P("it.g3.keyboard", "Работа с клавиатурата", "Ще пишеш и триеш текст и ще сменяш езика и главните букви.", ["it.g3.devices"]);
+  P("it.g3.health", "Здраве и работно място", "Ще знаеш как да седиш, колко да почиваш и как да пазиш очите и слуха си.", ["it.g3.devices"]);
+  P("it.g3.identity", "Профил, парола и аватар", "Ще различаваш дигитална и физическа идентичност и ще пазиш паролата си.", ["it.g3.devices"]);
+  P("it.g3.personal-data", "Лични данни и опасности в мрежата", "Ще знаеш кои данни са лични и какво да правиш, ако нещо в мрежата те притесни.", ["it.g3.identity"]);
+  P("it.g3.algorithm", "Алгоритъм – стъпка по стъпка", "Ще подреждаш стъпки в правилен ред, за да се свърши една работа.", ["it.g3.information"]);
+  P("it.g3.moves", "Команди за движение", "Ще следиш как герой се движи по решетка нагоре, надолу, наляво и надясно.", ["it.g3.algorithm"]);
+  P("it.g3.repeat", "Блок „повтори“", "Ще използваш повторение, за да кажеш кратко едно и също действие много пъти.", ["it.g3.moves", "math.arith.multiplication-table"]);
+  P("it.g3.bugs", "Грешки в кода", "Ще откриваш грешна или липсваща стъпка в готов алгоритъм.", ["it.g3.moves"]);
+  P("it.g3.stage", "Сцена, герой и костюм", "Ще познаваш частите на визуалната среда за програмиране.", ["it.g3.algorithm"]);
+  P("it.g3.files", "Файл и папка", "Ще знаеш как се запазва, именува и изтрива файл и защо подреждаме файловете в папки.", ["it.g3.stage"]);
+
+  /* ---------- 4. клас ---------- */
+  P("it.g4.os", "Операционна система", "Ще разбереш защо устройството има нужда от операционна система и какви са основните му части.", ["it.g3.devices"]);
+  P("it.g4.file-types", "Видове файлове", "Ще разпознаваш файлове с текст, изображение, звук и видео.", ["it.g3.files"]);
+  P("it.g4.file-size", "Големина на файл", "Ще сравняваш файлове по големина в байтове, килобайти, мегабайти и гигабайти.", ["it.g4.file-types", "math.multidigit.place-value"]);
+  P("it.g4.copyright", "Чие е това съдържание?", "Ще знаеш, че снимки, музика и игри в мрежата имат автори и не всичко е свободно за копиране.", ["it.g3.files"]);
+  P("it.g4.help", "Кибертормоз и къде да потърсиш помощ", "Ще разпознаваш опасни ситуации в мрежата и ще знаеш към кого да се обърнеш.", ["it.g3.personal-data", "bulgarian.g4.online"]);
+  P("it.g4.conditions", "Условие „ако … иначе“", "Ще определяш какво прави програмата, когато условието е вярно и когато не е.", ["it.g3.repeat"]);
+  P("it.g4.repeat-until", "Повторение с условие", "Ще броиш колко пъти се повтаря действие, докато се изпълни условие.", ["it.g4.conditions"]);
+  P("it.g4.animation", "Анимация с няколко героя", "Ще планираш проект с няколко героя, звук, текст и събития.", ["it.g4.conditions", "it.g3.stage"]);
+
+  /* ---------- 5. клас ---------- */
+  P("it.g5.hardware-software", "Хардуер и софтуер", "Ще различаваш хардуер и софтуер и ще знаеш какво е компютърна система.", ["it.g4.os"]);
+  P("it.g5.io-devices", "Входни и изходни устройства", "Ще разпределяш устройствата във входни, изходни и входно-изходни.", ["it.g5.hardware-software"]);
+  P("it.g5.window", "Прозорец и диалог с компютъра", "Ще познаваш частите на прозореца и елементите в диалоговия прозорец.", ["it.g5.hardware-software"]);
+  P("it.g5.storage", "Носители на информация", "Ще познаваш носителите на информация и правилата за работа с тях.", ["it.g5.hardware-software"]);
+  P("it.g5.file-structure", "Файлова структура", "Ще четеш пътя до файл, ще знаеш разширенията и ще именуваш файловете добре.", ["it.g5.storage", "it.g4.file-types"]);
+  P("it.g5.web", "Браузър, адрес и хипервръзка", "Ще отваряш сайт по адрес, ще се движиш с хипервръзки и ще спазваш правилата за безопасност.", ["it.g5.window"]);
+  P("it.g5.email", "Електронна поща", "Ще познаваш частите на имейла, прикачения файл и правилата за безопасна поща.", ["it.g5.web"]);
+  P("it.g5.search", "Търсене по ключови думи", "Ще избираш добри ключови думи и ще проверяваш намереното.", ["it.g5.web"]);
+  P("it.g5.sound-video", "Звук и видео", "Ще познаваш частите на компютъра за звук и видео и ще управляваш възпроизвеждането.", ["it.g5.io-devices"]);
+  P("it.g5.raster-vector", "Пиксели, растер и вектор", "Ще различаваш растерно и векторно изображение и ще броиш пикселите.", ["it.g5.file-structure", "math.geometry.area-rectangle"]);
+  P("it.g5.transform", "Промяна на изображение", "Ще завърташ, обръщаш, изрязваш и мащабираш изображение, без да го изкривиш.", ["it.g5.raster-vector"]);
+  P("it.g5.shapes-code", "Чертане на фигури с код", "Ще чертаеш правилни многоъгълници с повторение и собствен блок.", ["it.g4.repeat-until", "math.g4.degrees"]);
+  P("it.g5.swap-max", "Размяна, броене, най-голямо", "Ще проследяваш алгоритми за размяна, броене и намиране на най-голямото от три числа.", ["it.g5.shapes-code"]);
+  P("it.g5.text", "Въвеждане и редактиране на текст", "Ще познаваш символ, дума, абзац и правилата за въвеждане на текст.", ["it.g3.keyboard"]);
+  P("it.g5.format", "Форматиране на символи и абзаци", "Ще различаваш форматиране на ниво символ и на ниво абзац.", ["it.g5.text"]);
+  P("it.g5.spreadsheet", "Електронна таблица: клетка и адрес", "Ще намираш клетка по адрес и ще броиш клетките в област.", ["it.g5.window"]);
+  P("it.g5.charts", "Разчитане на диаграма", "Ще четеш данни от диаграма, направена по таблица.", ["it.g5.spreadsheet", "math.g5.data-diagrams"]);
+  P("it.g5.presentation", "Компютърна презентация", "Ще познаваш слайда и правилата за ясна презентация.", ["it.g5.format"]);
+
+  /* ---------- 6. клас ---------- */
+  P("it.g6.units", "Бит, байт и килобайт", "Ще превръщаш единиците за информация и ще различаваш килобайт и кибибайт.", ["it.g4.file-size", "math.powers.squares-cubes"]);
+  P("it.g6.formats", "Файлови формати и програми", "Ще свързваш файловите формати с програмите, които ги отварят.", ["it.g5.file-structure"]);
+  P("it.g6.symbols-images", "Символи и изображения в текст", "Ще вмъкваш специални знаци и картинки и ще избираш как картинката стои спрямо текста.", ["it.g5.format"]);
+  P("it.g6.find-replace", "Търсене и замяна", "Ще предвиждаш резултата от търсене и замяна в текст.", ["it.g5.text"]);
+  P("it.g6.print", "Страница и печат", "Ще настройваш страницата и ще смяташ колко страници ще се отпечатат.", ["it.g6.symbols-images"]);
+  P("it.g6.data-formats", "Формати на данните в таблица", "Ще различаваш число, текст, дата, процент и валута в клетка.", ["it.g5.spreadsheet"]);
+  P("it.g6.formulas", "Формули в електронна таблица", "Ще пресмяташ стойността на клетка с формула и ще спазваш реда на действията.", ["it.g6.data-formats", "math.arith.order-of-operations"]);
+  P("it.g6.functions", "Функции SUM, AVERAGE, MIN, MAX", "Ще пресмяташ сума, средно, най-малко и най-голямо в област от клетки.", ["it.g6.formulas", "math.stats.mean"]);
+  P("it.g6.image-formats", "Формати на изображенията", "Ще избираш формат на изображение според целта: снимка, рисунка, прозрачност.", ["it.g5.raster-vector", "it.g6.formats"]);
+  P("it.g6.resolution", "Разделителна способност", "Ще смяташ мегапиксели и размер на изображение в пиксели.", ["it.g6.image-formats", "math.ratio.proportion"]);
+  P("it.g6.presentation", "Ефекти и представяне на презентация", "Ще избираш ефекти разумно и ще спазваш правилата за представяне пред публика.", ["it.g5.presentation"]);
+  P("it.g6.internet", "Как се свързваме с интернет", "Ще знаеш какво е интернет и какво правят модемът и рутерът.", ["it.g5.web"]);
+  P("it.g6.chat-safety", "Разговори в реално време и безопасност", "Ще настройваш профила си безопасно и ще знаеш как да реагираш на непознати.", ["it.g6.internet", "it.g4.help"]);
+  P("it.g6.copyright", "Авторско право и лицензи", "Ще цитираш източници и ще знаеш какво позволяват лицензите Creative Commons и GPL.", ["it.g4.copyright", "it.g5.search"]);
+  P("it.g6.variables", "Променлива и присвояване", "Ще проследяваш как се менят стойностите на променливите в кратка програма.", ["it.g5.swap-max"]);
+  P("it.g6.branch-loop", "Условие и цикъл в текстов код", "Ще посочваш какво ще изведе кратка програма с if и цикъл.", ["it.g6.variables"]);
+  P("it.g6.animation", "Сценарий на анимация", "Ще разделяш сценарий на герои, действия и събития, които могат да се програмират.", ["it.g6.branch-loop", "it.g4.animation"]);
+
+  /* ---------- 7. клас ---------- */
+  P("it.g7.components", "Части на компютъра и параметри", "Ще разчиташ описание на компютърна конфигурация: процесор, памет, диск.", ["it.g5.hardware-software", "it.g6.units"]);
+  P("it.g7.malware", "Вируси и защита", "Ще знаеш какво е зловреден софтуер и как да се пазиш от него.", ["it.g7.components"]);
+  P("it.g7.word-tables", "Таблици в текстов документ", "Ще променяш структурата на таблица: редове, колони, обединени клетки.", ["it.g6.symbols-images"]);
+  P("it.g7.addressing", "Относителни и абсолютни адреси", "Ще предвиждаш как се променя формулата, когато я копираш.", ["it.g6.functions"]);
+  P("it.g7.sort", "Сортиране и търсене на данни", "Ще подреждаш данни по даден критерий и ще намираш нужния ред.", ["it.g6.functions"]);
+  P("it.g7.charts", "Видове диаграми", "Ще избираш подходяща диаграма и ще познаваш заглавие, легенда и скала.", ["it.g5.charts", "math.g7.pie-charts"]);
+  P("it.g7.data-types", "Типове данни", "Ще определяш типа на стойност: цяло число, дробно число, текст или логическа стойност.", ["it.g6.variables"]);
+  P("it.g7.loops", "Цикли: сума и броене", "Ще проследяваш цикли, които събират, броят и повтарят действия.", ["it.g7.data-types", "it.g6.branch-loop"]);
+  P("it.g7.project", "Работа по проект", "Ще познаваш фазите на проекта и как се представя и защитава.", ["it.g6.copyright"]);
+  P("it.g7.video", "Видео: кадри и формати", "Ще смяташ кадри и продължителност и ще познаваш форматите за видео.", ["it.g5.sound-video"]);
+  P("it.g7.presentation", "Мултимедия и диаграми в презентация", "Ще вграждаш звук, видео и диаграми в презентация и ще ги показваш ясно.", ["it.g6.presentation", "it.g7.charts"]);
+  P("it.g7.social", "Социални мрежи и лична неприкосновеност", "Ще пазиш личната си информация в социалните мрежи и ще знаеш какво да правиш при нарушение.", ["it.g6.chat-safety"]);
+
+  /* ---------- 8. клас ---------- */
+  P("it.g8.number-systems", "Бройни системи", "Ще различаваш позиционни и непозиционни бройни системи.", ["math.g4.roman"]);
+  P("it.g8.binary", "Двоична бройна система", "Ще превръщаш числа от десетична в двоична система и обратно.", ["it.g8.number-systems", "math.powers.squares-cubes"]);
+  P("it.g8.binary-ops", "Действия в двоична система", "Ще събираш, изваждаш и умножаваш двоични числа.", ["it.g8.binary"]);
+  P("it.g8.hex", "Шестнадесетична бройна система", "Ще превръщаш числа между шестнадесетична, двоична и десетична система.", ["it.g8.binary"]);
+  P("it.g8.info-data", "Информация и данни", "Ще различаваш информация и данни и ще познаваш информационните дейности.", ["it.g6.units"]);
+  P("it.g8.algorithm", "Алгоритъм и език за програмиране", "Ще познаваш свойствата на алгоритъма и какво правят компилаторът и интерпретаторът.", ["it.g8.info-data", "it.g7.loops"]);
+  P("it.g8.errors", "Грешки в програмата", "Ще различаваш синтактични, логически грешки и грешки по време на изпълнение.", ["it.g8.algorithm"]);
+  P("it.g8.int-ops", "Целочислено деление и остатък", "Ще пресмяташ // и % и ще ги използваш за цифри и четност.", ["it.g8.algorithm", "math.arith.division-remainder"]);
+  P("it.g8.expressions", "Изрази и вградени функции", "Ще пресмяташ изрази с приоритет на операциите и функциите abs, round, pow.", ["it.g8.int-ops"]);
+  P("it.g8.boolean", "Булеви изрази", "Ще пресмяташ изрази с and, or и not и сравнения.", ["it.g8.expressions", "math.g8.logic-connectives"]);
+  P("it.g8.if", "Условен оператор", "Ще проследяваш програми с if, elif, else и вложени условия.", ["it.g8.boolean"]);
+  P("it.g8.loops", "Цикли с брояч и с условие", "Ще проследяваш цикли for и while и алгоритми за сума, минимум и максимум.", ["it.g8.if"]);
+  P("it.g8.software", "Системен и приложен софтуер", "Ще различаваш операционна система и приложения и ще знаеш защо се правят актуализации.", ["it.g7.components"]);
+  P("it.g8.archive", "Архивиране и компресия", "Ще знаеш защо се архивират данни и ще смяташ колко е намалял файлът.", ["it.g8.software", "math.percent.intro"]);
+  P("it.g8.cybersecurity", "Киберсигурност и силни пароли", "Ще оценяваш колко е силна една парола и как се пазят личните данни.", ["it.g7.social", "math.g8.combinatorics-sum-product-rule"]);
+  P("it.g8.ai", "Изкуствен интелект около нас", "Ще знаеш как ИИ персонализира съдържанието и защо фалшивите видеа са опасни.", ["it.g8.cybersecurity"]);
+  P("it.g8.web", "Уеб страница и HTML", "Ще познаваш основните тагове на HTML и стъпките за публикуване на сайт.", ["it.g6.copyright", "it.g8.software"]);
+
+  /* ---------- 9. клас ---------- */
+  P("it.g9.mobile", "Мобилни технологии и пренос на данни", "Ще сравняваш Wi-Fi, Bluetooth и мобилен интернет и ще смяташ време за изтегляне.", ["it.g8.software", "physics.motion.speed"]);
+  P("it.g9.gps", "Глобално позициониране", "Ще знаеш как GPS намира местоположение и как се чете то.", ["it.g9.mobile", "geography.maps.coordinates"]);
+  P("it.g9.networks", "Компютърни мрежи", "Ще различаваш локална и глобална мрежа, клиент и сървър и мрежовите устройства.", ["it.g6.internet"]);
+  P("it.g9.addresses", "IP адрес и имена на домейни", "Ще разпознаваш правилен IP адрес и ще знаеш как DNS свързва име с адрес.", ["it.g9.networks", "it.g8.binary"]);
+  P("it.g9.security", "Защита в мрежова среда", "Ще разпознаваш фишинг и ще знаеш как се пазят мрежата и данните.", ["it.g9.networks", "it.g8.cybersecurity"]);
+  P("it.g9.eid", "Двуфакторна защита и електронен подпис", "Ще знаеш как работи двуфакторното удостоверяване и за какво е електронният подпис.", ["it.g9.security"]);
+  P("it.g9.payments", "Електронни разплащания", "Ще знаеш как се плаща безопасно в интернет и кои са рисковете.", ["it.g9.eid"]);
+  P("it.g9.templates", "Шаблони и циркулярни писма", "Ще знаеш как от шаблон и списък се правят много лични писма.", ["it.g7.word-tables"]);
+  P("it.g9.sheet-logic", "Филтри и функции с условие", "Ще пресмяташ COUNTIF, SUMIF и IF и ще знаеш какво прави филтърът.", ["it.g7.sort", "it.g8.boolean"]);
+
+  /* ---------- 10. клас ---------- */
+  P("it.g10.misinformation", "Погрешна информация и дезинформация", "Ще проверяваш източника и ще различаваш грешка от умишлена лъжа.", ["it.g8.ai"]);
+  P("it.g10.clickbait-deepfake", "Примамващи заглавия и дълбоки фалшификати", "Ще разпознаваш clickbait и белезите на deepfake.", ["it.g10.misinformation"]);
+  P("it.g10.cloud", "Облачни услуги", "Ще знаеш какво дава облакът и как се споделя съдържание между устройства.", ["it.g9.networks"]);
+  P("it.g10.wellbeing", "Технологии, здраве и околна среда", "Ще знаеш как технологиите влияят на здравето и природата и как да ги ползваш разумно.", ["it.g3.health"]);
+  P("it.g10.algorithm-props", "Свойства на алгоритмите", "Ще разпознаваш определеност, масовост, крайност, резултатност, дискретност и формалност.", ["it.g8.algorithm"]);
+  P("it.g10.pseudocode", "Резултат от програма", "Ще посочваш резултата от кратък алгоритъм на псевдокод или Python.", ["it.g10.algorithm-props", "it.g8.loops"]);
+  P("it.g10.data", "Обработка на набор от данни", "Ще проследяваш програма, която брои, сумира и търси в списък от данни.", ["it.g10.pseudocode", "math.stats.mean"]);
+  P("it.g10.ai", "Как се учи изкуственият интелект", "Ще знаеш как ИИ се обучава с данни, как се пише добра заявка и защо отговорите се проверяват.", ["it.g10.data", "it.g8.ai"]);
+
+  /* Раздели. Всеки ред: [id на раздел, клас, заглавие, документ, бележка, [[умение, страница, тема], ...]].
+     Страниците са на PDF файловете на МОН (виж koren/sources/mon/). */
+  var KM3 = "УП Компютърно моделиране, 3 кл.", ND4 = "Наредба 5, прил. 4", MEM = "клас по памет — за проверка";
+  var K5 = "УП Компютърно моделиране и информационни технологии, 5 кл.";
+  var K6 = "УП Компютърно моделиране и информационни технологии, 6 кл.";
+  var K7 = "УП Компютърно моделиране и информационни технологии, 7 кл.";
+  var INF8 = "УП Информатика, 8 кл.", IT8 = "УП Информационни технологии, 8 кл.";
+  var IT9 = "УП Информационни технологии, 9 кл.", IT10 = "УП Информационни технологии, 10 кл.";
+  var CAT = [
+    ["it.g3.devices", 3, "Информация и дигитални устройства", KM3, "", [["it.g3.information", 3, "1"], ["it.g3.devices", 3, "1"], ["it.g3.keyboard", 3, "1"]]],
+    ["it.g3.safety", 3, "Безопасна работа в дигитална среда", KM3, "", [["it.g3.health", 3, "2"], ["it.g3.identity", 3, "2"], ["it.g3.personal-data", 3, "2"]]],
+    ["it.g3.algorithms", 3, "Последователни и повтарящи се действия", KM3, "", [["it.g3.algorithm", 4, "3"], ["it.g3.moves", 4, "3"], ["it.g3.repeat", 4, "3"], ["it.g3.bugs", 4, "3"]]],
+    ["it.g3.visual", 3, "Визуална среда за програмиране", KM3, "", [["it.g3.stage", 4, "4"], ["it.g3.files", 4, "4"]]],
+
+    ["it.g4.devices", 4, "Устройства и файлове", ND4, MEM, [["it.g4.os", 59, ""], ["it.g4.file-types", 60, ""], ["it.g4.file-size", 60, ""]]],
+    ["it.g4.digital", 4, "Дигитален свят", ND4, MEM, [["it.g4.copyright", 60, ""], ["it.g4.help", 60, ""]]],
+    ["it.g4.programming", 4, "Програми с условия и повторения", ND4, MEM, [["it.g4.conditions", 60, ""], ["it.g4.repeat-until", 60, ""], ["it.g4.animation", 60, ""]]],
+
+    ["it.g5.system", 5, "Компютърна система", K5, "", [["it.g5.hardware-software", 3, "1.1"], ["it.g5.io-devices", 3, "1.1"], ["it.g5.window", 3, "1.1"], ["it.g5.storage", 4, "1.2"], ["it.g5.file-structure", 4, "1.3"]]],
+    ["it.g5.internet", 5, "Интернет", K5, "", [["it.g5.web", 4, "2.1"], ["it.g5.email", 4, "2.2–2.3"], ["it.g5.search", 5, "2.4"]]],
+    ["it.g5.media", 5, "Звук, видео и графика", K5, "", [["it.g5.sound-video", 5, "3.1"], ["it.g5.raster-vector", 5, "4.1–4.2"], ["it.g5.transform", 6, "4.5"]]],
+    ["it.g5.modeling", 5, "Компютърно моделиране", K5, "", [["it.g5.shapes-code", 6, "5.1–5.2"], ["it.g5.swap-max", 6, "5.3"]]],
+    ["it.g5.office", 5, "Текст, таблици и презентации", K5, "", [["it.g5.text", 6, "6.1"], ["it.g5.format", 7, "6.3"], ["it.g5.spreadsheet", 7, "7.1"], ["it.g5.charts", 7, "7.2"], ["it.g5.presentation", 7, "8"]]],
+
+    ["it.g6.os", 6, "Информация и операционна система", K6, "", [["it.g6.units", 3, "1.1"], ["it.g6.formats", 3, "1.2"]]],
+    ["it.g6.text", 6, "Текстообработка", K6, "", [["it.g6.symbols-images", 3, "2.1–2.2"], ["it.g6.find-replace", 4, "2.3"], ["it.g6.print", 4, "2.4"]]],
+    ["it.g6.sheets", 6, "Таблични данни", K6, "", [["it.g6.data-formats", 4, "3.1"], ["it.g6.formulas", 4, "3.2"], ["it.g6.functions", 4, "3.2"]]],
+    ["it.g6.graphics", 6, "Графика и презентация", K6, "", [["it.g6.image-formats", 5, "4.1"], ["it.g6.resolution", 5, "4.2–4.3"], ["it.g6.presentation", 5, "5.1–5.3"]]],
+    ["it.g6.internet", 6, "Интернет", K6, "", [["it.g6.internet", 6, "6.1"], ["it.g6.chat-safety", 6, "6.2"], ["it.g6.copyright", 6, "6.3"]]],
+    ["it.g6.modeling", 6, "Текстов език за програмиране", K6, "", [["it.g6.variables", 7, "7.1"], ["it.g6.branch-loop", 7, "7.1"], ["it.g6.animation", 7, "7.2"]]],
+
+    ["it.g7.system", 7, "Компютърна система и защита", K7, "", [["it.g7.components", 3, "1.1"], ["it.g7.malware", 3, "1.2"]]],
+    ["it.g7.tables", 7, "Таблици и електронни таблици", K7, "", [["it.g7.word-tables", 3, "2.1"], ["it.g7.addressing", 4, "3.2"], ["it.g7.sort", 4, "3.3"], ["it.g7.charts", 4, "3.4"]]],
+    ["it.g7.modeling", 7, "Компютърно моделиране", K7, "", [["it.g7.data-types", 5, "4.1"], ["it.g7.loops", 5, "4.2"]]],
+    ["it.g7.project", 7, "Проект и мултимедия", K7, "", [["it.g7.project", 5, "5.1–5.3"], ["it.g7.video", 6, "6.1"], ["it.g7.presentation", 6, "7.1–7.2"]]],
+    ["it.g7.internet", 7, "Интернет", K7, "", [["it.g7.social", 6, "8.1"]]],
+
+    ["it.g8.numbers", 8, "Бройни системи", INF8, "", [["it.g8.number-systems", 3, "1"], ["it.g8.binary", 3, "1.1"], ["it.g8.binary-ops", 3, "1.1"], ["it.g8.hex", 3, "1.1"]]],
+    ["it.g8.algorithms", 8, "Информация и алгоритми", INF8, "", [["it.g8.info-data", 3, "1.2"], ["it.g8.algorithm", 4, "1.2–1.3"], ["it.g8.errors", 5, "2.2"]]],
+    ["it.g8.programming", 8, "Програмиране", INF8, "", [["it.g8.int-ops", 6, "3.1.2"], ["it.g8.expressions", 7, "3.1.4"], ["it.g8.boolean", 8, "3.3.1"], ["it.g8.if", 8, "3.3.2–3.3.3"], ["it.g8.loops", 9, "3.4"]]],
+    ["it.g8.it", 8, "Информационни технологии", IT8, "", [["it.g8.software", 4, "2–3"], ["it.g8.archive", 4, "3"], ["it.g8.cybersecurity", 3, "1"], ["it.g8.ai", 5, "4"], ["it.g8.web", 5, "5"]]],
+
+    ["it.g9.mobile", 9, "Мобилни технологии и GPS", IT9, "", [["it.g9.mobile", 3, "1"], ["it.g9.gps", 4, "1"]]],
+    ["it.g9.networks", 9, "Компютърни мрежи и защита", IT9, "", [["it.g9.networks", 4, "2"], ["it.g9.addresses", 4, "2"], ["it.g9.security", 5, "2"]]],
+    ["it.g9.services", 9, "Услуги в интернет", IT9, "", [["it.g9.eid", 5, "3"], ["it.g9.payments", 5, "3"]]],
+    ["it.g9.office", 9, "Приложни програми", IT9, "", [["it.g9.templates", 5, "4"], ["it.g9.sheet-logic", 5, "4"]]],
+
+    ["it.g10.info", 10, "Информация и комуникация", IT10, "", [["it.g10.misinformation", 3, "1"], ["it.g10.clickbait-deepfake", 3, "1"], ["it.g10.cloud", 3, "1"], ["it.g10.wellbeing", 2, ""]]],
+    ["it.g10.programming", 10, "Програмиране и изкуствен интелект", IT10, "", [["it.g10.algorithm-props", 3, "2"], ["it.g10.pseudocode", 3, "2"], ["it.g10.data", 3, "2"], ["it.g10.ai", 3, "2"]]]
+  ];
+
+  (function applyCatalog() {
+    var ready = {}, units = [], out = [], used = {}, nextOrder = {};
+    skills.forEach(function (s) {
+      ready[s.id] = s;
+      var p = planned[s.id];
+      if (p) { if (!s.title) s.title = p.title; if (!s.summary) s.summary = p.summary; if (!s.prereqs) s.prereqs = p.prereqs.slice(); }
+    });
+    CAT.forEach(function (row, ui) {
+      var unitId = row[0], grade = row[1];
+      units.push({ id: unitId, subject: S, title: row[2], grade: grade, order: ui + 1 });
+      row[5].forEach(function (it) {
+        var id = it[0], s = ready[id] || planned[id];
+        if (!s || used[id]) { if (window.console) console.warn("ИТ: каталогът сочи липсващо или повторено умение " + id); return; }
+        used[id] = true;
+        nextOrder[grade] = (nextOrder[grade] || 0) + 1;
+        s.unitId = unitId; s.grade = grade; s.order = nextOrder[grade];
+        s.source = { doc: row[3], page: it[1] };
+        if (it[2]) s.source.topic = it[2];
+        if (row[4]) s.source.note = row[4];
+        out.push(s);
+      });
+    });
+    skills.forEach(function (s) { if (!used[s.id] && window.console) console.warn("ИТ: умението " + s.id + " не е в каталога"); });
+    K.registerUnits(units);
+    skills = out;
+  })();
+
+  K.registerSkills(skills);
+})(window.KOREN);

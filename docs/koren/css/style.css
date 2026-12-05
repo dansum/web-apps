@@ -61,15 +61,26 @@
   --lvl3: #CFEFD3;  --lvl3-line: #3CB44B;  --lvl3-ink: #17461E;
   --lvl4: #267A34;  --lvl4-line: #1C5E27;  --lvl4-ink: #FFFFFF;
   --locked: #FAFAFA; --locked-line: #BDBDBD; --locked-ink: #555555;
-  /* Цветове на предметите (Спецификация, раздел 2). ui.js ги чете оттук: var(--subj-<id>). */
-  --subj-math: #2E7D32;
-  --subj-physics: #1565C0;
-  --subj-chemistry: #6A1B9A;
-  --subj-biology: #00897B;
-  --subj-history: #8D6E63;
-  --subj-bulgarian: #C62828;
-  --subj-geography: #EF6C00;
-  --subj-nature: #3CB44B;
+  /* Цветове на предметите (v0.4, 17 предмета) — само от палитрата на ОбР. ui.js ги чете оттук: var(--subj-<id>).
+     Ползват се само за ленти, точки и рамки, никога за текст (текстът е --text/--navy, контраст ≥ 4,5:1).
+     Някои цветове се повтарят — иконата на предмета ги различава. */
+  --subj-math: #267A34;        /* ➗ */
+  --subj-bulgarian: #C76A00;   /* 📖 */
+  --subj-world: #3CB44B;       /* 🌳 Околен свят */
+  --subj-homeland: #FA961E;    /* 🏡 Родинознание */
+  --subj-nature: #14BF96;      /* 🌿 */
+  --subj-society: #28AAE1;     /* 🤝 Човекът и обществото */
+  --subj-physics: #0A2A66;     /* ⚡ */
+  --subj-chemistry: #FA961E;   /* ⚗️ */
+  --subj-biology: #3CB44B;     /* 🧬 */
+  --subj-history: #C76A00;     /* 🏛️ */
+  --subj-geography: #0B7A60;   /* 🌍 */
+  --subj-philosophy: #0A2A66;  /* 🦉 */
+  --subj-civics: #28AAE1;      /* ⚖️ */
+  --subj-it: #14BF96;          /* 💻 */
+  --subj-tech: #666666;        /* 🛠️ */
+  --subj-music: #0B7A60;       /* 🎵 */
+  --subj-art: #267A34;         /* 🎨 */
 
   /* Планирани умения („скоро“): бледи, с пунктир */
   --planned-bg: #FBFBFB;
@@ -346,7 +357,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .subject-progress .stacked-bar { flex: 1; }
 .subject-card .bar > span { background: var(--btn); }
 .subject-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; }
-.subject-card.soon { border-top-style: dashed; opacity: .75; pointer-events: none; }
+.subject-card.soon { border-top-style: dashed; background: var(--planned-bg); pointer-events: none; }
+.subject-card.soon h3 { color: var(--planned-ink); }
 .subject-card.soon .subject-icon { filter: grayscale(1); }
 .cross-links { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 4px; }
 .cross-chip {
@@ -593,8 +605,11 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
   .answer-input { flex-wrap: nowrap; }
   .answer-input input { width: auto; flex: 1 1 120px; }
   .subject-tabs a, .subject-tabs button { font-size: .85rem; padding: 4px 10px; min-height: 36px; }
-  .card-grid { gap: 12px; }
-  .subject-card { gap: 8px; }
+  .card-grid { gap: 10px; }
+  /* 17 предмета: по-ниски карти на телефон */
+  .card.subject-card { gap: 6px; padding: 10px 14px 12px; border-top-width: 4px; }
+  .subject-card .subject-icon { width: 38px; height: 38px; font-size: 1.3rem; border-radius: 10px; }
+  .subject-card h3 { font-size: 1rem; }
   body { font-size: 16px; }
   .container { padding: 0 14px; }
   .site-main { padding-top: 18px; }
@@ -657,6 +672,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .kf-row > div { min-width: 0; flex: 1 1 auto; }
 .kf-label { font-weight: 700; color: var(--navy); font-size: .9rem; min-width: 64px; }
 .kf-row .subject-tabs { margin: 0; }
+.subj-select { display: none; font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); min-height: 44px; width: 100%; max-width: 100%; }
+.km-ic { display: block; font-size: 1rem; line-height: 1.2; margin-bottom: 2px; }
 .kf-check { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; min-height: 36px; }
 .kf-mine { background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; font-size: .95rem; }
 .kf-mine select { font-size: 1rem; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); }
@@ -731,7 +748,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .kmatrix { display: grid; gap: 4px; }
 .km-row { display: grid; grid-template-columns: 64px repeat(var(--cols), minmax(0, 1fr)); gap: 4px; align-items: stretch; }
 .km-head { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px 0; }
-.km-subj { --c: var(--navy); font-weight: 700; font-size: .75rem; line-height: 1.2; color: var(--navy); border-bottom: 4px solid var(--c); padding: 2px 2px; text-align: center; display: flex; align-items: flex-end; justify-content: center; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.km-subj { --c: var(--navy); font-weight: 700; font-size: .75rem; line-height: 1.2; color: var(--navy); border-bottom: 4px solid var(--c); padding: 2px 2px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .km-grade { font-weight: 700; color: var(--navy); text-decoration: none; display: flex; align-items: center; justify-content: center; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
 .km-grade:hover { background: var(--navy-soft); }
 .km-cell { --c: var(--navy); display: block; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 8px; padding: 6px; text-decoration: none; color: var(--text); min-width: 0; }
@@ -830,6 +847,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 @media (max-width: 600px) {
   .kfilters { padding: 12px; }
   .kf-label { min-width: 0; width: 100%; }
+  .subj-select { display: block; }
+  .kf-row .subj-chips { display: none; }
   .grade-chips button { min-width: 38px; padding: 4px 8px; }
   .km-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .km-head { display: none; }
@@ -849,3 +868,39 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .place-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; max-width: 520px; margin-left: auto; margin-right: auto; }
 .place-stats .stat { min-width: 0; padding: 10px 6px; }
 .retest-card { margin-bottom: 18px; }
+
+/* ===== v0.5: Клончета ===== */
+.bfilters .map-search { flex: 1 1 260px; }
+.bfilters .map-search input { width: 100%; }
+.bgroup { margin-top: 22px; }
+.bgroup-h { font-size: 1.25rem; margin: 0 0 2px; }
+.bgroup-note { margin: 0 0 10px; }
+.bgrid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.bcard { --c: var(--navy); display: flex; flex-direction: column; gap: 8px; border-top: 5px solid var(--c); min-width: 0; }
+.bcard.is-child { border-top-style: dashed; background: var(--bg); }
+.bcard-top { display: flex; align-items: flex-start; gap: 8px; }
+.bcard-top h3 { margin: 0; font-size: 1.05rem; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bcard-top h3 a { color: var(--navy); text-decoration: none; }
+.bcard-top h3 a:hover { text-decoration: underline; }
+.bcard-ic { font-size: 1.3rem; line-height: 1; }
+.bcard-sum, .bcard-meta { margin: 0; overflow-wrap: anywhere; }
+.bcard-acts { margin-top: auto; flex-wrap: wrap; gap: 6px; }
+.bcard-link { margin: 0; }
+.ext-link { color: var(--link); font-weight: 700; overflow-wrap: anywhere; }
+.bkind-tag { margin: -4px 0 8px; }
+.bnote { margin: 4px 0 0; overflow-wrap: anywhere; }
+.bstd-link { margin: 4px 0; }
+.bstd-link .btn { white-space: normal; text-align: left; }
+.bsubj { --c: var(--navy); margin-top: 12px; border-left: 5px solid var(--c); }
+.bsubj summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; font-weight: 700; color: var(--navy); }
+.bsubj summary .sdot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+.bsubj summary .bsubj-name { flex: 1; min-width: 0; }
+.bgrade { margin-top: 12px; }
+.bgrade-h { font-size: 1rem; margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.bgrade-h a { font-weight: 400; color: var(--link); }
+.blink-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.blink-list a { color: var(--link); font-weight: 700; }
+.blinks { margin-top: 16px; }
+.map-branches { margin: -6px 0 12px; }
+.map-branches a { color: var(--link); font-weight: 700; }
+.bkinds .muted { font-weight: 400; }

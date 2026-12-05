@@ -96,7 +96,7 @@
     // "Decline" is as easy to reach as "Accept" (GDPR).
     var no = document.createElement('button');
     no.type = 'button'; no.textContent = t.no;
-    no.onclick = function () { set('denied'); hide(); };
+    no.onclick = function () { set('denied'); clearGA(); hide(); };
     var yes = document.createElement('button');
     yes.type = 'button'; yes.className = 'y'; yes.textContent = t.yes;
     yes.onclick = function () { set('granted'); hide(); loadGA(); };
@@ -106,20 +106,24 @@
     document.body.appendChild(box);
   }
 
+  // Remove Google Analytics cookies (_ga, _ga_XXXX) on every possible domain.
+  function clearGA() {
+    var host = location.hostname, parts = host.split('.'), domains = ['', host];
+    for (var i = 1; i < parts.length - 1; i++) domains.push('.' + parts.slice(i).join('.'));
+    document.cookie.split(';').forEach(function (c) {
+      var name = c.split('=')[0].trim();
+      if (name.indexOf('_ga') !== 0) return;
+      domains.forEach(function (d) {
+        document.cookie = name + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : '');
+      });
+    });
+  }
+
   window.d4Consent = {
     reset: function () {
       var was = get();
       try { localStorage.removeItem(KEY); } catch (e) {}
-      // Remove Google Analytics cookies (_ga, _ga_XXXX) on every possible domain.
-      var host = location.hostname, parts = host.split('.'), domains = ['', host];
-      for (var i = 1; i < parts.length - 1; i++) domains.push('.' + parts.slice(i).join('.'));
-      document.cookie.split(';').forEach(function (c) {
-        var name = c.split('=')[0].trim();
-        if (name.indexOf('_ga') !== 0) return;
-        domains.forEach(function (d) {
-          document.cookie = name + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : '');
-        });
-      });
+      clearGA();
       // Analytics already running on this page cannot be unloaded; reload so it stops.
       if (was === 'granted') { location.reload(); return; }
       show();
@@ -129,7 +133,11 @@
   function start() {
     var c = get();
     if (c === 'granted') loadGA();
-    else if (c !== 'denied') show();
+    else {
+      // Analytics may have rewritten its cookies while the page was closing: remove them again.
+      clearGA();
+      if (c !== 'denied') show();
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

@@ -19,6 +19,12 @@ window.KOREN = window.KOREN || {};
   if (typeof K.registerTextbook !== "function") {
     K.registerTextbook = function (tb) { (K.content.textbooks = K.content.textbooks || []).push(tb); };
   }
+  // Клончета (data/branches.js, v0.5): KOREN.registerBranch({...}). Обикновено идва от registry.js.
+  if (typeof K.registerBranch !== "function") {
+    K.registerBranch = function (b) { (K.content.branches = K.content.branches || []).push(b); };
+  }
+  K.branches = function (f) { return K.engine && K.engine.branches ? K.engine.branches(f) : []; };
+  K.branch = function (id) { return K.engine && K.engine.branch ? K.engine.branch(id) : null; };
 
   var STORAGE_KEY = "koren.v1";
   var DAY = 24 * 60 * 60 * 1000;
@@ -37,7 +43,9 @@ window.KOREN = window.KOREN || {};
   var POINTS_CORRECT = 10;                     // енергийни точки за верен отговор
   var POINTS_LEVELUP = 50;                     // енергийни точки за ново ниво
   var HISTORY_MAX = 50;                        // пазим последните N опита на умение
-  var SUBJECT_ORDER = ["math", "nature", "physics", "chemistry", "biology", "history", "bulgarian", "geography"];
+  // Ред на предметите (v0.4, 16 предмета): основните, после по класа, в който започват, после изкуствата.
+  var SUBJECT_ORDER = ["math", "bulgarian", "world", "homeland", "nature", "society", "physics", "chemistry", "biology",
+    "history", "geography", "philosophy", "civics", "it", "tech", "music", "art"];
   var MIXED_KINDS = { quiz: 1, challenge: 1, review: 1, retest: 1 };
   // Засичане на гадаене: толкова поредни грешни отговора, всеки по-бърз от fastMs.
   var GUESS = { fastMs: 4000, streak: 3 };
@@ -170,7 +178,10 @@ window.KOREN = window.KOREN || {};
     "к": ["k", "келвин", "келвина"],
     "мгр": ["mgy", "милигрей", "милигрея"],
     "мзв": ["msv", "милизиверт", "милизиверта"],
-    "зв": ["sv", "зиверт", "зиверта"]
+    "зв": ["sv", "зиверт", "зиверта"],
+    // Енергия у дома (Технологии, физика): „кВт.ч“, „kWh“, „kW·h“.
+    "квтч": ["kwh", "kw·h", "квт·ч", "киловатчас", "киловатчаса", "киловатчасове", "киловат-час", "киловат-часа", "киловат-часове"],
+    "втч": ["wh", "w·h", "вт·ч", "ватчас", "ватчаса", "ват-час", "ват-часа"]
     // „Гр“ за грей нарочно липсва: „гр“ е грам. Пишете „mGy“/„мГр“.
   };
   // Множествено число и други форми, които също значат единицата.
@@ -197,7 +208,8 @@ window.KOREN = window.KOREN || {};
     "нм": ["L", 1e-9], "мкм": ["L", 1e-6],
     "км/с": ["V", 1000],
     "ев": ["EV", 1], "мев": ["EV", 1e6],          // еВ ↔ МеВ (не ги смесваме с Дж)
-    "мзв": ["Sv", 0.001], "зв": ["Sv", 1]
+    "мзв": ["Sv", 0.001], "зв": ["Sv", 1],
+    "втч": ["E", 3600], "квтч": ["E", 3.6e6]
     // К (келвин) няма множител: °C ↔ К не е умножение, затова друга единица остава грешна.
   };
   function unitFactor(canon) {
@@ -328,7 +340,8 @@ window.KOREN = window.KOREN || {};
           history: Array.isArray(s.history) ? s.history.slice(-HISTORY_MAX).map(cleanHistory).filter(Boolean) : [],
           nextRetest: typeof s.nextRetest === "number" && isFinite(s.nextRetest) ? s.nextRetest : null,
           retestStep: Math.max(0, Math.min(RETEST_INTERVALS.length - 1, Math.floor(+s.retestStep || 0))),
-          inferred: s.inferred === true && lv === 2
+          inferred: s.inferred === true && lv === 2,
+          practicedAt: typeof s.practicedAt === "number" && isFinite(s.practicedAt) ? s.practicedAt : null
         };
         var k = st.skills[id];
         // Преход от v0.2: доказано умение без срок за препитване получава срока на стария преговор.
@@ -454,7 +467,9 @@ window.KOREN = window.KOREN || {};
   function content() { return K.content || { subjects: [], units: [], skills: [], generators: {} }; }
   function signature() {
     var c = content();
-    return c.subjects.length + "/" + c.units.length + "/" + c.skills.length + "/" + Object.keys(c.generators || {}).length;
+    // Индексът зависи само от предметите, разделите и уменията. Без Object.keys(generators): той се вика
+    // при всяко getSkill и при ~700 генератора забавяше страниците (v0.5, клончета).
+    return c.subjects.length + "/" + c.units.length + "/" + c.skills.length;
   }
 
   function subjRank(id) { var i = SUBJECT_ORDER.indexOf(id); return i < 0 ? 100 : i; }
@@ -664,7 +679,10 @@ window.KOREN = window.KOREN || {};
   }
   // Отключено е, когато всички предпоставки са поне „Запознат“.
   // Planned предпоставка не пречи: тя още не може да се докаже.
+  // Доказано умение (ниво ≥ „Запознат“) е винаги отключено — дори ако предпоставка е паднала или е сгрешена
+  // в тест за ниво (доклад 8, т. 1): иначе картата показва „Владее“ и „Заключено“ едновременно.
   function isUnlocked(id) {
+    if (levelOf(id) >= 2) return true;
     return prereqsOf(id).every(function (p) { return levelOf(p) >= 2 || !isPracticable(p); });
   }
 
@@ -959,7 +977,21 @@ window.KOREN = window.KOREN || {};
     n = n == null ? 7 : n;
     var seed = (opts && opts.seed) || freshSeed(), rng = makeRng(seed);
     if (!getSkill(skillId)) warn("startPractice: непознато умение " + skillId);
-    return newSession("practice", { skillId: skillId }, pickExercises(skillId, n, rng), seed);
+    var ses = newSession("practice", { skillId: skillId }, pickExercises(skillId, n, rng), seed);
+    if (isRepeatOfFixedSet(skillId, n)) { ses.noPoints = true; ses.repeatNote = REPEAT_NOTE; }
+    return ses;
+  }
+  // Доклад 8, т. 4: умение само със статични задачи (без генератор), които се побират в едно упражнение —
+  // повторното упражнение до 24 ч дава същите задачи. Тогава без точки (нивата и препитването не се пипат).
+  var REPEAT_HOURS = 24;
+  var REPEAT_NOTE = "Тези задачи вече си решавал. Опитай друго умение или се върни по-късно.";
+  function isRepeatOfFixedSet(skillId, n) {
+    var sk = getSkill(skillId), s = skillState(skillId);
+    if (!sk || !s || typeof s.practicedAt !== "number") return false;
+    if (sk.generator && content().generators && typeof content().generators[sk.generator] === "function") return false;
+    var valid = (sk.exercises || []).filter(function (ex) { return !validateExercise(ex).length; }).length;
+    if (valid > n) return false;
+    return now() - s.practicedAt < REPEAT_HOURS * 3600 * 1000;
   }
 
   function mixedItems(skillIds, perSkill, rng) {
@@ -1011,6 +1043,16 @@ window.KOREN = window.KOREN || {};
   // най-много PLACEMENT.maxItems задачи. При повече умения — равномерно по реда на програмата,
   // като първо се взимат недоказаните (ниво < 3). Задачите вървят по реда на програмата (от лесно към трудно).
   function placementScope(o) {
+    if (o.branch) {
+      var bl = branchSkills(o.branch).filter(isPracticable);
+      // С клас (напр. от „Учи“ при „Твоят клас“): само умения до този клас; ако няма такива – всички.
+      var bg = o.grade != null && o.grade !== "" ? +o.grade : 0;
+      if (bg) {
+        var upTo = bl.filter(function (id) { var g = +((getSkill(id) || {}).grade) || 0; return g > 0 && g <= bg; });
+        if (upTo.length) return upTo;
+      }
+      return bl;
+    }
     var f = {};
     if (o.unitId) f.unitId = o.unitId;
     else { f.subject = o.subject; if (o.grade != null && o.grade !== "") f.grade = +o.grade; }
@@ -1037,11 +1079,21 @@ window.KOREN = window.KOREN || {};
     chosen.forEach(function (id) { items = items.concat(pickExercises(id, per, rng, used)); });
     var tested = [];
     items.forEach(function (it) { if (tested.indexOf(it.skillId) < 0) tested.push(it.skillId); });
-    return newSession("placement", {
-      subjectId: o.subject || (unit && unit.subject) || null,
+    var br = o.branch ? findBranch(o.branch) : null;
+    var brSubj = null;
+    if (br) { var subs = {}; br.ids.forEach(function (id) { var s = getSkill(id); if (s) subs[s.subject] = 1; }); if (Object.keys(subs).length === 1) brSubj = Object.keys(subs)[0]; }
+    var ses = newSession("placement", {
+      branchId: br ? br.b.id : null,
+      subjectId: o.subject || (unit && unit.subject) || brSubj || null,
       grade: o.grade != null && o.grade !== "" ? +o.grade : null,
       unitId: o.unitId || null, skillIds: tested
     }, items, seed);
+    // Вече доказаните умения („Владее“ и нагоре) не носят точки при повторен тест.
+    if (ses) {
+      ses.provenAtStart = {};
+      tested.forEach(function (id) { if (levelOf(id) >= 3) ses.provenAtStart[id] = 1; });
+    }
+    return ses;
   }
 
   // Проверка на отговор (без запис). → {correct, expected}
@@ -1053,7 +1105,7 @@ window.KOREN = window.KOREN || {};
 
   function checkAnswer(ex, ua) {
     if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
-    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false;
+    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false;
     var ch = ex.choices || [];
     switch (ex.type) {
       case "choice": {
@@ -1080,6 +1132,12 @@ window.KOREN = window.KOREN || {};
         if (isNaN(v)) { invalid = !isEmptyAnswer(ua); correct = false; break; }
         var near = function (x) { return nAns.some(function (a) { return Math.abs(x - a) <= Math.max(tol, Math.abs(a) * 1e-9) + 1e-12; }); };
         var numOk = nAns.some(function (a) { return Math.abs(v - a) <= tol + 1e-12; });
+        // Задача без единица, а след числото има дума („3 монети“, „2007 г.“): ако думата е от условието —
+        // приемаме числото; иначе не е опит (invalid + noUnit), а напомняне да се пише само числото.
+        if (parts.unit !== null && !ex.unit) {
+          if (wordFromPrompt(parts.unit, ex.prompt)) parts.unit = null;
+          else { invalid = true; noUnit = true; correct = false; break; }
+        }
         if (parts.unit !== null && !unitMatches(parts.unit, ex.unit)) {
           // Кратна единица от същото семейство: „0,6 кДж“ = 600 Дж.
           var fg = unitFactor(canonUnit(parts.unit)), fe = unitFactor(canonUnit(ex.unit));
@@ -1107,7 +1165,21 @@ window.KOREN = window.KOREN || {};
     }
     var out = { correct: correct, expected: expected, wrongUnit: wrongUnit, invalid: invalid };
     if (converted) out.converted = true;
+    if (noUnit) out.noUnit = true;
     return out;
+  }
+
+  // Думата след числото взета ли е от условието? („Колко монети…“ → „3 монети“; „През коя година…“ → „2007 г.“)
+  var WORD_SYN = { "г": "годин", "год": "годин", "лв": "лев", "ст": "стотин", "сек": "секунд", "с": "секунд", "мин": "минут", "ч": "час", "бр": "" };
+  function wordFromPrompt(word, prompt) {
+    var w = String(word || "").toLowerCase().replace(/[.,;:!?„“"']+$/g, "").replace(/^[„“"']+/, "").trim();
+    if (!w || /\d/.test(w) || w.split(/\s+/).length > 2) return false;
+    var p = String(prompt || "").replace(/<[^>]*>/g, " ").toLowerCase();
+    if (w === "%") return /процент|%/.test(p);
+    if (Object.prototype.hasOwnProperty.call(WORD_SYN, w)) return WORD_SYN[w] === "" ? true : p.indexOf(WORD_SYN[w]) >= 0;
+    if (w.length < 3) return false;
+    var stem = w.length > 5 ? w.slice(0, w.length - 2) : w.length > 3 ? w.slice(0, w.length - 1) : w;
+    return p.indexOf(stem) >= 0;
   }
 
   // Записва ПЪРВИЯ опит за текущата задача и преминава към следващата.
@@ -1120,7 +1192,7 @@ window.KOREN = window.KOREN || {};
     // Нечислов текст в числова задача: не е опит. Задачата остава текуща, нищо не се записва,
     // а верният отговор не се издава.
     if (res.invalid) {
-      return { correct: false, invalid: true, expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
+      return { correct: false, invalid: true, noUnit: !!res.noUnit, expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
     }
     var hinted = !!opts.usedHint;
     var timeMs = typeof opts.timeMs === "number" && isFinite(opts.timeMs) && opts.timeMs > 0 ? opts.timeMs : 0;
@@ -1131,9 +1203,11 @@ window.KOREN = window.KOREN || {};
     session.index++;
 
     var s = skillState(item.skillId, true);
+    var pts = session.noPoints || (session.provenAtStart && session.provenAtStart[item.skillId]) ? 0 : POINTS_CORRECT;
     s.attempts++;
-    if (res.correct) { s.correct++; s.points += POINTS_CORRECT; st().points += POINTS_CORRECT; }
+    if (res.correct) { s.correct++; s.points += pts; st().points += pts; }
     s.lastPracticed = now();
+    if (session.kind === "practice") s.practicedAt = now();
     var h = { t: now(), kind: session.kind, correct: res.correct, hint: hinted, g: guessProb(item.exercise) };
     if (timeMs) h.ms = Math.round(timeMs);
     if (conf) h.conf = conf;
@@ -1145,7 +1219,7 @@ window.KOREN = window.KOREN || {};
     return {
       correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
       explanation: item.exercise.explanation || "",
-      pointsDelta: res.correct ? POINTS_CORRECT : 0,
+      pointsDelta: res.correct ? pts : 0,
       done: session.index >= session.items.length,
       guessing: guessingSignal(session)
     };
@@ -1257,7 +1331,7 @@ window.KOREN = window.KOREN || {};
     function award(id, s, old, lv, inferred) {
       var attemptedOnly = old === 0 && lv === 1;            // 0 → „Опитано“ не е награда
       var delta = 0;
-      if (lv > old && !attemptedOnly && !inferred) { delta = POINTS_LEVELUP; s.points += delta; st().points += delta; }
+      if (lv > old && !attemptedOnly && !inferred && !session.noPoints) { delta = POINTS_LEVELUP; s.points += delta; st().points += delta; }
       sessionPoints += delta;
       if (attemptedOnly) attempted.push(id);
       else if (lv !== old) {
@@ -1271,7 +1345,7 @@ window.KOREN = window.KOREN || {};
       if (!(id in oldLevels)) oldLevels[id] = old;
       var wasDue = retestDue(s);
       var allGood = p.good === p.total;
-      sessionPoints += p.correct * POINTS_CORRECT;
+      if (!session.noPoints && !(session.provenAtStart && session.provenAtStart[id])) sessionPoints += p.correct * POINTS_CORRECT;
       if (placement) {
         // Тест за ниво: всички задачи на умението верни без подсказка → поне „Владее“. Грешка не сваля.
         plc.tested.push(id);
@@ -1367,6 +1441,11 @@ window.KOREN = window.KOREN || {};
       points: sessionPoints, changes: changes, attempted: attempted, kind: kind,
       unlocked: unlocked
     };
+    if (session.noPoints) { session.result.noPoints = true; session.result.repeatNote = REPEAT_NOTE; }
+    else if (session.provenAtStart && order.length && order.every(function (id) { return session.provenAtStart[id]; })) {
+      session.result.noPoints = true;
+      session.result.repeatNote = "Тези умения вече са доказани. Повторният тест ги проверява, но не носи точки.";
+    }
     if (placement) {
       session.result.placement = plc;
       session.result.inferred = plc.inferred.map(function (c) { return c.skillId; });
@@ -1704,9 +1783,38 @@ window.KOREN = window.KOREN || {};
   /* ------------------------------------------------------------------ */
 
   function exportProgress() { return JSON.stringify(st()); }
+  // Доклад 8, т. 2: строга проверка на файла с напредък. Друг JSON („Мой учебник“, произволен обект) → ok: false.
+  // checkProgressFile(json|obj) → {ok, reason?, skills, points, attempts, empty}
+  function checkProgressFile(json) {
+    var obj = json;
+    if (typeof json === "string") { try { obj = JSON.parse(json); } catch (e) { return { ok: false, reason: "Файлът не е валиден JSON." }; } }
+    var bad = { ok: false, reason: "Това не е файл с напредък от „Корен“." };
+    if (!isObj(obj) || obj.version !== 1 || typeof obj.format === "string" || "chapters" in obj) return bad;
+    // skills е задължително; activity и points — по избор (записи от v0.2 ги нямат), но с верен тип.
+    if (!isObj(obj.skills)) return bad;
+    if (obj.activity != null && !isObj(obj.activity)) return bad;
+    if (obj.points != null && !(typeof obj.points === "number" && isFinite(obj.points))) return bad;
+    obj = { skills: obj.skills, activity: obj.activity || {}, points: obj.points || 0 };
+    var ids = Object.keys(obj.skills), attempts = 0;
+    for (var i = 0; i < ids.length; i++) {
+      var s = obj.skills[ids[i]];
+      if (!/^[a-z][a-z0-9-]*\.[a-z0-9.-]+$/.test(ids[i]) || !isObj(s) || typeof s.level !== "number") return bad;
+      attempts += +s.attempts || 0;
+    }
+    var days = Object.keys(obj.activity);
+    for (var j = 0; j < days.length; j++) if (!/^\d{4}-\d{2}-\d{2}$/.test(days[j]) || !isObj(obj.activity[days[j]])) return bad;
+    return { ok: true, skills: ids.length, points: Math.max(0, Math.round(obj.points)), attempts: attempts,
+      empty: !ids.length && !days.length && !(obj.points > 0) };
+  }
+  // Има ли сегашният напредък нещо за губене?
+  function hasProgress() {
+    var S = st();
+    return Object.keys(S.skills).length > 0 || Object.keys(S.activity).length > 0 || S.points > 0;
+  }
   function importProgress(json) {
     var obj = json;
     if (typeof json === "string") { try { obj = JSON.parse(json); } catch (e) { return false; } }
+    if (!checkProgressFile(obj).ok) return false;
     var clean = sanitizeState(obj);
     if (!clean) return false;
     state = clean; save();
@@ -1741,6 +1849,384 @@ window.KOREN = window.KOREN || {};
   };
 
   /* ------------------------------------------------------------------ */
+  /* Клончета (v0.5): именувани части от дървото                        */
+  /* ------------------------------------------------------------------ */
+  // Видове по реда в интерфейса. auto — правят се сами (ядрото); останалите идват от data/branches.js.
+  var BRANCH_KINDS = [
+    { id: "all", title: "Цялото дърво", auto: true },
+    { id: "subject", title: "Предмети", auto: true },
+    { id: "grade", title: "Класове", auto: true },
+    { id: "package", title: "Пакети знание", prefix: "pkg." },
+    { id: "exam", title: "Подготовка за изпити", prefix: "exam." },
+    { id: "theme", title: "Междупредметни теми", prefix: "theme." },
+    { id: "experience", title: "Преживявания", prefix: "exp" },          // v0.6 (раздел 15.3): exp и exp.<курс>
+    { id: "textbook", title: "Учебници", auto: true },
+    { id: "standard", title: "Стандарти на МОН", prefix: "std." }
+  ];
+  var BRANCH_KIND = {};
+  BRANCH_KINDS.forEach(function (k, i) { k.rank = i; BRANCH_KIND[k.id] = k; });
+  var BRANCH_FIELDS = { id: 1, kind: 1, title: 1, summary: 1, icon: 1, parent: 1, skills: 1, select: 1, link: 1, note: 1, order: 1 };
+  var SELECT_FIELDS = { subjects: 1, grades: 1, units: 1, idPrefix: 1 };
+  var BRANCH_ID_RE = /^(pkg|exam|theme|std)(\.[a-z0-9][a-z0-9-]*)+$|^exp(\.[a-z0-9][a-z0-9-]*)*$/;
+
+  var bix = null;   // { sig, list:[...], byId:{}, ids:{ id → [skillId] } }
+  function branchSig() {
+    var c = content();
+    return signature() + "/" + (c.branches || []).length + "/" + (c.textbooks || []).length;
+  }
+  function rawBranches() { return (content().branches || []); }
+
+  // Ред в клончето: клас → предмет → ред в програмата (за клончета с няколко предмета).
+  function branchCmp(a, b) {
+    var I = ix(), sa = I.skills[a], sb = I.skills[b];
+    if (!sa || !sb) return 0;
+    return (sa.grade || 0) - (sb.grade || 0) || skillCmp(a, b);
+  }
+  function gradeSet(g) {
+    // [от, до] → обхват; число или [n] → един клас; повече от 2 числа → списък.
+    if (typeof g === "number") return function (x) { return x === g; };
+    if (!Array.isArray(g) || !g.length) return null;
+    if (g.length === 2) { var lo = Math.min(g[0], g[1]), hi = Math.max(g[0], g[1]); return function (x) { return x >= lo && x <= hi; }; }
+    return function (x) { return g.indexOf(x) >= 0; };
+  }
+  function arr(x) { return Array.isArray(x) ? x : (typeof x === "string" ? [x] : []); }
+  // Правило без нито едно условие не хваща нищо (иначе би хванало цялото дърво по грешка).
+  function selectFn(sel) {
+    if (!isObj(sel)) return null;
+    var subs = arr(sel.subjects), units = arr(sel.units), pre = arr(sel.idPrefix), gs = gradeSet(sel.grades);
+    if (!subs.length && !units.length && !pre.length && !gs) return null;
+    return function (s) {
+      if (subs.length && subs.indexOf(s.subject) < 0) return false;
+      if (gs && !gs(s.grade)) return false;
+      if (units.length || pre.length) {
+        if (units.indexOf(s.unitId) >= 0) return true;
+        return pre.some(function (p) { return typeof p === "string" && p && s.id.indexOf(p) === 0; });
+      }
+      return true;
+    };
+  }
+  function selectsOf(b) { return (Array.isArray(b.select) ? b.select : b.select ? [b.select] : []).map(selectFn).filter(Boolean); }
+
+  function buildBranches() {
+    var I = ix(), list = [], byId = {}, ids = {};
+    function add(b, skillIds) {
+      if (byId[b.id]) return false;
+      byId[b.id] = b; list.push(b);
+      if (skillIds) ids[b.id] = skillIds;
+      return true;
+    }
+    var allIds = Object.keys(I.skills).sort(branchCmp);
+    add({ id: "all", kind: "all", auto: true, title: "Цялото дърво на знанието", icon: "🌳", order: 0,
+      summary: "Всички умения от всички предмети и класове." }, allIds);
+    var bySubj = {}, byGrade = {};
+    allIds.forEach(function (id) {
+      var s = I.skills[id];
+      (bySubj[s.subject] = bySubj[s.subject] || []).push(id);
+      if (s.grade >= 1 && s.grade <= 12) (byGrade[s.grade] = byGrade[s.grade] || []).push(id);
+    });
+    getSubjects().forEach(function (s) {
+      add({ id: "subj." + s.id, kind: "subject", auto: true, subject: s.id, title: s.name || s.id, icon: s.icon || "",
+        summary: "Всички умения по „" + (s.name || s.id) + "“.", order: subjRank(s.id) }, bySubj[s.id] || []);
+    });
+    Object.keys(byGrade).map(Number).sort(function (a, b) { return a - b; }).forEach(function (g) {
+      add({ id: "grade." + g, kind: "grade", auto: true, grade: g, title: g + ". клас", icon: "",
+        summary: "Всички предмети за " + g + ". клас.", order: g }, byGrade[g]);
+    });
+    textbooks().forEach(function (tb, i) {
+      var p = textbookPath(tb), seen = {}, list2 = [];
+      p.chapters.forEach(function (c) { c.skills.forEach(function (id) { if (!seen[id]) { seen[id] = 1; list2.push(id); } }); });
+      var id = tb.id.indexOf("tb.") === 0 ? tb.id : "tb." + tb.id;
+      add({ id: id, kind: "textbook", auto: true, textbook: tb.id, subject: tb.subject, grade: +tb.grade, title: tb.title || tb.id, icon: "📕",
+        summary: [tb.publisher, tb.year].filter(Boolean).join(", "), note: tb.note || "", order: 100 + i }, list2);
+    });
+    // Записаните клончета (data/branches.js). Повтарящо се id, непознат вид или вид „auto“ се пропуска.
+    var reg = [];
+    rawBranches().forEach(function (raw, i) {
+      if (!isObj(raw) || typeof raw.id !== "string" || !BRANCH_ID_RE.test(raw.id)) return;
+      var k = BRANCH_KIND[raw.kind];
+      if (!k || k.auto || raw.id.indexOf(k.prefix) !== 0) return;
+      var b = {
+        id: raw.id, kind: raw.kind, auto: false,
+        title: typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : raw.id,
+        summary: typeof raw.summary === "string" ? raw.summary : "",
+        icon: typeof raw.icon === "string" ? raw.icon.slice(0, 8) : "",
+        parent: typeof raw.parent === "string" ? raw.parent : null,
+        note: typeof raw.note === "string" ? raw.note : "",
+        order: typeof raw.order === "number" && isFinite(raw.order) ? raw.order : 1000 + i
+      };
+      if (isObj(raw.link) && typeof raw.link.url === "string" && /^https:\/\/[^\s"'<>]+$/.test(raw.link.url)) {
+        b.link = { url: raw.link.url, label: typeof raw.link.label === "string" && raw.link.label.trim() ? raw.link.label.trim() : "Документът" };
+      }
+      if (!add(b, null)) return;
+      var set = {};
+      arr(raw.skills).forEach(function (id) { if (typeof id === "string" && I.skills[id]) set[id] = 1; });
+      var fns = selectsOf(raw);
+      if (fns.length) allIds.forEach(function (id) { var s = I.skills[id]; if (fns.some(function (f) { return f(s); })) set[id] = 1; });
+      ids[b.id] = Object.keys(set).sort(branchCmp);
+      reg.push(b);
+    });
+    // Родител: само съществуващо записано клонче, без цикли. Празен родител = обединение на децата.
+    reg.forEach(function (b) {
+      if (!b.parent) return;
+      var p = byId[b.parent];
+      if (!p || p.auto || b.parent === b.id) { b.parent = null; return; }
+      var seen = {}, cur = b.parent;
+      while (cur && !seen[cur]) {
+        if (cur === b.id) { b.parent = null; return; }
+        seen[cur] = 1;
+        cur = byId[cur] && !byId[cur].auto ? byId[cur].parent : null;
+      }
+    });
+    reg.forEach(function (b) { b.children = reg.filter(function (c) { return c.parent === b.id; }).map(function (c) { return c.id; }); });
+    function deep(id, guard) {
+      if (guard[id]) return [];
+      guard[id] = 1;
+      var own = ids[id] || [];
+      if (own.length) return own;
+      var set = {};
+      (byId[id].children || []).forEach(function (c) { deep(c, guard).forEach(function (x) { set[x] = 1; }); });
+      return Object.keys(set).sort(branchCmp);
+    }
+    reg.forEach(function (b) { if (!(ids[b.id] || []).length && b.children.length) ids[b.id] = deep(b.id, {}); });
+    list.forEach(function (b) { if (!b.children) b.children = []; });
+    bix = { sig: branchSig(), list: list, byId: byId, ids: ids };
+    return bix;
+  }
+  function bx() { if (!bix || bix.sig !== branchSig()) buildBranches(); return bix; }
+
+  // „Мой учебник“: всеки свой път е клонче tb.my.<…> (пази се в напредъка, затова не се кешира).
+  function customBranches() {
+    var C = pathsState().custom, out = [];
+    Object.keys(C).sort(function (a, b) { return (C[a].updated || 0) - (C[b].updated || 0); }).forEach(function (cid, i) {
+      var p = C[cid], subj = getSubject(p.subject), seen = {}, list = [];
+      (p.chapters || []).forEach(function (c) { (c.skills || []).forEach(function (id) { if (!seen[id] && getSkill(id)) { seen[id] = 1; list.push(id); } }); });
+      out.push({ b: { id: "tb.my." + cid.replace(/^custom:/, ""), kind: "textbook", auto: true, mine: true, custom: cid, subject: p.subject, grade: p.grade,
+        title: p.title || "Мой учебник", icon: "📒", summary: "Мой учебник" + (subj ? " · " + subj.name + ", " + p.grade + ". клас" : ""),
+        note: p.note || "", order: 500 + i, children: [] }, ids: list });
+    });
+    return out;
+  }
+  function findBranch(id) {
+    if (typeof id !== "string") return null;
+    var B = bx();
+    if (B.byId[id]) return { b: B.byId[id], ids: B.ids[id] || [] };
+    if (id.indexOf("tb.my.") === 0) return customBranches().filter(function (x) { return x.b.id === id; })[0] || null;
+    return null;
+  }
+  function pubBranch(b) {
+    var o = clone(b);
+    o.kindTitle = (BRANCH_KIND[b.kind] || {}).title || b.kind;
+    return o;
+  }
+
+  // branches({kind?, parent?, subject?}) → [{id, kind, kindTitle, title, summary, icon, parent, children, link, note, order, auto, …}]
+  // subject: само клончетата, в които има умения от предмета (без „Цялото дърво“ и класовете).
+  function branches(f) {
+    f = f || {};
+    var all = bx().list.map(function (b) { return { b: b, ids: bx().ids[b.id] || [] }; }).concat(customBranches());
+    return all.filter(function (x) {
+      if (f.kind && x.b.kind !== f.kind) return false;
+      if (f.parent !== undefined && (x.b.parent || null) !== (f.parent || null)) return false;
+      if (f.subject) {
+        if (x.b.kind === "all" || x.b.kind === "grade") return false;
+        var I = ix();
+        if (!x.ids.some(function (id) { return I.skills[id] && I.skills[id].subject === f.subject; })) return false;
+      }
+      if (f.skillId && x.ids.indexOf(f.skillId) < 0) return false;
+      return true;
+    }).sort(function (a, b) {
+      return BRANCH_KIND[a.b.kind].rank - BRANCH_KIND[b.b.kind].rank || a.b.order - b.b.order || (a.b.id < b.b.id ? -1 : 1);
+    }).map(function (x) { return pubBranch(x.b); });
+  }
+  function branch(id) { var x = findBranch(id); return x ? pubBranch(x.b) : null; }
+  // branchSkills(id) → [skillId] по реда: клас → предмет → програма (учебник: по главите). Непознато id → [].
+  function branchSkills(id) { var x = findBranch(id); return x ? x.ids.slice() : []; }
+  // branchMastery(id) → masteryOf (процент като при предмет) + branchId, subjects:[…], grades:[…]
+  function branchMastery(id) {
+    var x = findBranch(id);
+    if (!x) return null;
+    var I = ix(), list = x.ids.map(function (k) { return I.skills[k]; }).filter(Boolean);
+    var m = masteryOf(list), bs = {}, bg = {};
+    list.forEach(function (s) { (bs[s.subject] = bs[s.subject] || []).push(s); (bg[s.grade] = bg[s.grade] || []).push(s); });
+    m.branchId = x.b.id;
+    m.subjects = Object.keys(bs).sort(function (a, b) { return subjRank(a) - subjRank(b) || (a < b ? -1 : 1); }).map(function (k) {
+      var sm = masteryOf(bs[k]);
+      return { subject: k, percent: sm.percent, skills: sm.skills, planned: sm.planned, total: sm.total };
+    });
+    m.grades = Object.keys(bg).map(Number).sort(function (a, b) { return a - b; }).map(function (g) {
+      var gm = masteryOf(bg[g]);
+      return { grade: g, percent: gm.percent, skills: gm.skills, planned: gm.planned, total: gm.total };
+    });
+    return m;
+  }
+  // branchNext(id, limit=3, opts) → [{skillId, reason, kind, branchId}] — учене по клонче:
+  // първо започнатото (ниво 1–2), после първото недоказано отключено умение – най-близо до класа
+  // (класът на клончето или opts.grade – „Твоят клас“); заключено → първата липсваща предпоставка.
+  // Ако пътят води далеч под класа (повече от 1 клас), първо се предлага „Тествай ме“ (kind "placement",
+  // skillId null), за да не пращаме ученик от 11. клас към „Числата до 20“.
+  function branchNext(id, limit, opts) {
+    limit = limit == null ? 3 : limit;
+    opts = opts || {};
+    var x = findBranch(id);
+    if (!x) return [];
+    var G = Number(x.b.grade) || Number(opts.grade) || 0;
+    var out = [], seen = {}, wantTest = false;
+    function gOf(sid) { return Number((getSkill(sid) || {}).grade) || 0; }
+    function tooLow(sid, ref) { var g = gOf(sid); return ref > 0 && g > 0 && g < ref - 1; }
+    function push(sid, reason, kind) { if (seen[sid] || out.length >= limit) return; seen[sid] = 1; out.push({ skillId: sid, reason: reason, kind: kind, branchId: x.b.id }); }
+    function pushTest() {
+      if (seen.__test || out.length >= limit) return;
+      seen.__test = 1;
+      out.push({ skillId: null, reason: "Първо се тествай: „Тествай ме“ ще отключи това, което вече знаеш.", kind: "placement", branchId: x.b.id });
+    }
+    var prac = x.ids.filter(isPracticable);
+    var pos = {};
+    prac.forEach(function (sid, i) { pos[sid] = i; });
+    if (G) {
+      // Най-близо до класа: първо същият клас, после по-долните (най-близкият първо), после по-горните.
+      prac = prac.slice().sort(function (a, b) {
+        var ga = gOf(a), gb = gOf(b);
+        var ka = ga === G ? 0 : ga < G ? 1 + (G - ga) : 100 + (ga - G);
+        var kb = gb === G ? 0 : gb < G ? 1 + (G - gb) : 100 + (gb - G);
+        return ka - kb || pos[a] - pos[b];
+      });
+    } else {
+      // Без клас: от по-ниския клас към по-високия (иначе тема като „Земята и Космосът“ почва от 8. клас).
+      prac = prac.slice().sort(function (a, b) { return (gOf(a) || 99) - (gOf(b) || 99) || pos[a] - pos[b]; });
+    }
+    prac.filter(function (sid) { var l = levelOf(sid); return l >= 1 && l <= 2 && isUnlocked(sid); })
+      .sort(function (a, b) { return (skillState(b).lastPracticed || 0) - (skillState(a).lastPracticed || 0); })
+      .slice(0, Math.max(1, Math.floor(limit / 2)))
+      .forEach(function (sid) { push(sid, "Продължи започнатото", "continue"); });
+    function firstMissing(sid, depth, guard) {
+      if (depth > 30 || guard[sid]) return null;
+      guard[sid] = 1;
+      var miss = prereqsOf(sid).filter(function (q) { return isPracticable(q) && levelOf(q) < 2; }).sort(branchCmp);
+      for (var i = 0; i < miss.length; i++) {
+        if (isUnlocked(miss[i])) return miss[i];
+        var d = firstMissing(miss[i], depth + 1, guard);
+        if (d) return d;
+      }
+      return null;
+    }
+    // Първо отключените умения в самото клонче (без такива далеч под класа); после липсващите предпоставки.
+    // Умения над класа (opts.grade/класа на клончето) идват последни: първо заключените от класа.
+    var locked = [], low = [], high = [];
+    for (var i = 0; i < prac.length && out.length < limit; i++) {
+      var sid = prac[i];
+      if (seen[sid] || levelOf(sid) >= 3) continue;
+      if (!isUnlocked(sid)) { if (locked.length < limit && !(G && gOf(sid) > G)) locked.push(sid); continue; }
+      if (levelOf(sid) === 0 && tooLow(sid, G)) { low.push(sid); wantTest = true; continue; }
+      if (levelOf(sid) === 0 && G && gOf(sid) > G) { high.push(sid); continue; }
+      push(sid, levelOf(sid) > 0 ? "Продължи започнатото" : "Следва в клончето", levelOf(sid) > 0 ? "continue" : "new");
+    }
+    locked.forEach(function (sid) {
+      if (out.length >= limit) return;
+      var m = firstMissing(sid, 0, {});
+      if (!m) return;
+      if (tooLow(m, G || gOf(sid))) { wantTest = true; low.push(m); return; }
+      push(m, "Нужно за „" + ((getSkill(sid) || {}).title || sid) + "“", "prereq");
+    });
+    if (wantTest) pushTest();
+    high.forEach(function (sid) { push(sid, "Напред: от " + gOf(sid) + ". клас", "ahead"); });
+    // Умения далеч под класа се предлагат само ако няма тест (напр. клонче без клас и без „Твоят клас“).
+    if (!wantTest) low.forEach(function (sid) { push(sid, "Преговор от " + gOf(sid) + ". клас", "review"); });
+    return out;
+  }
+
+  // Проверка на записаните клончета (ползва се от init и от валидатора).
+  // → {errors:[{id, msg}], warnings:[{id, msg}]}
+  function validateBranches() {
+    var errors = [], warnings = [], I = ix(), seen = {}, auto = {};
+    function E(id, m) { errors.push({ id: id, msg: m }); }
+    function W(id, m) { warnings.push({ id: id, msg: m }); }
+    bx().list.forEach(function (b) { if (b.auto) auto[b.id] = 1; });
+    var raws = rawBranches();
+    raws.forEach(function (b, i) {
+      var id = isObj(b) && typeof b.id === "string" ? b.id : "клонче " + (i + 1);
+      if (!isObj(b)) return E(id, "клончето трябва да е обект");
+      if (typeof b.id !== "string" || !b.id) return E(id, "липсва id");
+      if (auto[b.id] || /^(all$|subj\.|grade\.|tb\.)/.test(b.id)) return E(id, "id „" + b.id + "“ е запазено — ядрото прави само клончетата all, subj.*, grade.* и tb.*");
+      if (!BRANCH_ID_RE.test(b.id)) E(id, "id трябва да е pkg.<…>, exam.<…>, theme.<…>, std.<…> или exp[.<…>] (латиница, малки букви, цифри, тирета, точки)");
+      if (seen[b.id]) E(id, "повтарящо се id");
+      seen[b.id] = 1;
+      var k = BRANCH_KIND[b.kind];
+      if (!k) E(id, "непознат kind „" + b.kind + "“ (позволени: package, exam, theme, standard, experience)");
+      else if (k.auto) E(id, "kind „" + b.kind + "“ се прави само от ядрото" + (b.kind === "textbook" ? " (учебник — с KOREN.registerTextbook)" : ""));
+      else if (typeof b.id === "string" && b.id.indexOf(k.prefix) !== 0) E(id, "kind „" + b.kind + "“ иска id, което започва с „" + k.prefix + "“");
+      Object.keys(b).forEach(function (f) { if (!BRANCH_FIELDS[f]) W(id, "непознато поле „" + f + "“"); });
+      if (typeof b.title !== "string" || !b.title.trim()) E(id, "липсва title");
+      if (b.summary == null || b.summary === "") W(id, "липсва summary (едно изречение)");
+      else if (typeof b.summary !== "string") E(id, "summary трябва да е текст");
+      ["title", "summary", "note"].forEach(function (f) {
+        if (typeof b[f] !== "string") return;
+        if (/[<>]/.test(b[f])) E(id, f + ": без HTML (обикновен текст)");
+        if (/прогноз/i.test(b[f])) E(id, f + ": без „прогноза“ за оценка (раздел 14.2)");
+      });
+      if (b.icon != null && (typeof b.icon !== "string" || b.icon.length > 8)) W(id, "icon трябва да е един емоджи");
+      if (b.order != null && !(typeof b.order === "number" && isFinite(b.order))) E(id, "order трябва да е число");
+      if (b.note != null && typeof b.note !== "string") E(id, "note трябва да е текст");
+      if (b.skills != null) {
+        if (!Array.isArray(b.skills)) E(id, "skills трябва да е масив от id");
+        else {
+          var dup = {};
+          b.skills.forEach(function (sid) {
+            if (typeof sid !== "string" || !I.skills[sid]) return E(id, "несъществуващо умение „" + sid + "“");
+            if (dup[sid]) W(id, "умението " + sid + " е изброено два пъти");
+            dup[sid] = 1;
+          });
+        }
+      }
+      if (b.select != null) {
+        var sels = Array.isArray(b.select) ? b.select : [b.select];
+        if (!sels.length) E(id, "select е празен");
+        sels.forEach(function (s, j) {
+          var w = sels.length > 1 ? "select[" + j + "]" : "select";
+          if (!isObj(s)) return E(id, w + " трябва да е обект");
+          Object.keys(s).forEach(function (f) { if (!SELECT_FIELDS[f]) W(id, w + ": непознато поле „" + f + "“ (позволени: subjects, grades, units, idPrefix)"); });
+          if (!selectFn(s)) return E(id, w + " е празен — нужно е поне едно от subjects, grades, units, idPrefix");
+          arr(s.subjects).forEach(function (x) { if (!I.subjects[x]) E(id, w + ": непознат предмет „" + x + "“"); });
+          arr(s.units).forEach(function (x) { if (!I.units[x]) E(id, w + ": непознат раздел „" + x + "“"); });
+          if (s.grades != null) {
+            var gs = typeof s.grades === "number" ? [s.grades] : s.grades;
+            if (!Array.isArray(gs) || !gs.length || gs.some(function (g) { return !(g >= 1 && g <= 12 && g % 1 === 0); })) E(id, w + ": grades трябва да е [от, до] или списък от класове 1–12");
+          }
+          arr(s.idPrefix).forEach(function (p) {
+            if (typeof p !== "string" || !p) return E(id, w + ": празен idPrefix");
+            if (!Object.keys(I.skills).some(function (x) { return x.indexOf(p) === 0; })) E(id, w + ": idPrefix „" + p + "“ не хваща нито едно умение");
+          });
+          var f = selectFn(s), n = 0;
+          if (f) Object.keys(I.skills).forEach(function (x) { if (f(I.skills[x])) n++; });
+          if (f && !n) E(id, w + " не хваща нито едно умение");
+        });
+      }
+      if (b.link != null) {
+        if (!isObj(b.link) || typeof b.link.url !== "string") E(id, "link трябва да е { url, label }");
+        else {
+          if (!/^https:\/\/[^\s"'<>]+$/.test(b.link.url)) E(id, "link.url трябва да е https:// адрес");
+          if (typeof b.link.label !== "string" || !b.link.label.trim()) W(id, "липсва link.label");
+        }
+      }
+      if (b.kind === "standard" && !b.link) W(id, "стандартът няма link към документа");
+      if (b.parent != null && typeof b.parent !== "string") E(id, "parent трябва да е id на клонче");
+    });
+    // Родители, цикли и празни клончета — по вече построения индекс.
+    var B = bx();
+    raws.forEach(function (b) {
+      if (!isObj(b) || typeof b.id !== "string" || !B.byId[b.id] || B.byId[b.id].auto) return;
+      if (typeof b.parent === "string") {
+        var p = B.byId[b.parent];
+        if (!p) E(b.id, "непознат parent „" + b.parent + "“");
+        else if (p.auto) E(b.id, "parent трябва да е клонче от data/branches.js");
+        else if (B.byId[b.id].parent === null) E(b.id, "цикъл в parent");
+      }
+      if (b.skills == null && b.select == null && !B.byId[b.id].children.length) E(b.id, "клончето няма skills, select или под-клончета");
+      else if (!(B.ids[b.id] || []).length) E(b.id, "клончето е празно — няма нито едно умение");
+    });
+    return { errors: errors, warnings: warnings };
+  }
+
+  /* ------------------------------------------------------------------ */
   /* init                                                                */
   /* ------------------------------------------------------------------ */
 
@@ -1750,13 +2236,15 @@ window.KOREN = window.KOREN || {};
     var v = validateGraph();
     v.errors.forEach(function (e) { warn(e); });
     v.warnings.forEach(function (e) { warn(e); });
+    var vb = validateBranches();
+    vb.errors.forEach(function (e) { warn("Клонче " + e.id + ": " + e.msg); });
     applyDecay();
     K.engine._initialized = true;
     return { errors: v.errors, warnings: v.warnings, persistent: !memoryOnly };
   }
 
   K.engine = {
-    version: "0.3",
+    version: "0.5",
     LEVELS: LEVELS,
     INTERVALS: INTERVALS,
     RETEST_INTERVALS: RETEST_INTERVALS,
@@ -1780,17 +2268,21 @@ window.KOREN = window.KOREN || {};
     paths: paths, getPath: getPath, activePath: activePath, setActivePath: setActivePath,
     saveCustomPath: saveCustomPath, deleteCustomPath: deleteCustomPath, pathMastery: pathMastery,
     subjectMastery: subjectMastery, courseMastery: courseMastery, unitMastery: unitMastery, gradeMastery: gradeMastery,
+    BRANCH_KINDS: BRANCH_KINDS.map(function (k) { return { id: k.id, title: k.title, auto: !!k.auto }; }),
+    branches: branches, branch: branch, branchSkills: branchSkills, branchMastery: branchMastery, branchNext: branchNext,
+    validateBranches: validateBranches,
     totals: totals, activity: activity,
     guessingSignal: guessingSignal, calibration: calibration,
     storage: storage,
     on: on,
     exportProgress: exportProgress, importProgress: importProgress, resetProgress: resetProgress,
+    checkProgressFile: checkProgressFile, hasProgress: hasProgress,
     // Помощни (ползват се от валидатора и тестовете)
     validateExercise: validateExercise, validateGraph: validateGraph, checkHtml: checkHtml,
     normalizeText: normalizeText, parseNumber: parseNumber, splitUnit: splitUnit, unitMatches: unitMatches, makeRng: makeRng,
     isPersistent: function () { return !memoryOnly; },
     // Само за тестове: подмяна на часовника (fn → ms) и пренареждане на хранилището.
     _setNow: function (fn) { nowFn = typeof fn === "function" ? fn : function () { return Date.now(); }; },
-    _reload: function () { state = null; idx = null; load(); }
+    _reload: function () { state = null; idx = null; bix = null; load(); }
   };
 })(window.KOREN);

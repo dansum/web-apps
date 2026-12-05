@@ -326,13 +326,13 @@ window.KOREN = window.KOREN || {};
     if (e && typeof e.isUnlocked === "function") { var v = safe(function () { return e.isUnlocked(id); }, null); if (typeof v === "boolean") return v; }
     return true;
   }
-  M.nextOnPath = function (subjectId, grade) {
+  M.nextOnPath = function (subjectId, grade, onlyGrade) {
     subjectId = subjectId || focusSubject();
     if (!subjectId) return null;
     grade = gradeNum(grade) || preferredGrade(subjectId);
     if (!grade) return null;
     // активният път за класа; ако в него всичко е минато — следващите класове по програмата
-    var gs = gradesOf(subjectId).filter(function (g) { return g >= grade; });
+    var gs = onlyGrade ? [grade] : gradesOf(subjectId).filter(function (g) { return g >= grade; });
     if (gs.indexOf(grade) < 0) gs.unshift(grade);
     for (var k = 0; k < gs.length && k < 4; k++) {
       var g = gs[k], p = activePathOf(subjectId, g), ids = [];
@@ -490,6 +490,9 @@ window.KOREN = window.KOREN || {};
     ".mn-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.85rem;color:var(--mn-muted);margin:6px 0}",
     ".mn-legend span{display:inline-flex;align-items:center;gap:5px}.mn-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}",
     ".mn-subj{display:flex;align-items:center;gap:8px;font-weight:700}.mn-subj .mn-pct{margin-left:auto;font-variant-numeric:tabular-nums}",
+    ".mn-courses{align-items:start;gap:8px}.mn-course>summary .mn-pct{white-space:nowrap;flex-shrink:0}.mn-course>summary>span:nth-child(2){min-width:0}.mn-course>summary{cursor:pointer;list-style:none;min-height:32px}.mn-course>summary::-webkit-details-marker{display:none}" +
+    ".mn-course>summary::after{content:'▸';color:var(--mn-muted);margin-left:4px}.mn-course[open]>summary::after{content:'▾'}" +
+    ".mn-course[open]>summary{margin-bottom:8px}.mn-course>summary:focus-visible{outline:3px solid var(--mn-head);outline-offset:2px}",
     ".mn-course{border:1px solid var(--mn-line);border-radius:12px;padding:12px;background:var(--mn-card);min-width:0}",
     ".mn-course .mn-big{font-size:1.7rem;font-weight:700;color:var(--mn-head);line-height:1;font-variant-numeric:tabular-nums}",
     ".mn-course .mn-big small{font-size:.85rem;font-weight:400;color:var(--mn-muted);margin-left:6px}",
@@ -556,6 +559,10 @@ window.KOREN = window.KOREN || {};
     ".mn-legend .mn-planned-key{border:1px dashed var(--mn-l0-line);background:transparent}",
     ".mn-notes summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mn-notes .mn-note-list li{flex-wrap:wrap}.mn-tag.mn-warn-tag{background:var(--mn-warn-soft);color:var(--mn-warn-ink)}" +
     ".mn-tag.mn-retest{background:var(--mn-warn-soft);color:var(--mn-warn-ink)}.mn-tag.mn-path{background:var(--mn-rev-soft);color:var(--mn-rev-ink)}",
+    ".mn-subj-select{display:none;font:inherit;font-size:1rem;padding:8px 10px;border:2px solid var(--mn-line);border-radius:10px;background:var(--mn-card);color:var(--mn-ink);min-height:44px;width:100%;max-width:100%;margin-bottom:8px}" +
+    ".mn-review-opts{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 18px}.mn-review-opts label{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}" +
+    ".mn-review-opts input{width:20px;height:20px;accent-color:var(--mn-accent)}",
+    "@media (max-width:600px){.mn-subj-select{display:block}.mn-tabs.mn-subj-tabs{display:none}}",
     "@media (max-width:600px){.mn-card{padding:12px}.mn-cal-row{grid-template-columns:minmax(0,1fr) auto}.mn-cal-row .mn-bar{grid-column:1/-1;grid-row:2}}"
   ].join("\n");
   function injectStyle() {
@@ -702,7 +709,7 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(deleteCard(el));
   };
 
-  var CONF_NAMES = { 1: "Предполагам", 2: "Мисля, че", 3: "Сигурен съм" };   // същите като бутоните в ui.js
+  var CONF_NAMES = { 1: "Предполагам", 2: "Мисля, че знам", 3: "Сигурен съм" };   // същите като бутоните в ui.js
   var gridRedraw = null;
 
   function countsLine(c) {
@@ -724,9 +731,18 @@ window.KOREN = window.KOREN || {};
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-subj" },
       h("h3", { id: "mn-h-subj", text: "Ниво на курса" }),
       h("p", { class: "mn-muted", style: { marginTop: "-.3em" } }, "Всяко умение носи точки: Запознат 50, Владее 80, Усвоено 100. Процентът е колко от всички точки в курса имаш."));
-    var grid = h("div", { class: "mn-grid" });
+    // v0.4: 17 предмета. Всеки предмет е сгъваем ред; отворени са само започнатите.
+    card.appendChild(h("p", { class: "mn-muted", style: { marginTop: "-.3em", fontSize: ".9rem" } }, "Натисни предмет, за да видиш класовете и нивата в него."));
+    var grid = h("div", { class: "mn-grid mn-courses" });
+    function fold(s, pctText, open, body) {
+      return h("details", { class: "mn-course", open: open },
+        h("summary", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name),
+          h("span", { class: "mn-pct" }, pctText)),
+        body);
+    }
     subs.forEach(function (s) {
       var m = courseM(s.id), n = m.skills != null ? m.skills : m.counts.reduce(function (a, b) { return a + b; }, 0);
+      var started = (m.counts || []).some(function (c, i) { return i > 0 && c > 0; });
       var wc = weekChange(d, s.id);
       var btn = h("button", { type: "button", class: "mn-btn mn-ghost mn-small", style: { marginLeft: 0, marginTop: "6px" },
         "aria-label": "Раздели по " + s.name, onclick: function () {
@@ -736,21 +752,19 @@ window.KOREN = window.KOREN || {};
           if (hd) { hd.setAttribute("tabindex", "-1"); hd.scrollIntoView({ block: "start" }); hd.focus({ preventScroll: true }); }
         } }, "Раздели");
       if (!n) {
-        grid.appendChild(h("div", { class: "mn-course" },
-          h("div", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name)),
+        grid.appendChild(fold(s, "скоро", false, [
           h("div", { class: "mn-big" }, "скоро", h("small", null, m.planned ? m.planned + " умения предстоят" : "")),
           h("p", { class: "mn-muted", style: { margin: "4px 0" } }, "Уроците се подготвят. Уменията вече се виждат в картата на знанието."),
-          gradesGrid(s)));
+          gradesGrid(s)]));
         return;
       }
-      grid.appendChild(h("div", { class: "mn-course" },
-        h("div", { class: "mn-subj" }, h("span", { "aria-hidden": "true" }, s.icon || ""), h("span", null, s.name)),
+      grid.appendChild(fold(s, (m.percent || 0) + "%", started, [
         h("div", { class: "mn-big" }, (m.percent || 0) + "%", h("small", null, plural(n, "умение с урок", "умения с урок") + (m.planned ? " · " + m.planned + " предстоят" : ""))),
         levelBar(m.counts),
         countsLine(m.counts),
         deltaText(wc),
         gradesGrid(s),
-        h("div", null, btn)));
+        h("div", null, btn)]));
     });
     if (!subs.length) grid.appendChild(h("p", { class: "mn-muted", text: "Още няма заредени предмети." }));
     card.appendChild(grid);
@@ -1056,7 +1070,7 @@ window.KOREN = window.KOREN || {};
       subs.forEach(function (s) { var m = mastery(s.id), n = m.counts[1] + m.counts[2] + m.counts[3] + m.counts[4]; if (n > bestN) { bestN = n; best = s.id; } });
       progressSubject = best;
     }
-    var tabs = h("div", { class: "mn-tabs", role: "group", "aria-label": "Избери предмет" });
+    var tabs = h("div", { class: "mn-tabs mn-subj-tabs", role: "group", "aria-label": "Избери предмет" });
     var gradeBox = h("div", { class: "mn-tabs mn-gtabs", role: "group", "aria-label": "Избери клас" });
     var body = h("div");
     function drawGrades() {
@@ -1072,6 +1086,7 @@ window.KOREN = window.KOREN || {};
     function draw() {
       clear(body);
       Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-id") === progressSubject ? "true" : "false"); });
+      subjSel.value = progressSubject;
       drawGrades();
       var units = unitsOf(progressSubject), sk = orderedSkills(progressSubject), byUnit = {};
       if (progressGrade !== "all") sk = sk.filter(function (s) { return gradeNum(s.grade) === progressGrade; });
@@ -1113,13 +1128,17 @@ window.KOREN = window.KOREN || {};
       });
       if (!sk.length) body.appendChild(h("p", { class: "mn-muted", text: "Няма умения тук." }));
     }
+    // На телефон 17 бутона заемат цял екран — там е падащ списък (CSS показва едното или другото).
+    var subjSel = h("select", { class: "mn-subj-select", "aria-label": "Избери предмет",
+      onchange: function () { progressSubject = subjSel.value; progressGrade = null; draw(); } },
+      subs.map(function (s) { return h("option", { value: s.id }, (s.icon ? s.icon + " " : "") + s.name); }));
     subs.forEach(function (s) {
       tabs.appendChild(h("button", { type: "button", class: "mn-tab", "data-id": s.id, "aria-pressed": "false",
         onclick: function () { progressSubject = s.id; progressGrade = null; draw(); } }, (s.icon ? s.icon + " " : "") + s.name));
     });
     var lg = legend();
     lg.appendChild(h("span", null, h("i", { class: "mn-planned-key" }), "Предстои"));
-    card.appendChild(tabs); card.appendChild(gradeBox); card.appendChild(lg); card.appendChild(body);
+    card.appendChild(subjSel); card.appendChild(tabs); card.appendChild(gradeBox); card.appendChild(lg); card.appendChild(body);
     gridRedraw = draw;
     draw();
     return card;
@@ -1157,12 +1176,15 @@ window.KOREN = window.KOREN || {};
       r.onload = function () {
         var text = String(r.result || "");
         var obj = safe(function () { return JSON.parse(text); }, null);
-        var valid = obj && typeof obj === "object" && !Array.isArray(obj) && obj.version === 1 &&
-          (obj.skills == null || (typeof obj.skills === "object" && !Array.isArray(obj.skills))) &&
-          (obj.activity == null || (typeof obj.activity === "object" && !Array.isArray(obj.activity)));
-        if (!valid) { msg.textContent = "Този файл не е напредък от „Корен“. Нищо не е променено."; return; }
-        var nSkills = obj.skills ? Object.keys(obj.skills).length : 0;
-        var pts = typeof obj.points === "number" && obj.points >= 0 ? Math.round(obj.points) : 0;
+        // Строга проверка в ядрото (доклад 8, т. 2): файл от „Мой учебник“ или друг JSON не е напредък.
+        var chk = typeof e.checkProgressFile === "function" ? safe(function () { return e.checkProgressFile(obj); }, null) : null;
+        var valid = chk ? chk.ok : (obj && typeof obj === "object" && !Array.isArray(obj) && obj.version === 1 && typeof obj.format !== "string" &&
+          obj.skills && typeof obj.skills === "object" && !Array.isArray(obj.skills));
+        if (!valid) { msg.textContent = "Това не е файл с напредък. Нищо не е променено."; return; }
+        var nSkills = chk ? chk.skills : Object.keys(obj.skills).length;
+        var pts = chk ? chk.points : (typeof obj.points === "number" && obj.points >= 0 ? Math.round(obj.points) : 0);
+        var emptyFile = chk ? chk.empty : (!nSkills && !pts);
+        var haveNow = typeof e.hasProgress === "function" ? !!safe(function () { return e.hasProgress(); }, true) : true;
         pending = obj; msg.textContent = "";
         var yes = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-imp-yes" }, "Да, замени");
         var no = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Отказ");
@@ -1171,13 +1193,28 @@ window.KOREN = window.KOREN || {};
         panel.appendChild(h("div", null, yes, no));
         panel.hidden = false;
         no.addEventListener("click", function () { hidePanel(); msg.textContent = "Внасянето е отказано."; imp.focus(); });
-        yes.addEventListener("click", function () {
+        function doImport() {
           var data = pending; hidePanel();
           var res = safe(function () { var x = e.importProgress(JSON.stringify(data)); return x === undefined ? true : x; }, false);
-          if (res === false || (res && res.ok === false)) { msg.textContent = "Внасянето не успя — провери файла."; return; }
+          if (res === false || (res && res.ok === false)) { msg.textContent = "Внасянето не успя — провери файла. Нищо не е променено."; return; }
           M.renderProgressView(rootEl);
           var m2 = rootEl.querySelector("#mn-h-exp ~ .mn-msg") || rootEl.querySelector(".mn-msg");
           if (m2) m2.textContent = "Напредъкът е внесен.";
+        }
+        yes.addEventListener("click", function () {
+          // Празен файл върху истински напредък: второ, изрично потвърждение.
+          if (emptyFile && haveNow) {
+            clear(panel);
+            var yes2 = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-imp-yes2" }, "Да, изтрий напредъка");
+            var no2 = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Не, остави го");
+            panel.appendChild(h("p", null, h("b", null, "Внимание: "), "файлът е празен. Ако продължиш, целият ти сегашен напредък ще бъде изтрит. Сигурен ли си?"));
+            panel.appendChild(h("div", null, yes2, no2));
+            no2.addEventListener("click", function () { hidePanel(); msg.textContent = "Внасянето е отказано. Напредъкът ти е непроменен."; imp.focus(); });
+            yes2.addEventListener("click", doImport);
+            no2.focus();
+            return;
+          }
+          doImport();
         });
         no.focus();
       };
@@ -1200,7 +1237,8 @@ window.KOREN = window.KOREN || {};
     // 1) чакащото препитване — един елемент за всички доказани умения, които чакат
     var rd = retestDue().filter(function (id) { return !!skillById(id); });
     rd.forEach(function (id) { seen[id] = 1; });
-    if (rd.length) plan.push({ skillId: rd[0], kind: "retest", href: retestHref(), count: rd.length,
+    var retestItem = null;
+    if (rd.length) retestItem = ({ skillId: rd[0], kind: "retest", href: retestHref(), count: rd.length,
       why: "Препитване: " + plural(rd.length, "доказано умение чака", "доказани умения чакат") + ". Грешка сваля едно ниво — един преговор и си обратно. Да си спомниш навреме пази знанието за години." });
     // Избраният клас на ученика (началната страница → „Твоят клас“). Планът тръгва оттам.
     var sg = gradeNum(uiPrefs().grade);
@@ -1218,7 +1256,9 @@ window.KOREN = window.KOREN || {};
     if (fs && gradeSubs.indexOf(fs) > 0) { gradeSubs.splice(gradeSubs.indexOf(fs), 1); gradeSubs.unshift(fs); }
     // 2) следващото умение по активния път (МОН или учебник)
     var np = null;
-    if (sg && !subj) gradeSubs.some(function (sid) { np = safe(function () { return M.nextOnPath(sid, sg); }, null); return !!np; });
+    // Доклад 8, т. 3: при избран клас — само умения от този клас (без прескачане към 5. или 9. клас).
+    if (sg && !subj) gradeSubs.some(function (sid) { np = safe(function () { return M.nextOnPath(sid, sg, true); }, null); return !!np; });
+    else if (sg && subj) np = safe(function () { return M.nextOnPath(subj, sg, true); }, null);
     else np = safe(function () { return M.nextOnPath(subj); }, null);
     if (np && !seen[np.skillId]) {
       seen[np.skillId] = 1;
@@ -1248,7 +1288,7 @@ window.KOREN = window.KOREN || {};
       next = next.filter(function (x) {
         var sk = skillById(idOf(x)); if (!sk) return false;
         var g = gradeNum(sk.grade);
-        return (x && x.kind === "continue") || !g || g >= sg;
+        return (x && x.kind === "continue" && g <= sg) || !g || g === sg;
       });
       // нови отключени умения от избрания клас, по реда на програмата
       var have = {}; next.forEach(function (x) { have[idOf(x)] = 1; });
@@ -1278,7 +1318,17 @@ window.KOREN = window.KOREN || {};
       else reason += ". Да довършиш започнатото, докато е прясно, пести време.";
       return { skillId: id, kind: kind, why: reason };
     });
-    var i = 0, j = 0;
+    // Ред: първо умения от избрания клас (пътят и до още едно ново от класа), после препитване и преговор.
+    var j = 0;
+    if (sg) {
+      var lead = plan.filter(function (x) { return x.kind === "path"; }), rest = plan.filter(function (x) { return x.kind !== "path"; });
+      while (lead.length < 2 && j < news.length) {
+        var nx = news[j++], sk2 = skillById(nx.skillId);
+        if (nx && !seen[nx.skillId] && sk2 && gradeNum(sk2.grade) === sg) { seen[nx.skillId] = 1; lead.push(nx); }
+      }
+      plan = lead.concat(retestItem ? [retestItem] : [], rest);
+    } else if (retestItem) plan.unshift(retestItem);
+    var i = 0;
     while (plan.length < limit && (i < reviews.length || j < news.length)) {
       var pick = (plan.length % 2 === 0 && i < reviews.length) || j >= news.length ? reviews[i++] : news[j++];
       if (pick && pick.skillId && !seen[pick.skillId]) { seen[pick.skillId] = 1; plan.push(pick); }
@@ -1376,7 +1426,7 @@ window.KOREN = window.KOREN || {};
     });
     var card = h("section", { class: "mn-card", "aria-labelledby": "mn-h-conf" },
       h("h3", { id: "mn-h-conf", text: "Колко си сигурен?" }),
-      h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Сигурен съм“, „Мисля, че“ или „Предполагам“. Изборът е по желание. Така се учиш да усещаш какво знаеш."),
+      h("p", { class: "mn-muted" }, "Преди да провериш отговора, избери: „Сигурен съм“, „Мисля, че знам“ или „Предполагам“. Изборът е по желание. Така се учиш да усещаш какво знаеш."),
       h("label", { class: "mn-switch", for: "mn-conf-on" }, box, "Питай ме преди всеки отговор"),
       msg);
     if (c.total) card.appendChild(h("p", { class: "mn-verdict" }, v.text));
@@ -1479,6 +1529,7 @@ window.KOREN = window.KOREN || {};
       h("label", { for: "mn-g-subj" }, "Предмет", sel),
       h("div", null, h("button", { type: "submit", class: "mn-btn" }, g.set ? "Промени целта" : "Запази целта")));
     msg.id = "mn-goal-msg";
+    form.noValidate = true;   // нашето съобщение вместо невидимото балонче на браузъра
     card.appendChild(form); card.appendChild(msg);
     if (d.weeks.length) {
       var ul = h("ul", { class: "mn-list" });
@@ -1682,6 +1733,9 @@ window.KOREN = window.KOREN || {};
     nature: ["Какво е дадено и какво се търси? Запиши го първо с думи, после с числа.",
       "Провери мерните единици: еднакви ли са, преди да сравняваш или да смяташ?"]
   };
+  var RECALL_Q = ["Това е въпрос за факт от урока. Какво помниш за него? Ако не си сигурен(на), виж подсказката.",
+    "Прочети пак условието: какво точно се пита? Свържи го с урока."];
+  var SIMPLE_Q = "Прочети пак условието: какво точно се пита? Преброй или пресметни още веднъж, бавно.";
   /* Гимназиални теми по математика (и сродни): насочващ въпрос според вида на задачата. Никога не съдържа число. */
   var HS_MATH = [
     [/\b(sin|cos|tg|cotg|ctg)\b|синус|косинус|тангенс|котангенс/i, ["В коя четвърт е ъгълът? Какъв знак има функцията там?",
@@ -1692,9 +1746,14 @@ window.KOREN = window.KOREN || {};
     [/прогреси/i, ["Аритметична или геометрична е прогресията? Коя формула за n-тия член или за сбора важи?"]],
     [/вероятност/i, ["Колко са всички възможни случаи и колко от тях са благоприятни?", "Събитията независими ли са? Тогава умножаваш, а при „или“ — събираш."]],
     [/вектор/i, ["Начертай векторите. Как се събират — по правилото на триъгълника или на успоредника?"]],
-    [/квадратн[оа] уравнени|дискриминант|x\^?2|x²/i, ["Колко е дискриминантата? Тя казва колко корена има уравнението.", "Провери формулата за корените: знака пред b и знаменателя."]],
+    // Доклад 8, т. 5: по-точни правила — произведение = 0, съкращаване, квадратно уравнение, корен, степен.
+    [/\)\s*[.·×]?\s*\([^)]*\)\s*=\s*0|произведени[ея][^.?]*=\s*0/i, ["Произведението е нула, когато поне един множител е нула. Кога всеки множител става нула?"]],
+    [/съкрат|несъкратим/i, ["Разложи числителя и знаменателя на множители. Кой множител е общ?", "Има ли формула за съкратено умножение, която разлага числителя?"]],
+    [/квадратн[оа] уравнени|дискриминант/i, ["Колко е дискриминантата? Тя казва колко корена има уравнението.", "Провери формулата за корените: знака пред b и знаменателя."]],
     [/неравенств/i, ["Умножаваш или делиш на отрицателно число? Тогава знакът на неравенството се обръща."]],
-    [/степен|корен|√/i, ["Кое свойство на степените ползваш? Запиши го, преди да смяташ.", "Може ли изразът под корена да се представи като пълен квадрат?"]],
+    [/√|квадратен корен|корен квадратен|кубичен корен/i, ["Може ли изразът под корена да се представи като пълен квадрат?", "Кое правило за корените ползваш? Запиши го, преди да смяташ."]],
+    [/степен|<sup>/i, ["Кое свойство на степените ползваш? Запиши го, преди да смяташ."]],
+    [/уравнени|корен/i, ["Какво правиш и с двете страни на уравнението? Провери отговора, като го заместиш."]],
     [/функци/i, ["Замести стойността на аргумента във формулата на функцията. Провери скобите и знаците."]],
     [/(лице|обем|повърхнин)/i, ["Коя формула за лице или обем важи за тази фигура? Начертай я и отбележи дадените."]]
   ];
@@ -1746,6 +1805,8 @@ window.KOREN = window.KOREN || {};
     if (nums.some(function (x) { return near(x, u, tol); }) && !nums.some(function (x) { return nearAny(x); }))
       return subj === "history" ? { kind: "copied", q: "Това число е в условието, но там е за друго. За кое събитие пита въпросът?" }
         : { kind: "copied", q: "Това число вече е в условието. Какво трябва да направиш с него, за да стигнеш до търсеното?" };
+    // Въпрос за факт („Колко национални парка има…?“): без числа в условието няма сметка — питаме за урока.
+    if (!nums.length && subj !== "math") return { kind: "recall", q: pick(RECALL_Q) };
     var calcSubj = !subj || subj === "math" || subj === "physics" || subj === "chemistry" || subj === "nature";
     if (calcSubj && a !== 0 && u !== 0 && (u > 0) === (a > 0)) {
       var r = Math.log(Math.abs(u / a)) / Math.LN10, k = Math.round(r);
@@ -1754,10 +1815,13 @@ window.KOREN = window.KOREN || {};
           "Отговорът е в „" + plain(ex.unit) + "“. Има ли нужда да преобразуваш мерни единици?",
           "Погледни мерната единица (" + plain(ex.unit) + "). На колко от по-малките единици отговаря една по-голяма?"]) };
         return { kind: "magnitude", q: pick([
-          "Провери порядъка: къде е десетичната запетая? Направи груба прикидка — около колко трябва да е?",
+          "Провери порядъка: къде е десетичната запетая? Направи груба оценка — около колко трябва да е?",
           "Отговорът ти е " + (k > 0 ? "по-голям" : "по-малък") + " от очакваното с цял порядък. Коя стъпка умножава или дели на десет?"]) };
       }
     }
+    // Алгебра (има латинска променлива): въпрос по вида на задачата, не „кое действие“ (доклад 8, т. 5).
+    var P0 = plain(ex.prompt).toLowerCase();
+    if (subj === "math" && /(^|[^a-z])[xyabn]([^a-z]|$)/.test(P0)) { var hq0 = hsMathHint(P0); if (hq0) return { kind: "math-topic", q: pick(hq0) }; }
     // избрано друго действие?
     for (var i = 0; i < nums.length; i++) for (var j = 0; j < nums.length; j++) {
       if (i === j) continue;
@@ -1783,8 +1847,8 @@ window.KOREN = window.KOREN || {};
       "Почти. Провери последното действие — там често се крие малката разлика.",
       "Разликата е малка. Направи проверка: ако заместиш отговора си в условието, сходи ли се?"]) };
     if (rel > 0.5) return { kind: "far", q: pick([
-      "Направи прикидка: приблизително колко трябва да е отговорът? Твоят по-голям или по-малък е от нея?",
-      "Нека започнем отначало: какво е дадено и какво се търси? Опиши го с една фраза.",
+      "Направи груба оценка: приблизително колко трябва да е отговорът? Твоят по-голям или по-малък е от нея?",
+      "Нека започнем отначало: какво е дадено и какво се търси?",
       "Какъв би бил разумен отговор? Твоят изглежда далеч от него — коя стъпка би могла да го отклони?"]) };
     return { kind: "number", q: pick([
       "Запиши сметката ред по ред. Коя стъпка не си сигурен(на), че е вярна?",
@@ -2037,6 +2101,9 @@ window.KOREN = window.KOREN || {};
       else if (ex.type === "multi") r = multiHint(ex, userAnswer);
       else if (ex.type === "text") r = textHint(ex, userAnswer, subj);
     } catch (e) { r = null; }
+    // 1.–2. клас: кратък и прост въпрос вместо „дадено/търсено“ и порядъци.
+    var skObj = o.skillId ? safe(function () { return skillById(o.skillId); }, null) : null;
+    if (r && !invalid && skObj && +skObj.grade <= 2 && ex.type === "number" && ["empty", "format", "sign", "copied", "close", "letters"].indexOf(r.kind) < 0) r = { kind: "simple", q: SIMPLE_Q };
     if (invalid && r) return { message: leaks(r.q, ex) ? "Тук отговорът е число. Напиши го с цифри. Това не се брои за опит." : r.q,
       kind: "invalid", suggestHint: false, guessing: false, subject: subj, invalid: true };
     if (!r) r = { kind: "generic", q: SAFE_GENERIC[0] };
@@ -2086,7 +2153,9 @@ window.KOREN = window.KOREN || {};
   M.levelChangesNote = function (result) {
     var n = attemptedOf(result).length;
     if (n) return "Нивата не се качиха. " + attemptedLine(n) + " „Опитано“ не е оценка — само показва, че си започнал(а).";
-    return "Този път нивата не се промениха. Опитай пак — с всеки опит ставаш по-добър!";
+    var tot = result && +result.total || 0, ok = result && +result.correct || 0;
+    if (tot && ok === tot) return "Всичко е вярно! Нивото се вдига постепенно – върни се към умението след няколко дни.";
+    return "Този път нивата не се промениха. Всеки нов опит помага.";
   };
   var OLD_NOTE = "Този път нивата не се промениха.";
   /* Временно: докато Интерфейс не ползва levelChangesNote, поправяме стария ред в екрана с резултата. */
@@ -2387,7 +2456,7 @@ window.KOREN = window.KOREN || {};
       return [st.name].concat(st.cells.map(function (c) { return levelName(c.level); }),
         [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.overdue, st.me ? "не" : "да"]);
     }));
-    return "﻿" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+    return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
   };
 
   var ALL = "__all";
@@ -2457,7 +2526,7 @@ window.KOREN = window.KOREN || {};
       return [st.me ? "Аз" : st.name].concat(ov.subjects.map(function (s) { return st.pct[s.id] || 0; }),
         [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.me ? "не" : "да"]);
     }));
-    return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+    return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
   }
   function renderOverview(wrap, el) {
     var ov = M.classOverview(teacherSel.grade);
@@ -2515,7 +2584,14 @@ window.KOREN = window.KOREN || {};
 
   /* Бележки към източниците — само за учители (ученикът вижда само документа и страницата).
      „клас по памет — за проверка“: класът не е сверен с учебната програма на МОН. */
-  function sourceNote(s) { return s && s.source && typeof s.source === "object" && s.source.note ? plain(String(s.source.note)) : ""; }
+  function sourceNote(s) { return s && s.source && typeof s.source === "object" && s.source.note ? teacherNote(plain(String(s.source.note))) : ""; }
+  // Вътрешната бележка на роя → текст за учителя (само в изгледа и CSV; данните не се пипат). Доклад 8, т. 8.
+  function teacherNote(t) {
+    return String(t || "").replace(/няма файл на стандарта в koren\/sources\s*[—–-]?\s*(за проверка)?/i, function (m, chk) {
+      return "Няма проверен стандарт" + (chk ? " – за проверка" : "");
+    });
+  }
+  M._teacherNote = teacherNote;
   function isCheckNote(t) { return /за проверка/i.test(t); }
   function notesCard(subjectIds, grade) {
     var rows = [];
@@ -2538,6 +2614,57 @@ window.KOREN = window.KOREN || {};
     box.appendChild(ul);
     if (rows.length > 200) box.appendChild(h("p", { class: "mn-muted", text: "Показани са първите 200. Избери предмет, за да видиш по-малко." }));
     return box;
+  }
+
+  /* ---------- Проверка на класа от учител (v0.4, раздел 13.4) ----------
+     Таблица с всички умения от каталога: учителят попълва „Верен клас?“ и „Коментар“.
+     UTF-8 с BOM и разделител „;“ — така се отваря направо в Excel с български настройки
+     (там запетаята е десетичен знак); LibreOffice и Google Таблици разпознават „;“ сами.
+     Файлът се прави в браузъра, без мрежа. */
+  var REVIEW_HEAD = ["Предмет", "Клас", "Раздел", "id", "Умение", "Източник", "Страница", "Бележка", "Верен клас?", "Коментар"];
+  function reviewRows(onlyCheck) {
+    var e = E(), rows = [];
+    subjects().forEach(function (su) {
+      allSkills(su.id).slice().sort(function (a, b) {
+        return (gradeNum(a.grade) || 0) - (gradeNum(b.grade) || 0) || (+a.order || 0) - (+b.order || 0);
+      }).forEach(function (s) {
+        var src = s.source && typeof s.source === "object" ? s.source : {};
+        var note = src.note ? teacherNote(plain(String(src.note))) : "";
+        if (onlyCheck && !isCheckNote(note)) return;
+        var u = safe(function () { return e.getUnit(s.unitId); }, null);
+        rows.push([su.name, gradeNum(s.grade) || "", u ? plain(u.title) : (s.unitId || ""), s.id, plain(s.title),
+          src.doc ? plain(String(src.doc)) : "", typeof src.page === "number" ? src.page : "", note, "", ""]);
+      });
+    });
+    return rows;
+  }
+  M.reviewCSV = function (onlyCheck) {
+    return "\uFEFF" + [REVIEW_HEAD].concat(reviewRows(!!onlyCheck)).map(function (r) {
+      return r.map(csvCell).join(";");
+    }).join("\r\n") + "\r\n";
+  };
+  function reviewCard() {
+    var nAll = reviewRows(false).length, nCheck = reviewRows(true).length;
+    var card = h("section", { class: "mn-card mn-review", "aria-labelledby": "mn-h-review" },
+      h("h3", { id: "mn-h-review", text: "Проверка на класа" }),
+      h("p", { class: "mn-muted", style: { marginTop: "-.3em" } },
+        "При " + plural(nCheck, "умение", "умения") + " класът е по памет и чака проверка от учител. " +
+        "Изтегли таблицата и попълни колоните „Верен клас?“ и „Коментар“. Файлът се отваря в Excel."));
+    var fs = h("fieldset", { class: "mn-review-opts" }, h("legend", { class: "sr-only" }, "Кои умения"));
+    var rCheck = h("input", { type: "radio", name: "mn-review", value: "check", id: "mn-review-check" });
+    var rAll = h("input", { type: "radio", name: "mn-review", value: "all", id: "mn-review-all" });
+    if (nCheck) rCheck.checked = true; else rAll.checked = true;
+    fs.appendChild(h("label", { for: "mn-review-check" }, rCheck, " Само „за проверка“ (" + nCheck + ")"));
+    fs.appendChild(h("label", { for: "mn-review-all" }, rAll, " Всички умения (" + nAll + ")"));
+    card.appendChild(fs);
+    var msg = h("p", { class: "mn-muted", role: "status", "aria-live": "polite" });
+    card.appendChild(h("div", null, h("button", { type: "button", class: "mn-btn", "data-review-csv": "", onclick: function () {
+      var only = rCheck.checked;
+      download("koren-proverka-na-klasa-" + (only ? "za-proverka-" : "vsichki-") + dateKey() + ".csv", M.reviewCSV(only), "text/csv;charset=utf-8");
+      msg.textContent = "Готово: " + plural(only ? nCheck : nAll, "ред", "реда") + " в таблицата.";
+    } }, "Изтегли таблица за проверка (CSV)")));
+    card.appendChild(msg);
+    return card;
   }
 
   M.renderTeacherView = function (el) {
@@ -2583,6 +2710,7 @@ window.KOREN = window.KOREN || {};
       ovRef = renderOverview(wrap, el);
       var ncAll = notesCard(subsG.map(function (s) { return s.id; }), teacherSel.grade);
       if (ncAll) wrap.appendChild(ncAll);
+      wrap.appendChild(reviewCard());
       return;
     }
 
@@ -2671,6 +2799,7 @@ window.KOREN = window.KOREN || {};
     wrap.appendChild(heat);
     var nc = notesCard([teacherSel.subject], teacherSel.grade);
     if (nc) wrap.appendChild(nc);
+    wrap.appendChild(reviewCard());
   };
 
   /* закачаме се към ядрото, щом е налично */

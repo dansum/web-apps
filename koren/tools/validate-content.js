@@ -14,17 +14,38 @@ var ROOT = process.env.KOREN_DOCS ? path.resolve(process.env.KOREN_DOCS) : path.
 var DATA = path.join(ROOT, "data");
 var errors = [], warnings = [];
 var FILTER = (process.argv[2] || "").replace(/\.js$/, "").toLowerCase();
-var FILE_SUBJECT = { "math.js": "math", "math-hs.js": "math", "nature.js": "nature", "physics.js": "physics", "chemistry.js": "chemistry", "biology.js": "biology", "history.js": "history", "bulgarian.js": "bulgarian", "bulgarian-hs.js": "bulgarian", "geography.js": "geography" };
+// Файл → предмети в него. Някои файлове (v0.4) носят по два предмета.
+var FILE_SUBJECTS = {
+  "math.js": ["math"], "math-hs.js": ["math"], "nature.js": ["nature"], "physics.js": ["physics"], "chemistry.js": ["chemistry"],
+  "biology.js": ["biology"], "history.js": ["history"], "bulgarian.js": ["bulgarian"], "bulgarian-hs.js": ["bulgarian"], "geography.js": ["geography"],
+  "world.js": ["world", "homeland"], "society.js": ["society"], "it.js": ["it"], "tech.js": ["tech"],
+  "philosophy.js": ["philosophy", "civics"], "arts.js": ["music", "art"]
+};
 // Втори файл на предмета (8.–12. клас): НЕ вика registerSubject — предметът идва от основния файл.
 var SECOND_FILE = { "math-hs.js": "math.js", "bulgarian-hs.js": "bulgarian.js" };
-var SUBJECT_FILE = {}; Object.keys(FILE_SUBJECT).forEach(function (f) { if (!SECOND_FILE[f]) SUBJECT_FILE[FILE_SUBJECT[f]] = f; });
+var SUBJECT_FILE = {}; Object.keys(FILE_SUBJECTS).forEach(function (f) { if (!SECOND_FILE[f]) FILE_SUBJECTS[f].forEach(function (s) { SUBJECT_FILE[s] = f; }); });
+// Имената са по спецификацията. Цветът и иконата на предмета в интерфейса идват от style.css (--subj-<id>) и ui.js
+// (раздел 13.4), затова цветът в registerSubject не се сравнява със спецификацията.
 var SPEC_SUBJECTS = {
-  math: { name: "Математика", color: "#2E7D32" }, physics: { name: "Физика", color: "#1565C0" },
-  chemistry: { name: "Химия", color: "#6A1B9A" }, biology: { name: "Биология", color: "#00897B" },
-  history: { name: "История", color: "#8D6E63" }, bulgarian: { name: "Български език и литература", color: "#C62828" },
-  geography: { name: "География", color: "#EF6C00" },
-  nature: { name: "Човекът и природата", color: null }   // цвят — по избор на агента
+  math: { name: "Математика" }, physics: { name: "Физика" }, chemistry: { name: "Химия" }, biology: { name: "Биология" },
+  history: { name: "История" }, bulgarian: { name: "Български език и литература" }, geography: { name: "География" },
+  nature: { name: "Човекът и природата" },
+  world: { name: "Околен свят" }, homeland: { name: "Родинознание" }, society: { name: "Човекът и обществото" },
+  it: { name: "Компютърно моделиране и ИТ" }, tech: { name: "Технологии и предприемачество" },
+  philosophy: { name: "Философия" }, civics: { name: "Гражданско образование" },
+  music: { name: "Музика" }, art: { name: "Изобразително изкуство" }
 };
+// Ред в таблиците (както в интерфейса) и кратки имена.
+var ORDER = ["math", "bulgarian", "world", "homeland", "nature", "society", "physics", "chemistry", "biology", "history", "geography", "philosophy", "civics", "it", "tech", "music", "art"];
+var SHORT = { math: "Математика", nature: "Чов. и природа", physics: "Физика", chemistry: "Химия", biology: "Биология", history: "История", bulgarian: "БЕЛ", geography: "География",
+  world: "Околен свят", homeland: "Родинознание", society: "Чов. и общество", it: "КМ и ИТ", tech: "Технологии", philosophy: "Философия", civics: "Гражданско",
+  music: "Музика", art: "Изобр. изкуство" };
+// Цветовете на предметите в интерфейса (style.css, :root, --subj-<id>).
+var UI_COLORS = {};
+try {
+  var css = fs.readFileSync(path.join(ROOT, "css", "style.css"), "utf8"), cm, cre = /--subj-([a-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{3,6})/g;
+  while ((cm = cre.exec(css))) UI_COLORS[cm[1]] = cm[2].toUpperCase();
+} catch (e) { /* няма style.css — проверката се пропуска */ }
 var GEN_RUNS = 200;   // пускания на всеки генератор
 
 // ---- Източници на МОН (за проверка на source.page) ----
@@ -60,7 +81,11 @@ var SRC = { naredba: [], programs: [], topics: {} };   // topics: "предме�
 var SRC_NAMES = {
   math: ["математика"], nature: ["човекът и природата"], physics: ["физика и астрономия", "физика"],
   chemistry: ["химия"], biology: ["биология"], history: ["история"], geography: ["география"],
-  bulgarian: ["български език"]
+  bulgarian: ["български език"],
+  world: ["околен свят"], homeland: ["родинознание"], society: ["човекът и обществото"],
+  it: ["компютърно моделиране и информационни технологии", "компютърно моделиране", "информационни технологии", "информатика"],
+  tech: ["технологии и предприемачество"], philosophy: ["философия"], civics: ["гражданско образование", "философия"],
+  music: ["по музика", "музика"], art: ["изобразително изкуство"]
 };
 var ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
 // → null (няма какво да се каже) | {level:"warn"|"aggr", msg}
@@ -72,10 +97,14 @@ function checkSourcePage(skill) {
   if (/наредба|(^|[\s(„])дос([\s,.)“]|$)/i.test(doc)) {
     var m = /прил(?:ожение)?\.?\s*(?:№\s*)?(\d+)/i.exec(doc), ent = null;
     if (m) ent = SRC.naredba.filter(function (e) { return e.appendix === +m[1]; })[0] || null;
-    if (!ent) ent = SRC.naredba.filter(function (e) {
-      var n = e.name.toLowerCase();
-      return names.some(function (x) { return n.indexOf(x) === 0 || low.indexOf(n) >= 0; });
-    })[0] || null;
+    // Първо документът, чието име се среща в source.doc (най-дългото — „Компютърно моделиране и ИТ“ преди „Компютърно моделиране“),
+    // после първото по имената на предмета.
+    if (!ent) ent = SRC.naredba.filter(function (e) { return low.indexOf(e.name.toLowerCase()) >= 0; })
+      .sort(function (a, b) { return b.name.length - a.name.length; })[0] || null;
+    if (!ent) names.some(function (x) {
+      ent = SRC.naredba.filter(function (e) { return e.name.toLowerCase().indexOf(x) === 0; })[0] || null;
+      return !!ent;
+    });
     if (!ent) return { level: "aggr", msg: "със source.page, който не може да се провери (предметът не е в sources/mon/index.json; ако няма страница — махнете page)" };
     if (page < ent.from || page > ent.to) return { level: "warn", msg: "source.page " + page + " е извън Наредба 5, прил. " + ent.appendix + " (" + ent.name + "): страници " + ent.from + "–" + ent.to };
     return null;
@@ -141,7 +170,8 @@ load("js/registry.js");
 if (!load("js/engine.js")) { report(); }
 
 // Ред на зареждане както в index.html; останалите файлове след тях по азбучен ред.
-var known = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "geography.js", "textbooks.js"];
+var known = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "geography.js",
+  "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js", "textbooks.js", "branches.js"];
 var dataFiles = fs.existsSync(DATA) ? fs.readdirSync(DATA).filter(function (f) { return /\.js$/.test(f); }) : [];
 dataFiles.sort(function (a, b) {
   var ia = known.indexOf(a), ib = known.indexOf(b);
@@ -157,6 +187,16 @@ var genOrigin = {}, curFile = null;
     if (genOrigin[name] && genOrigin[name] !== curFile) err("data/" + curFile, "генераторът „" + name + "“ вече е регистриран от " + genOrigin[name] + " и ще го подмени. Сложете префикс на предмета в името");
     else if (genOrigin[name]) err("data/" + curFile, "генераторът „" + name + "“ е регистриран два пъти");
     genOrigin[name] = curFile;
+    return reg.apply(this, arguments);
+  };
+})();
+// Клончета (v0.5): от кой файл идва всяко клонче.
+var branchOrigin = {};
+(function () {
+  var reg = win.KOREN.registerBranch;
+  if (typeof reg !== "function") return;
+  win.KOREN.registerBranch = function (b) {
+    if (b && typeof b.id === "string" && !branchOrigin[b.id]) branchOrigin[b.id] = curFile;
     return reg.apply(this, arguments);
   };
 })();
@@ -183,12 +223,14 @@ dataFiles.forEach(function (f) {
     });
     var top = /^(let|const|class)\s+([A-Za-z_$][\w$]*)/gm, mm;
     while ((mm = top.exec(src))) wrn("data/" + f, "глобално „" + mm[1] + " " + mm[2] + "“ на първо ниво — сблъсък с друг файл ще спре зареждането. Оградете файла в (function () { ... })();");
-    var subj = FILE_SUBJECT[f];
-    if (subj) {
-      c.skills.slice(before.s).forEach(function (s) { if (s && s.subject !== subj) err("data/" + f, "умението " + (s && s.id) + " е от предмет „" + (s && s.subject) + "“, а файлът е за „" + subj + "“"); });
-      c.units.slice(before.u).forEach(function (u) { if (u && u.subject !== subj) err("data/" + f, "разделът " + (u && u.id) + " е от предмет „" + (u && u.subject) + "“, а файлът е за „" + subj + "“"); });
+    var subjs = FILE_SUBJECTS[f];
+    if (subjs) {
+      var forWhat = subjs.map(function (x) { return "„" + x + "“"; }).join(" и ");
+      c.skills.slice(before.s).forEach(function (s) { if (s && subjs.indexOf(s.subject) < 0) err("data/" + f, "умението " + (s && s.id) + " е от предмет „" + (s && s.subject) + "“, а файлът е за " + forWhat); });
+      c.units.slice(before.u).forEach(function (u) { if (u && subjs.indexOf(u.subject) < 0) err("data/" + f, "разделът " + (u && u.id) + " е от предмет „" + (u && u.subject) + "“, а файлът е за " + forWhat); });
+      c.subjects.slice(before.sub).forEach(function (x) { if (x && subjs.indexOf(x.id) < 0) err("data/" + f, "регистрира предмет „" + x.id + "“, а файлът е за " + forWhat); });
       if (c.skills.length === before.s) err("data/" + f, "файлът не регистрира нито едно умение");
-      if (SECOND_FILE[f] && c.subjects.length > before.sub) err("data/" + f, "не викайте registerSubject — предметът „" + subj + "“ се регистрира в " + SECOND_FILE[f]);
+      if (SECOND_FILE[f] && c.subjects.length > before.sub) err("data/" + f, "не викайте registerSubject — предметът „" + subjs[0] + "“ се регистрира в " + SECOND_FILE[f]);
     }
   }
 });
@@ -198,7 +240,7 @@ var K = win.KOREN, E = K.engine, C = K.content;
 function where(id) { return origin["k:" + id] ? origin["k:" + id] + " › " + id : id; }
 
 // ---- 2. Предмети и раздели ----
-var SUBJECTS = { math: 1, nature: 1, physics: 1, chemistry: 1, biology: 1, history: 1, bulgarian: 1, geography: 1 };
+var SUBJECTS = SPEC_SUBJECTS;
 var subjIds = {};
 C.subjects.forEach(function (s) {
   if (!s || !s.id) return err("предмети", "предмет без id");
@@ -208,12 +250,14 @@ C.subjects.forEach(function (s) {
   if (!s.name || !s.color || !s.icon) err("предмет " + s.id, "липсва name, color или icon");
   var spec = SPEC_SUBJECTS[s.id];
   if (spec && s.name !== spec.name) wrn("предмет " + s.id, "името е „" + s.name + "“, а по спецификацията е „" + spec.name + "“");
-  if (spec && spec.color && String(s.color).toUpperCase() !== spec.color) wrn("предмет " + s.id, "цветът е " + s.color + ", а по спецификацията е " + spec.color);
+  if (s.color && !/^#[0-9A-Fa-f]{6}$/.test(String(s.color))) err("предмет " + s.id, "цветът трябва да е #RRGGBB (сега „" + s.color + "“)");
+  if (Object.keys(UI_COLORS).length && !UI_COLORS[s.id]) wrn("предмет " + s.id, "няма цвят --subj-" + s.id + " в css/style.css (за Интерфейс)");
 });
-SPEC_SUBJECTS && Object.keys(FILE_SUBJECT).forEach(function (f) {
-  var subj = FILE_SUBJECT[f];
-  if (SECOND_FILE[f]) return;
-  if (dataFiles.indexOf(f) >= 0 && !subjIds[subj]) err("data/" + f, "липсва KOREN.registerSubject({ id: \"" + subj + "\", ... })");
+Object.keys(FILE_SUBJECTS).forEach(function (f) {
+  if (SECOND_FILE[f] || dataFiles.indexOf(f) < 0) return;
+  FILE_SUBJECTS[f].forEach(function (subj) {
+    if (!subjIds[subj]) err("data/" + f, "липсва KOREN.registerSubject({ id: \"" + subj + "\", ... })");
+  });
 });
 var unitIds = {};
 C.units.forEach(function (u) {
@@ -264,7 +308,10 @@ C.skills.forEach(function (s) {
   } else if (!isPlainObj(s.source)) err(w, "source трябва да е обект { doc, page, topic, note }");
   else {
     if (typeof s.source.doc !== "string" || !s.source.doc.trim()) err(w, "source.doc трябва да е непразен текст (напр. „УП Математика, 5 кл.“ или „Наредба 5, прил. 3“)");
-    if (s.source.page != null && !(typeof s.source.page === "number" && s.source.page >= 1 && s.source.page % 1 === 0)) err(w, "source.page трябва да е цяло число ≥ 1 (или да липсва — не измисляйте страници)");
+    if (s.source.page === null) {
+      // page: null — „няма страница“; разрешено само с обяснение в note (раздел 13.1).
+      if (typeof s.source.note !== "string" || !s.source.note.trim()) err(w, "source.page е null без source.note — напишете защо няма страница (напр. „няма файл на стандарта в koren/sources — за проверка“)");
+    } else if (s.source.page !== undefined && !(typeof s.source.page === "number" && s.source.page >= 1 && s.source.page % 1 === 0)) err(w, "source.page трябва да е цяло число ≥ 1, null с note, или да липсва — не измисляйте страници");
     if (s.source.topic != null && typeof s.source.topic !== "string" && typeof s.source.topic !== "number") err(w, "source.topic трябва да е текст");
     if (s.source.note != null && typeof s.source.note !== "string") err(w, "source.note трябва да е текст");
     Object.keys(s.source).forEach(function (k) { if (["doc", "page", "topic", "note"].indexOf(k) < 0) wrn(w, "непознато поле source." + k); });
@@ -389,6 +436,38 @@ var tbIds = {};
     });
   });
 });
+
+// ---- 3в. Клончета (data/branches.js, раздел 14) ----
+var branchSummary = null;
+(function () {
+  if (typeof E.validateBranches !== "function") return err("ядро", "липсва engine.validateBranches");
+  function bw(id) { return (branchOrigin[id] || "branches.js") + " › " + id; }
+  var vb = E.validateBranches();
+  vb.errors.forEach(function (e) { err(bw(e.id), e.msg); });
+  vb.warnings.forEach(function (e) { wrn(bw(e.id), e.msg); });
+  var raw = C.branches || [];
+  raw.forEach(function (b) {
+    if (!b || typeof b.id !== "string") return;
+    if (b.kind === "exam" && !b.note) wrn(bw(b.id), "изпит без note (напр. „по учебните програми; изпитните програми на МОН не са сверени – за проверка“)");
+    if (b.kind === "standard" && b.link && typeof b.link.url === "string" && !/^https:\/\/mon\.bg\//.test(b.link.url)) wrn(bw(b.id), "връзката към стандарта не е към mon.bg — проверете адреса");
+  });
+  // Ядрото върху всяко клонче: умения, процент, тест за ниво, следващо умение.
+  var byKind = {};
+  E.branches().forEach(function (b) {
+    byKind[b.kind] = (byKind[b.kind] || 0) + 1;
+    var ids = E.branchSkills(b.id), m = E.branchMastery(b.id);
+    if (!m || m.total !== ids.length) err("ядро", "branchMastery(" + b.id + ") не брои уменията на клончето");
+    if (ids.some(function (id) { return !skillIds[id]; })) err("ядро", "branchSkills(" + b.id + ") връща несъществуващо умение");
+    if (!b.auto && !ids.length) return;
+    var hasReady = ids.some(function (id) { return E.isPracticable(id); });
+    var pl = E.startPlacement({ branch: b.id }, { seed: 5 });
+    if (hasReady && !pl.items.length) err("ядро", "тестът за ниво за клончето " + b.id + " е празен");
+    if (pl.items.some(function (it) { return ids.indexOf(it.skillId) < 0 || !E.isPracticable(it.skillId); })) err("ядро", "тестът за ниво за клончето " + b.id + " има умение извън клончето или planned");
+    if (hasReady && !E.branchNext(b.id, 1).length) err("ядро", "branchNext(" + b.id + ") не дава умение при нулев напредък");
+  });
+  ["all", "grade", "subject"].forEach(function (k) { if (!byKind[k]) err("ядро", "няма автоматични клончета от вид „" + k + "“"); });
+  branchSummary = byKind;
+})();
 
 // ---- 4. Цикли ----
 var color = {}, stack = [];
@@ -534,37 +613,45 @@ function report() {
   warnings = warnings.filter(function (e, i) { return warnings.indexOf(e) === i; });
   var allErrors = errors.length;
   if (FILTER) {
-    var mine = function (m) { var l = m.toLowerCase(); return l.indexOf(FILTER + ".js") >= 0 || l.indexOf(FILTER + ".") >= 0 || l.indexOf(" " + FILTER + ")") >= 0 || l.indexOf("(" + FILTER + ")") >= 0 || l.indexOf("предмет " + FILTER) >= 0; };
+    // Филтър по предмет или по файл: „arts“ хваща и music, и art; „music“ хваща и arts.js.
+    var toks = [FILTER].concat(FILE_SUBJECTS[FILTER + ".js"] || []);
+    if (SUBJECT_FILE[FILTER]) toks.push(SUBJECT_FILE[FILTER].replace(/\.js$/, ""));
+    var mine = function (m) {
+      var l = m.toLowerCase();
+      return toks.some(function (t) { return l.indexOf(t + ".js") >= 0 || l.indexOf(t + ".") >= 0 || l.indexOf(" " + t + ")") >= 0 || l.indexOf("(" + t + ")") >= 0 || l.indexOf("предмет " + t) >= 0 || l.indexOf("--subj-" + t) >= 0; });
+    };
     errors = errors.filter(mine); warnings = warnings.filter(mine);
   }
-  var names = { math: "Математика", nature: "Чов. и природа", physics: "Физика", chemistry: "Химия", biology: "Биология", history: "История", bulgarian: "БЕЛ", geography: "География" };
+  var names = SHORT;
   console.log("Корен — проверка на съдържанието");
   console.log("Файлове с данни: " + (dataFiles.length ? dataFiles.join(", ") : "няма"));
   console.log("");
-  console.log("Предмет        Умения  Planned Задачи  С генератор");
-  var ORDER = ["math", "nature", "physics", "chemistry", "biology", "history", "bulgarian", "geography"];
+  console.log("Предмет         Умения  Planned Задачи  С генератор");
   Object.keys(perSubject).sort(function (a, b) { var ia = ORDER.indexOf(a), ib = ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : 1); }).forEach(function (k) {
     var p = perSubject[k];
-    console.log(pad(names[k] || k, 15).slice(0, 15) + pad(String(p.skills), 8) + pad(String(p.planned || 0), 8) + pad(String(p.exercises), 8) + p.generators);
+    console.log(pad(names[k] || k, 16).slice(0, 16) + pad(String(p.skills), 8) + pad(String(p.planned || 0), 8) + pad(String(p.exercises), 8) + p.generators);
   });
   var nPlanned = Object.keys(perSubject).reduce(function (a, k) { return a + (perSubject[k].planned || 0); }, 0);
-  console.log(pad("ОБЩО", 15) + pad(String(Object.keys(skillIds).length), 8) + pad(String(nPlanned), 8) + pad(String(totalEx), 8) + Object.keys(C.generators).length + " генератора");
+  console.log(pad("ОБЩО", 16) + pad(String(Object.keys(skillIds).length), 8) + pad(String(nPlanned), 8) + pad(String(totalEx), 8) + Object.keys(C.generators).length + " генератора");
   // С урок / планирани по предмет и клас
   if (typeof perGrade !== "undefined" && Object.keys(perGrade).length) {
     console.log("");
     console.log("С урок / планирани по клас:");
-    var gl = "               "; for (var g = 1; g <= 12; g++) gl += pad(g + ".", 8);
+    var gl = "                "; for (var g = 1; g <= 12; g++) gl += pad(g + ".", 8);
     console.log(gl);
     Object.keys(perGrade).sort(function (a, b) { var ia = ORDER.indexOf(a), ib = ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : 1); }).forEach(function (k) {
-      if (FILTER && k !== FILTER && SUBJECT_FILE[k] !== FILTER + ".js" && !(FILTER.indexOf(k) === 0)) return;
-      var line = pad(names[k] || k, 15).slice(0, 15);
+      if (FILTER && !inFilter(k)) return;
+      var line = pad(names[k] || k, 16).slice(0, 16);
       for (var g2 = 1; g2 <= 12; g2++) { var c = perGrade[k][g2]; line += pad(c ? c.ready + "/" + c.planned : "·", 8); }
       console.log(line);
     });
   }
   console.log("Раздели: " + Object.keys(unitIds).length);
+  if (typeof branchSummary !== "undefined" && branchSummary) {
+    console.log("Клончета: " + (E.BRANCH_KINDS || []).map(function (k) { return k.title + " " + (branchSummary[k.id] || 0); }).join(" · "));
+  }
   if (typeof cross !== "undefined") {
-    var cs = Object.keys(cross).filter(function (k) { return !FILTER || k === FILTER; }).sort();
+    var cs = Object.keys(cross).filter(function (k) { return !FILTER || inFilter(k); }).sort();
     if (cs.length) {
       console.log("Връзки към други предмети:");
       cs.forEach(function (k) { console.log("  " + pad(names[k] || k, 13) + cross[k].length + ": " + cross[k].join("; ")); });
@@ -626,5 +713,7 @@ function lev(a, b) {
   }
   return prev[b.length];
 }
+// Предметът k попада ли във филтъра (по id на предмет или по име на файл)?
+function inFilter(k) { return k === FILTER || SUBJECT_FILE[k] === FILTER + ".js" || FILTER.indexOf(k) === 0 || (FILE_SUBJECTS[FILTER + ".js"] || []).indexOf(k) >= 0; }
 function isPlainObj(x) { return x !== null && typeof x === "object" && !Array.isArray(x); }
 function pad(s, n) { s = String(s); while (s.length < n) s += " "; return s; }
