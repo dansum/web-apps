@@ -1,0 +1,228 @@
+/* „Клас онлайн“ (по желание): ученикът изпраща напредъка си на сървъра на ОбР, учителят вижда класа.
+   Включва се само ако KOREN.config.classServer е зададен (js/config.js). Иначе enabled() е false и нищо не се изпраща.
+   Изпраща се само извадка от напредъка: нива, брой опити и верни, датите и последните 50 опита на умение
+   (верен ли е, подсказка, време, увереност). Без отговори, без ✦, без имена.
+   Сървърът и документите: koren/Клас-онлайн/. */
+(function () {
+  "use strict";
+  var K = window.KOREN = window.KOREN || {};
+  var C = K.classroom = {};
+  var SYNC_DELAY = 20000;          // най-много веднъж на 20 секунди
+  var HIST = 50;
+  var KINDS = { practice: 1, quiz: 1, challenge: 1, review: 1, retest: 1, placement: 1, exam: 1, checkup: 1 };
+
+  function E() { return K.engine; }
+  function base() {
+    var c = K.config && K.config.classServer;
+    if (typeof c !== "string") return "";
+    c = c.trim().replace(/\/+$/, "");
+    // Само HTTPS; HTTP само за проверка на това устройство.
+    return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(c) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(c) ? c : "";
+  }
+  C.enabled = function () { return !!base(); };
+
+  function lsGet(k) { try { var v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без запис */ } }
+  function profile() { var e = E(); try { return (e && e.currentProfile && e.currentProfile()) || "p1"; } catch (x) { return "p1"; } }
+  function studentKey() { return "koren.class.student." + profile(); }
+  var TEACHER_KEY = "koren.class.teacher";
+
+  function api(method, path, body, token, keepalive) {
+    if (!C.enabled()) return Promise.resolve({ ok: false, status: 0, data: { error: "„Клас онлайн“ не е включен." } });
+    var headers = {};
+    var opts = { method: method, headers: headers, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", mode: "cors" };
+    if (body !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    if (token) headers.Authorization = "Bearer " + token;
+    if (keepalive && opts.body && opts.body.length < 60000) opts.keepalive = true;
+    return fetch(base() + path, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, data: j || {} }; });
+    }, function () { return { ok: false, status: 0, data: { error: "Няма връзка със сървъра. Провери интернета." } }; });
+  }
+  function errText(res, fallback) { return (res && res.data && typeof res.data.error === "string" && res.data.error) || fallback || "Нещо не стана. Опитай пак."; }
+
+  /* ---------- Извадка от напредъка (същите полета, които пази сървърът) ---------- */
+  function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
+  C.snapshot = function () {
+    var e = E(), raw = null;
+    try { raw = JSON.parse(e.exportProgress()); } catch (x) { return null; }
+    if (!raw || typeof raw !== "object" || !raw.skills) return null;
+    var skills = {};
+    Object.keys(raw.skills).forEach(function (id) {
+      var s = raw.skills[id];
+      if (!s || typeof s !== "object") return;
+      var o = { level: num(s.level) || 0, attempts: num(s.attempts) || 0, correct: num(s.correct) || 0 };
+      ["lastPracticed", "nextReview", "practicedAt"].forEach(function (k) { if (num(s[k]) != null) o[k] = s[k]; });
+      if (s.inferred === true) o.inferred = true;
+      var hist = (Array.isArray(s.history) ? s.history.slice(-HIST) : []).filter(function (h) { return h && typeof h === "object"; }).map(function (h) {
+        var x = { t: num(h.t) || 0, correct: h.correct === true };
+        if (KINDS[h.kind]) x.kind = h.kind;
+        if (h.hint === true) x.hint = true;
+        if (num(h.ms) > 0) x.ms = Math.round(h.ms);
+        if (h.conf === 1 || h.conf === 2 || h.conf === 3) x.conf = h.conf;
+        if (num(h.g) != null && h.g >= 0 && h.g <= 1) x.g = Math.round(h.g * 1000) / 1000;
+        return x;
+      });
+      if (hist.length) o.history = hist;
+      skills[id] = o;
+    });
+    var act = {};
+    Object.keys(raw.activity || {}).forEach(function (k) {
+      var a = raw.activity[k];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !a || typeof a !== "object") return;
+      act[k] = { attempts: num(a.attempts) || 0, correct: num(a.correct) || 0, ms: num(a.ms) || 0 };
+    });
+    return { version: 1, skills: skills, activity: act };
+  };
+
+  /* ---------- Ученик ---------- */
+  // link: { code, label, grade, number, expires, token, lastSync, lastError }
+  C.link = function () {
+    var l = lsGet(studentKey());
+    if (!l || typeof l.token !== "string") return null;
+    if (l.expires && l.expires * 1000 < Date.now()) { lsSet(studentKey(), null); return null; }
+    return l;
+  };
+  function saveLink(l) { lsSet(studentKey(), l); }
+  var listeners = [];
+  C.onChange = function (cb) { if (typeof cb === "function") listeners.push(cb); };
+  function changed() { listeners.slice().forEach(function (cb) { try { cb(); } catch (e) { /* пропускаме */ } }); }
+
+  // join → {ok, error?, remote?: напредъкът на сървъра, ако мястото вече има данни}
+  C.join = function (code, number, pin) {
+    return api("POST", "/api/join", { code: String(code || ""), number: number, pin: String(pin || "") }).then(function (res) {
+      if (!res.ok) return { ok: false, error: errText(res) };
+      var d = res.data;
+      lastSent = null;
+      saveLink({ code: String(code || "").replace(/[\s-]/g, "").toUpperCase(), label: d.label, grade: d.grade, number: d.number,
+        expires: d.expires, token: d.token, lastSync: null, lastError: null });
+      if (d["new"]) return C.syncNow().then(function () { changed(); return { ok: true }; });
+      // Номерът вече има данни (друго устройство): питаме кой напредък да остане.
+      return api("GET", "/api/progress", undefined, d.token).then(function (g) {
+        var remote = g.ok && g.data && g.data.progress && Object.keys(g.data.progress.skills || {}).length ? g.data.progress : null;
+        if (!remote) return C.syncNow().then(function () { changed(); return { ok: true }; });
+        changed();
+        return { ok: true, remote: remote };
+      });
+    });
+  };
+  // Вземи напредъка от класа на това устройство (заменя местния).
+  C.useRemote = function (remote) {
+    var e = E();
+    var ok = false;
+    try { ok = e.importProgress(JSON.stringify(remote)) !== false; } catch (x) { ok = false; }
+    return ok;
+  };
+  C.leave = function () { lsSet(studentKey(), null); changed(); };
+  // Трие мястото на сървъра. Връзката на това устройство се маха веднага (дори без интернет).
+  C.deleteRemote = function () {
+    var l = C.link();
+    if (!l) return Promise.resolve({ ok: true });
+    lsSet(studentKey(), null);
+    changed();
+    return api("DELETE", "/api/progress", undefined, l.token, true).then(function (res) {
+      if (res.ok || res.status === 401) return { ok: true };
+      return { ok: false, error: errText(res) };
+    });
+  };
+
+  var timer = null, lastSent = null, busy = false;
+  function sig(s) { var t = JSON.stringify(s); var x = 2166136261; for (var i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return t.length + ":" + x; }
+  C.syncNow = function (keepalive) {
+    if (timer) { clearTimeout(timer); timer = null; }
+    var l = C.link();
+    if (!l || !C.enabled()) return Promise.resolve({ ok: false });
+    if (busy) { schedule(); return Promise.resolve({ ok: false, busy: true }); }
+    var snap = C.snapshot();
+    if (!snap) return Promise.resolve({ ok: false });
+    var sg = profile() + "|" + sig(snap);
+    if (sg === lastSent && !l.lastError) return Promise.resolve({ ok: true, same: true });
+    busy = true;
+    return api("PUT", "/api/progress", { progress: snap }, l.token, keepalive).then(function (res) {
+      busy = false;
+      if (!res.ok && res.status === 0) { var c0 = C.link(); if (c0 && c0.token === l.token) { c0.lastError = errText(res); saveLink(c0); changed(); } return { ok: false }; }
+      var cur = C.link();
+      if (!cur || cur.token !== l.token) return { ok: false };
+      if (res.status === 401) {
+        lsSet(studentKey(), null); changed();
+        return { ok: false, gone: true };
+      }
+      if (res.ok) { lastSent = sg; cur.lastSync = Date.now(); cur.lastError = null; }
+      else cur.lastError = errText(res);
+      saveLink(cur); changed();
+      return { ok: res.ok };
+    });
+  };
+  function schedule() {
+    if (!C.enabled() || !C.link()) return;
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; C.syncNow(); }, SYNC_DELAY);
+  }
+  C._hook = function () {
+    var e = E();
+    if (!e || typeof e.on !== "function" || C._hooked) return;
+    C._hooked = true;
+    e.on("progress", function (ev) {
+      if (ev && ev.reset) return;     // изтриване на напредъка: не пращаме празно (връзката се маха от „Изтрий моите данни“)
+      schedule();
+    });
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden" && timer) C.syncNow(true);
+    });
+  };
+
+  /* ---------- Учител ---------- */
+  function teacherList() {
+    var a = lsGet(TEACHER_KEY);
+    a = Array.isArray(a) ? a.filter(function (x) { return x && typeof x.key === "string" && !(x.expires && x.expires * 1000 < Date.now()); }) : [];
+    return a;
+  }
+  C.classes = function () { return teacherList().map(function (x) { return { code: x.code, label: x.label, grade: x.grade, expires: x.expires, key: x.key }; }); };
+  function remember(d, key) {
+    var a = teacherList().filter(function (x) { return x.key !== key; });
+    a.unshift({ code: d.code, label: d.label, grade: d.grade, expires: d.expires, key: key });
+    lsSet(TEACHER_KEY, a.slice(0, 20));
+  }
+  C.forgetClass = function (key) { lsSet(TEACHER_KEY, teacherList().filter(function (x) { return x.key !== key; })); };
+  C.createClass = function (label, grade) {
+    return api("POST", "/api/classes", { label: String(label || ""), grade: grade || null }).then(function (res) {
+      if (!res.ok) return { ok: false, error: errText(res) };
+      remember(res.data, res.data.teacherKey);
+      return { ok: true, cls: res.data };
+    });
+  };
+  // fetchClass(key) → {ok, cls: {code, label, grade, expires, students: [{number, updated, progress}]}}
+  C.fetchClass = function (key) {
+    key = String(key || "").trim();
+    if (!/^T-[A-Za-z0-9_-]{20,90}$/.test(key)) return Promise.resolve({ ok: false, error: "Ключът на учителя започва с „T-“. Провери го." });
+    return api("GET", "/api/teacher", undefined, key).then(function (res) {
+      if (!res.ok) {
+        if (res.status === 401) C.forgetClass(key);
+        return { ok: false, error: errText(res) };
+      }
+      remember(res.data, key);
+      return { ok: true, cls: res.data };
+    });
+  };
+  C.removeSeat = function (key, number) {
+    return api("DELETE", "/api/teacher/seat/" + (number | 0), undefined, key).then(function (res) {
+      return res.ok ? { ok: true, deleted: !!res.data.deleted } : { ok: false, error: errText(res) };
+    });
+  };
+  C.deleteClass = function (key) {
+    return api("DELETE", "/api/teacher", undefined, key).then(function (res) {
+      if (res.ok || res.status === 401) { C.forgetClass(key); return { ok: true }; }
+      return { ok: false, error: errText(res) };
+    });
+  };
+  C.fmtCode = function (c) { c = String(c || ""); return c.length === 6 ? c.slice(0, 3) + "-" + c.slice(3) : c; };
+  C.fmtDate = function (sec) {
+    if (!sec) return "";
+    var d = new Date(sec * 1000);
+    return d.getDate() + "." + (d.getMonth() + 1 < 10 ? "0" : "") + (d.getMonth() + 1) + "." + d.getFullYear();
+  };
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", C._hook);
+    else setTimeout(C._hook, 0);
+  }
+})();
