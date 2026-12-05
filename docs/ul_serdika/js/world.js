@@ -1,7 +1,7 @@
 // Builds the 3D scene from parsed OSM features.
 import * as THREE from './three.module.min.js';
 import { textTexture } from './textures.js';
-import { parseNum, pointInRing } from './osm.js';
+import { parseNum, pointInRing, panelLevels } from './osm.js';
 
 // ---------------------------------------------------------------- small helpers
 function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -193,6 +193,8 @@ const DRIVABLE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary
 const ROAD_W = { motorway: 20, trunk: 18, primary: 14, secondary: 11, tertiary: 9, unclassified: 7, residential: 7, living_street: 6, service: 4.2, road: 7, busway: 7,
   primary_link: 7, secondary_link: 7, tertiary_link: 6, pedestrian: 6, footway: 2.2, path: 1.8, cycleway: 2, steps: 2.4, track: 3, bridleway: 2 };
 const BAY = 3.4; // m, one window bay
+// prefab blocks: grey concrete in slightly different shades, a few repainted in pastels
+const PANEL_GREY = ['#d9d7d0', '#cfccc4', '#dcdad2', '#c8c6be', '#d4d0c6', '#e0ddd4', '#c4c2bb', '#e6dccb', '#dde3e3'];
 const PLASTER = ['#e8dcc2', '#d9c9a3', '#e6d3b3', '#cfc4b0', '#e9e1d2', '#d6b98c', '#c9b79c', '#dcd0bd', '#bfb6a8', '#e2c9a6', '#b9a68a', '#e3c4b5', '#e9d48f', '#a8a49c', '#d8cfc4', '#efe6d6', '#c7b49a', '#e0b7a0'];
 const CAR_COLORS = ['#b9bcbf', '#a7abb0', '#dcdcd8', '#1d1f22', '#1d1f22', '#1d1f22', '#5b6066', '#5b6066', '#2c3e66', '#8a1c1c', '#6d7174', '#2f4f3f', '#b8a07a', '#3a6aa0', '#9b9da0'];
 
@@ -234,7 +236,10 @@ export function buildWorld(F, ctx) {
   const offset = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
   const mats = {
     classic: lam({ map: T.facade.classic, vertexColors: true }),
-    panel: lam({ map: T.facade.panel, vertexColors: true }),
+    panel: lam({ map: T.facade.panelVarna || T.facade.panel, vertexColors: true }),
+    gable: lam({ map: T.facade.gable || T.facade.panel, vertexColors: true }),
+    modern: lam({ map: T.facade.modern || T.facade.glass, vertexColors: true }),
+    garage: lam({ map: T.facade.garage || T.facade.panel, vertexColors: true }),
     glass: new THREE.MeshPhongMaterial({ map: T.facade.glass, vertexColors: true, shininess: 80, specular: 0x667788 }),
     brick: lam({ map: T.facade.brick, vertexColors: true }),
     shop: lam({ map: T.ground.shop, vertexColors: true }),
@@ -539,7 +544,10 @@ export function buildWorld(F, ctx) {
     let minH = parseNum(t.min_height);
     const minLevel = parseNum(t['building:min_level']);
     let lv = levels, estimated = false;
-    if (!(lv > 0)) { if (H > 0) lv = Math.max(1, Math.round(H / 3.2)); else { lv = levelsDefault(kind, r); estimated = true; } }
+    if (!(lv > 0)) {
+      if (H > 0) lv = Math.max(1, Math.round(H / 3.2));
+      else { lv = (ctx.look === 'panel' ? panelLevels(kind, outer, r) : 0) || levelsDefault(kind, r); estimated = true; }
+    }
     if (!(H > 0)) H = lv * 3.15 + (lv >= 2 ? 0.9 : 0.4);
     if (['church', 'cathedral', 'mosque', 'synagogue'].includes(kind) && estimated) H = 12;
     if (!(minH >= 0)) minH = minLevel > 0 ? minLevel * 3.2 : 0;
@@ -560,14 +568,19 @@ export function buildWorld(F, ctx) {
     if (mat === 'glass' || (['office', 'commercial'].includes(kind) && lv >= 7 && r() < 0.6)) style = 'glass';
     else if (mat === 'brick') style = 'brick';
     else if ((kind === 'apartments' && lv >= 8) || mat === 'concrete' || mat === 'panel') style = 'panel';
-    const wallCol = parseColour(t['building:colour'] || t['building:color'], style === 'panel' ? '#d9d7d0' : PLASTER[hash(b.id) % PLASTER.length]);
+    if (ctx.look === 'panel' && !mat) {
+      if (['garage', 'garages'].includes(kind)) style = 'garage';
+      else if (['retail', 'commercial', 'supermarket', 'mall', 'office', 'industrial', 'warehouse', 'kiosk'].includes(kind) || t.shop) style = lv >= 4 && r() < 0.6 ? 'glass' : 'modern';
+      else if (lv >= 4 && kind !== 'house') style = 'panel';
+    }
+    const wallCol = parseColour(t['building:colour'] || t['building:color'], style === 'panel' ? (ctx.look === 'panel' ? PANEL_GREY[hash(b.id) % PANEL_GREY.length] : '#d9d7d0') : ['modern', 'garage'].includes(style) ? '#ffffff' : PLASTER[hash(b.id) % PLASTER.length]);
     if (style === 'glass') wallCol.set(t['building:colour'] ? wallCol : '#ffffff');
 
     // roof
     const small = Math.abs(ringArea(outer)) < 2500;
     if (!roofShape) {
       const flatKinds = ['garage', 'garages', 'kiosk', 'industrial', 'warehouse', 'retail', 'commercial', 'roof', 'carport', 'service', 'transformer_tower'];
-      roofShape = (lv <= 7 && !flatKinds.includes(kind) && style !== 'glass' && style !== 'panel' && small) ? 'hipped' : 'flat';
+      roofShape = (lv <= 7 && !flatKinds.includes(kind) && !['glass', 'panel', 'modern', 'garage'].includes(style) && small) ? 'hipped' : 'flat';
     }
     const pitched = ['hipped', 'gabled', 'half-hipped', 'mansard', 'gambrel', 'saltbox', 'round', 'skillion'].includes(roofShape);
     const perim = outer.reduce((s, p, i) => s + Math.hypot(outer[(i + 1) % outer.length][0] - p[0], outer[(i + 1) % outer.length][1] - p[1]), 0);
@@ -598,7 +611,7 @@ export function buildWorld(F, ctx) {
     if (hidden) continue;
     // walls
     const groundBand = !isPart || minH < 0.5;
-    const gH = minH < 0.5 && lv >= 2 && wallTop >= 6 && style !== 'glass' && kind !== 'house' ? 4.0 : 0;
+    const gH = minH < 0.5 && lv >= 2 && wallTop >= 6 && style !== 'glass' && kind !== 'house' && !(ctx.look === 'panel' && ['panel', 'modern', 'garage'].includes(style)) ? 4.0 : 0;
     rec.gH = gH;
     const upper = Math.max(1, gH ? lv - 1 : lv);
     const floorH = (wallTop - Math.max(gH, minH)) / upper;
@@ -614,7 +627,8 @@ export function buildWorld(F, ctx) {
         const y0 = Math.max(gH, minH), y1 = wallTop;
         if (y1 > y0 + 0.05) {
           const v0 = 0, v1 = (y1 - y0) / floorH * 0.25;
-          wb.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]], n, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], wallCol, owner);
+          const eb = style === 'panel' && ctx.look === 'panel' && L > 4 && L < 15 ? B.gable : wb; // short walls of a slab are blank end walls
+          eb.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]], n, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], wallCol, owner);
         }
         if (gH && groundBand) rec.groundEdges = (rec.groundEdges || []).concat([[p, q, n, L]]);
         // underside of raised parts
@@ -695,7 +709,21 @@ export function buildWorld(F, ctx) {
       }
     }
     // a few roof details on flat roofs: lift shaft / antenna
-    if (!pitched && roofShape === 'flat' && lv >= 4 && Math.abs(ringArea(outer)) > 150) {
+    if (ctx.look === 'panel' && style === 'panel' && roofShape === 'flat') {
+      // a lift machine room over every entrance (about every 25 m along the slab), antennas on some towers
+      let li = 0, lL = 0; for (let i = 0; i < outer.length; i++) { const Lq = Math.hypot(outer[(i + 1) % outer.length][0] - outer[i][0], outer[(i + 1) % outer.length][1] - outer[i][1]); if (Lq > lL) { lL = Lq; li = i; } }
+      const a = outer[li], b2 = outer[(li + 1) % outer.length], ux = (b2[0] - a[0]) / lL, uz = (b2[1] - a[1]) / lL, c = centroid(outer);
+      const nRooms = Math.max(1, Math.round(lL / 26)), ang = Math.atan2(ux, uz);
+      for (let k = 0; k < nRooms; k++) {
+        const s0 = (k + 0.5) / nRooms - 0.5, x = c[0] + ux * s0 * lL * 0.9, z = c[1] + uz * s0 * lL * 0.9;
+        if (!pointInRing([x, z], outer)) continue;
+        wb.geo(new THREE.BoxGeometry(4.2, 2.6, 3), M4(x, top + 1.3, z, ang), wallCol, owner);
+      }
+      if (lv >= 12 && r() < 0.45) {
+        B.curb.geo(new THREE.CylinderGeometry(0.12, 0.16, 7, 6), M4(c[0], top + 3.5, c[1]), col('#9a9ea2'), owner);
+        for (let k = 0; k < 3; k++) B.curb.geo(new THREE.BoxGeometry(0.35, 1.6, 0.12), M4(c[0] + Math.sin(k * 2.1) * 0.4, top + 6.2, c[1] + Math.cos(k * 2.1) * 0.4, k * 2.1), col('#e4e6e8'), owner);
+      }
+    } else if (!pitched && roofShape === 'flat' && lv >= 4 && Math.abs(ringArea(outer)) > 150) {
       const c = centroid(outer);
       if (pointInRing(c, outer)) {
         wb.geo(new THREE.BoxGeometry(3, 2.4, 2.6), M4(c[0], top + 1.2, c[1], r() * Math.PI), wallCol, owner);
@@ -739,7 +767,7 @@ export function buildWorld(F, ctx) {
     const m = b.mesh(mats[k], { cast: !isGround, receive: true });
     if (!m) continue;
     group.add(m);
-    if (['classic', 'panel', 'glass', 'brick', 'shop', 'plain', 'roofTiles', 'roofFlat', 'dome'].includes(k)) buildingMeshes.push(...(m.isGroup ? m.children : [m]));
+    if (['classic', 'panel', 'gable', 'modern', 'garage', 'glass', 'brick', 'shop', 'plain', 'roofTiles', 'roofFlat', 'dome'].includes(k)) buildingMeshes.push(...(m.isGroup ? m.children : [m]));
   }
 
   // ---------- signs (shop names, street names, house numbers, doors)
@@ -853,6 +881,7 @@ export function buildWorld(F, ctx) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   const doorMat = new THREE.MeshLambertMaterial({ map: doorTex });
+  const canopyB = new Batch();
   for (const n of F.nodes) {
     if (!n.tags.entrance && !n.tags.door) continue;
     const ne = nearestEdge(n.p, 1.2, (e) => !e.rec.hidden && e.L > 1.6);
@@ -864,7 +893,13 @@ export function buildWorld(F, ctx) {
     m.rotation.y = Math.atan2(ne.e.n[0], ne.e.n[1]);
     m.matrixAutoUpdate = false; m.updateMatrix();
     signGroup.add(m);
+    // entrances of prefab blocks have a small concrete canopy, often painted
+    if (ctx.look === 'panel' && ne.e.rec.style === 'panel') {
+      const ry = Math.atan2(ne.e.n[0], ne.e.n[1]), cx = ne.s.x + ne.e.n[0] * 0.8, cz = ne.s.z + ne.e.n[1] * 0.8;
+      canopyB.geo(new THREE.BoxGeometry(2.6, 0.16, 1.6), M4(cx, 2.75, cz, ry), col(['#c8653a', '#9aa0a6', '#7f9a8a', '#b8a27a'][hash(n.id) % 4]));
+    }
   }
+  { const cm = canopyB.mesh(lam({ color: 0xffffff })); if (cm) group.add(cm); }
 
   // ---------- helpers for props
   function insideBuilding(x, z, pad = 0) {
@@ -1192,6 +1227,44 @@ export function buildWorld(F, ctx) {
           carMx.push(M4(p[0], pos === 'half_on_kerb' ? 0.07 : 0, p[1], ry, sc, 1, sc));
           carCol.push(col(CAR_COLORS[Math.floor(rr() * CAR_COLORS.length)]));
           colliders.add([[p[0] - dx * 2.1, p[1] - dz * 2.1], [p[0] + dx * 2.1, p[1] + dz * 2.1], 0.85], p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3);
+        }
+      }
+    }
+  }
+  // districts of prefab blocks: cars stand in long rows on the parking lots and along the aisles between the blocks
+  if (ctx.look === 'panel') {
+    const rr = rng('lots');
+    const addCar = (x, z, ry) => {
+      if (carMx.length > 4500) return;
+      if (insideBuilding(x, z, 1.0) || treeNear.near(x, z, 2.0) || onRoad(x, z, -1.2)) return;
+      carMx.push(M4(x, 0, z, ry + (rr() - 0.5) * 0.08, 0.92 + rr() * 0.16, 1, 0.92 + rr() * 0.16));
+      carCol.push(col(CAR_COLORS[Math.floor(rr() * CAR_COLORS.length)]));
+      colliders.add([[x - Math.sin(ry) * 2.1, z - Math.cos(ry) * 2.1], [x + Math.sin(ry) * 2.1, z + Math.cos(ry) * 2.1], 0.85], x - 3, z - 3, x + 3, z + 3);
+    };
+    for (const a of F.areas) {
+      if (a.tags.amenity !== 'parking' || (a.tags.parking && a.tags.parking !== 'surface')) continue;
+      const ring = a.outer, A = Math.abs(ringArea(ring)); if (A < 60 || A > 30000) continue;
+      // rows along the longest side, nose to tail 2.6 m apart, rows 5.5 m apart
+      let li = 0, lL = 0; for (let i = 0; i < ring.length; i++) { const Lq = Math.hypot(ring[(i + 1) % ring.length][0] - ring[i][0], ring[(i + 1) % ring.length][1] - ring[i][1]); if (Lq > lL) { lL = Lq; li = i; } }
+      const p0 = ring[li], p1 = ring[(li + 1) % ring.length], ux = (p1[0] - p0[0]) / lL, uz = (p1[1] - p0[1]) / lL;
+      const bb = ring.reduce((m, p) => { const s = (p[0] - p0[0]) * ux + (p[1] - p0[1]) * uz, t2 = -(p[0] - p0[0]) * uz + (p[1] - p0[1]) * ux; return [Math.min(m[0], s), Math.min(m[1], t2), Math.max(m[2], s), Math.max(m[3], t2)]; }, [1e9, 1e9, -1e9, -1e9]);
+      for (let t2 = bb[1] + 2.6; t2 < bb[3] - 2.4; t2 += 5.6) for (let s = bb[0] + 1.6; s < bb[2] - 1.4; s += 2.6) {
+        if (rr() > 0.72) continue;
+        const x = p0[0] + ux * s - uz * t2, z = p0[1] + uz * s + ux * t2;
+        if (!pointInRing([x, z], ring)) continue;
+        addCar(x, z, Math.atan2(-uz, ux));
+      }
+    }
+    for (const l of roads) {
+      if (l.tags.highway !== 'service' || !['parking_aisle', undefined].includes(l.tags.service)) continue;
+      const w = l.width || 4.5;
+      for (let i = 0; i < l.pts.length - 1; i++) {
+        const a = l.pts[i], b = l.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 6) continue;
+        const dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
+        for (const side of [1, -1]) for (let s = 3; s < L - 3; s += 2.6) {
+          if (rr() > 0.55) continue;
+          const o = w / 2 + 2.4, x = a[0] + dx * s - dz * side * o, z = a[1] + dz * s + dx * side * o;
+          addCar(x, z, Math.atan2(-dz * side, dx * side));
         }
       }
     }
