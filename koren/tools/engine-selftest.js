@@ -829,6 +829,8 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   K.registerBranch({ id: "theme.kid", kind: "theme", parent: "theme.empty-parent", title: "Дете", summary: "s", skills: ["math.a.one"] });
   K.registerBranch({ id: "theme.multi", kind: "theme", title: "Две правила", summary: "s", select: [{ subjects: ["physics"] }, { grades: 4 }] });
   K.registerBranch({ id: "std.math", kind: "standard", title: "ДОС", summary: "s", select: { subjects: ["math"] }, link: { url: "https://mon.bg/x.pdf#page=3", label: "Наредба" } });
+  K.registerBranch({ id: "exp", kind: "experience", title: "Преживявания", summary: "s", skills: ["math.a.one"] });            // v0.6, раздел 15.3
+  K.registerBranch({ id: "exp.chp", kind: "experience", parent: "exp", title: "3D", summary: "s", skills: ["physics.m.speed"] });
   K.registerBranch({ id: "subj.math", kind: "subject", title: "Чуждо", summary: "s", select: { subjects: ["math"] } });   // запазено id → пропуска се
   K.registerBranch({ id: "pkg.bad", kind: "package", title: "Празно", summary: "s", select: {} });                        // празно правило → нищо
   K.registerBranch({ id: "theme.loop-a", kind: "theme", parent: "theme.loop-b", title: "A", summary: "s", skills: ["math.a.one"] });
@@ -857,10 +859,11 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(Eb.branch("няма") === null && Eb.branchMastery("няма") === null, "клончета: непознато id → null");
   eq(K.branch("pkg.math.alg").title, "Алгебра", "клончета: KOREN.branch");
   ok(K.branches({ kind: "exam" }).length === 2, "клончета: KOREN.branches({kind})");
-  eq(Eb.branches({ subject: "physics" }).map(function (b) { return b.id; }), ["subj.physics", "exam.x", "theme.multi"], "клончета: филтър по предмет (без all и класове)");
+  eq(Eb.branches({ subject: "physics" }).map(function (b) { return b.id; }), ["subj.physics", "exam.x", "theme.multi", "exp.chp"], "клончета: филтър по предмет (без all и класове)");
   var vb = Eb.validateBranches(), msgs = vb.errors.map(function (e) { return e.id + ": " + e.msg; }).join(" | ");
   ok(/subj\.math: id „subj\.math“ е запазено/.test(msgs) && /pkg\.bad: select е празен/.test(msgs) && /цикъл в parent/.test(msgs), "клончета: validateBranches хваща запазено id, празно правило, цикъл");
-  ok(!vb.errors.some(function (e) { return /^(pkg\.math\.alg|exam\.x|std\.math|theme\.multi)$/.test(e.id); }), "клончета: верните клончета нямат грешки" + " " + msgs);
+  ok(!vb.errors.some(function (e) { return /^(pkg\.math\.alg|exam\.x|std\.math|theme\.multi|exp|exp\.chp)$/.test(e.id); }), "клончета: верните клончета нямат грешки" + " " + msgs);
+  eq(Eb.branches({ kind: "experience" }).map(function (b) { return b.id; }), ["exp", "exp.chp"], "клончета: вид „experience“ (exp, exp.<курс>)");
 
   // Процент като при предмет; planned не се брои.
   var m0 = Eb.branchMastery("pkg.math.alg");

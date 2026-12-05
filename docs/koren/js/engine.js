@@ -1840,6 +1840,7 @@ window.KOREN = window.KOREN || {};
     { id: "package", title: "Пакети знание", prefix: "pkg." },
     { id: "exam", title: "Подготовка за изпити", prefix: "exam." },
     { id: "theme", title: "Междупредметни теми", prefix: "theme." },
+    { id: "experience", title: "Преживявания", prefix: "exp" },          // v0.6 (раздел 15.3): exp и exp.<курс>
     { id: "textbook", title: "Учебници", auto: true },
     { id: "standard", title: "Стандарти на МОН", prefix: "std." }
   ];
@@ -1847,7 +1848,7 @@ window.KOREN = window.KOREN || {};
   BRANCH_KINDS.forEach(function (k, i) { k.rank = i; BRANCH_KIND[k.id] = k; });
   var BRANCH_FIELDS = { id: 1, kind: 1, title: 1, summary: 1, icon: 1, parent: 1, skills: 1, select: 1, link: 1, note: 1, order: 1 };
   var SELECT_FIELDS = { subjects: 1, grades: 1, units: 1, idPrefix: 1 };
-  var BRANCH_ID_RE = /^(pkg|exam|theme|std)(\.[a-z0-9][a-z0-9-]*)+$/;
+  var BRANCH_ID_RE = /^(pkg|exam|theme|std)(\.[a-z0-9][a-z0-9-]*)+$|^exp(\.[a-z0-9][a-z0-9-]*)*$/;
 
   var bix = null;   // { sig, list:[...], byId:{}, ids:{ id → [skillId] } }
   function branchSig() {
@@ -2092,11 +2093,11 @@ window.KOREN = window.KOREN || {};
       if (!isObj(b)) return E(id, "клончето трябва да е обект");
       if (typeof b.id !== "string" || !b.id) return E(id, "липсва id");
       if (auto[b.id] || /^(all$|subj\.|grade\.|tb\.)/.test(b.id)) return E(id, "id „" + b.id + "“ е запазено — ядрото прави само клончетата all, subj.*, grade.* и tb.*");
-      if (!BRANCH_ID_RE.test(b.id)) E(id, "id трябва да е pkg.<…>, exam.<…>, theme.<…> или std.<…> (латиница, малки букви, цифри, тирета, точки)");
+      if (!BRANCH_ID_RE.test(b.id)) E(id, "id трябва да е pkg.<…>, exam.<…>, theme.<…>, std.<…> или exp[.<…>] (латиница, малки букви, цифри, тирета, точки)");
       if (seen[b.id]) E(id, "повтарящо се id");
       seen[b.id] = 1;
       var k = BRANCH_KIND[b.kind];
-      if (!k) E(id, "непознат kind „" + b.kind + "“ (позволени: package, exam, theme, standard)");
+      if (!k) E(id, "непознат kind „" + b.kind + "“ (позволени: package, exam, theme, standard, experience)");
       else if (k.auto) E(id, "kind „" + b.kind + "“ се прави само от ядрото" + (b.kind === "textbook" ? " (учебник — с KOREN.registerTextbook)" : ""));
       else if (typeof b.id === "string" && b.id.indexOf(k.prefix) !== 0) E(id, "kind „" + b.kind + "“ иска id, което започва с „" + k.prefix + "“");
       Object.keys(b).forEach(function (f) { if (!BRANCH_FIELDS[f]) W(id, "непознато поле „" + f + "“"); });

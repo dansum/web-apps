@@ -1818,6 +1818,9 @@ window.KOREN = window.KOREN || {};
           "Отговорът ти е " + (k > 0 ? "по-голям" : "по-малък") + " от очакваното с цял порядък. Коя стъпка умножава или дели на десет?"]) };
       }
     }
+    // Алгебра (има латинска променлива): въпрос по вида на задачата, не „кое действие“ (доклад 8, т. 5).
+    var P0 = plain(ex.prompt).toLowerCase();
+    if (subj === "math" && /(^|[^a-z])[xyabn]([^a-z]|$)/.test(P0)) { var hq0 = hsMathHint(P0); if (hq0) return { kind: "math-topic", q: pick(hq0) }; }
     // избрано друго действие?
     for (var i = 0; i < nums.length; i++) for (var j = 0; j < nums.length; j++) {
       if (i === j) continue;
@@ -2450,7 +2453,7 @@ window.KOREN = window.KOREN || {};
       return [st.name].concat(st.cells.map(function (c) { return levelName(c.level); }),
         [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.overdue, st.me ? "не" : "да"]);
     }));
-    return "﻿" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+    return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
   };
 
   var ALL = "__all";
@@ -2520,7 +2523,7 @@ window.KOREN = window.KOREN || {};
       return [st.me ? "Аз" : st.name].concat(ov.subjects.map(function (s) { return st.pct[s.id] || 0; }),
         [st.attempts ? Math.round(st.accuracy * 100) : "", st.attempts, st.lastActive == null ? "" : st.lastActive, st.me ? "не" : "да"]);
     }));
-    return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+    return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
   }
   function renderOverview(wrap, el) {
     var ov = M.classOverview(teacherSel.grade);
@@ -2578,7 +2581,14 @@ window.KOREN = window.KOREN || {};
 
   /* Бележки към източниците — само за учители (ученикът вижда само документа и страницата).
      „клас по памет — за проверка“: класът не е сверен с учебната програма на МОН. */
-  function sourceNote(s) { return s && s.source && typeof s.source === "object" && s.source.note ? plain(String(s.source.note)) : ""; }
+  function sourceNote(s) { return s && s.source && typeof s.source === "object" && s.source.note ? teacherNote(plain(String(s.source.note))) : ""; }
+  // Вътрешната бележка на роя → текст за учителя (само в изгледа и CSV; данните не се пипат). Доклад 8, т. 8.
+  function teacherNote(t) {
+    return String(t || "").replace(/няма файл на стандарта в koren\/sources\s*[—–-]?\s*(за проверка)?/i, function (m, chk) {
+      return "Няма проверен стандарт" + (chk ? " – за проверка" : "");
+    });
+  }
+  M._teacherNote = teacherNote;
   function isCheckNote(t) { return /за проверка/i.test(t); }
   function notesCard(subjectIds, grade) {
     var rows = [];
@@ -2616,7 +2626,7 @@ window.KOREN = window.KOREN || {};
         return (gradeNum(a.grade) || 0) - (gradeNum(b.grade) || 0) || (+a.order || 0) - (+b.order || 0);
       }).forEach(function (s) {
         var src = s.source && typeof s.source === "object" ? s.source : {};
-        var note = src.note ? plain(String(src.note)) : "";
+        var note = src.note ? teacherNote(plain(String(src.note))) : "";
         if (onlyCheck && !isCheckNote(note)) return;
         var u = safe(function () { return e.getUnit(s.unitId); }, null);
         rows.push([su.name, gradeNum(s.grade) || "", u ? plain(u.title) : (s.unitId || ""), s.id, plain(s.title),

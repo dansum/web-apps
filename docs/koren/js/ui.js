@@ -489,12 +489,27 @@ window.KOREN = window.KOREN || {};
   }
   // Сменя адреса без ново показване (филтри на картата и др.).
   function replaceHash(hash) {
-    try { history.replaceState(null, "", hash); } catch (e) { /* без история */ }
+    try { history.replaceState(history.state, "", hash); } catch (e) { /* без история */ }
+  }
+  // Доклад 8, т. 10: „Назад“ връща на същото място в дългия списък. Всеки запис в историята получава ключ
+  // (history.state.kk); преди нов екран пазим позицията на стария, а при връщане към запис с ключ я възстановяваме.
+  var scrollPos = {}, curKey = null, keySeq = 0;
+  function historyEntry() {
+    if (curKey) scrollPos[curKey] = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var st = history.state, k = st && typeof st === "object" && st.kk ? st.kk : null;
+    var restore = k && scrollPos[k] != null ? scrollPos[k] : null;
+    if (!k) {
+      k = "k" + (++keySeq) + "-" + Date.now().toString(36);
+      try { history.replaceState({ kk: k }, "", location.href); } catch (e) { /* без история */ }
+    }
+    curKey = k;
+    return restore;
   }
 
   function render() {
     var rawHash = location.hash || "";
     if (rawHash && rawHash.indexOf("#/") !== 0 && !firstRender) return; // напр. #main — не е маршрут
+    var restoreY = historyEntry();
     if (mapCleanup) { mapCleanup(); mapCleanup = null; }
     hideTooltip();
     var path = currentPath();
@@ -530,7 +545,7 @@ window.KOREN = window.KOREN || {};
     if (!handled) { setTitle("Няма такава страница"); app.innerHTML = notFound("тази страница"); }
 
     if (!firstRender) {
-      window.scrollTo(0, 0);
+      window.scrollTo(0, restoreY != null ? restoreY : 0);
       var h1 = app.querySelector("h1");
       if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }
     }
@@ -752,12 +767,14 @@ window.KOREN = window.KOREN || {};
   var BRANCH_KIND_FALLBACK = [
     { id: "all", title: "Цялото дърво" }, { id: "subject", title: "Предмети" }, { id: "grade", title: "Класове" },
     { id: "package", title: "Пакети знание" }, { id: "exam", title: "Подготовка за изпити" }, { id: "theme", title: "Междупредметни теми" },
+    { id: "experience", title: "Преживявания" },
     { id: "textbook", title: "Учебници" }, { id: "standard", title: "Стандарти на МОН" }
   ];
   var BRANCH_KIND_NOTE = {
     package: "Голяма тема в един предмет, през класовете.",
     exam: "Уменията по предметите и класовете на изпита.",
     theme: "Една тема, събрана от няколко предмета.",
+    experience: "Уменията, които виждаш в 3D преживяванията.",
     textbook: "Уменията по реда на учебник. „Мой учебник“ подреждаш ти.",
     standard: "Очакваните резултати по Наредба № 5 на МОН."
   };
@@ -1157,10 +1174,10 @@ window.KOREN = window.KOREN || {};
     return html + "</div>";
   }
 
-  function kmapLegend() {
+  function kmapLegend(anyPlanned) {
     var items = [0, 1, 2, 3, 4].map(function (n) { return '<span class="lg-item"><span class="kswatch lc-' + n + '"></span>' + esc(levelName(n)) + "</span>"; });
     items.push('<span class="lg-item"><span class="kswatch locked"></span>Заключено</span>');
-    items.push('<span class="lg-item"><span class="kswatch planned"></span>Скоро (урокът се подготвя)</span>');
+    if (anyPlanned !== false) items.push('<span class="lg-item"><span class="kswatch planned"></span>Скоро (урокът се подготвя)</span>');
     items.push('<span class="lg-item"><span class="line-sample dashed"></span>Връзка с друг предмет</span>');
     var open = (window.innerWidth || 1000) >= 700 ? " open" : "";
     return '<details class="map-legend-box"' + open + '><summary>Легенда</summary><div class="map-legend">' + items.join("") + "</div></details>";
@@ -1210,9 +1227,12 @@ window.KOREN = window.KOREN || {};
     var hidePlanned = !!st.hp;
     var showCross = st.cross !== undefined ? !!st.cross : (window.innerWidth || 1000) >= 700;
     var all = getSkillsF({});
+    // Доклад 8, т. 9: текстът и отметката за „скоро“ — само ако има такива умения.
+    var anyPlanned = all.some(function (sk) { return !canPractice(sk.id); });
+    if (!anyPlanned) hidePlanned = false;
 
     var html = '<h1 class="page-title">Карта на знанието</h1>' +
-      '<p class="lead">Всички умения по класове, по учебната програма на МОН. Бледите със „скоро“ още се подготвят.</p>' +
+      '<p class="lead">Всички умения по класове, по учебната програма на МОН.' + (anyPlanned ? " Бледите със „скоро“ още се подготвят." : "") + "</p>" +
       (hasBranches() ? '<p class="small map-branches">Учи по части от картата: <a href="#/branches" data-map-branches>клончета</a> – предмети, класове, теми, изпити.</p>' : "");
     html += '<div class="kfilters card">' +
       '<div class="kf-row"><span class="kf-label">Клас</span><div data-gchips>' + gradeChips(allGs, g) + "</div></div>" +
@@ -1223,11 +1243,11 @@ window.KOREN = window.KOREN || {};
       '<datalist id="map-skills">' + all.map(function (sk) { return '<option value="' + esc(sk.title) + '"></option>'; }).join("") + "</datalist>" +
       '<button type="submit" class="btn btn-secondary btn-small">Намери</button></form>' +
       '<label class="kf-check"><input type="checkbox" data-cross' + (showCross ? " checked" : "") + "> Линии между предметите</label>" +
-      '<label class="kf-check"><input type="checkbox" data-hide-planned' + (hidePlanned ? " checked" : "") + "> Скрий „скоро“</label></div>" +
+      (anyPlanned ? '<label class="kf-check"><input type="checkbox" data-hide-planned' + (hidePlanned ? " checked" : "") + "> Скрий „скоро“</label>" : "") + "</div>" +
       (mine ? "" : '<div class="kf-row kf-mine"><label for="map-mine">В кой клас си? Картата ще започва оттам.</label>' + gradeSelect("map-mine", 0, "Избери") + "</div>") +
       "</div>";
     html += '<p class="small muted" data-map-msg role="status" aria-live="polite"></p>';
-    html += '<div class="kmap-top"><p class="kmap-summary" data-kmap-summary></p></div>' + kmapLegend();
+    html += '<div class="kmap-top"><p class="kmap-summary" data-kmap-summary></p></div>' + kmapLegend(anyPlanned);
     html += '<div class="kmap" data-kmap></div>';
     app.innerHTML = html;
 
@@ -1361,7 +1381,8 @@ window.KOREN = window.KOREN || {};
       rerender();
     });
     app.querySelector("[data-cross]").addEventListener("change", function (ev) { showCross = ev.target.checked; persist(); drawLinks(null); });
-    app.querySelector("[data-hide-planned]").addEventListener("change", function (ev) { hidePlanned = ev.target.checked; rerender(); });
+    var hpBox = app.querySelector("[data-hide-planned]");
+    if (hpBox) hpBox.addEventListener("change", function (ev) { hidePlanned = ev.target.checked; rerender(); });
     var mineSel = app.querySelector("#map-mine");
     if (mineSel) mineSel.addEventListener("change", function () {
       var v = validGrade(mineSel.value); if (!v) return;
@@ -1378,15 +1399,15 @@ window.KOREN = window.KOREN || {};
       var msg = app.querySelector("[data-map-msg]");
       msg.textContent = "";
       if (!q) return;
-      var hit = null;
-      all.forEach(function (sk) { if (!hit && String(sk.title).toLowerCase() === q) hit = sk; });
-      all.forEach(function (sk) { if (!hit && String(sk.title).toLowerCase().indexOf(q) >= 0) hit = sk; });
-      if (!hit) { msg.textContent = "Няма умение с такова име. Опитай с друга дума."; return; }
+      // Доклад 8, т. 11: търсим по основата на думите (дроб/дроби/дробни) в заглавието и описанието.
+      var hits = searchSkills(all, q);
+      var hit = hits[0] || null;
+      if (!hit) { msg.textContent = "Няма умение с такава дума. Опитай с друга."; return; }
       var hg = validGrade(hit.grade);
       if (g !== "all" && hg !== g) { g = hg || "all"; app.querySelector("[data-gchips]").innerHTML = gradeChips(allGs, g); }
       if (s && s !== hit.subject) { s = ""; app.querySelector("[data-schips]").innerHTML = subjChips(s); }
       if (g === "all" && !s) { g = hg || "all"; app.querySelector("[data-gchips]").innerHTML = gradeChips(allGs, g); }
-      if (hidePlanned && !canPractice(hit.id)) { hidePlanned = false; app.querySelector("[data-hide-planned]").checked = false; }
+      if (hidePlanned && !canPractice(hit.id)) { hidePlanned = false; var hpb = app.querySelector("[data-hide-planned]"); if (hpb) hpb.checked = false; }
       rerender();
       var el = box.querySelector('[data-id="' + cssEsc(hit.id) + '"]');
       if (el) {
@@ -1399,6 +1420,20 @@ window.KOREN = window.KOREN || {};
       go.href = "#/skill/" + encodeURIComponent(hit.id);
       go.textContent = "Отвори урока";
       msg.appendChild(go);
+      if (hits.length > 1) {
+        var more = document.createElement("span");
+        more.className = "map-hits";
+        more.appendChild(document.createTextNode(" Още " + (hits.length - 1) + ": "));
+        hits.slice(1, 16).forEach(function (sk, i) {
+          if (i) more.appendChild(document.createTextNode(" · "));
+          var a = document.createElement("a");
+          a.href = "#/skill/" + encodeURIComponent(sk.id);
+          a.textContent = sk.title + (validGrade(sk.grade) ? " (" + validGrade(sk.grade) + " кл.)" : "");
+          more.appendChild(a);
+        });
+        if (hits.length > 16) more.appendChild(document.createTextNode(" и още " + (hits.length - 16) + "."));
+        msg.appendChild(more);
+      }
     });
 
     var lastW = window.innerWidth;
@@ -1411,6 +1446,26 @@ window.KOREN = window.KOREN || {};
     if (details) details.addEventListener("toggle", function () { drawLinks(null); });
     mapCleanup = function () { window.removeEventListener("resize", onResize); clearTimeout(resizeT); };
   }
+
+  // Основа на дума: без последните 1–2 букви (окончания), но поне 4 букви.
+  function wordStem(w) { return w.length <= 4 ? w : w.slice(0, Math.max(4, w.length - (w.length > 6 ? 3 : 2))); }
+  // Умения по думи: всяка дума (по основа) трябва да е в заглавието или описанието. Първо точно заглавие, после в заглавието.
+  function searchSkills(list, q) {
+    q = String(q || "").toLowerCase().replace(/[„“"'.,!?;:()]/g, " ").replace(/\s+/g, " ").trim();
+    if (!q) return [];
+    var stems = q.split(" ").filter(function (w) { return w.length >= 2; }).map(wordStem);
+    if (!stems.length) return [];
+    var out = [];
+    list.forEach(function (sk) {
+      var title = String(sk.title || "").toLowerCase(), text = title + " " + String(sk.summary || "").toLowerCase();
+      if (!stems.every(function (st) { return text.indexOf(st) >= 0; })) return;
+      var rank = title === q ? 0 : stems.every(function (st) { return title.indexOf(st) >= 0; }) ? 1 : 2;
+      out.push({ sk: sk, r: rank });
+    });
+    out.sort(function (a, b) { return a.r - b.r || (a.sk.grade | 0) - (b.sk.grade | 0); });
+    return out.map(function (o) { return o.sk; });
+  }
+  ui._searchSkills = searchSkills;
 
   function cssEsc(s) {
     s = String(s == null ? "" : s);
@@ -3220,6 +3275,13 @@ window.KOREN = window.KOREN || {};
     if (tgl && nav) tgl.addEventListener("click", function () {
       var open = nav.classList.toggle("open");
       tgl.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    // Доклад 8, т. 10: Esc затваря менюто на телефон и връща фокуса на бутона.
+    document.addEventListener("keydown", function (ev) {
+      if ((ev.key === "Escape" || ev.key === "Esc") && nav && nav.classList.contains("open")) {
+        nav.classList.remove("open");
+        if (tgl) { tgl.setAttribute("aria-expanded", "false"); tgl.focus(); }
+      }
     });
     window.addEventListener("hashchange", render);
     setupConsent();
