@@ -1,0 +1,158 @@
+/* Корен — игрови елементи (раздел 16.2). Собственик: агент „Игра“.
+   Ползва променливите от css/style.css (палитрата на ОбР). Тук са само нюансите за кожа и коса на аватара.
+   Първо за телефон. Текстът е поне 4,5:1. Състоянието не се показва само с цвят (✓, 🔒, текст). */
+
+:root {
+  /* Аватар: нюанси на кожата (от светъл към тъмен) и естествени цветове на косата */
+  --kg-skin-1: #FCE3CF;
+  --kg-skin-2: #F2C9A5;
+  --kg-skin-3: #DDA77B;
+  --kg-skin-4: #B97E52;
+  --kg-skin-5: #8D5A3A;
+  --kg-skin-6: #5E3B26;
+  --kg-hair-black: #2B2B2B;
+  --kg-hair-brown: #6B4226;
+  --kg-hair-blond: #E2B961;
+  --kg-hair-auburn: #A24E2A;
+  --kg-hair-grey: #A7A7A7;
+}
+
+.kg { font-family: inherit; color: var(--text); }
+.kg *, .kg *::before, .kg *::after { box-sizing: border-box; }
+.kg p { margin: 0 0 .5rem; line-height: 1.45; }
+.kg-h2 { color: var(--navy); font-size: 1.3rem; margin: 0 0 .5rem; line-height: 1.25; }
+.kg-h3 { color: var(--navy); font-size: 1.05rem; margin: 1.25rem 0 .5rem; }
+.kg-muted { color: var(--text-2); font-size: .95rem; }
+.kg-strong { font-weight: 700; }
+.kg-note { color: var(--text-2); font-size: .9rem; font-style: italic; margin-top: .5rem; }
+.kg-done { color: var(--btn); font-weight: 700; }
+.kg-svgwrap { display: inline-flex; line-height: 0; }
+.kg-avatar-svg { display: block; border-radius: 50%; }
+
+.kg-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 1rem; margin: 0 0 1rem;
+}
+
+/* ---------- „Успех“ и обобщение ---------- */
+.kg-summary-top { display: flex; align-items: center; gap: .9rem; margin-bottom: .6rem; }
+.kg-success { font-size: 1.9rem; font-weight: 700; color: var(--navy); margin: 0; line-height: 1.1; }
+.kg-star { color: var(--orange-large); }
+.kg-success-word { font-size: 1rem; color: var(--text-2); font-weight: 400; }
+
+/* ---------- Голяма награда ---------- */
+.kg-grand { border: 2px solid var(--accent); background: var(--accent-soft); }
+.kg-grand.is-open { border-color: var(--btn); background: var(--green-soft); }
+.kg-grand-top { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+.kg-grand-emoji { font-size: 2.4rem; line-height: 1; }
+.kg-kicker { text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; font-weight: 700; color: var(--orange-text); margin: 0; }
+.kg-grand .kg-muted, .kg-grand .kg-note { color: var(--text); }
+.kg-code-wrap { font-size: 1.1rem; }
+.kg-code {
+  display: inline-block; font-size: 1.25rem; letter-spacing: .08em; color: var(--navy);
+  background: var(--card); border: 2px dashed var(--navy); border-radius: 8px; padding: .2rem .6rem;
+  word-break: break-all;
+}
+.kg-btn {
+  display: inline-block; background: var(--btn); color: var(--white); font-weight: 700;
+  padding: .65rem 1.1rem; border-radius: 8px; text-decoration: none; min-height: 44px;
+}
+.kg-btn:hover { background: var(--btn-dark); }
+.kg-btn:focus-visible, .kg-part:focus-visible, .kg-toast-x:focus-visible, .kg-mini:focus-visible,
+.kg-toast-link:focus-visible, .kg-select:focus-visible, .kg-parents summary:focus-visible {
+  outline: 3px solid var(--navy); outline-offset: 2px;
+}
+
+/* ---------- Лента за напредък ---------- */
+.kg-bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: .25rem 0 .5rem; }
+.kg-bar-fill { display: block; height: 100%; background: var(--btn); border-radius: 4px; }
+
+/* ---------- Албум ---------- */
+.kg-ach-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr; gap: .6rem; }
+.kg-ach {
+  display: flex; gap: .75rem; align-items: flex-start;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .75rem;
+}
+.kg-ach.is-open { border: 2px solid var(--green-line); }
+.kg-ach.is-locked { background: var(--bg); border-style: dashed; border-color: var(--locked-line); }
+.kg-ach-emoji { font-size: 2rem; line-height: 1; flex: 0 0 2.4rem; text-align: center; }
+.kg-ach.is-locked .kg-ach-emoji { filter: grayscale(1); opacity: .45; }
+.kg-ach-body { min-width: 0; flex: 1; }
+.kg-ach-title { margin: 0 0 .2rem; font-size: 1rem; color: var(--navy); }
+.kg-ach-need { font-size: .95rem; }
+.kg-ach-ages { font-size: .85rem; color: var(--text-2); margin: 0 0 .25rem !important; }
+.kg-ach-reward { font-size: .9rem; color: var(--link); }
+.kg-ach-state { font-size: .9rem; color: var(--text-2); margin-bottom: .2rem !important; }
+
+.kg-parents summary { cursor: pointer; font-weight: 700; color: var(--navy); min-height: 44px; display: flex; align-items: center; }
+.kg-rules { padding-left: 1.2rem; margin: .5rem 0; }
+.kg-rules li { margin-bottom: .35rem; line-height: 1.45; }
+.kg-cap-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.kg-select {
+  font: inherit; color: var(--text); background: var(--card);
+  border: 1px solid var(--locked-line); border-radius: 8px; padding: .45rem .6rem; min-height: 44px;
+}
+
+/* ---------- Аватар ---------- */
+.kg-avatar-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .6rem; margin-bottom: 1rem; }
+.kg-avatar-preview .kg-avatar-svg { width: 160px; height: 160px; }
+.kg-status { min-height: 1.5em; color: var(--navy); font-weight: 700; }
+.kg-parts { border: 1px solid var(--line); border-radius: 12px; padding: .5rem .75rem .75rem; margin: 0 0 .9rem; background: var(--card); min-width: 0; }
+.kg-legend { font-weight: 700; color: var(--navy); padding: 0 .3rem; }
+.kg-part-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .5rem; }
+.kg-part {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .25rem;
+  font: inherit; font-size: .85rem; color: var(--text); background: var(--card);
+  border: 1px solid var(--locked-line); border-radius: 10px; padding: .5rem .3rem; min-height: 44px; cursor: pointer;
+  text-align: center; line-height: 1.2;
+}
+.kg-part:hover { border-color: var(--navy); }
+.kg-part.is-selected { border: 3px solid var(--navy); background: var(--navy-soft); font-weight: 700; }
+.kg-part.is-locked { background: var(--bg); border-style: dashed; cursor: help; }
+.kg-part.is-locked .kg-part-preview, .kg-part.is-locked .kg-swatch, .kg-part.is-locked .kg-part-emoji { opacity: .45; filter: grayscale(.6); }
+.kg-part-mark {
+  position: absolute; top: 4px; right: 4px; width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  background: var(--navy); color: var(--white); font-size: .8rem; line-height: 1.4rem; text-align: center;
+}
+.kg-part-lock { font-size: .78rem; color: var(--text-2); font-weight: 400; }
+.kg-swatch { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--locked-line); display: block; }
+.kg-part-emoji { font-size: 1.6rem; line-height: 1; }
+.kg-part-preview .kg-avatar-svg { width: 48px; height: 48px; }
+
+/* ---------- Малък аватар (за горната лента) ---------- */
+.kg-mini {
+  display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; color: var(--navy);
+  font-weight: 700; min-height: 44px; padding: 0 .25rem; border-radius: 22px;
+}
+.kg-mini .kg-avatar-svg { width: 36px; height: 36px; }
+
+/* ---------- Тостове ---------- */
+.kg-toasts {
+  position: fixed; left: .75rem; right: .75rem; bottom: .75rem; z-index: 1000;
+  display: flex; flex-direction: column; gap: .5rem; pointer-events: none;
+}
+.kg-toast {
+  pointer-events: auto; display: flex; align-items: center; gap: .6rem;
+  background: var(--navy); color: var(--white); border-radius: 12px; padding: .65rem .5rem .65rem .8rem;
+  box-shadow: 0 6px 20px var(--shade-lg); animation: kg-in .25s ease-out;
+}
+.kg-toast-big { border: 3px solid var(--accent); }
+.kg-toast-emoji { font-size: 1.6rem; line-height: 1; }
+.kg-toast-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; line-height: 1.35; }
+.kg-toast-link { color: var(--white); font-weight: 700; text-decoration: underline; }
+.kg-toast-x {
+  font: inherit; background: transparent; color: var(--white); border: 1px solid var(--on-dark-2);
+  border-radius: 8px; min-width: 44px; min-height: 44px; cursor: pointer;
+}
+@keyframes kg-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .kg-toast { animation: none; } }
+
+/* ---------- По-широки екрани ---------- */
+@media (min-width: 600px) {
+  .kg-ach-grid { grid-template-columns: repeat(2, 1fr); }
+  .kg-avatar-head { flex-direction: row; text-align: left; }
+  .kg-toasts { left: auto; right: 1rem; bottom: 1rem; width: 380px; }
+}
+@media (min-width: 960px) {
+  .kg-ach-grid { grid-template-columns: repeat(3, 1fr); }
+}
