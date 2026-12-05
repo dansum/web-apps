@@ -573,7 +573,7 @@ window.KOREN = window.KOREN || {};
     return 1e6 + ((u && typeof u.order === "number") ? u.order : 0) * 1000;
   }
 
-  var ALLOWED_TAGS = { p: 1, b: 1, i: 1, em: 1, strong: 1, ul: 1, ol: 1, li: 1, br: 1, sub: 1, sup: 1, code: 1, table: 1, tr: 1, td: 1, th: 1, thead: 1, tbody: 1 };
+  var ALLOWED_TAGS = { p: 1, b: 1, u: 1, i: 1, em: 1, strong: 1, ul: 1, ol: 1, li: 1, br: 1, sub: 1, sup: 1, code: 1, table: 1, tr: 1, td: 1, th: 1, thead: 1, tbody: 1 };
 
   // Проверка на HTML фрагмент: само разрешени тагове, без атрибути on*, без javascript:.
   function checkHtml(html) {
