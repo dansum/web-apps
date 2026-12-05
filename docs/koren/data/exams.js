@@ -1033,7 +1033,7 @@
     mirrorUrl: "https://danybon.com/wp-content/uploads/2025/05/dzi-bel_21052025.pdf",
     source: { publisher: "МОН", title: "Държавен зрелостен изпит по български език и литература, 21 май 2025 година (с ключ с верните отговори)", url: "https://www.mon.bg/nfs/2025/05/dzi-bel_21052025.pdf", page: null },
     mirror: "https://danybon.com/wp-content/uploads/2025/05/dzi-bel_21052025.pdf",
-    mirrors: ["http://r-news.bg/wp-content/uploads/2025/05/dzi-bel_21052025.pdf"],
+    mirrors: ["https://r-news.bg/wp-content/uploads/2025/05/dzi-bel_21052025.pdf"],
     verified: true,
     note: "Официалният адрес е от връзки в медийни статии; mon.bg не се отваря от средата. Сверено: условията и ключът в danybon.com и в r-news.bg са еднакви. Пропуснати: 13 (пунктуация в цял текст), 14–21 (към текстовете за четене и диаграмата), 29 и 30 (откъси от съвременни автори – само в документа), 35–38 и 40 (свободен отговор) – виж документа.",
     tasks: [
