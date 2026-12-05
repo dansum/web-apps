@@ -1192,13 +1192,15 @@ window.KOREN = window.KOREN || {};
   var REFERS = /всички|нито (един|едно|една)|и двете|изброените|горните|никой от|друг отговор|^[АБВГ](\s*(и|,)\s*[АБВГ])+$/i;
   var NAMES_LETTER = /(^|[\s(„])[АБВГД]\)|отговор [АБВГД]\b|„[АБВГД]“|избор [АБВГД]\b/;
   var YESNO = /^(да|не|вярно|невярно|грешно|true|false)$/i;
+  // T02-4: обяснение, което сочи изборите по ред („Първата е впечатление, а втората – факт“).
+  var NAMES_ORDER = /(^|[\s.,;(])(първ|втор|трет|четвърт)(ата|ият|ия|ото|ите)\s*(е|са|[–—-])(\s|$)/i;
   function mixChoices(ex, rng) {
     if (!ex || (ex.type !== "choice" && ex.type !== "multi") || ex.keepOrder || !Array.isArray(ex.choices) || ex.choices.length < 2) return ex;
     var ch = ex.choices.map(String);
     if (ch.every(function (c) { return /^[\s\d.,−\-–+%€°:\/]+[a-zа-я.²³°%]*$/i.test(c); })) return ex;
     if (ch.every(function (c) { return YESNO.test(c.trim()); })) return ex;
     if (ch.some(function (c) { return REFERS.test(c.trim()); })) return ex;
-    if ([ex.explanation].concat(ex.hints || []).some(function (h) { return typeof h === "string" && NAMES_LETTER.test(h); })) return ex;
+    if ([ex.explanation].concat(ex.hints || []).some(function (h) { return typeof h === "string" && (NAMES_LETTER.test(h) || NAMES_ORDER.test(h)); })) return ex;
     var idx = ex.choices.map(function (c, i) { return i; });
     shuffle(idx, rng);
     ex.choices = idx.map(function (k) { return ex.choices[k]; });
@@ -2098,7 +2100,7 @@ window.KOREN = window.KOREN || {};
     var raw = { id: id, subject: p.subject, grade: g, title: p.title, note: p.note, updated: now(), chapters: p.chapters.map(function (c) {
       if (!isObj(c)) return null;
       return { title: c.title, skills: (Array.isArray(c.skills) ? c.skills : []).filter(function (x) {
-        if (I.skills[x]) return true;
+        if (typeof x === "string" && Object.prototype.hasOwnProperty.call(I.skills, x)) return true; // T02-6: и „__proto__“ е непознато
         dropped.push(String(x)); return false;
       }) };
     }) };

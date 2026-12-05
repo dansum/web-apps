@@ -1513,7 +1513,7 @@ window.KOREN = window.KOREN || {};
     });
     card.appendChild(ul);
     var nSk = plan.filter(function (p) { return p.kind !== "retest" && p.kind !== "placement"; }).length;
-    if (nSk) card.appendChild(h("p", { class: "mn-muted" }, "Изпълнено: " + doneN + " от " + nSk + ". " +
+    if (nSk) card.appendChild(h("p", { class: "mn-muted" }, "Упражнения днес: " + doneN + " от " + nSk + (nSk < plan.length ? " (тестът и препитването не се броят тук)" : "") + ". " +
       (Object.keys(subjSet).length > 1 || plan.some(function (p) { return p.kind === "review" || p.kind === "retest"; }) && plan.some(function (p) { return p.kind === "new" || p.kind === "path"; })
         ? "Планът смесва преговор и нови умения — така мозъкът се учи да избира кой подход да ползва."
         : "Започни отгоре надолу.")));

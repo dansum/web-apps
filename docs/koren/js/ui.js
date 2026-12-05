@@ -2762,6 +2762,15 @@ window.KOREN = window.KOREN || {};
             var exp = document.createElement("p"); exp.style.margin = "6px 0 0";
             var b = document.createElement("b"); b.textContent = "Верен отговор: ";
             var expS = String(res.expected);
+            // T02-3: числов отговор – закръглен като в условието („до хилядни“), със запетая и минус „−“.
+            if (/^\s*-?\d+(?:[.,]\d+)?\s*$/.test(expS)) {
+              var qTxt = String(ex.prompt || "").replace(/<[^>]*>/g, " ");
+              var dg = /хилядн/i.test(qTxt) ? 3 : /стотн/i.test(qTxt) ? 2 : /десет(и|ни)\b/i.test(qTxt) && /до\s+десет/i.test(qTxt) ? 1 : null;
+              var num = parseFloat(expS.replace(",", "."));
+              var decs = (expS.split(/[.,]/)[1] || "").length;
+              if (dg != null && decs > dg && isFinite(num)) expS = num.toFixed(dg);
+              expS = expS.trim().replace(".", ",").replace(/^-/, "−");
+            }
             // Ключът на изпит може да има степени (<sup>2</sup>): показваме ги, а не етикетите.
             // Ключът може да има степени (<sup>2</sup>) или знаци като &lt;: показваме ги, а не кодовете.
             exp.appendChild(b); exp.appendChild(/[<&]/.test(expS) ? inline(expS) : document.createTextNode(expS));
@@ -3200,6 +3209,11 @@ window.KOREN = window.KOREN || {};
         esc(levelName(2)) + '“.</p><ul class="change-list">' + inferred.map(li).join("") + "</ul></section>";
     }
     if (unlocked.length) {
+      // T02-1: първо уменията от класа на теста, после по-близките класове (не от 1. клас нагоре).
+      var tg = (meta.arg && validGrade(meta.arg.g)) || studentGrade() || 0;
+      if (tg) unlocked = unlocked.map(function (id, i) { return { id: id, i: i, g: +((getSkill(id) || {}).grade) || 0 }; })
+        .sort(function (x, y) { var dx = x.g === tg ? -1 : Math.abs(tg - x.g), dy = y.g === tg ? -1 : Math.abs(tg - y.g); return dx - dy || x.i - y.i; })
+        .map(function (x) { return x.id; });
       html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Нови умения за учене</h2><p class="small muted">Отвориха се сега. Вече можеш да ги учиш.</p>' +
         '<div class="unit-skills">' + unlocked.map(skillChip).join("") + "</div></section>";
     }
@@ -4271,7 +4285,8 @@ window.KOREN = window.KOREN || {};
     if (!subs.length) html += '<p class="muted">Процентите не се промениха.' + (tried ? "" : " Нивата се местят с едно при всеки отговор, но „Опитано“ още не носи процент.") + "</p>";
     subs.forEach(function (s) {
       var subj = subjectOf(s.subject) || { name: s.subject, icon: "" };
-      var cells = ch.cells.filter(function (c) { return c.subject === s.subject; });
+      var cells = ch.cells.filter(function (c) { return c.subject === s.subject; })
+        .sort(function (x, y) { return (+x.grade || 0) - (+y.grade || 0); }); // T02-2: класовете по ред
       html += '<div class="chg-row" style="--c:' + subjColorCss(s.subject) + '"><h3 class="chg-subj">' + esc((subj.icon ? subj.icon + " " : "") + subj.name) + "</h3>" +
         '<div class="chg-cells" role="list">' + changeCell(s, "Общо") + cells.map(function (c) { return changeCell(c, c.grade + " кл."); }).join("") + "</div></div>";
     });
