@@ -711,7 +711,7 @@ window.KOREN = window.KOREN || {};
       P.items.forEach(function (it) {
         var open = !!unl[it.id], sel = st().avatar[cat] === it.id;
         var btn = h("button", { type: "button", className: "kg-part" + (sel ? " is-selected" : "") + (open ? "" : " is-locked"),
-          "aria-pressed": sel ? "true" : "false", "aria-disabled": open ? null : "true", "data-part": it.id });
+          "aria-pressed": sel ? "true" : "false", "data-locked": open ? null : "true", "data-part": it.id });
         if (it.color && !PREVIEW_CATS[cat]) btn.appendChild(h("span", { className: "kg-swatch", style: "background:var(" + it.color + ")", "aria-hidden": "true" }));
         else if (it.emoji) btn.appendChild(h("span", { className: "kg-part-emoji", "aria-hidden": "true", text: it.emoji }));
         else {
