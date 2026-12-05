@@ -1059,3 +1059,14 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
   .site-footer { forced-color-adjust: none; }
   .site-footer a:focus-visible, .site-footer button:focus-visible { outline: 3px solid var(--white) !important; }
 }
+
+/* Търсене в целия сайт */
+.search-form { margin: 8px 0 6px; max-width: 640px; }
+.search-form .btn { flex: 0 0 auto; }
+.search-tip { margin: 0 0 12px; }
+.search-sec { margin-top: 14px; }
+.search-list { list-style: none; margin: 0; padding: 0; }
+.search-list li { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.search-list li:first-child { border-top: 0; }
+.search-list .lvl { margin-left: 4px; vertical-align: middle; }
+.home-search { margin: 4px 0 16px; max-width: 520px; }
