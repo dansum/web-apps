@@ -7,6 +7,11 @@ window.KOREN = window.KOREN || {};
 
   var ui = K.ui = K.ui || {};
   var app;            // <div id="app">
+  var tutorSlotNow = null;   // v0.6: мястото на панела „Ментор (ИИ)“ в текущата задача
+  function closeTutor() {
+    if (tutorSlotNow && K.tutor && typeof K.tutor.close === "function") safe(function () { K.tutor.close(tutorSlotNow); });
+    tutorSlotNow = null;
+  }
   var started = false;
   var firstRender = true;
   var mapCleanup = null;  // функция за махане на слушатели на картата
@@ -510,6 +515,7 @@ window.KOREN = window.KOREN || {};
     var rawHash = location.hash || "";
     if (rawHash && rawHash.indexOf("#/") !== 0 && !firstRender) return; // напр. #main — не е маршрут
     var restoreY = historyEntry();
+    closeTutor();
     if (mapCleanup) { mapCleanup(); mapCleanup = null; }
     hideTooltip();
     var path = currentPath();
@@ -2320,11 +2326,6 @@ window.KOREN = window.KOREN || {};
     var e = eng();
     var marks = []; // "ok" | "bad" | "hint"
     var cur = typeof session.index === "number" ? session.index : 0;
-    var openTutorSlot = null;   // панелът на ментора (ИИ) за текущата задача
-    function closeTutor() {
-      if (openTutorSlot && K.tutor && typeof K.tutor.close === "function") safe(function () { K.tutor.close(openTutorSlot); });
-      openTutorSlot = null;
-    }
 
     function shell() {
       var total = session.items.length;
@@ -2416,7 +2417,7 @@ window.KOREN = window.KOREN || {};
       var helpRow = card.querySelector('[data-slot="help"]');
       var tutorSlot = card.querySelector('[data-slot="tutor"]');
       var moreBox = card.querySelector('[data-slot="more"]');
-      openTutorSlot = tutorSlot;
+      tutorSlotNow = tutorSlot;
 
       // Ментор с ИИ: в упражнението — винаги; в тест — едва след като отговорът е оценен.
       function updateHelp() {
