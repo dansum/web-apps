@@ -42,6 +42,7 @@ h1,h2,h3{color:var(--navy);line-height:1.15;margin:0}
 .feed li{padding:10px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:2px 12px}
 .feed li:first-child{border-top:0}
 .feed .d{color:var(--mute);font-size:14px;white-space:nowrap}
+.feed .x .d{white-space:normal}
 .feed .t{font-weight:700}
 .feed .x{grid-column:2;font-size:15px}
 .back{display:inline-block;margin-bottom:10px;font-size:15px}
@@ -71,6 +72,13 @@ h1,h2,h3{color:var(--navy);line-height:1.15;margin:0}
 .toc a.on{background:var(--navy);color:#fff}
 .toc a.ch::after{content:" •";color:var(--orange);font-weight:700}
 .toc a.gone{color:var(--mute);text-decoration:line-through}
+.toc a.unk::after{content:" ?";color:var(--orange);font-weight:700}
+.toc a.prt::after{content:" ½";color:var(--orange)}
+.unkt{display:inline-block;border:1px dashed var(--orange);color:var(--orange);border-radius:4px;padding:0 6px;font-size:14px}
+.atbar{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.atbar label{color:var(--text);font-weight:700}
+.note.rb{border-left-color:var(--sky);font-size:14px;color:var(--mute)}
+.hist>li.on{background:var(--hi)}
 .toc .cnt{font-size:13px;color:var(--mute)}
 details.tocd{display:none}
 .unit h2{font-size:clamp(26px,3vw,32px)}
