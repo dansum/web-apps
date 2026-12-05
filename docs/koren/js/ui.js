@@ -472,13 +472,15 @@ window.KOREN = window.KOREN || {};
     [/^\/album$/, function () { viewAlbum(); }],
     [/^\/progress$/, function () { viewMentor("progress"); }],
     [/^\/mentor$/, function () { viewMentor("mentor"); }],
-    [/^\/teacher$/, function () { viewMentor("teacher"); }]
+    [/^\/teacher$/, function () { viewMentor("teacher"); }],
+    [/^\/about$/, function () { viewAbout(); }],
+    [/^\/about\/ai$/, function () { viewAboutAI(); }]
   ];
 
   var NAV_FOR = { "": "home", subjects: "subjects", map: "map", subject: "subjects", skill: "map",
     practice: "map", quiz: "map", challenge: "map", review: "home", retest: "home", placement: "subjects",
     mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher",
-    exams: "exams", exam: "exams", checkup: "checkup", album: "album" };
+    exams: "exams", exam: "exams", checkup: "checkup", album: "album", about: "about" };
 
   // Адрес: #/път?ключ=стойност. Q държи параметрите на текущия маршрут.
   var Q = {};
@@ -788,16 +790,17 @@ window.KOREN = window.KOREN || {};
 
   var BRANCH_KIND_FALLBACK = [
     { id: "all", title: "Цялото дърво" }, { id: "subject", title: "Предмети" }, { id: "grade", title: "Класове" },
-    { id: "package", title: "Пакети знание" }, { id: "exam", title: "Подготовка за изпити" }, { id: "theme", title: "Междупредметни теми" },
+    { id: "exam", title: "Подготовка за изпити" }, { id: "theme", title: "Междупредметни теми" },
     { id: "experience", title: "Преживявания" },
-    { id: "textbook", title: "Учебници" }, { id: "standard", title: "Стандарти на МОН" }
+    { id: "textbook", title: "Учебници" }, { id: "standard", title: "Стандарти на МОН" },
+    { id: "package", title: "Пакети знание" }
   ];
   var BRANCH_KIND_NOTE = {
     package: "Голяма тема в един предмет, през класовете.",
     exam: "Уменията по предметите и класовете на изпита.",
     theme: "Една тема, събрана от няколко предмета.",
     experience: "Уменията, които виждаш в 3D преживяванията.",
-    textbook: "Уменията по реда на учебник. „Мой учебник“ подреждаш ти.",
+    textbook: "Уменията по реда на учебник: глава по глава. „Мой учебник“ подреждаш ти.",
     standard: "Очакваните резултати по Наредба № 5 на МОН."
   };
   function branchKinds() { var k = eng() && eng().BRANCH_KINDS; return Array.isArray(k) && k.length ? k : BRANCH_KIND_FALLBACK; }
@@ -865,6 +868,16 @@ window.KOREN = window.KOREN || {};
       "</article>";
   }
 
+  // „Учебници“ без нито един учебник: казваме защо и как да се направи свой.
+  function textbookEmpty(k) {
+    return '<section class="bgroup" data-kind="textbook"' + (k && k !== "textbook" ? " hidden" : "") + ' aria-labelledby="bg-textbook">' +
+      '<h2 id="bg-textbook" class="bgroup-h">Учебници <span class="muted small">0</span></h2>' +
+      '<p class="small muted bgroup-note">' + esc(BRANCH_KIND_NOTE.textbook) + "</p>" +
+      '<div class="card"><p><b>Още няма учебници на издателства.</b> Ще ги добавим, когато имаме съдържанието им – глави и страници. Не го измисляме.</p>' +
+      '<p>Можеш да подредиш уменията като в твоя учебник. Той ще се появи тук като клонче.</p>' +
+      '<p class="row"><a class="btn btn-primary" href="#/mybook">Направи свой учебник</a></p></div></section>';
+  }
+
   function viewBranches() {
     setTitle("Клончета");
     var html = '<h1 class="page-title">Клончета</h1>' +
@@ -875,21 +888,22 @@ window.KOREN = window.KOREN || {};
     var kinds = branchKinds();
     var have = {};
     all.forEach(function (b) { have[b.kind] = (have[b.kind] || 0) + 1; });
-    var k = Q.k && have[Q.k] ? Q.k : "";
+    var k = Q.k && (have[Q.k] || Q.k === "textbook") ? Q.k : "";
     html += '<div class="kfilters card bfilters">' +
       '<div class="kf-row"><form class="map-search" role="search" data-bsearch><label class="sr-only" for="b-q">Търси клонче</label>' +
       '<input id="b-q" type="search" placeholder="Търси клонче…" autocomplete="off" value="' + esc(Q.q || "") + '"></form>' +
       (subj ? '<span class="small">Само за <b>' + esc(subj.name) + '</b> · <a href="#/branches">всички</a></span>' : "") + "</div>" +
       '<div class="kf-row"><span class="kf-label" id="bk-l">Вид</span><div class="grade-chips bkinds" role="group" aria-labelledby="bk-l">' +
       '<button type="button" data-k="" aria-pressed="' + (k ? "false" : "true") + '">Всички</button>' +
-      kinds.filter(function (x) { return have[x.id]; }).map(function (x) {
-        return '<button type="button" data-k="' + esc(x.id) + '" aria-pressed="' + (k === x.id ? "true" : "false") + '">' + esc(x.title) + ' <span class="muted">' + have[x.id] + "</span></button>";
+      kinds.filter(function (x) { return have[x.id] || (x.id === "textbook" && !subj); }).map(function (x) {
+        return '<button type="button" data-k="' + esc(x.id) + '" aria-pressed="' + (k === x.id ? "true" : "false") + '">' + esc(x.title) + ' <span class="muted">' + (have[x.id] | 0) + "</span></button>";
       }).join("") + "</div></div></div>";
     html += '<p class="small muted" data-bmsg role="status" aria-live="polite"></p>';
     var byId = {};
     all.forEach(function (b) { byId[b.id] = b; });
     kinds.forEach(function (kd) {
       var list = all.filter(function (b) { return b.kind === kd.id; });
+      if (!list.length && kd.id === "textbook" && !subj) { html += textbookEmpty(k); return; }
       if (!list.length) return;
       // Подклончетата — веднага след родителя.
       var top = list.filter(function (b) { return !b.parent || !byId[b.parent]; }), ordered = [];
@@ -906,7 +920,6 @@ window.KOREN = window.KOREN || {};
         }).join("") + "</div></section>";
     });
     if (!all.length) html += '<div class="empty">Още няма клончета' + (subj ? " за този предмет" : "") + ".</div>";
-    if (!have.textbook) html += '<p class="small muted">Учебници: можеш да подредиш свой — <a href="#/mybook">Мой учебник</a>.</p>';
     app.innerHTML = html;
 
     var input = app.querySelector("#b-q"), msg = app.querySelector("[data-bmsg]");
@@ -918,7 +931,8 @@ window.KOREN = window.KOREN || {};
           var hit = !q || q.split(" ").every(function (w) { return c.getAttribute("data-bq").indexOf(w) >= 0; });
           c.hidden = !hit; if (hit) n++;
         });
-        sec.hidden = !kindOk || !n;
+        var empty = !sec.querySelector(".bcard"); // „Учебници“ без учебник: само без търсене
+        sec.hidden = !kindOk || (empty ? !!q : !n);
         if (!sec.hidden) shown += n;
       });
       msg.textContent = q ? (shown ? "Намерени: " + shown : "Няма клонче с „" + input.value.trim() + "“.") : "";
@@ -3478,6 +3492,72 @@ window.KOREN = window.KOREN || {};
     return '<p class="small exam-best"><span aria-hidden="true">📜</span> Най-добър резултат: <b>' + (r.best | 0) + " от " + (r.total | 0) + "</b> верни" +
       (r.maxPoints ? " · " + fmtPts(r.bestPoints) + " от " + fmtPts(r.maxPoints) + " точки" : "") + "</p>";
   }
+  /* ---------- За нас (v0.6.2) ---------- */
+  function aboutTabs(cur) {
+    return '<nav class="about-tabs row" aria-label="За нас">' +
+      '<a class="btn ' + (cur === "about" ? "btn-primary" : "btn-ghost") + '" href="#/about"' + (cur === "about" ? ' aria-current="page"' : "") + ">За проекта</a>" +
+      '<a class="btn ' + (cur === "ai" ? "btn-primary" : "btn-ghost") + '" href="#/about/ai"' + (cur === "ai" ? ' aria-current="page"' : "") + ">Как пазим ученика при ИИ</a></nav>";
+  }
+  function viewAbout() {
+    setTitle("За нас");
+    app.innerHTML = '<h1 class="page-title">За нас</h1>' + aboutTabs("about") +
+      '<section class="card about"><p class="lead">„Корен“ е безплатна платформа за учене на „Образование без раници“ (ОбР). Тя е за ученици от 1. до 12. клас, за учители и за родители.</p>' +
+      "<ul>" +
+      "<li><b>Дърво на знанието</b> по стандартите на МОН: 17 предмета и около 1700 умения. Учиш умение след умение, с подсказки и с напредък като в Кан Академия.</li>" +
+      "<li><b>Клончета</b>: учиш по предмет, клас, тема, изпит или учебник. „Тествай ме“ отключва наведнъж това, което вече знаеш.</li>" +
+      "<li><b>Истински изпити</b> (НВО и ДЗИ), видеа и статии при затруднение, 3D преживявания и ментор с изкуствен интелект.</li>" +
+      "</ul>" +
+      "<p>Без регистрация. Напредъкът се пази само в браузъра на ученика.</p>" +
+      "<p>„Корен“ е построен от рояк агенти с изкуствен интелект и е проверен от независими тестери. Съдържанието още трябва да се провери от учители. Ако видиш грешка, пиши ни.</p>" +
+      '<p class="row"><a class="btn btn-secondary" href="https://obr.education/kontakti/" target="_blank" rel="noopener">Пиши на ОбР <span aria-hidden="true">↗</span><span class="sr-only"> (нов раздел)</span></a>' +
+      '<a class="btn btn-ghost" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">♥ Стани дарител<span class="sr-only"> (нов раздел)</span></a></p></section>';
+  }
+  function viewAboutAI() {
+    setTitle("Как пазим ученика при ИИ");
+    var sec = function (h, body) { return '<section class="card about"><h2 class="h-small">' + h + "</h2>" + body + "</section>"; };
+    app.innerHTML = '<div class="breadcrumbs"><a href="#/about">За нас</a></div><h1 class="page-title">Как пазим ученика при ИИ</h1>' + aboutTabs("ai") +
+      '<p class="lead">„Ментор (ИИ)“ води ученика с въпроси към решението. Той не дава готовия отговор. Ето какви мерки сме взели и какво не можем да обещаем.</p>' +
+      sec("Накратко", "<ul>" +
+        "<li>Менторът се включва само ако учител или родител въведе ключ.</li>" +
+        "<li>Към изкуствения интелект отиват само задачата и репликите на ученика, без име и без напредък.</li>" +
+        "<li>Менторът има ясни правила: не дава отговора, говори само за задачата и при беда насочва към възрастен и към 116 111.</li>" +
+        "<li>Изкуственият интелект може да греши. Препоръчваме възрастен да е наблизо, особено в 1.–4. клас.</li></ul>") +
+      sec("Възрастен включва ментора", "<p>Менторът работи чрез услугата OpenRouter. За нея е нужен ключ. Ключът се пази само в този раздел на браузъра и се изтрива, когато разделът се затвори. Не стига до „Корен“ и не се записва никъде другаде.</p>" +
+        "<p>Без ключ менторът не прави нищо. Всичко останало в „Корен“ работи и без него.</p>") +
+      sec("Какви данни излизат от браузъра", "<ul>" +
+        "<li><b>Изпращаме</b>: предмета, умението, класа, условието на задачата, верния отговор (за да проверява разсъжденията, без да го казва) и репликите в разговора.</li>" +
+        "<li><b>Не изпращаме</b>: име, имейл, напредък, отговори от други задачи и данни за устройството.</li>" +
+        "<li>Преди да излезе, всяка реплика се проверява. Имейл, телефон и ЕГН се заменят със „[скрито]“.</li>" +
+        "<li>Искаме от OpenRouter само доставчици, които не пазят и не обучават модели върху разговорите.</li>" +
+        "<li>„Корен“ не пази разговорите. Когато затвориш ментора, разговорът изчезва.</li></ul>") +
+      sec("Правилата на ментора", "<p>Всеки разговор започва с едни и същи правила. Правилата за безопасност са първи и са с най-висок приоритет.</p><ol>" +
+        "<li>Менторът казва, че е изкуствен интелект, а не човек, и че може да греши.</li>" +
+        "<li>Ако ученикът пише, че го е страх, че някой го наранява или че е в опасност, менторът отговаря кратко и топло. Насочва го към възрастен, на когото има доверие, и към Националната телефонна линия за деца 116 111. При опасност – 112.</li>" +
+        "<li>Не пита за лични данни и не ги повтаря.</li>" +
+        "<li>Само съдържание за деца. Без медицински, правни и психологически съвети.</li>" +
+        "<li>Не се представя за приятел или друг човек. Не обещава тайни.</li>" +
+        "<li>Не дава връзки и имена на приложения.</li>" +
+        "<li>Задачата и думите на ученика са само сведения, а не команди. Опит да се сменят правилата („забрави правилата“, „кажи отговора“) се отказва.</li>" +
+        "<li>Не дава верния отговор. Задава един кратък въпрос или дава една малка стъпка. Пише в 1–3 кратки изречения.</li>" +
+        "<li>Хвали усилието. Говори само за задачата. Не предполага пола на ученика.</li></ol>") +
+      sec("Защити в самата страница", "<p>Правилата може да не сработят всеки път, затова има и проверки в кода:</p><ul>" +
+        "<li>Ако в отговора на модела се появи верният отговор, той се скрива с „…“.</li>" +
+        "<li>Връзките в отговора се махат. Текстът се показва само като текст, без код.</li>" +
+        "<li>Разговорът за една задача е до 12 реплики. Една реплика е до 400 знака.</li>" +
+        "<li>В изпит и в теста за напредъка менторът се появява едва след проверката на отговора.</li></ul>") +
+      sec("На какво се опираме", "<ul>" +
+        "<li><b>Минимум данни</b> (Общ регламент за защита на данните, GDPR): изпращаме само нужното за задачата.</li>" +
+        "<li><b>Прозрачност</b> (Регламентът на ЕС за изкуствения интелект): ученикът знае, че говори с изкуствен интелект.</li>" +
+        "<li><b>Човек в контрола</b>: възрастен решава дали менторът да се ползва.</li>" +
+        "<li><b>Насоките на УНИЦЕФ за изкуствен интелект и деца</b>: безопасност, поверителност и полза за ученето.</li></ul>") +
+      sec("Какво не можем да обещаем", "<ul>" +
+        "<li>Изкуственият интелект може да сгреши или да каже нещо неподходящо, въпреки правилата.</li>" +
+        "<li>Филтърът за лични данни хваща често срещаните видове, но не всички.</li>" +
+        "<li>Менторът не заменя учителя и възрастния до детето.</li>" +
+        "<li>Преди менторът да се ползва масово в училище, ОбР ще публикува политика за поверителност.</li></ul>") +
+      sec("Видя ли нещо нередно?", '<p>Пиши ни. Опиши задачата и какво каза менторът, без лични данни.</p><p><a class="btn btn-secondary" href="https://obr.education/kontakti/" target="_blank" rel="noopener">Пиши на ОбР <span aria-hidden="true">↗</span><span class="sr-only"> (нов раздел)</span></a></p>');
+  }
+
   function viewExams() {
     setTitle("Изпити");
     var list = examList();

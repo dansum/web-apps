@@ -1977,12 +1977,12 @@ window.KOREN = window.KOREN || {};
     { id: "all", title: "Цялото дърво", auto: true },
     { id: "subject", title: "Предмети", auto: true },
     { id: "grade", title: "Класове", auto: true },
-    { id: "package", title: "Пакети знание", prefix: "pkg." },
     { id: "exam", title: "Подготовка за изпити", prefix: "exam." },
     { id: "theme", title: "Междупредметни теми", prefix: "theme." },
     { id: "experience", title: "Преживявания", prefix: "exp" },          // v0.6 (раздел 15.3): exp и exp.<курс>
     { id: "textbook", title: "Учебници", auto: true },
-    { id: "standard", title: "Стандарти на МОН", prefix: "std." }
+    { id: "standard", title: "Стандарти на МОН", prefix: "std." },
+    { id: "package", title: "Пакети знание", prefix: "pkg." }            // най-отдолу: те са много (80)
   ];
   var BRANCH_KIND = {};
   BRANCH_KINDS.forEach(function (k, i) { k.rank = i; BRANCH_KIND[k.id] = k; });

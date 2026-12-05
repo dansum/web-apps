@@ -1010,3 +1010,9 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .chg-skills { margin-top: 14px; }
 .chg-skills summary { cursor: pointer; font-weight: 700; color: var(--navy); min-height: 44px; display: flex; align-items: center; }
 .chg-acts { margin-top: 12px; flex-wrap: wrap; gap: 8px; }
+
+/* За нас (v0.6.2) */
+.about-tabs { margin: 0 0 16px; flex-wrap: wrap; gap: 8px; }
+.about { margin-bottom: 14px; }
+.about ul, .about ol { padding-left: 1.3em; margin: .4em 0 .6em; }
+.about li { margin: .35em 0; }
