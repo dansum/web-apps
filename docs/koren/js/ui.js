@@ -2328,7 +2328,11 @@ window.KOREN = window.KOREN || {};
     var slb = app.querySelector("[data-speak-lesson]");
     if (slb) slb.addEventListener("click", function () {
       var parts = [];
-      app.querySelectorAll(".lesson-block").forEach(function (blk) { parts.push(blk.textContent.replace(/\s+/g, " ").trim()); });
+      app.querySelectorAll(".lesson-block").forEach(function (blk) {
+        var lb = blk.querySelector(".block-label"), body = blk.querySelector("[data-slot]");
+        if (lb) parts.push(lb.textContent.trim());
+        if (body) parts.push(speakText(body));
+      });
       speak(parts.join(". "), slb);
     });
   }
@@ -2407,6 +2411,14 @@ window.KOREN = window.KOREN || {};
       if (bgVoice() === false) document.querySelectorAll(".speak-row").forEach(function (r) { r.hidden = true; });
     });
   })();
+  // Видимият текст с паузи между редовете (innerText пази блоковете: „Подсказка 1 от 2. Кажи…“).
+  function speakText(el) {
+    var t = el ? String(el.innerText || el.textContent || "") : "";
+    return t.split(/\n+/).map(function (x) {
+      x = x.replace(/\s+/g, " ").replace(/[.:]\s*$/, "").trim();
+      return /[А-Я]{3}/.test(x) && x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x; // ГЛАВНИ от CSS
+    }).filter(Boolean).join(". ");
+  }
   function speak(text, btn) {
     var sp = speechApi(); if (!sp) return;
     if (btn.hasAttribute("data-on")) { stopSpeech(); return; }
@@ -2968,7 +2980,7 @@ window.KOREN = window.KOREN || {};
           });
           // T03-3: и отворените подсказки, отговора на проверката и решението.
           [hintBox, fb].forEach(function (box) {
-            var bt = box ? box.textContent.replace(/\s+/g, " ").trim() : "";
+            var bt = speakText(box);
             if (bt) txt += ". " + bt;
           });
           speak(txt, b);

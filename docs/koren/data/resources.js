@@ -1188,22 +1188,7 @@
         "url": "https://bg.khanacademy.org/math/2-klas/x1bc2c8037123d550:za-naprednali/x1bc2c8037123d550:red-na-deistviyata/e/expressions-with-parentheses"
       }
     ],
-    "math.g2.add-properties": [
-      {
-        "type": "video",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Разместително свойство на събирането",
-        "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:deystvia-s-ratsionalni-chisla/x8f4872fe3845cd98:svoystva-sbor/v/commutative-law-of-addition"
-      },
-      {
-        "type": "article",
-        "src": "khan-bg",
-        "lang": "bg",
-        "title": "Свойства на събирането",
-        "url": "https://bg.khanacademy.org/math/6-klas/x8f4872fe3845cd98:deystvia-s-ratsionalni-chisla/x8f4872fe3845cd98:svoystva-sbor/a/properties-of-addition"
-      }
-    ],
+    "math.g2.add-properties": [],
     "math.g2.unknown-addend": [
       {
         "type": "video",
