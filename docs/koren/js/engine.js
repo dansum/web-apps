@@ -2973,7 +2973,8 @@ window.KOREN = window.KOREN || {};
     changes.forEach(function (c) { if (c.newLevel > c.oldLevel) emit("levelup", c); });
     emit("progress", { session: session.id, finished: true, checkup: true });
     if (session.answers.length) {
-      session.result.game = gameEvent("checkup-done", { total: session.answers.length, correct: correct, up: up, down: down });
+      session.result.game = gameEvent("checkup-done", { total: session.answers.length, correct: correct, up: up, down: down,
+        answered: session.answers.filter(function (a) { return !a.empty; }).length });
     }
     return session.result;
   }

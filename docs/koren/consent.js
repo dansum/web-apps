@@ -97,7 +97,8 @@
       'box-shadow:0 8px 30px rgba(0,0,0,.18);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;' +
       'max-height:calc(100vh - 24px);overflow:auto}' +
       // Short screen (big zoom): in the page flow at the top, so it never covers the content.
-      '@media (max-height:520px){#d4c{position:relative;left:auto;right:auto;bottom:auto;margin:8px;max-height:none;box-shadow:none}}' +
+      '@media (max-height:520px){#d4c{position:relative;left:auto;right:auto;bottom:auto;margin:8px;max-height:none;box-shadow:none;padding:10px 12px;font-size:14px}' +
+      '#d4c p{margin:0 0 8px}#d4c button{padding:7px 10px}}' +
       '#d4c p{margin:0 0 12px}#d4c a{color:#2f5bea}' +
       '#d4c .b{display:flex;gap:8px;flex-wrap:wrap}' +
       '#d4c button{flex:1 1 120px;font:inherit;font-weight:600;padding:9px 14px;border-radius:10px;cursor:pointer;' +

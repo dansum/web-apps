@@ -1053,3 +1053,9 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
   .site-header { position: static; }
   html { scroll-padding-top: 12px; }
 }
+
+/* Висок контраст: долната лента остава тъмносиня, за да се вижда светлото лого на ОбР (T06-9). */
+@media (forced-colors: active) {
+  .site-footer { forced-color-adjust: none; }
+  .site-footer a:focus-visible, .site-footer button:focus-visible { outline: 3px solid var(--white) !important; }
+}

@@ -340,6 +340,9 @@ window.KOREN = window.KOREN || {};
         markDay();
         s.counts.bestCheckupUp = Math.max(s.counts.bestCheckupUp, up);
         if (total < rule("checkupMin", 10)) { out.reason = "short"; break; }
+        // Молба на Б (T06-6): тест само с „Не знам“ или без нито един верен отговор не дава ✦.
+        var ansd = data.answered == null ? total : int(data.answered, 0, total, 0);
+        if (int(data.correct, 0, total, 0) < 1 || ansd * 2 < total) { out.reason = "not-tried"; break; }
         s.checkups[t] = Math.max(s.checkups[t] || 0, up);
         if (already) { out.reason = "repeat"; break; }
         award(rule("checkup", 5), "checkup", out);
@@ -370,6 +373,13 @@ window.KOREN = window.KOREN || {};
         if (!xid) { out.reason = "empty"; break; }
         markDay();
         if (s.exps[xid]) { out.reason = "repeat"; break; }
+        // T05-2: в браузъра ✦ идват, когато ученикът се върне след поне минута в преживяването (не за клик).
+        if (!data.done && typeof document !== "undefined" && document.addEventListener) {
+          xpPending[xid] = { t: now(), app: str(data.app, 20) };
+          watchReturn();
+          out.reason = "pending";
+          break;
+        }
         s.exps[xid] = { date: today(), app: str(data.app, 20) || (xid.split(".")[1] || "") };
         award(rule("experience", 3), "xp", out);
         break;
@@ -382,6 +392,23 @@ window.KOREN = window.KOREN || {};
     out.total = s.success;
     if (cfg.autoToast) announce(out);
     return out;
+  }
+
+  // T05-2: отворени 3D преживявания чакат връщане в „Корен“. Брои се времето от отварянето до връщането.
+  var xpPending = {}, xpWatching = false;
+  function settleExperiences() {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    var min = rule("experienceMinSec", 60) * 1000;
+    Object.keys(xpPending).forEach(function (id) {
+      var p = xpPending[id]; delete xpPending[id];
+      if (now() - p.t >= min) onEvent("experience-opened", { id: id, app: p.app, done: true });
+    });
+  }
+  function watchReturn() {
+    if (xpWatching || typeof document === "undefined" || !document.addEventListener) return;
+    xpWatching = true;
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") settleExperiences(); });
+    if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("focus", settleExperiences);
   }
 
   /* ---------------- Постижения и Голяма награда ---------------- */
@@ -514,9 +541,9 @@ window.KOREN = window.KOREN || {};
     return [
       "Вярна задача, решена за първи път: " + rule("task", 2) + " ✦ (с подсказка: " + rule("taskHint", 1) + " ✦).",
       "Ново ниво на умение: „Запознат“ " + (L[2] || 0) + " ✦, „Владее“ " + (L[3] || 0) + " ✦, „Усвоено“ " + (L[4] || 0) + " ✦. Само първия път.",
-      "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден.",
+      "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден (ако отговориш на поне половината и имаш поне един верен отговор).",
       "Истински изпит: " + rule("examFirst", 10) + " ✦ и по " + rule("examTask", 2) + " ✦ за всяка вярна задача – само първия път, когато отговориш на поне половината задачи. После вече знаеш отговорите и ✦ няма.",
-      "Ново 3D преживяване: " + rule("experience", 3) + " ✦.",
+      "Ново 3D преживяване: " + rule("experience", 3) + " ✦, когато се върнеш след поне " + Math.round(rule("experienceMinSec", 60) / 60) + " минута в него.",
       "Повторение на същите задачи не дава ✦. Времето в приложението не дава ✦.",
       "Поредицата дни: до " + rule("restDaysPerWeek", 2) + " почивни дни в седмицата не я прекъсват."
     ];
