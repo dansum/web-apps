@@ -950,7 +950,7 @@ window.KOREN = window.KOREN || {};
           return nextItem(n.skillId, n.reason);
         }).join("") + "</div></section>";
     } else if (m.skills) {
-      html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><p class="muted">Доказал си всичко в клончето. Браво! Препитването ще те пита пак с времето.</p></section>';
+      html += '<section class="card"><h2 class="h-small">Следващи стъпки</h2><p class="muted">Всичко в клончето е доказано. Браво! Препитването ще те пита пак с времето.</p></section>';
     }
 
     // Подклончета.
@@ -1005,12 +1005,14 @@ window.KOREN = window.KOREN || {};
     var b = hasBranches() ? branchGet(id) : null;
     if (!b) { setTitle("Няма такова клонче"); app.innerHTML = notFound("такова клонче"); return; }
     var nf = api("branchNext"), next = nf ? (safe(function () { return nf(b.id, 1, { grade: studentGrade() }); }, []) || []) : [];
-    if (next.length && next[0].kind === "placement") { location.replace("#/placement/go" + qs({ b: b.id })); return; }
+    if (next.length && next[0].kind === "placement") { location.replace("#/placement/go" + qs({ b: b.id, why: "learn" })); return; }
     if (next.length && getSkill(next[0].skillId)) { location.replace("#/skill/" + encodeURIComponent(next[0].skillId)); return; }
     setTitle(b.title);
     app.innerHTML = '<div class="breadcrumbs"><a href="#/branches">Клончета</a> › <a href="' + branchHref(b.id) + '">' + esc(b.title) + "</a></div>" +
-      '<h1 class="page-title">' + esc(b.title) + '</h1><div class="empty"><p><b>Тук няма какво ново да учиш сега.</b></p>' +
-      '<p>Или си доказал всичко, или уменията още се подготвят.</p><p><a class="btn btn-primary" href="' + branchHref(b.id) + '">Към клончето</a></p></div>';
+      '<h1 class="page-title">' + esc(b.title) + '</h1><div class="empty">' +
+      (branchIds(b.id).length ? '<p><b>Всичко в клончето е доказано. Браво!</b></p><p>Препитването ще те пита пак с времето.</p>'
+        : '<p><b>В това клонче още няма умения.</b></p>') +
+      '<p><a class="btn btn-primary" href="' + branchHref(b.id) + '">Към клончето</a></p></div>';
   }
 
   // Връзки към клончетата: от страницата на предмет (и от картата при избран предмет).
@@ -2320,6 +2322,7 @@ window.KOREN = window.KOREN || {};
       return '<div class="practice">' +
         '<div class="breadcrumbs"><a href="' + esc(meta.back) + '">← Назад</a></div>' +
         '<h1 class="page-title" style="font-size:1.5rem">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + "</h1>" +
+        (meta.kind === "placement" && meta.arg && meta.arg.why === "learn" && cur === 0 ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото.</p>' : "") +
         (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind]) + "</p>" : "") +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         '<div class="practice-top"><div class="bar thick" role="progressbar" aria-label="Напредък в сесията" aria-valuemin="0" aria-valuemax="' + total +

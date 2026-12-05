@@ -2071,16 +2071,19 @@ window.KOREN = window.KOREN || {};
       out.push({ skillId: null, reason: "Първо се тествай: „Тествай ме“ ще отключи това, което вече знаеш.", kind: "placement", branchId: x.b.id });
     }
     var prac = x.ids.filter(isPracticable);
+    var pos = {};
+    prac.forEach(function (sid, i) { pos[sid] = i; });
     if (G) {
       // Най-близо до класа: първо същият клас, после по-долните (най-близкият първо), после по-горните.
-      var pos = {};
-      prac.forEach(function (sid, i) { pos[sid] = i; });
       prac = prac.slice().sort(function (a, b) {
         var ga = gOf(a), gb = gOf(b);
         var ka = ga === G ? 0 : ga < G ? 1 + (G - ga) : 100 + (ga - G);
         var kb = gb === G ? 0 : gb < G ? 1 + (G - gb) : 100 + (gb - G);
         return ka - kb || pos[a] - pos[b];
       });
+    } else {
+      // Без клас: от по-ниския клас към по-високия (иначе тема като „Земята и Космосът“ почва от 8. клас).
+      prac = prac.slice().sort(function (a, b) { return (gOf(a) || 99) - (gOf(b) || 99) || pos[a] - pos[b]; });
     }
     prac.filter(function (sid) { var l = levelOf(sid); return l >= 1 && l <= 2 && isUnlocked(sid); })
       .sort(function (a, b) { return (skillState(b).lastPracticed || 0) - (skillState(a).lastPracticed || 0); })
@@ -2098,12 +2101,14 @@ window.KOREN = window.KOREN || {};
       return null;
     }
     // Първо отключените умения в самото клонче (без такива далеч под класа); после липсващите предпоставки.
-    var locked = [], low = [];
+    // Умения над класа (opts.grade/класа на клончето) идват последни: първо заключените от класа.
+    var locked = [], low = [], high = [];
     for (var i = 0; i < prac.length && out.length < limit; i++) {
       var sid = prac[i];
       if (seen[sid] || levelOf(sid) >= 3) continue;
-      if (!isUnlocked(sid)) { if (locked.length < limit) locked.push(sid); continue; }
+      if (!isUnlocked(sid)) { if (locked.length < limit && !(G && gOf(sid) > G)) locked.push(sid); continue; }
       if (levelOf(sid) === 0 && tooLow(sid, G)) { low.push(sid); wantTest = true; continue; }
+      if (levelOf(sid) === 0 && G && gOf(sid) > G) { high.push(sid); continue; }
       push(sid, levelOf(sid) > 0 ? "Продължи започнатото" : "Следва в клончето", levelOf(sid) > 0 ? "continue" : "new");
     }
     locked.forEach(function (sid) {
@@ -2114,6 +2119,7 @@ window.KOREN = window.KOREN || {};
       push(m, "Нужно за „" + ((getSkill(sid) || {}).title || sid) + "“", "prereq");
     });
     if (wantTest) pushTest();
+    high.forEach(function (sid) { push(sid, "Напред: от " + gOf(sid) + ". клас", "ahead"); });
     // Умения далеч под класа се предлагат само ако няма тест (напр. клонче без клас и без „Твоят клас“).
     if (!wantTest) low.forEach(function (sid) { push(sid, "Преговор от " + gOf(sid) + ". клас", "review"); });
     return out;
