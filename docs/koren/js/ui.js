@@ -3549,6 +3549,85 @@ window.KOREN = window.KOREN || {};
     teacher: ["renderTeacherView", "За учители"]
   };
 
+  /* ---------- Р1-В3: профили на едно устройство (братя и сестри) ---------- */
+  // Имената се показват само чрез esc(). До 20 знака; подсказка да не се пише истинско име (Сигурност).
+  var PROFILE_NAME_MAX = 20;
+  var PROFILE_HINT = "Не пиши истинското си име. Напиши прякор или „Профил 1“.";
+  function hasProfiles() { return !!(api("profiles") && api("addProfile") && api("switchProfile")); }
+  function profileName(n) { return String(n || "").replace(/[<>"']/g, "").replace(/\s+/g, " ").trim().slice(0, PROFILE_NAME_MAX); }
+  function profilesCard() {
+    var sec = document.createElement("section");
+    sec.className = "card profiles-card";
+    sec.setAttribute("aria-labelledby", "pf-h");
+    var mode = { edit: null, del: null }, msg = "";
+    function draw(focusSel) {
+      var list = safe(function () { return eng().profiles(); }, []) || [];
+      var html = '<h2 class="h-small" id="pf-h">Профили на това устройство</h2>' +
+        '<p class="small muted">Всеки, който учи на това устройство, може да има свой профил. Нивата, ✦ и напредъкът се пазят отделно.</p>' +
+        '<ul class="list-plain pf-list">' + list.map(function (x) {
+          var nm = esc(x.name);
+          if (mode.edit === x.id) {
+            return '<li class="pf-row"><form class="pf-form" data-pf-rename="' + esc(x.id) + '"><label for="pf-rn">Ново име</label>' +
+              '<input id="pf-rn" type="text" maxlength="' + PROFILE_NAME_MAX + '" autocomplete="off" value="' + nm + '" aria-describedby="pf-rn-hint">' +
+              '<span class="small muted" id="pf-rn-hint">' + esc(PROFILE_HINT) + "</span>" +
+              '<span class="row"><button type="submit" class="btn btn-primary btn-small">Запази</button>' +
+              '<button type="button" class="btn btn-ghost btn-small" data-pf="cancel">Откажи</button></span></form></li>';
+          }
+          if (mode.del === x.id) {
+            return '<li class="pf-row pf-del" role="group" aria-labelledby="pf-dq"><p id="pf-dq"><b>Да изтрия ли профила „' + nm + '“?</b> Целият му напредък ще се изтрие от това устройство. Не може да се върне.</p>' +
+              '<span class="row"><button type="button" class="btn btn-danger btn-small" data-pf="del-yes" data-id="' + esc(x.id) + '">Изтрий профила</button>' +
+              '<button type="button" class="btn btn-ghost btn-small" data-pf="cancel">Откажи</button></span></li>';
+          }
+          return '<li class="pf-row"><span class="pf-name">' + (x.active ? '<span aria-hidden="true">● </span>' : "") + nm +
+            (x.active ? ' <span class="small muted">(сега учиш с него)</span>' : "") + "</span>" +
+            '<span class="row pf-acts">' +
+            (x.active ? "" : '<button type="button" class="btn btn-secondary btn-small" data-pf="switch" data-id="' + esc(x.id) + '">Учи с този профил<span class="sr-only">: ' + nm + "</span></button>") +
+            '<button type="button" class="btn btn-ghost btn-small" data-pf="edit" data-id="' + esc(x.id) + '">Преименувай<span class="sr-only"> ' + nm + "</span></button>" +
+            (list.length > 1 ? '<button type="button" class="btn btn-ghost btn-small" data-pf="del" data-id="' + esc(x.id) + '">Изтрий<span class="sr-only"> ' + nm + "</span></button>" : "") +
+            "</span></li>";
+        }).join("") + "</ul>" +
+        (list.length < 8 ? '<form class="pf-form pf-add" data-pf-add><label for="pf-new">Нов профил</label>' +
+          '<input id="pf-new" type="text" maxlength="' + PROFILE_NAME_MAX + '" autocomplete="off" placeholder="напр. Профил ' + (list.length + 1) + '" aria-describedby="pf-new-hint">' +
+          '<span class="small muted" id="pf-new-hint">' + esc(PROFILE_HINT) + " До " + PROFILE_NAME_MAX + " знака.</span>" +
+          '<span class="row"><button type="submit" class="btn btn-secondary btn-small">Добави профил</button></span></form>' :
+          '<p class="small muted">Може до 8 профила.</p>') +
+        '<p class="small" role="status" aria-live="polite" data-pf-msg>' + esc(msg) + "</p>";
+      sec.innerHTML = html;
+      msg = "";
+      var f = focusSel && sec.querySelector(focusSel); if (f) f.focus();
+    }
+    sec.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-pf]"); if (!b) return;
+      var act = b.getAttribute("data-pf"), id = b.getAttribute("data-id");
+      if (act === "switch") { if (safe(function () { return eng().switchProfile(id); }, false)) location.reload(); return; }
+      if (act === "edit") { mode = { edit: id, del: null }; draw("#pf-rn"); return; }
+      if (act === "del") { mode = { edit: null, del: id }; draw('[data-pf="cancel"]'); return; }
+      if (act === "cancel") { mode = { edit: null, del: null }; draw("#pf-h"); return; }
+      if (act === "del-yes") { if (safe(function () { return eng().deleteProfile(id); }, false)) location.reload(); return; }
+    });
+    sec.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var fm = ev.target;
+      if (fm.hasAttribute("data-pf-add")) {
+        var nm = profileName(fm.querySelector("input").value);
+        var nid = safe(function () { return eng().addProfile(nm); }, null);
+        msg = nid ? "Добавихме профила. Натисни „Учи с този профил“, за да учиш с него." : "Не успяхме да добавим профил.";
+        draw("[data-pf-msg]");
+        return;
+      }
+      var rid = fm.getAttribute("data-pf-rename");
+      if (rid) {
+        var rn = profileName(fm.querySelector("input").value);
+        if (api("renameProfile") && rn) safe(function () { return eng().renameProfile(rid, rn); });
+        mode = { edit: null, del: null }; msg = rn ? "Името е сменено." : "";
+        draw('[data-id="' + rid + '"][data-pf="edit"]');
+      }
+    });
+    draw();
+    var h = sec.querySelector("#pf-h"); if (h) h.setAttribute("tabindex", "-1");
+    return sec;
+  }
+
   function viewMentor(which) {
     var v = MENTOR_VIEWS[which];
     setTitle(v[1]);
@@ -3570,6 +3649,7 @@ window.KOREN = window.KOREN || {};
       app.innerHTML = comingSoon(v[1]);
       return;
     }
+    if (which === "progress" && hasProfiles()) app.appendChild(profilesCard());
     liftCaptions(el);
     // Менторът прерисува таблиците (напр. при смяна на предмета) — повтаряме.
     if (typeof MutationObserver === "function") {

@@ -966,6 +966,15 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .res-type { display: inline-block; font-size: .78rem; font-weight: 700; color: var(--navy); background: var(--navy-soft); border-radius: 999px; padding: 1px 8px; margin-right: 4px; }
 .learn-more-card, .xp-card { margin-top: 16px; }
 .speak-row { margin: 8px 0 4px; }
+.profiles-card { margin-top: 20px; }
+.pf-list { margin: 8px 0 12px; }
+.pf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pf-row .pf-name { flex: 1 1 160px; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
+.pf-row .row { gap: 8px; flex-wrap: wrap; }
+.pf-del p { margin: 0; flex-basis: 100%; }
+.pf-form { display: grid; gap: 6px; max-width: 420px; flex-basis: 100%; }
+.pf-form label { font-weight: 700; color: var(--navy); }
+.pf-form input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); min-width: 0; }
 .speak-row[hidden] { display: none; }
 .success-delta { color: var(--orange-text); font-weight: 700; white-space: nowrap; }
 
@@ -1034,3 +1043,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .about { margin-bottom: 14px; }
 .about ul, .about ol { padding-left: 1.3em; margin: .4em 0 .6em; }
 .about li { margin: .35em 0; }
+
+/* Опасно действие (напр. „Изтрий профила“): червено, бял текст (6,5:1). */
+.btn-danger { background: var(--red); color: var(--white); border-color: var(--red); }
+.btn-danger:hover { filter: brightness(.92); color: var(--white); }
