@@ -677,9 +677,13 @@ window.KOREN = window.KOREN || {};
   }
   function announce(out) {
     out.messages.forEach(function (m) { toast(m, { emoji: "✦" }); });
-    out.unlocked.forEach(function (a) {
-      toast("Ново постижение: " + a.title + (a.avatar ? ". За аватара: " + a.avatar.label.toLowerCase() : ""), { emoji: a.emoji, href: cfg.albumHref, linkText: "Виж албума" });
-    });
+    var u = out.unlocked;
+    if (u.length === 1) {
+      toast("Ново постижение: " + u[0].title + "." + (u[0].avatar ? " За аватара: " + u[0].avatar.categoryTitle.toLowerCase() + " „" + u[0].avatar.label + "“." : ""),
+        { emoji: u[0].emoji, href: cfg.albumHref, linkText: "Виж албума" });
+    } else if (u.length > 1) {
+      toast("Нови постижения: " + u.map(function (a) { return a.title; }).join(", ") + ".", { emoji: u[0].emoji, href: cfg.albumHref, linkText: "Виж албума" });
+    }
     if (out.grand) grandToast();
   }
 
