@@ -955,6 +955,16 @@ window.KOREN = window.KOREN || {};
       if (e && e.resetProgress) e.resetProgress();
       memStore = null;
     } finally { wiping = false; }
+    // Ключът и разговорите с ментора (sessionStorage) и всички други записи на „Корен“ в браузъра.
+    if (typeof window !== "undefined" && window.KOREN && KOREN.tutor && typeof KOREN.tutor.forget === "function") safe(function () { KOREN.tutor.forget(); });
+    [typeof sessionStorage !== "undefined" ? sessionStorage : null, typeof localStorage !== "undefined" ? localStorage : null].forEach(function (st) {
+      safe(function () {
+        if (!st) return;
+        var ks = [];
+        for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && k.indexOf("koren.") === 0) ks.push(k); }
+        ks.forEach(function (k) { st.removeItem(k); });
+      });
+    });
     // Изборът за статистика (общият consent.js): прозорчето ще се появи отново.
     // Ако статистиката е била разрешена, consent.js презарежда страницата, за да спре.
     if (typeof window !== "undefined" && window.d4Consent && typeof window.d4Consent.reset === "function")
