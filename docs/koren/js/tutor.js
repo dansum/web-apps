@@ -37,7 +37,9 @@ window.KOREN = window.KOREN || {};
     { id: "qwen/qwen3.8-flash", name: "Qwen3.8 Flash", r: "none" },
     { id: "mistralai/mistral-small-2603", name: "Mistral Small 4", r: null }
   ];
-  var LIMITS = { turns: 12, maxTokens: 300, inputChars: 400, timeoutMs: 60000 };
+  // maxTokens е таванът за целия отговор на модела. При моделите с разсъждения скритите разсъждения
+  // също влизат в него, затова е с резерв. Краткостта идва от правилото „1–3 кратки изречения“.
+  var LIMITS = { turns: 12, maxTokens: 1500, inputChars: 400, timeoutMs: 60000 };
 
   var T = {
     title: "Ментор (ИИ)",
@@ -76,6 +78,7 @@ window.KOREN = window.KOREN || {};
     eNet: "Няма връзка с OpenRouter. Провери интернета.",
     eTime: "Моделът се бави твърде дълго. Опитай пак.",
     eEmpty: "Моделът не отговори. Опитай пак или избери друг модел.",
+    cut: "Отговорът се отряза. Попитай пак или избери друг модел.",
     eStream: "Моделът спря с грешка. Опитай пак или избери друг модел.",
     eOther: function (s) { return "Грешка " + s + ". Опитай пак."; }
   };
@@ -260,6 +263,12 @@ window.KOREN = window.KOREN || {};
     }
     if (limit > pos) out += t.slice(pos, limit);
     return { text: out, masked: masked };
+  }
+  // Отрязан отговор (finish_reason "length"): оставяме само целите изречения.
+  function cutToSentence(text) {
+    var t = String(text), m, last = -1, re = /[.!?…](?=\s|$)/g;
+    while ((m = re.exec(t))) last = m.index + 1;
+    return last > 0 ? t.slice(0, last) : "";
   }
   function holdFor(ex) {
     var n = answerText(ex).length;
@@ -596,8 +605,7 @@ window.KOREN = window.KOREN || {};
           var rd = resp.body.getReader(), dec = new TextDecoder(), buf = "";
           function pump() {
             return rd.read().then(function (r) {
-              if (r.done) return;
-              buf += dec.decode(r.value, { stream: true });
+              if (r.done) { buf += dec.decode() + "\n"; } else buf += dec.decode(r.value, { stream: true });
               var i;
               while ((i = buf.indexOf("\n")) >= 0) {
                 var line = buf.slice(0, i).trim();
@@ -613,6 +621,7 @@ window.KOREN = window.KOREN || {};
                 if (c && c.finish_reason) finish = c.finish_reason;
                 if (c && c.finish_reason === "error") { var e2 = new Error("stream"); throw e2; }
               }
+              if (r.done) return;
               if (!closed) { b.classList.remove("is-wait"); showMentor(b, raw, false); }
               return pump();
             });
@@ -622,7 +631,8 @@ window.KOREN = window.KOREN || {};
         .then(function () {
           done();
           if (closed) return;
-          if (!raw.trim()) { fail(T.eEmpty); return; }
+          if (finish === "length") raw = cutToSentence(raw);
+          if (!raw.trim()) { fail(finish === "length" ? T.cut : T.eEmpty); return; }
           b.classList.remove("is-wait");
           showMentor(b, raw, true);
           history.push({ role: "assistant", content: raw });
