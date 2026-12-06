@@ -220,6 +220,36 @@ class T(unittest.TestCase):
         finally:
             server.LIMITS["create"] = old
 
+    def test_assignments(self):
+        k = self.new_class()
+        s, j, _ = self.req("POST", "/api/join", {"code": k["code"], "number": 4, "pin": "1234"})
+        hw = [{"id": "hw1abc", "title": "Дроби <b>", "due": "2026-12-12", "created": 1796500000,
+               "skills": ["math.g5.frac", "math.g5.frac", "BAD ID"]}]
+        s, b, _ = self.req("PUT", "/api/teacher/assignments", {"assignments": hw}, auth=k["teacherKey"])
+        self.assertEqual(s, 200, b)
+        self.assertEqual(b["assignments"][0]["skills"], ["math.g5.frac"])
+        self.assertNotIn("<", b["assignments"][0]["title"])
+        s, a, _ = self.req("GET", "/api/assignments", auth=j["token"])
+        self.assertEqual((s, a["assignments"][0]["due"]), (200, "2026-12-12"))
+        s, v, _ = self.req("GET", "/api/teacher", auth=k["teacherKey"])
+        self.assertEqual(len(v["assignments"]), 1)
+        s, _, _ = self.req("PUT", "/api/teacher/assignments", {"assignments": [{"id": "x", "skills": ["a.b"]}]}, auth=k["teacherKey"])
+        self.assertEqual(s, 400)
+        s, _, _ = self.req("PUT", "/api/teacher/assignments", {"assignments": []}, auth=j["token"])
+        self.assertEqual(s, 401)
+        s, a, _ = self.req("PUT", "/api/teacher/assignments", {"assignments": []}, auth=k["teacherKey"])
+        self.assertEqual(a["assignments"], [])
+
+    def test_old_db_upgrade(self):
+        import sqlite3
+        path = os.path.join(self.tmp.name, "old.db")
+        c = sqlite3.connect(path)
+        c.executescript("""CREATE TABLE classes (id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, teacher_hash TEXT UNIQUE NOT NULL,
+              label TEXT NOT NULL, grade INTEGER, created INTEGER NOT NULL, expires INTEGER NOT NULL);""")
+        c.close()
+        st = server.Store(path)
+        self.assertTrue(st.create_class("x", None)["code"])
+
     def test_no_ip_in_db(self):
         k = self.new_class()
         self.req("POST", "/api/join", {"code": k["code"], "number": 2, "pin": "1234"})

@@ -867,6 +867,7 @@ window.KOREN = window.KOREN || {};
   function isPracticable(id) {
     var s = getSkill(id);
     if (!s || s.planned === true) return false;
+    if (s.stub === true) return s.practicable === true;   // от каталога: задачите още не са заредени
     return (Array.isArray(s.exercises) && s.exercises.length > 0) || !!s.generator;
   }
   // Отключено е, когато всички предпоставки са поне „Запознат“.

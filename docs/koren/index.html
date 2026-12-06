@@ -103,30 +103,16 @@
   <script src="js/registry.js"></script>
   <script src="js/config.js"></script>
   <script src="js/engine.js"></script>
-  <script src="data/math.js"></script>
-  <script src="data/math-hs.js"></script>
-  <script src="data/nature.js"></script>
-  <script src="data/physics.js"></script>
-  <script src="data/chemistry.js"></script>
-  <script src="data/biology.js"></script>
-  <script src="data/history.js"></script>
-  <script src="data/bulgarian.js"></script>
-  <script src="data/bulgarian-hs.js"></script>
-  <script src="data/geography.js"></script>
-  <!-- v0.4: новите предмети. Ако файл още липсва, страницата работи без него. -->
-  <script src="data/world.js"></script>
-  <script src="data/society.js"></script>
-  <script src="data/it.js"></script>
-  <script src="data/tech.js"></script>
-  <script src="data/philosophy.js"></script>
-  <script src="data/arts.js"></script>
+  <!-- v0.6.12: само каталогът на уменията (без уроци и задачи). Файловете на предметите (data/math.js и др.)
+       се зареждат при нужда от K.loader (js/registry.js). Каталогът се прави с node koren/tools/build-catalog.js. -->
+  <script src="data/catalog.js"></script>
   <script src="data/textbooks.js"></script>
   <!-- v0.5: клончета (пакети знание, изпити, теми, стандарти). Ако файлът липсва или е празен, страницата работи без него. -->
   <script src="data/branches.js"></script>
   <!-- v0.6: истински изпити, 3D преживявания, видеа и статии, игра. Всеки файл е по избор: без него страницата работи. -->
   <script src="data/exams.js"></script>
   <script src="data/experiences.js"></script>
-  <script src="data/resources.js"></script>
+  <!-- data/resources.js (видеа и статии) идва заедно с първия зареден предмет. -->
   <script src="data/rewards.js"></script>
   <script src="js/game.js"></script>
   <script src="js/classroom.js"></script>

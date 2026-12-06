@@ -205,6 +205,7 @@ window.KOREN = window.KOREN || {};
     var f = api("isPracticable");
     if (f) { var r = safe(function () { return f(id); }, null); if (typeof r === "boolean") return r; }
     var sk = getSkill(id);
+    if (sk && sk.stub === true) return !sk.planned && sk.practicable === true;
     return !!sk && !sk.planned && (((sk.exercises || []).length > 0) || !!sk.generator);
   }
   ui.canPractice = canPractice;
@@ -569,6 +570,16 @@ window.KOREN = window.KOREN || {};
     return restore;
   }
 
+  // Кой предмет трябва да е зареден за маршрута: id на предмет, "all" (смесени умения) или null (стига каталогът).
+  var loadSeq = 0;
+  function contentNeed(path) {
+    var e = eng(), m;
+    if ((m = path.match(/^\/(skill|practice)\/([^/]+)$/))) { var sk = safe(function () { return e.getSkill(safeDecode(m[2])); }, null); return sk ? sk.subject : "all"; }
+    if ((m = path.match(/^\/quiz\/([^/]+)$/))) { var u = safe(function () { return e.getUnit(safeDecode(m[1])); }, null); return u ? u.subject : "all"; }
+    if ((m = path.match(/^\/challenge\/([^/]+)$/))) return safeDecode(m[1]);
+    if (/^\/(review|retest|placement\/go|checkup|exam\/[^/]+\/go|branch\/[^/]+\/learn|mybook\/[^/]+)$/.test(path)) return "all";
+    return null;
+  }
   function render() {
     var rawHash = location.hash || "";
     if (rawHash && rawHash.indexOf("#/") !== 0 && !firstRender) return; // напр. #main — не е маршрут
@@ -595,6 +606,21 @@ window.KOREN = window.KOREN || {};
       app.innerHTML = '<div class="empty"><p><b>Ядрото на Корен още не е заредено.</b></p><p class="muted">Опитай да презаредиш страницата.</p></div>';
       return;
     }
+    // v0.6.12: задачите и уроците идват при нужда. Изгледите, които ги ползват, чакат файла на предмета.
+    var need = contentNeed(path);
+    if (need && K.loader && K.loader.active() && !(need === "all" ? K.loader.allLoaded() : K.loader.isLoaded(need))) {
+      var tok = ++loadSeq;
+      app.innerHTML = '<div class="empty" role="status" aria-live="polite"><p>Зареждам задачите…</p></div>';
+      (need === "all" ? K.loader.ensureAll() : K.loader.ensure([need])).then(function (ok) {
+        if (tok !== loadSeq) return;
+        if (ok) { render(); return; }
+        app.innerHTML = '<div class="empty" role="alert"><p><b>Задачите не се заредиха.</b> Провери интернета.</p>' +
+          '<p><button class="btn btn-primary" type="button" data-reload>Опитай пак</button></p></div>';
+        var b = app.querySelector("[data-reload]"); if (b) b.addEventListener("click", function () { render(); });
+      });
+      return;
+    }
+    loadSeq++;
     var handled = false;
     for (var i = 0; i < routes.length && !handled; i++) {
       var m = path.match(routes[i][0]);
@@ -642,38 +668,123 @@ window.KOREN = window.KOREN || {};
     return String(s == null ? "" : s).toLowerCase().replace(/ё/g, "е").replace(/<[^>]*>/g, " ")
       .replace(/[„“"'«».,:;!?()\[\]{}–—\-\/\\]+/g, " ").replace(/\s+/g, " ").trim();
   }
-  // „5 клас“, „5.“, „5-ти“ → клас 5.
+  // Клас в търсенето (v0.6.12). Твърд клас: „5 клас“, „5. клас“, „клас 5“, „5 кл“, „5кл“, „5-ти“, „пети клас“, „V клас“.
+  // Голо число 1–12 („НВО 7“, „уравнения 8“) е мек клас: първо уменията от този клас, но се търси и като число
+  // („числата до 10“). След „до“, „на“, „от“, „за“, „по“, „с“… числото е само число.
+  var S_WORD_GRADE = { "първи": 1, "втори": 2, "трети": 3, "четвърти": 4, "пети": 5, "шести": 6, "седми": 7, "осми": 8,
+    "девети": 9, "десети": 10, "единадесети": 11, "единайсети": 11, "дванадесети": 12, "дванайсети": 12 };
+  var S_ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
+  var S_PREP = /^(до|на|от|за|по|с|със|в|във|през|около|над|под|между|и|х|x|по-|таблица|таблицата|умножение|деление|събиране|изваждане)$/;
+  // Съкращения на предмети → id на предмета.
+  var S_SUBJ = { "бел": "bulgarian", "чип": "nature", "чио": "society", "ит": "it", "кмит": "it", "информатика": "it", "компютри": "it",
+    "мат": "math", "физ": "physics", "хоопс": "chemistry", "биология": "biology", "гео": "geography", "изо": "art", "тп": "tech" };
   function sParse(q) {
-    var words = sNorm(q).split(" ").filter(Boolean), grade = null, terms = [];
-    words.forEach(function (w) {
-      var m = w.match(/^(\d{1,2})(ти|ри|ви|ми)?$/);
-      if (m && +m[1] >= 1 && +m[1] <= 12 && grade == null) { grade = +m[1]; return; }
-      if (/^(клас|кл|класа)$/.test(w)) return;
-      if (w.length >= 2 || /\d/.test(w)) terms.push(w);
-    });
-    return { grade: grade, terms: terms };
+    var words = sNorm(q).split(" ").filter(Boolean), grade = null, hard = false, terms = [], nums = [], subject = null;
+    var isMark = function (w) { return /^(клас|кл|класа|класове)$/.test(w); };
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i], prev = words[i - 1] || "", next = words[i + 1] || "", m, g = null;
+      if ((m = w.match(/^(\d{1,2})(ти|ри|ви|ми|кл|клас)$/))) g = +m[1];
+      else if (/^\d{1,2}$/.test(w) && /^(ти|ри|ви|ми)$/.test(next)) { g = +w; i++; }
+      else if ((isMark(next) || isMark(prev)) && (/^\d{1,2}$/.test(w) || S_WORD_GRADE[w] || S_ROMAN[w])) g = +w || S_WORD_GRADE[w] || S_ROMAN[w];
+      if (g && g >= 1 && g <= 12 && (grade == null || !hard)) { grade = g; hard = true; continue; }
+      if (isMark(w)) continue;
+      if (/^\d+$/.test(w)) {
+        nums.push(w);
+        if (+w >= 1 && +w <= 12 && grade == null && !S_PREP.test(prev)) grade = +w;
+        continue;
+      }
+      if (S_SUBJ[w] && !subject) { subject = S_SUBJ[w]; continue; }
+      if (w.length >= 2) terms.push(w);
+    }
+    // Мекият клас не е число за търсене, ако е само той („НВО 7“).
+    return { grade: grade, hard: hard, terms: terms, nums: nums, subject: subject };
+  }
+  // Латиница → кирилица („drobi“ → „дроби“).
+  function sTranslit(q) {
+    var map = [["sht", "щ"], ["sh", "ш"], ["ch", "ч"], ["zh", "ж"], ["ts", "ц"], ["yu", "ю"], ["ya", "я"], ["ju", "ю"], ["ja", "я"],
+      ["a", "а"], ["b", "б"], ["v", "в"], ["w", "в"], ["g", "г"], ["d", "д"], ["e", "е"], ["z", "з"], ["i", "и"], ["y", "й"], ["j", "й"],
+      ["k", "к"], ["l", "л"], ["m", "м"], ["n", "н"], ["o", "о"], ["p", "п"], ["r", "р"], ["s", "с"], ["t", "т"], ["u", "у"],
+      ["f", "ф"], ["h", "х"], ["c", "ц"], ["q", "я"], ["x", "кс"]];
+    var out = "", t = String(q).toLowerCase();
+    for (var i = 0; i < t.length;) {
+      var hit = null;
+      for (var j = 0; j < map.length && !hit; j++) if (t.substr(i, map[j][0].length) === map[j][0]) hit = map[j];
+      if (hit) { out += hit[1]; i += hit[0].length; } else { out += t[i]; i++; }
+    }
+    return out;
+  }
+  // Форми на думата: „дроби“ → „дроб“, „ъгъл“ → „ъгл“, „фотосинтезата“ → „фотосинте“.
+  function sForms(w) {
+    var f = [];
+    if (w.length > 5) f.push(w.slice(0, Math.max(4, w.length - 3)));
+    if (w.length >= 4 && /[аеиоуъюя]$/.test(w)) f.push(w.slice(0, -1));
+    if (w.length >= 4 && /[ъе][^аеиоуъюя]$/.test(w)) f.push(w.slice(0, -2) + w.slice(-1));
+    return f;
+  }
+  // Разстояние с една размяна на съседни букви (Damerau–Levenshtein, ограничено).
+  function sDist(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 0; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var rowMin = max + 1;
+      for (j = 1; j <= b.length; j++) {
+        var c = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        if (d[i][j] < rowMin) rowMin = d[i][j];
+      }
+      if (rowMin > max) return max + 1;
+    }
+    return d[a.length][b.length];
   }
   // Точки за съвпадение; 0 = не съвпада. Всяка дума от търсенето трябва да се намери.
   function sScore(terms, title, extra, body) { return sScoreN(terms, " " + sNorm(title) + " ", " " + sNorm(extra) + " ", body || ""); }
-  // T, X и L са вече нормализирани (с интервал отпред и отзад). L е текстът на урока – най-слабо съвпадение.
+  // terms са думи или {w, alt:[...]} (поправени грешки). T, X и L са нормализирани (с интервал отпред и отзад).
+  // L е текстът на урока – най-слабо съвпадение.
   function sScoreN(terms, T, X, L) {
     var sc = 0;
     for (var i = 0; i < terms.length; i++) {
-      var w = terms[i], stem = w.length > 5 ? w.slice(0, Math.max(4, w.length - 3)) : null;
-      if (T.indexOf(" " + w) >= 0) sc += 3;
-      else if (T.indexOf(w) >= 0) sc += 2;
-      else if (stem && T.indexOf(" " + stem) >= 0) sc += 2;
-      else if (X.indexOf(" " + w) >= 0 || (stem && X.indexOf(" " + stem) >= 0)) sc += 1;
-      else if (L && (L.indexOf(" " + w) >= 0 || (stem && L.indexOf(" " + stem) >= 0))) sc += 0.5;
-      else return 0;
+      var t = terms[i], w = typeof t === "string" ? t : t.w, alt = typeof t === "string" ? [] : t.alt, forms = sForms(w), k, got = 0;
+      if (T.indexOf(" " + w) >= 0) got = 3;
+      else if (w.length >= 3 && T.indexOf(w) >= 0) got = 2;
+      else {
+        for (k = 0; k < forms.length && !got; k++) if (T.indexOf(" " + forms[k]) >= 0) got = 2;
+        for (k = 0; k < alt.length && !got; k++) if (T.indexOf(" " + alt[k]) >= 0) got = 1.5;
+      }
+      if (!got) {
+        var inX = X.indexOf(" " + w) >= 0;
+        for (k = 0; k < forms.length && !inX; k++) inX = X.indexOf(" " + forms[k]) >= 0;
+        for (k = 0; k < alt.length && !inX; k++) inX = X.indexOf(" " + alt[k]) >= 0;
+        if (inX) got = 1;
+      }
+      if (!got && L) {
+        var inL = L.indexOf(" " + w) >= 0;
+        for (k = 0; k < forms.length && !inL; k++) inL = L.indexOf(" " + forms[k]) >= 0;
+        if (inL) got = 0.5;
+      }
+      if (!got) return 0;
+      sc += got;
     }
-    if (terms.length && T.indexOf(" " + terms.join(" ")) === 0) sc += 2;
+    var plain = terms.map(function (t) { return typeof t === "string" ? t : t.w; });
+    if (plain.length && T.indexOf(" " + plain.join(" ")) === 0) sc += 2;
+    // Думата е и в раздела или предмета („дроби“ в „Обикновени дроби“) – по-напред.
+    if (plain.length && X.indexOf(" " + plain[0]) >= 0) sc += 0.5;
+    return sc;
+  }
+  // Числата са „меки“: дават точки, ако са в заглавието, но не са задължителни.
+  function sNumScore(nums, T, X) {
+    var sc = 0;
+    nums.forEach(function (n) { if (T.indexOf(" " + n + " ") >= 0) sc += 2; else if (X.indexOf(" " + n + " ") >= 0) sc += 1; });
     return sc;
   }
   // Нормализираните текстове на уменията се правят веднъж (уроците са дълги).
-  var skillIdx = null;
+  var skillIdx = null, skillIdxKey = "";
   function skillIndex(E, subjName, unitTitle) {
-    if (skillIdx) return skillIdx;
+    var key = K.loader ? String(K.loader.loadedCount()) : "";
+    if (skillIdx && key === skillIdxKey) return skillIdx;
+    skillIdxKey = key;
     skillIdx = (safe(function () { return E.getSkills(); }, []) || []).map(function (s) {
       var lessonText = (Array.isArray(s.lesson) ? s.lesson : []).map(function (b) { return b && (b.html || b.text || ""); }).join(" ");
       return { s: s, T: " " + sNorm(s.title) + " ",
@@ -682,71 +793,157 @@ window.KOREN = window.KOREN || {};
     });
     return skillIdx;
   }
-  // Без поле „клас“ (клончета, страници): ако в заглавието има друг клас, а не търсения – не е за него.
+  // Без поле „клас“ (клончета, страници): класовете от заглавието. „5.–7.“ е 5, 6 и 7; ДЗИ и матура са 12. клас.
+  function titleGrades(title) {
+    var t = String(title), out = [], m, re = /(^|[^\d])(\d{1,2})\.?\s*[–-]\s*(\d{1,2})(?!\d)/g;
+    while ((m = re.exec(t))) for (var g = +m[2]; g <= +m[3] && g <= 12; g++) if (g >= 1) out.push(g);
+    (t.match(/(^|[^\d])\d{1,2}(?!\d)/g) || []).forEach(function (x) { var n = +x.replace(/\D/g, ""); if (n >= 1 && n <= 12) out.push(n); });
+    if (/ДЗИ|матур/i.test(t)) out.push(12);
+    return out;
+  }
   function otherGrade(title, g) {
     if (g == null) return false;
-    var nums = (String(title).match(/\d{1,2}/g) || []).map(Number).filter(function (n) { return n >= 1 && n <= 12; });
+    var nums = titleGrades(title);
     return nums.length > 0 && nums.indexOf(g) < 0;
   }
-  function searchAll(q) {
+  // Думи от заглавията – за поправка на грешки („фатосинтеза“ → „фотосинтеза“).
+  var vocab = null, vocabKey = "";
+  function sVocab(E) {
+    var key = K.loader ? String(K.loader.loadedCount()) : "";
+    if (vocab && key === vocabKey) return vocab;
+    vocabKey = key; var seen = {};
+    (safe(function () { return E.getSkills(); }, []) || []).forEach(function (s) {
+      sNorm(s.title).split(" ").forEach(function (w) { if (w.length >= 4 && !/\d/.test(w)) seen[w] = 1; });
+    });
+    (safe(function () { return E.getUnits(); }, []) || []).forEach(function (u) {
+      sNorm(u.title).split(" ").forEach(function (w) { if (w.length >= 4 && !/\d/.test(w)) seen[w] = 1; });
+    });
+    vocab = Object.keys(seen);
+    return vocab;
+  }
+  function sFix(terms, E) {
+    var V = null;
+    return terms.map(function (w) {
+      if (w.length < 5) return w;
+      V = V || sVocab(E);
+      var forms = [w].concat(sForms(w)), known = V.some(function (v) { return forms.some(function (f) { return v.indexOf(f) === 0; }); });
+      if (known) return w;
+      var max = w.length >= 8 ? 2 : 1, alt = [];
+      V.forEach(function (v) {
+        if (alt.length >= 8 || Math.abs(v.length - w.length) > max + 3) return;
+        var d = Math.min(sDist(w, v, max), v.length > w.length ? sDist(w, v.slice(0, w.length), max) : max + 1);
+        if (d <= max) alt.push(v);
+      });
+      return alt.length ? { w: w, alt: alt } : w;
+    });
+  }
+  function searchAll(q, opt) {
+    opt = opt || {};
     var P = sParse(q), E = eng(), out = { skills: [], units: [], subjects: [], branches: [], exams: [], xps: [], pages: [] };
-    if (!P.terms.length && P.grade == null) return out;
+    if (!P.terms.length && P.grade == null && !P.nums.length && !P.subject) return out;
     var subjName = {};
     (safe(function () { return E.getSubjects(); }, []) || []).forEach(function (s) { subjName[s.id] = s.name; });
     var unitTitle = {};
     (safe(function () { return E.getUnits(); }, []) || []).forEach(function (u) { unitTitle[u.id] = u.title; });
-    var gOk = function (g) { return P.grade == null || +g === P.grade; };
+    var mine = opt.mine || null;
+    var terms = sFix(P.terms, E);
+    // Число извън мекия клас („до 10“) или мек клас, който се търси и като число.
+    var numsAll = P.nums;
+    // Твърд клас: само този клас. Мек клас: този клас или числото в заглавието.
+    function pass(g, T, X) {
+      if (P.grade == null) return { ok: true, bonus: 0 };
+      if (+g === P.grade) return { ok: true, bonus: P.hard ? 0 : 3 };
+      if (P.hard) return { ok: false };
+      return { ok: sNumScore([String(P.grade)], T, X) > 0, bonus: 0 };
+    }
+    function subjOk(id) { return !P.subject || id === P.subject; }
     function add(list, item, sc) { if (sc > 0) { item.sc = sc; list.push(item); } }
-    var terms = P.terms;
-    var any = function (title, extra) { return terms.length ? sScore(terms, title, extra) : 1; };
+    function score(T, X, L) {
+      var base = terms.length ? sScoreN(terms, T, X, L) : 1;
+      if (!base) return 0;
+      var n = sNumScore(numsAll, T, X);
+      // Само числа без клас: трябва да ги има.
+      if (!terms.length && P.grade == null && !P.subject && numsAll.length && !n) return 0;
+      return base + n;
+    }
+    function N(t) { return " " + sNorm(t) + " "; }
     skillIndex(E, subjName, unitTitle).forEach(function (r) {
       var s = r.s;
-      if (!gOk(s.grade)) return;
-      add(out.skills, { id: s.id, title: s.title, subject: s.subject, grade: s.grade, unit: unitTitle[s.unitId] || "" },
-        terms.length ? sScoreN(terms, r.T, r.X, r.L) : 1);
+      if (!subjOk(s.subject)) return;
+      var g = pass(s.grade, r.T, r.X);
+      if (!g.ok) return;
+      var sc = score(r.T, r.X, r.L);
+      if (!sc) return;
+      var inLesson = terms.length && !sScoreN(terms, r.T, r.X, "");
+      if (mine && +s.grade === mine) sc += 0.5;
+      add(out.skills, { id: s.id, title: s.title, subject: s.subject, grade: s.grade, unit: unitTitle[s.unitId] || "", lesson: inLesson, order: s.order || 0 }, sc + g.bonus);
     });
     (safe(function () { return E.getUnits(); }, []) || []).forEach(function (u) {
-      if (!gOk(u.grade)) return;
-      add(out.units, { title: u.title, subject: u.subject, grade: u.grade }, any(u.title, subjName[u.subject] || ""));
+      if (!subjOk(u.subject)) return;
+      var T = N(u.title), X = N(subjName[u.subject] || ""), g = pass(u.grade, T, X);
+      if (!g.ok) return;
+      var sc = score(T, X, "");
+      if (mine && +u.grade === mine) sc += sc ? 0.5 : 0;
+      add(out.units, { title: u.title, subject: u.subject, grade: u.grade }, sc ? sc + g.bonus : 0);
     });
-    if (terms.length) {
-      (safe(function () { return E.getSubjects(); }, []) || []).forEach(function (s) { add(out.subjects, { id: s.id, title: s.name }, sScore(terms, s.name, "")); });
-      SEARCH_PAGES.forEach(function (p) { add(out.pages, { title: p.t, url: p.u }, sScore(terms, p.t, p.k)); });
-    }
-    (safe(function () { return E.branches(); }, []) || []).forEach(function (b) {
+    (safe(function () { return E.getSubjects(); }, []) || []).forEach(function (s) {
+      if (P.subject) { if (s.id === P.subject) add(out.subjects, { id: s.id, title: s.name }, 5); return; }
+      if (terms.length) add(out.subjects, { id: s.id, title: s.name }, sScore(terms, s.name, ""));
+    });
+    if (terms.length) SEARCH_PAGES.forEach(function (p) { add(out.pages, { title: p.t, url: p.u }, sScore(terms, p.t, p.k)); });
+    if (!P.subject) (safe(function () { return E.branches(); }, []) || []).forEach(function (b) {
       if (otherGrade(b.title, P.grade)) return;
       // Търсене само по клас („7 клас“): само клончета с този клас в заглавието.
-      if (!terms.length && P.grade != null && !/\d/.test(b.title)) return;
-      add(out.branches, { id: b.id, title: b.title, kind: b.kindTitle || "" }, any(b.title, (b.kindTitle || "") + " " + (b.summary || "")));
+      if (!terms.length && P.grade != null && !titleGrades(b.title).length) return;
+      var T = N(b.title), X = N((b.kindTitle || "") + " " + (b.summary || ""));
+      add(out.branches, { id: b.id, title: b.title, kind: b.kindTitle || "" }, terms.length ? sScoreN(terms, T, X, "") : 1);
     });
     (safe(function () { return E.examPapers(); }, []) || []).forEach(function (x) {
-      if (!gOk(x.grade)) return;
-      add(out.exams, { id: x.id, title: x.title, grade: x.grade }, any(x.title, (x.examTitle || "") + " " + (x.subjectName || "") + " " + (x.year || "")));
+      if (P.subject && x.subject && x.subject !== P.subject) return;
+      if (P.grade != null && +x.grade !== P.grade) return;
+      var T = N(x.title), X = N("изпит изпити " + (x.examTitle || "") + " " + (x.subjectName || "") + " " + (x.year || ""));
+      var sc = terms.length ? sScoreN(terms, T, X, "") : 1;
+      if (sc) sc += sNumScore(numsAll.filter(function (n) { return +n !== P.grade; }), T, X);
+      add(out.exams, { id: x.id, title: x.title, grade: x.grade }, sc);
     });
     (safe(function () { return E.experiences(); }, []) || []).forEach(function (x) {
-      if (x.grade && !gOk(x.grade)) return;
-      add(out.xps, { id: x.id, title: x.title, app: x.appTitle || "", grade: x.grade, skill: (x.skills || [])[0] }, any(x.title, (x.summary || "") + " " + (x.appTitle || "")));
+      if (x.grade && P.grade != null && +x.grade !== P.grade && P.hard) return;
+      var T = N(x.title), X = N((x.summary || "") + " " + (x.appTitle || ""));
+      add(out.xps, { id: x.id, title: x.title, app: x.appTitle || "", grade: x.grade, skill: (x.skills || [])[0] }, terms.length ? sScoreN(terms, T, X, "") : (P.grade != null && +x.grade === P.grade ? 1 : 0));
     });
     Object.keys(out).forEach(function (k) {
-      out[k].sort(function (a, b) { return b.sc - a.sc || (a.grade || 0) - (b.grade || 0) || String(a.title).localeCompare(String(b.title), "bg"); });
+      out[k].sort(function (a, b) { return b.sc - a.sc || (a.grade || 0) - (b.grade || 0) || (a.order || 0) - (b.order || 0) || String(a.title).localeCompare(String(b.title), "bg"); });
     });
+    out.parsed = P;
     return out;
   }
   function searchResultsHtml(q) {
-    var R = searchAll(q), total = 0, html = "";
-    Object.keys(R).forEach(function (k) { total += R[k].length; });
+    var mine = +(safe(function () { return studentGrade(); }, null)) || null;
+    var R = searchAll(q, { mine: mine }), total = 0, html = "", note = "";
+    function count(r) { var n = 0; Object.keys(r).forEach(function (k) { if (Array.isArray(r[k])) n += r[k].length; }); return n; }
+    total = count(R);
+    // Латиница без резултат → пробваме на кирилица.
+    if (/[a-z]/i.test(q)) {
+      var cy = sTranslit(q), R2 = cy !== q.toLowerCase() ? searchAll(cy, { mine: mine }) : null, t2 = R2 ? count(R2) : 0;
+      if (t2 > total * 3) { R = R2; total = t2; note = '<p class="small muted">Показваме резултати за „' + esc(cy) + '“. Пиши на кирилица за по-точно търсене.</p>'; }
+    }
+    var P = R.parsed || {};
+    var LIMIT = 300;
     function sec(title, list, max, row) {
       if (!list.length) return "";
-      var more = list.length > max ? '<p class="small muted">Още ' + (list.length - max) + " – добави дума или клас, за да стесниш търсенето.</p>" : "";
+      var shown = list.slice(0, LIMIT);
+      var items = shown.map(function (x, i) { return "<li" + (i >= max ? " hidden" : "") + ">" + row(x) + "</li>"; }).join("");
+      var more = shown.length > max ? '<p><button type="button" class="btn btn-secondary btn-small" data-more>Покажи още ' + (shown.length - max) + "</button></p>" : "";
+      if (list.length > LIMIT) more += '<p class="small muted">Показваме първите ' + LIMIT + ". Добави дума или клас, за да стесниш търсенето.</p>";
       return '<section class="card search-sec"><h2 class="h-small">' + esc(title) + ' <span class="muted">(' + list.length + ")</span></h2>" +
-        '<ul class="search-list">' + list.slice(0, max).map(function (x) { return "<li>" + row(x) + "</li>"; }).join("") + "</ul>" + more + "</section>";
+        '<ul class="search-list">' + items + "</ul>" + more + "</section>";
     }
     function gr(g) { return g ? g + ". клас" : ""; }
     function meta(parts) { parts = parts.filter(Boolean); return parts.length ? ' <span class="small muted">' + esc(parts.join(" · ")) + "</span>" : ""; }
     var sn = function (id) { var s = subjectOf(id); return s ? s.name : ""; };
     var secs = [];
     secs.push([R.skills, sec("Умения", R.skills, 40, function (x) {
-      return '<a href="#/skill/' + encodeURIComponent(x.id) + '">' + esc(x.title) + "</a>" + meta([sn(x.subject), gr(x.grade), x.unit]) + " " + lvlPill(skillState(x.id).level);
+      return '<a href="#/skill/' + encodeURIComponent(x.id) + '">' + esc(x.title) + "</a>" + meta([sn(x.subject), gr(x.grade), x.unit, x.lesson ? "думата е в урока" : ""]) + " " + lvlPill(skillState(x.id).level);
     })]);
     secs.push([R.units, sec("Раздели", R.units, 10, function (x) {
       return '<a href="#/subject/' + encodeURIComponent(x.subject) + qs({ g: x.grade }) + '">' + esc(x.title) + "</a>" + meta([sn(x.subject), gr(x.grade)]);
@@ -761,8 +958,8 @@ window.KOREN = window.KOREN || {};
     // Първо разделът с най-доброто съвпадение (напр. страница „Албум и Голяма награда“ преди умения, които само споменават думите).
     secs.forEach(function (x, i) { x.push(i); });
     secs.sort(function (a, b) { var sa = a[0].length ? a[0][0].sc : 0, sb = b[0].length ? b[0][0].sc : 0; return sb - sa || a[2] - b[2]; });
-    html = secs.map(function (x) { return x[1]; }).join("");
-    return { html: html, total: total };
+    html = note + secs.map(function (x) { return x[1]; }).join("");
+    return { html: html, total: total, parsed: P };
   }
   var SEARCH_EXAMPLES = ["дроби 5 клас", "Ботев", "НВО 7", "фотосинтеза", "Голяма награда"];
   function viewSearch() {
@@ -770,9 +967,9 @@ window.KOREN = window.KOREN || {};
     var q = Q.q || "";
     app.innerHTML = '<h1 class="page-title">Търсене</h1>' +
       '<form class="map-search search-form" role="search" data-gsearch><label class="sr-only" for="g-q">Какво търсиш?</label>' +
-      '<input id="g-q" type="search" placeholder="Умение, тема, изпит… напр. „дроби 5 клас“" autocomplete="off" maxlength="100" value="' + esc(q) + '">' +
+      '<input id="g-q" type="search" placeholder="Умение, тема, изпит…" autocomplete="off" maxlength="100" value="' + esc(q) + '">' +
       '<button class="btn btn-primary" type="submit">Търси</button></form>' +
-      '<p class="small muted search-tip">Напиши дума и клас, ако искаш: „Ботев 11 клас“. Търсим в умения, раздели, изпити, клончета, 3D и страници.</p>' +
+      '<p class="small muted search-tip">Напиши дума и клас, ако искаш: „дроби 5 клас“. Търсим в умения, раздели, изпити, клончета, 3D и страници.</p>' +
       '<p class="small" id="g-count" role="status" aria-live="polite"></p><div id="g-res"></div>';
     var input = app.querySelector("#g-q"), res = app.querySelector("#g-res"), cnt = app.querySelector("#g-count"), timer = null;
     function run() {
@@ -785,13 +982,29 @@ window.KOREN = window.KOREN || {};
         return;
       }
       var r = searchResultsHtml(v);
-      cnt.textContent = r.total ? "Намерени: " + r.total + "." : "Нищо не намерихме. Пробвай с друга дума или без класа.";
+      var P = r.parsed || {};
+      cnt.textContent = r.total ? "Намерени: " + r.total + "." :
+        (!P.terms || (!P.terms.length && P.grade == null && !P.subject && !(P.nums || []).length)) ? "Напиши поне 2 букви или клас." :
+        "Нищо не намерихме. Пробвай с друга дума" + (P.grade != null ? " или без класа." : ".");
       res.innerHTML = r.html;
+      Array.prototype.forEach.call(res.querySelectorAll("[data-more]"), function (b) {
+        b.addEventListener("click", function () {
+          var sec = b.closest(".search-sec"), first = null;
+          Array.prototype.forEach.call(sec.querySelectorAll("li[hidden]"), function (li) { if (!first) first = li; li.hidden = false; });
+          b.parentNode.remove();
+          var a = first && first.querySelector("a"); if (a) a.focus();
+        });
+      });
     }
     input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(run, 200); });
     app.querySelector("[data-gsearch]").addEventListener("submit", function (ev) { ev.preventDefault(); clearTimeout(timer); run(); });
     run();
     if (!q) input.focus();
+    // Текстът на уроците идва с файловете на предметите: зареждаме ги и търсим пак.
+    if (K.loader && K.loader.active() && !K.loader.allLoaded()) {
+      var tok = loadSeq;
+      K.loader.ensureAll().then(function () { if (tok === loadSeq && document.body.contains(input)) run(); });
+    }
   }
 
   /* ================= Начало ================= */
@@ -924,6 +1137,11 @@ window.KOREN = window.KOREN || {};
     return walk(id, 0);
   }
 
+  function hwStates(ids) {
+    var o = {};
+    (ids || []).forEach(function (id) { o[id] = safe(function () { return eng().getSkillState(id); }, null); });
+    return o;
+  }
   function viewHome() {
     setTitle("");
     var e = eng();
@@ -951,6 +1169,16 @@ window.KOREN = window.KOREN || {};
 
     if (e.isPersistent && e.isPersistent() === false) {
       html += '<p class="lock-note" role="note">Този браузър не позволява запис — напредъкът ще се загуби, когато затвориш страницата.</p>';
+    }
+    // „Клас онлайн“: домашна от учителя, която още не е готова.
+    var hwLeft = safe(function () {
+      var C = K.classroom;
+      if (!C || !C.enabled() || !C.link()) return 0;
+      return C.assignments().filter(function (a) { return !C.hwStatus({ skills: hwStates(a.skills) }, a).complete; }).length;
+    }, 0);
+    if (hwLeft) {
+      html += '<section class="card"><h2><span aria-hidden="true">📝</span> Домашна от учителя</h2><p>' +
+        (hwLeft === 1 ? "1 домашна чака." : hwLeft + " домашни чакат.") + '</p><p style="margin:12px 0 0"><a class="btn btn-primary" href="#/progress">Виж домашните</a></p></section>';
     }
     if (rt.length) {
       html += '<section class="card retest-card"><h2><span aria-hidden="true">🔁</span> Препитване</h2>' +

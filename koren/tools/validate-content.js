@@ -180,7 +180,12 @@ if (!load("js/engine.js")) { report(); }
 var known = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "geography.js",
   "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js", "textbooks.js", "branches.js",
   "exams.js", "experiences.js", "resources.js", "rewards.js"];
-var dataFiles = fs.existsSync(DATA) ? fs.readdirSync(DATA).filter(function (f) { return /\.js$/.test(f); }) : [];
+// catalog.js е производен файл (koren/tools/build-catalog.js): проверяваме само дали е актуален, не го зареждаме.
+var dataFiles = fs.existsSync(DATA) ? fs.readdirSync(DATA).filter(function (f) { return /\.js$/.test(f) && f !== "catalog.js"; }) : [];
+if (!process.env.KOREN_DOCS && fs.existsSync(path.join(DATA, "catalog.js"))) {
+  try { require("child_process").execFileSync(process.execPath, [path.join(__dirname, "build-catalog.js"), "--check"], { stdio: "pipe" }); }
+  catch (e) { err("data/catalog.js", "каталогът е стар (сменени са умения, раздели или предмети). Пусни: node koren/tools/build-catalog.js"); }
+}
 dataFiles.sort(function (a, b) {
   var ia = known.indexOf(a), ib = known.indexOf(b);
   return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : 1);

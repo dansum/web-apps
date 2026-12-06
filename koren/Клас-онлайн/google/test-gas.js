@@ -157,5 +157,25 @@ t("в таблицата няма ключове и ПИН-ове в чист в
   assert.ok(!all.includes(k.teacherKey) && !all.includes(j.token) && !all.includes("4321"));
 });
 
+t("домашни: учителят задава, ученикът ги вижда", () => {
+  const k = newClass();
+  const j = call({ action: "join", code: k.code, number: 4, pin: "1234" });
+  const hw = [{ id: "hw1abc", title: "Дроби <b>", due: "2026-12-12", created: 1796500000, skills: ["math.g5.frac", "math.g5.frac", "BAD ID"] }];
+  const r = call({ action: "teacherSetAssignments", key: k.teacherKey, assignments: hw });
+  assert.strictEqual(r.status, 200, JSON.stringify(r));
+  assert.deepStrictEqual(r.data.assignments[0].skills, ["math.g5.frac"]);
+  assert.ok(!r.data.assignments[0].title.includes("<"));
+  const a = call({ action: "assignments", token: j.data.token });
+  assert.strictEqual(a.status, 200);
+  assert.strictEqual(a.data.assignments[0].due, "2026-12-12");
+  assert.strictEqual(call({ action: "teacher", key: k.teacherKey }).data.assignments.length, 1);
+  assert.strictEqual(call({ action: "teacherSetAssignments", key: k.teacherKey, assignments: [{ id: "x", skills: ["a.b"] }] }).status, 400);
+  assert.strictEqual(call({ action: "teacherSetAssignments", key: k.teacherKey, assignments: Array.from({ length: 21 }, (_, i) => ({ id: "hwid" + (10 + i), skills: ["a.b"] })) }).status, 400);
+  assert.strictEqual(call({ action: "teacherSetAssignments", key: j.data.token, assignments: [] }).status, 401);
+  assert.strictEqual(call({ action: "assignments", token: "S-nope" }).status, 401);
+  assert.strictEqual(call({ action: "teacherSetAssignments", key: k.teacherKey, assignments: [] }).data.assignments.length, 0);
+  assert.deepStrictEqual(call({ action: "assignments", token: j.data.token }).data.assignments, []);
+});
+
 console.log((fail ? "НЕУСПЕХ" : "УСПЕХ") + ": " + pass + " минаха, " + fail + " не минаха.");
 process.exit(fail ? 1 : 0);

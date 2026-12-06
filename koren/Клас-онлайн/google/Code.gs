@@ -4,7 +4,7 @@
    - папка „Корен – Клас онлайн“ в Google Drive: по един JSON файл с напредъка на ученик.
    Как се пуска: Пускане-в-Google.md. Проверки: node test-gas.js (с имитация на Google). */
 
-var VERSION = "g1.0";
+var VERSION = "g1.1";
 var MAX_BODY = 600 * 1024;
 var MAX_SEATS = 40;
 var MAX_SKILLS = 2500;
@@ -19,7 +19,7 @@ var SKILL_RE = /^[a-z0-9._-]{1,120}$/;
 var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 var KINDS = { practice: 1, quiz: 1, challenge: 1, review: 1, retest: 1, placement: 1, exam: 1, checkup: 1 };
 var SHEETS = {
-  classes: ["id", "code", "teacher_hash", "label", "grade", "created", "expires"],
+  classes: ["id", "code", "teacher_hash", "label", "grade", "created", "expires", "assignments"],
   seats: ["class_id", "number", "pin", "fails", "locked_until", "file_id", "updated"],
   tokens: ["token_hash", "class_id", "number", "created"]
 };
@@ -59,6 +59,8 @@ function route(b) {
     case "teacher": return teacherView(b);
     case "teacherDeleteSeat": return teacherDeleteSeat(b);
     case "teacherDeleteClass": return teacherDeleteClass(b);
+    case "teacherSetAssignments": return teacherSetAssignments(b);
+    case "assignments": return studentAssignments(b);
   }
   return [404, { error: "Няма такова действие." }];
 }
@@ -308,7 +310,7 @@ function teacherView(b) {
   var k = byTeacher(b.key);
   if (!k) return [401, { error: "Ключът на учителя не е верен или класът е изтрит." }];
   var st = rows("seats").filter(function (s) { return s.class_id === k.id; }).sort(function (a, c) { return a.number - c.number; });
-  return [200, { code: String(k.code), label: String(k.label), grade: k.grade === "" ? null : k.grade, expires: +k.expires,
+  return [200, { code: String(k.code), label: String(k.label), assignments: readAssignments(k), grade: k.grade === "" ? null : k.grade, expires: +k.expires,
     students: st.map(function (s) { return { number: +s.number, updated: s.updated === "" ? null : +s.updated, progress: readFile(s.file_id) }; }) }];
 }
 
@@ -335,6 +337,47 @@ function teacherDeleteClass(b) {
     deleteClassRows(k);
     return [200, { deleted: true }];
   });
+}
+
+/* ---------- Домашни от учителя ----------
+   [{ id, title, due: "ГГГГ-ММ-ДД", created: секунди, skills: [id на умения] }] – най-много 20, по 30 умения. */
+var MAX_ASSIGN = 20, MAX_ASSIGN_SKILLS = 30;
+function cleanAssignments(list) {
+  if (!Array.isArray(list)) return [null, "Домашните трябва да са списък."];
+  if (list.length > MAX_ASSIGN) return [null, "Най-много " + MAX_ASSIGN + " домашни."];
+  var outList = [], ids = {};
+  for (var i = 0; i < list.length; i++) {
+    var a = list[i];
+    if (!a || typeof a !== "object") return [null, "Невалидна домашна."];
+    var id = String(a.id || "");
+    if (!/^[a-z0-9]{6,16}$/.test(id) || ids[id]) return [null, "Невалидна домашна."];
+    ids[id] = 1;
+    var skills = (Array.isArray(a.skills) ? a.skills : []).filter(function (x) { return typeof x === "string" && SKILL_RE.test(x); });
+    skills = skills.filter(function (x, j) { return skills.indexOf(x) === j; }).slice(0, MAX_ASSIGN_SKILLS);
+    if (!skills.length) return [null, "Домашната няма умения."];
+    var title = String(a.title == null ? "" : a.title).replace(/[\u0000-\u001f<>"'`\\]/g, " ").trim().slice(0, 60);
+    var due = typeof a.due === "string" && DATE_RE.test(a.due) ? a.due : "";
+    outList.push({ id: id, title: title, due: due, created: num(a.created) || now(), skills: skills });
+  }
+  return [outList, null];
+}
+function readAssignments(k) {
+  try { var a = JSON.parse(String(k.assignments || "[]")); return Array.isArray(a) ? a : []; } catch (x) { return []; }
+}
+function teacherSetAssignments(b) {
+  var c = cleanAssignments(b.assignments);
+  if (c[1]) return [400, { error: c[1] }];
+  return withLock(function () {
+    var k = byTeacher(b.key);
+    if (!k) return [401, { error: "Ключът на учителя не е верен." }];
+    setCells("classes", k._row, { assignments: "'" + JSON.stringify(c[0]) });
+    return [200, { assignments: c[0] }];
+  });
+}
+function studentAssignments(b) {
+  var x = seatByToken(b.token);
+  if (!x) return [401, { error: "Не си в клас или класът е изтрит." }];
+  return [200, { assignments: readAssignments(x.cls) }];
 }
 
 /* ---------- Трием изтеклите класове (31 август) ---------- */

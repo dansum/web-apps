@@ -32,6 +32,8 @@
     if (path === "/api/join") return { action: "join" };
     if (path === "/api/progress") return { action: method === "GET" ? "getProgress" : method === "PUT" ? "putProgress" : "deleteProgress" };
     if (path === "/api/teacher") return { action: method === "GET" ? "teacher" : "teacherDeleteClass" };
+    if (path === "/api/teacher/assignments") return { action: "teacherSetAssignments" };
+    if (path === "/api/assignments") return { action: "assignments" };
     var m = /^\/api\/teacher\/seat\/(\d+)$/.exec(path);
     if (m) return { action: "teacherDeleteSeat", number: +m[1] };
     return { action: "health" };
@@ -246,6 +248,47 @@
       return { ok: false, error: errText(res) };
     });
   };
+  /* ---------- Домашни ---------- */
+  // Умение от домашната е „готово“, когато след задаването ученикът има поне HW_CORRECT верни отговора в него.
+  var HW_CORRECT = 3;
+  C.HW_CORRECT = HW_CORRECT;
+  // hwSkillDone(skillState, assignment) → {correct, done}; skillState е от напредъка (history с t в милисекунди).
+  C.hwSkill = function (st, a) {
+    var from = (+a.created || 0) * 1000, n = 0;
+    (st && Array.isArray(st.history) ? st.history : []).forEach(function (h) { if (h && h.correct === true && +h.t >= from) n++; });
+    return { correct: n, done: n >= HW_CORRECT };
+  };
+  // Колко от уменията в домашната са готови за даден напредък ({skills: {...}}).
+  C.hwStatus = function (progress, a) {
+    var sk = (progress && progress.skills) || {}, done = 0;
+    (a.skills || []).forEach(function (id) { if (C.hwSkill(sk[id], a).done) done++; });
+    return { done: done, total: (a.skills || []).length, complete: done >= (a.skills || []).length && (a.skills || []).length > 0 };
+  };
+  C.newAssignmentId = function () { var s = ""; while (s.length < 10) s += Math.floor(Math.random() * 36).toString(36); return s; };
+  C.setAssignments = function (key, list) {
+    return api("PUT", "/api/teacher/assignments", { assignments: list }, key).then(function (res) {
+      if (res.status === 404) return { ok: false, error: "Сървърът още не познава домашните. Трябва да се качи новата версия на скрипта." };
+      return res.ok ? { ok: true, assignments: res.data.assignments || [] } : { ok: false, error: errText(res) };
+    });
+  };
+  // Ученик: домашните на класа. Пазим ги във връзката, за да се виждат и без интернет.
+  C.assignments = function () { var l = C.link(); return l && Array.isArray(l.assignments) ? l.assignments : []; };
+  C.refreshAssignments = function (maxAgeMs) {
+    var l = C.link();
+    if (!l) return Promise.resolve({ ok: false });
+    if (maxAgeMs && l.assignmentsAt && Date.now() - l.assignmentsAt < maxAgeMs) return Promise.resolve({ ok: true, cached: true });
+    return api("GET", "/api/assignments", undefined, l.token).then(function (res) {
+      var cur = C.link();
+      if (!cur || cur.token !== l.token) return { ok: false };
+      if (res.status === 401) { lsSet(studentKey(), null); changed(); return { ok: false, gone: true }; }
+      if (!res.ok) return { ok: false, error: errText(res) };
+      cur.assignments = Array.isArray(res.data.assignments) ? res.data.assignments : [];
+      cur.assignmentsAt = Date.now();
+      saveLink(cur); changed();
+      return { ok: true };
+    });
+  };
+
   C.fmtCode = function (c) { c = String(c || ""); return c.length === 6 ? c.slice(0, 3) + "-" + c.slice(3) : c; };
   C.fmtDate = function (sec) {
     if (!sec) return "";
