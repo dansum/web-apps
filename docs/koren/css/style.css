@@ -1107,7 +1107,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
    пълнеж .f-navy .f-sky .f-sky-soft .f-grn .f-grn-soft .f-teal .f-acc .f-acc-soft .f-red-soft .f-bg .f-white .f-text .f-line
    текст  .t (обикновен) .t-s (малък) .t-b (удебелен, тъмносин) .t-m (центриран) .t-e (подравнен вдясно) .t-acc .t-grn .t-sky */
 .lesson-fig { margin: 0 0 16px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-.lesson-fig .fig-svg svg { display: block; width: 100%; height: auto; max-height: 420px; margin: 0 auto; }
+.lesson-fig .fig-svg svg { display: block; width: 100%; max-width: 520px; height: auto; max-height: 420px; margin: 0 auto; }
 .lesson-fig figcaption { margin-top: 8px; font-size: .95rem; color: var(--text-2); text-align: center; }
 .lesson-fig svg { font-family: inherit; stroke-linecap: round; stroke-linejoin: round; }
 .lesson-fig svg [class] { vector-effect: non-scaling-stroke; }

@@ -60,7 +60,7 @@ KOREN.registerFigures([
       '<text class="t t-s t-m" x="158.4" y="136.6">низина</text>' +
       '<text class="t t-b t-m" x="67.9" y="116.5">Рила</text>' +
       '<text class="t t-b t-m" x="70.8" y="161.3">Пирин</text>' +
-      '<text class="t t-b t-m" x="117.3" y="162.4">Родопи</text>' +
+      '<text class="t t-b t-m" x="133.8" y="161.3">Родопи</text>' +
       '<path class="f-acc ln-thin" d="M69.3 122.9L75.3 133.9H63.3Z"/>' +
       '<text class="t t-s" x="78.3" y="134.9">Мусала</text>' +
       '<text class="t t-sky t-m" x="304.5" y="78.4">Черно</text>' +
@@ -85,7 +85,7 @@ KOREN.registerFigures([
       '<path class="ln f-grn-soft" d="M251.6 141.8L246.1 140.8L244.2 141.1L242.9 142.4L237.1 142.2L231.9 144.4L222 135.5L219.9 134.8L210.4 136.7L205.1 140.5L194.1 142L192.6 142.9L189.8 149.7L183.6 151.1L182.3 152.7L182 155.9L176.9 154.3L173.1 155.4L172.2 156.5L171.5 158.3L174.7 166.7L175.2 171.6L174.3 174.4L165.5 178.5L159.9 177.5L149.2 179.2L138 182.4L133.1 178.3L127.3 175.6L121.2 173.9L118.3 176.1L111 171.2L107.7 165.1L106.6 164.9L102.4 166.7L88.8 166.5L86.9 170.2L81.5 170.4L71.4 174.3L63.1 173.7L55.1 174.4L51.7 177.9L41.8 177.2L43.3 162.1L45.4 154.6L43 152.6L38.6 140.4L36.9 138.6L28 134.1L18.3 122.4L21.5 121.5L25.7 115.3L25.7 111.8L23.6 109.6L22.1 104.7L23.3 97.9L22.3 95.7L23.3 92.9L27.1 90.8L33.2 90.5L42.9 78.6L44.3 73.5L39.4 69.8L35.7 64.2L27 58.5L24.6 54.9L23.6 50.3L20.3 44.4L19.3 40.3L19.1 35.7L21.4 27.6L28.8 23.7L30 17.1L33.1 14.7L46.4 23.6L46.3 25.4L39.9 30.9L39.9 35.6L42 37.3L54.6 35L67.3 36.2L84.3 40L95.7 41.2L104.2 39.5L134.1 45.5L148 46.4L155.8 44.2L161.2 41L166 35.2L177.7 27.6L188.9 23.3L203.6 19.9L213.5 18.6L227.5 26.9L232.9 26.9L237.5 28.1L240.3 30.5L246.3 28.7L253.1 37.9L260.2 40.8L266.4 42.3L275.2 42.4L274.1 55.9L270.1 62.2L264.2 60.1L256.5 61.9L252.5 68.9L248.1 73.6L246.7 82.9L246.4 98L240.9 100.4L229.8 113.8L236.2 117.6L239 120.4L250.3 137.4Z"/>' +
       '<path class="ln-sky w4" d="M213.5 18.6L203.6 19.9L188.9 23.3L177.7 27.6L166 35.2L161.2 41L155.8 44.2L148 46.4L134.1 45.5L104.2 39.5L95.7 41.2L84.3 40L67.3 36.2L54.6 35L42 37.3L39.9 35.6L39.9 30.9L46.3 25.4L46.4 23.6L33.1 14.7"/>' +
       '<circle class="ln f-white" cx="58.5" cy="100.9" r="6"/><circle class="f-navy no-stroke" cx="58.5" cy="100.9" r="3"/>' +
-      '<text class="t t-b t-m" x="58.5" y="88.9">София</text>' +
+      '<text class="t t-b " x="67.5" y="105.9">София</text>' +
       '<circle class="f-navy no-stroke" cx="117.1" cy="132.4" r="4"/>' +
       '<text class="t t-s t-e" x="109.1" y="137.4">Пловдив</text>' +
       '<circle class="f-navy no-stroke" cx="247.5" cy="72" r="4"/>' +
@@ -95,7 +95,8 @@ KOREN.registerFigures([
       '<circle class="f-navy no-stroke" cx="166.8" cy="36.5" r="4"/>' +
       '<text class="t t-s t-m" x="166.8" y="54.5">Русе</text>' +
       '<circle class="f-navy no-stroke" cx="153.7" cy="116.2" r="4"/>' +
-      '<text class="t t-s t-m" x="153.7" y="107.2">Стара Загора</text>' +
+      '<text class="t t-s t-m" x="153.7" y="92.2">Стара</text>' +
+      '<text class="t t-s t-m" x="153.7" y="107.2">Загора</text>' +
       '<text class="t t-sky t-m" x="304.5" y="78.4">Черно</text>' +
       '<text class="t t-sky t-m" x="304.5" y="95.2">море</text>' +
       '<text class="t t-s t-sky t-m" x="86.4" y="29.1">р. Дунав</text>' +
@@ -237,7 +238,7 @@ KOREN.registerFigures([
       '<text class="t t-s t-m" x="172" y="244">възвишена</text>' +
       '<text class="t t-s t-m" x="172" y="260">равнина</text>' +
       '<text class="t t-s t-m" x="270" y="244">котловина</text>' +
-      '<text class="t t-s t-b t-m" x="300" y="38">връх</text>' +
+      '<text class="t t-s t-b t-m" x="300" y="40">връх</text>' +
       '</svg>'
   },
   {
@@ -328,7 +329,7 @@ KOREN.registerFigures([
     title: "От Освобождението до Независимостта",
     alt: "Лента на времето от 1877 до 1908 г. 1877 г. – Руско-турската освободителна война, през август – боевете на Шипка. 3 март 1878 г. – Санстефанският мирен договор. 1878 г. – Берлинският договор разделя българските земи. 1879 г. – Търновската конституция, София става столица. 6 септември 1885 г. – Съединението в Пловдив и победата при Сливница. 22 септември 1908 г. – в Търново е обявена независимостта.",
     caption: "Главните събития от 1877 до 1908 г.",
-    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 342">' +
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 328">' +
       '<path class="ln-grn w4" d="M14 14V304"/>' +
       '<circle class="f-white ln" cx="14" cy="17" r="6"/>' +
       '<text class="t t-b" x="30" y="22">1877</text>' +
@@ -372,7 +373,7 @@ KOREN.registerFigures([
       '<text class="t t-b t-m" x="212" y="64">ниц</text>' +
       '<rect class="f-bg ln" x="254" y="36" width="80" height="44" rx="6"/>' +
       '<text class="t t-b t-m" x="294" y="64">а</text>' +
-      '<text class="t t t-m" x="48" y="128">–</text>' +
+      '<text class="t t-s t-m" x="48" y="126">няма</text>' +
       '<rect class="f-grn-soft ln" x="90" y="98" width="80" height="44" rx="6"/>' +
       '<text class="t t-b t-m" x="130" y="126">риб</text>' +
       '<rect class="f-sky-soft ln" x="172" y="98" width="80" height="44" rx="6"/>' +
@@ -400,20 +401,19 @@ KOREN.registerFigures([
       '<rect class="f-white ln" x="4" y="112" width="100" height="46" rx="6"/>' +
       '<text class="t t-b t-m" x="54" y="134">малкото</text>' +
       '<text class="t t-s t-m" x="54" y="152">определение</text>' +
-      '<rect class="f-white ln" x="118" y="112" width="104" height="46" rx="6"/>' +
+      '<rect class="f-white ln" x="120" y="112" width="100" height="46" rx="6"/>' +
       '<text class="t t-b t-m" x="170" y="134">книга</text>' +
       '<text class="t t-s t-m" x="170" y="152">допълнение</text>' +
-      '<rect class="f-white ln" x="232" y="112" width="106" height="62" rx="6"/>' +
-      '<text class="t t-b t-m" x="285" y="134">в стаята</text>' +
-      '<text class="t t-s t-m" x="285" y="152">обстоятелствено</text>' +
-      '<text class="t t-s t-m" x="285" y="168">пояснение</text>' +
-      '<rect class="f-white ln" x="118" y="204" width="104" height="46" rx="6"/>' +
+      '<rect class="f-white ln" x="226" y="112" width="112" height="62" rx="6"/>' +
+      '<text class="t t-b t-m" x="282" y="134">в стаята</text>' +
+      '<text class="t t-s t-m" x="282" y="152">обстоятелствено</text>' +
+      '<text class="t t-s t-m" x="282" y="168">пояснение</text>' +
+      '<rect class="f-white ln" x="120" y="204" width="100" height="46" rx="6"/>' +
       '<text class="t t-b t-m" x="170" y="226">интересна</text>' +
       '<text class="t t-s t-m" x="170" y="244">определение</text>' +
-      '<path class="ln-thin" d="M66 60L58 112M246 60L184 112M276 60L285 112M170 158V204"/>' +
+      '<path class="ln-thin" d="M66 60L58 112M246 60L184 112M276 60L282 112M170 158V204"/>' +
       '<text class="t t-s t-acc" x="70" y="92">какво момче?</text>' +
-      '<text class="t t-s t-acc" x="196" y="84">чете</text>' +
-      '<text class="t t-s t-acc" x="196" y="100">какво?</text>' +
+      '<text class="t t-s t-acc" x="214" y="94">какво?</text>' +
       '<text class="t t-s t-acc" x="286" y="92">къде?</text>' +
       '<text class="t t-s t-acc" x="178" y="186">каква книга?</text>' +
       '</svg>'
@@ -429,8 +429,8 @@ KOREN.registerFigures([
       '<circle class="f-acc ln-thin" cx="90" cy="176" r="6"/>' +
       '<circle class="f-acc ln-thin" cx="250" cy="44" r="6"/>' +
       '<circle class="f-acc ln-thin" cx="330" cy="150" r="6"/>' +
-      '<text class="t t-s t-m" x="55" y="200">експозиция</text>' +
-      '<text class="t t-s t-b" x="100" y="158">завръзка</text>' +
+      '<text class="t t-s t-m" x="55" y="166">експозиция</text>' +
+      '<text class="t t-s t-b t-m" x="90" y="200">завръзка</text>' +
       '<text class="t t-s t-e" x="158" y="96">развитие на</text>' +
       '<text class="t t-s t-e" x="158" y="112">действието</text>' +
       '<text class="t t-s t-b t-m" x="250" y="26">кулминация</text>' +
@@ -504,7 +504,7 @@ KOREN.registerFigures([
     alt: "Схема на мрежа. В пунктирна рамка, означена „LAN – локална мрежа“, три компютъра са свързани с комутатор. Комутаторът е свързан с рутер. Рутерът свързва локалната мрежа с интернет, нарисуван като облак. Към интернет е свързан сървър.",
     caption: "Комутаторът свързва устройствата, рутерът – мрежата с интернет.",
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 250">' +
-      '<rect class="f-bg ln-thin ln-dash" x="6" y="22" width="206" height="184" rx="10"/>' +
+      '<rect class="f-bg ln-thin ln-dash" x="6" y="8" width="206" height="198" rx="10"/>' +
       '<text class="t t-s t-b" x="14" y="224">LAN – локална мрежа</text>' +
       '<path class="ln-thin" d="M50 55L108 114"/>' +
       '<path class="ln-thin" d="M50 111L108 114"/>' +
@@ -512,7 +512,7 @@ KOREN.registerFigures([
       '<rect class="f-white ln" x="18" y="44" width="30" height="22" rx="2"/><path class="ln" d="M33 66v6M25 72h16"/>' +
       '<rect class="f-white ln" x="18" y="100" width="30" height="22" rx="2"/><path class="ln" d="M33 122v6M25 128h16"/>' +
       '<rect class="f-white ln" x="18" y="156" width="30" height="22" rx="2"/><path class="ln" d="M33 178v6M25 184h16"/>' +
-      '<text class="t t-s t-m" x="36" y="38">компютри</text>' +
+      '<text class="t t-s" x="14" y="32">компютри</text>' +
       '<rect class="f-sky-soft ln" x="94" y="104" width="60" height="22" rx="4"/>' +
       '<text class="t t-s t-m" x="124" y="146">комутатор</text>' +
       '<path class="ln-thin" d="M154 115H178"/>' +
