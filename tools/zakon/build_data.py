@@ -26,7 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-LEX = sys.argv[1]
+LEX = sys.argv[1] if len(sys.argv) > 1 else ''
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), '..', '..', 'docs', 'zakon', 'data')
 GH = 'https://github.com/lexifina/bulgaria-law/tree/main/'
 RAW = 'https://raw.githubusercontent.com/lexifina/bulgaria-law/'
@@ -329,11 +329,21 @@ def amender_text(path):
     return TEXT_CACHE[path]
 
 
+def other_act(block, gen):
+    """A § of an amending act that changes some other act: "§ 13. В Административнопроцесуалния кодекс (обн., ..."."""
+    m = re.match(r'^\s*§\s*\d+[а-я]?\.\s*(?:В|Във)\s+(?!чл\.|§|ал\.|т\.|глава|раздел|наименованието|заглавието|'
+                 r'допълнителн|преходн|заключителн|приложение|целия|текста)(.{0,400})', block, re.S)
+    return bool(m and re.search(r'\((?:обн|ДВ)', m.group(1)[:400]) and gen not in m.group(1)[:250])
+
+
 def excerpt_for(text, gen, whole):
     """The part of an amending act that changes the act named `gen`."""
     if whole:
-        cut = re.split(r'\n(?:ПРЕХОДНИ|ЗАКЛЮЧИТЕЛНИ|Преходни|Заключителни)[^\n]*РАЗПОРЕДБ[^\n]*\n', text, maxsplit=1)
-        return cut[0]
+        # the act's own transitional and final provisions are not changes of the amended act
+        cut = re.split(r'\n(?:ПРЕХОДН|ЗАКЛЮЧИТЕЛН|ДОПЪЛНИТЕЛН|Преходн|Заключителн|Допълнителн)[^\n]{0,60}'
+                       r'(?:РАЗПОРЕДБ|[Рр]азпоредб)[^\n]{0,40}\n', text + '\n', maxsplit=1)
+        blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + cut[0])
+        return '\n'.join(b.strip('\n') for b in blocks if not other_act(b, gen)).strip()
     blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + text)
     keep = [b.strip() for b in blocks if re.search(r'(^|\s)В\s+' + re.escape(gen) + r'(\s|\s*\()', b[:600])]
     return '\n'.join(keep)
@@ -632,4 +642,5 @@ def main():
     print('index.json:', len(index), 'акта,', len(links), 'имена за връзки')
 
 
-main()
+if __name__ == '__main__':
+    main()
