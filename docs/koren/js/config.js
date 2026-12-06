@@ -7,5 +7,5 @@
 (function () {
   var K = window.KOREN = window.KOREN || {};
   K.config = K.config || {};
-  K.config.classServer = "";
+  K.config.classServer = "https://script.google.com/macros/s/AKfycbyn6WT9JHQA7lbOstNL_n5J-sX2qqQqLhjszWlhbHjU5CaKLBvqqrOwt8kn0Ks0x90k/exec";
 })();
