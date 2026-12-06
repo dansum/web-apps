@@ -2,7 +2,7 @@
 // модели или прости тела с етикети, по желание в среда (напр. разкоп с маса);
 // клик показва кратък текст до обекта и пуска действието му.
 import { createStage, labelSprite, mat, addHitBox, THREE, esc } from './kit.js';
-import { buildModel } from './lowfi-models.js';
+import { buildModel, loadModels, placeOf } from './lowfi-models.js';
 import { buildSetting } from './lowfi-settings.js';
 
 // Всички материали на обекта (простото тяло има един, моделът — много).
@@ -10,6 +10,15 @@ function materialsOf(obj) {
   const out = [];
   obj.traverse((m) => { if (m.isMesh) for (const x of [].concat(m.material)) if (x && x.color && !out.includes(x)) out.push(x); });
   return out;
+}
+
+// Вълни по плата на знаме (геометрията е PlaneGeometry с 8 деления по дължина).
+function wave(f, t) {
+  const m = f.userData.wave; if (!m) return;
+  if (!m.userData.x0) { m.geometry = m.geometry.clone(); const q = m.geometry.attributes.position; m.userData.x0 = Array.from({ length: q.count }, (_, i) => q.getX(i)); }
+  const q = m.geometry.attributes.position;
+  for (let i = 0; i < q.count; i++) { const x = m.userData.x0[i]; q.setZ(i, Math.sin(x * 9 - t * 4) * x * 0.12); }
+  q.needsUpdate = true;
 }
 
 function geometryFor(shape) {
@@ -48,56 +57,111 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
     scene.add(ground);
   }
   const acts = new Map();   // id → { act, dur } за моделите с действие
-  let tableN = 0;
-
   const roots = new Map();
-  const n = objects.length;
-  objects.forEach((o, i) => {
-    const g = new THREE.Group();
-    // Разпознаваем модел (model), ако има; иначе просто тяло (shape).
-    const built = o.model ? buildModel(o.model, o.size) : null;
-    let mesh = built ? built.group : null;
-    if (built?.act) acts.set(o.id, built);
-    if (!mesh) {
-      mesh = new THREE.Mesh(geometryFor(o.shape), mat(o.color || '#88aacc'));
-      // scale е число или [x, y, z]
-      if (Array.isArray(o.scale) && o.scale.length === 3) mesh.scale.set(...o.scale.map((v) => +v || 1));
-      else mesh.scale.setScalar(+o.scale || 1);
-      if (o.shape === 'torus' || o.shape === 'ring') mesh.rotation.x = Math.PI / 2.4;
-    }
-    g.add(mesh);
-    const box = new THREE.Box3().setFromObject(mesh);
-    const top = box.max.y;
-    const label = labelSprite(o.label || o.id, { size: 0.3 });
-    label.position.y = top + 0.35;
-    g.add(label);
-    // Позиция: от данните или по кръг.
-    const a = (i / Math.max(1, n)) * Math.PI * 2;
-    const slot = setting && o.place === 'table' ? setting.slots[(tableN++) % setting.slots.length] : null;
-    if (slot) {
-      g.position.set(slot.x, slot.y - box.min.y, slot.z);   // стои на масата
-      if (tableN % 2 === 0) label.position.y += 0.5;   // етикетите на съседите не се застъпват
-    }
-    else {
-      const pos = o.pos || [Math.cos(a) * 3, 0, Math.sin(a) * 3];
-      g.position.set(pos[0], Math.max(0, pos[1] || 0) + (-box.min.y), pos[2]);
-    }
-    g.userData.still = !!slot;   // предметите на масата не подскачат и не се въртят
-    g.userData.pickId = o.id;
-    g.userData.baseY = g.position.y;
-    g.userData.phase = i * 0.9;
-    g.userData.top = label.position.y + 0.25;
-    addHitBox(g, 0.7);
-    scene.add(g);
-    roots.set(o.id, g);
-  });
 
-  // Действие при клик: p от 0 до 1 за dur секунди. ctx дава пътя до изкопа и копаенето.
+  // Къде стои всеки обект: на масата (table), на земята (ground) или — без среда — по кръг.
+  const placeFor = (o) => (setting ? (o.place || placeOf(o.model) || 'table') : null);
+  const rows = { table: [], ground: [] };
+
+  function build() {
+    const n = objects.length;
+    objects.forEach((o, i) => {
+      const g = new THREE.Group();
+      const place = placeFor(o);
+      // Разпознаваем модел (model), ако има; иначе просто тяло (shape).
+      const built = o.model ? buildModel(o.model, o.size) : null;
+      let mesh = built ? built.group : null;
+      if (built && place === 'ground') mesh.scale.setScalar(setting.groundScale || 1);
+      if (built?.act) acts.set(o.id, built);
+      if (!mesh) {
+        mesh = new THREE.Mesh(geometryFor(o.shape), mat(o.color || '#88aacc'));
+        // scale е число или [x, y, z]
+        if (Array.isArray(o.scale) && o.scale.length === 3) mesh.scale.set(...o.scale.map((v) => +v || 1));
+        else mesh.scale.setScalar(+o.scale || 1);
+        if (o.shape === 'torus' || o.shape === 'ring') mesh.rotation.x = Math.PI / 2.4;
+        if (place) {   // в среда простото тяло е с размер като на съседите си
+          const d = new THREE.Box3().setFromObject(mesh).getSize(new THREE.Vector3());
+          mesh.scale.multiplyScalar((place === 'table' ? 0.8 : 1.6) / Math.max(d.x, d.y, d.z, 1e-3));
+        }
+      }
+      // На масата нищо не е по-високо от TALL: високите предмети иначе закриват сградите отзад.
+      const TALL = setting?.tableMaxH || 99;
+      if (place === 'table') { const h = new THREE.Box3().setFromObject(mesh).getSize(new THREE.Vector3()).y; if (h > TALL) mesh.scale.multiplyScalar(TALL / h); }
+      g.add(mesh);
+      const label = labelSprite(o.label || o.id, { size: place === 'ground' ? 0.42 : 0.3 });   // отзад е по-далеч, затова етикетът е по-голям
+      g.add(label);
+      g.userData.label = label;
+      g.userData.still = !!place;   // в среда предметите не подскачат и не се въртят сами
+      g.userData.pickId = o.id;
+      g.userData.phase = i * 0.9;
+      if (!place) {
+        const box = new THREE.Box3().setFromObject(mesh);
+        label.position.y = box.max.y + 0.35;
+        const a = (i / Math.max(1, n)) * Math.PI * 2;
+        const pos = o.pos || [Math.cos(a) * 3, 0, Math.sin(a) * 3];
+        g.position.set(pos[0], Math.max(0, pos[1] || 0) + (-box.min.y), pos[2]);
+        finish(g);
+      } else rows[place].push(g);
+      scene.add(g);
+      roots.set(o.id, g);
+    });
+    if (setting) for (const place of ['table', 'ground']) layoutRow(rows[place], place);
+  }
+  function finish(g) {
+    g.userData.baseY = g.position.y;
+    g.userData.top = g.userData.label.position.y + 0.25;
+    addHitBox(g, 0.7);
+  }
+  // Подрежда реда по истинската ширина на всеки предмет, с празно място между тях.
+  // Ако не се събират (на масата — до MAXW м), всички се смаляват еднакво. Така нищо не се застъпва.
+  function layoutRow(list, place) {
+    if (!list.length) return;
+    const GAP = place === 'table' ? 0.35 : 0.6, MAXW = place === 'table' ? 6.6 : 17;
+    const at = place === 'table' ? setting.tableAt(0, 1) : setting.groundAt(0, 1);
+    const sizeOf = (g) => new THREE.Box3().setFromObject(g.children[0]).getSize(new THREE.Vector3());
+    // На масата предметите се завъртат при клик, затова мястото им е колкото кръга, който описват.
+    const widthOf = (g) => { const d = sizeOf(g); return place === 'table' ? Math.hypot(d.x, d.z) : d.x; };
+    let ws = list.map(widthOf);
+    const total = ws.reduce((a, w) => a + w, 0) + GAP * (list.length - 1);
+    if (total > MAXW) {
+      const f = (MAXW - GAP * (list.length - 1)) / (total - GAP * (list.length - 1));
+      for (const g of list) g.children[0].scale.multiplyScalar(f);
+      ws = list.map(widthOf);
+    }
+    // Ако има място, разстоянието между предметите е по-голямо (до 1 м на масата, до 1,6 м на земята).
+    const sum = ws.reduce((a, w) => a + w, 0), k = list.length;
+    const gap = k > 1 ? Math.min(Math.max(GAP, (MAXW * 0.85 - sum) / (k - 1)), place === 'table' ? 1.0 : 1.6) : 0;
+    let x = -(sum + gap * (k - 1)) / 2;
+    const placed = [];   // етикети, които вече са сложени: [ляво, дясно, височина]
+    list.forEach((g, j) => {
+      const mesh = g.children[0];
+      const box = new THREE.Box3().setFromObject(mesh), c = box.getCenter(new THREE.Vector3());
+      g.position.set(x + ws[j] / 2 - c.x, at.y - box.min.y, at.z - c.z);
+      x += ws[j] + gap;
+      // Етикетът е над предмета; ако се застъпва със съсед, се качва ред по-горе.
+      const label = g.userData.label, lw = label.scale.x + 0.1, cx = g.position.x + c.x;
+      label.position.x = c.x;
+      let y = box.max.y + 0.35;
+      while (placed.some(([l, r, yy]) => cx - lw / 2 < r && cx + lw / 2 > l && Math.abs(yy - (g.position.y + y)) < label.scale.y + 0.08)) y += label.scale.y + 0.12;
+      label.position.y = y;
+      placed.push([cx - lw / 2, cx + lw / 2, g.position.y + y]);
+      finish(g);
+    });
+  }
+  let disposed = false;
+  const ready = loadModels(objects.map((o) => o.model).filter(Boolean))
+    .catch((e) => console.error(e))
+    .then(() => { if (!disposed) build(); });
+  container.__ready = ready;
+
+  // Действие при клик: p от 0 до 1 за dur секунди. ctx дава пътя до изкопа, копаенето и погледа отблизо.
   const running = new Map();
+  let looking = 0, lookHome = null;   // колко сгради се разглеждат отблизо и откъде тръгна камерата
   function play(id) {
     const a = acts.get(id), g = roots.get(id);
     if (!a || !g || running.has(id)) return;
     const home = new THREE.Vector3(0, 0, 0);
+    let back = null;
     const ctx = {
       travel: setting?.spot ? (k) => {
         const target = g.worldToLocal(setting.spot.clone());
@@ -105,6 +169,20 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
         g.children[0].position.y += Math.sin(Math.PI * k) * 0.6;   // дъга над масата
       } : null,
       dig: setting?.dig || null,
+      // Камерата отива пред сградата и после се връща там, откъдето е тръгнала
+      // (и когато две сгради се кликнат една след друга).
+      look(p) {
+        if (!back) {
+          back = true;
+          if (!looking++) lookHome = [stage.camera.position.toArray(), stage.controls.target.toArray()];
+          const c = new THREE.Box3().setFromObject(g.children[0]).getCenter(new THREE.Vector3());
+          stage.flyTo([c.x, c.y + 1.4, c.z + 3.6], [c.x, c.y, c.z], 0.9);
+        } else if (p > 0.72 && back === true) {
+          back = 'done';
+          if (!--looking) stage.flyTo(lookHome[0], lookHome[1], 0.9);
+        }
+      },
+      waveFlag: (f, t) => wave(f, t),
     };
     running.set(id, { a, ctx, t: 0 });
   }
@@ -113,6 +191,12 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       if (g.userData.still) continue;
       g.position.y = g.userData.baseY + Math.sin(t * 1.4 + g.userData.phase) * 0.05;
       g.children[0].rotation.y += dt * 0.25;
+    }
+    // Докато предмет прави нещо, етикетите на другите избледняват, за да не го закриват.
+    for (const [id, g] of roots) {
+      const m = g.userData.label?.material; if (!m) continue;
+      const want = running.size && !running.has(id) ? 0.15 : 1;
+      m.transparent = true; m.opacity += (want - m.opacity) * Math.min(1, dt * 8);
     }
     for (const [id, r] of running) {
       r.t += dt / r.a.dur;
@@ -165,6 +249,7 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
         setTimeout(() => m.color.setHex(old), 900);
       }
     },
-    dispose() { stage.dispose(); },
+    ready,
+    dispose() { disposed = true; stage.dispose(); },
   };
 }
