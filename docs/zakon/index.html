@@ -22,11 +22,10 @@ a{color:var(--link)}
 button,select,input{font:inherit;color:inherit}
 h1,h2,h3{color:var(--navy);line-height:1.15;margin:0}
 .site{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:10px max(4vw,16px);flex-wrap:wrap}
-.site .logo img{display:block;height:28px;width:auto}
 .site .app{color:#fff;text-decoration:none;font-weight:700;font-size:17px}
 .site .donate{margin-left:auto;background:var(--accent);color:var(--navy);font-weight:700;font-size:14px;text-decoration:none;padding:7px 14px;border-radius:999px;white-space:nowrap}
 .ai{background:var(--card);border-bottom:1px solid var(--line);padding:9px max(4vw,16px);font-size:15px;display:flex;gap:10px;align-items:baseline}
-.ai b{color:var(--orange)}
+.ai b{color:var(--orange);flex:none}
 .wrap{max-width:1320px;margin:0 auto;padding:24px max(4vw,16px) 40px}
 .lead{max-width:68ch;color:var(--mute);margin:8px 0 20px;font-size:17px}
 .home h1{font-size:clamp(30px,5vw,44px)}
@@ -100,6 +99,17 @@ a.chip:hover{border-color:var(--link);color:var(--link)}
 .cite{position:absolute;right:-4px;top:4px;opacity:0;border:1px solid var(--line);background:var(--card);border-radius:6px;font-size:13px;padding:2px 8px;cursor:pointer}
 .p:hover .cite,.cite:focus{opacity:1}
 .note{border-left:3px solid var(--accent);background:var(--card);padding:10px 14px;margin:10px 0;font-size:15px}
+.chips.teme{font-size:15px;gap:8px;margin:6px 0 14px}
+.chips.teme .chip{padding:6px 14px;color:var(--navy)}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chips.teme .chip.on{color:#fff}
+.rss{font-size:13px;font-weight:700;color:var(--orange);margin-left:8px;vertical-align:middle}
+.pick{margin:4px 0 14px}
+.pick .btn{display:inline-block;text-decoration:none;color:var(--navy);font-weight:700}
+.fol .hist li.nw{border-left:3px solid var(--accent);padding-left:10px}
+.btn.on{background:var(--navy-soft)}
+.force{font-size:14px;margin:4px 0;color:var(--text)}
+.force.u{border-left:3px solid var(--accent);background:var(--hi);padding:6px 10px}
 aside h3{font-size:16px;margin:0 0 8px}
 aside section{border-top:1px solid var(--line);padding:12px 0 16px}
 .hist{list-style:none;margin:0;padding:0}
@@ -174,15 +184,14 @@ table.wd tr.gap td{text-align:center;color:var(--mute);font-size:13px;background
 </head>
 <body>
 <header class="site">
-  <a class="logo" href="https://obr.education/" target="_blank" rel="noopener"><img src="obr-logo-light.svg" alt="Образование без раници" height="28"></a>
   <a class="app" href="#">Законите във времето</a>
-  <a class="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a>
+  <a class="donate" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи „Данни за добро“</a>
 </header>
 <div class="ai" role="note"><b>Важно:</b><span>Не съм адвокат. Правено е с ИИ и може да има грешки. Проверявайте в официалния текст на „Държавен вестник“.</span></div>
 <main class="wrap" id="view"><p class="load">Зареждане…</p></main>
 <footer class="foot">
   <p>Не съм адвокат. Правено е с ИИ и може да има грешки. Това не е правен съвет и не е официален текст.</p>
-  <p>Текстовете са от <a href="https://github.com/lexifina/bulgaria-law" target="_blank" rel="noopener">lexifina/bulgaria-law</a> („Държавен вестник“, Народното събрание, министерствата). <a href="#za">Как е направено</a> · <a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a></p>
+  <p>Текстовете са от <a href="https://github.com/lexifina/bulgaria-law" target="_blank" rel="noopener">lexifina/bulgaria-law</a> („Държавен вестник“, Народното събрание, министерствата). <a href="#za">Как е направено</a> · <a href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи „Данни за добро“</a></p>
 </footer>
 <div class="pop" id="pop" role="tooltip"></div>
 <div class="toast" id="toast" role="status"></div>

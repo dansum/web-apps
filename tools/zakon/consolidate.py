@@ -30,6 +30,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_data as B  # noqa: E402
+import inforce as IF  # noqa: E402
+import datetime  # noqa: E402
 
 UNKNOWN_MARK = '⟨?⟩'
 ABSENT = 0
@@ -68,13 +70,15 @@ def find_close(s, i):
 
 def strip_notes(s):
     """-> (text without the legislator's notes, [(dv, kinds, prev)])."""
+    s = re.sub(r'(?m)^Редакция към ДВ,[^\n]*$', '', s)  # the record's mark of an older wording
     out, notes, i = [], [], 0
     while i < len(s):
         if s[i] == '(':
             j = find_close(s, i)
             if j > 0:
                 inner = s[i + 1:j]
-                if NOTE_HEAD.match(inner) and ('ДВ' in inner or NOTE_DV.search(inner)):
+                if NOTE_HEAD.match(inner) and ('ДВ' in inner or NOTE_DV.search(inner)
+                                               or re.match(r'\s*[Вв] сила от \d', inner)):
                     notes.extend(note_events(inner))
                     i = j + 1
                     continue
@@ -342,6 +346,10 @@ def protect(s):
                 depth += 1
             else:
                 depth -= 1
+                if depth > 0 and re.match(r'(?:\s+(?:се|навсякъде)\s|\s*[;.]?\s*(?:\n|$))', s[i + 1:]):
+                    # „... „Национална сигурност“ се добавя: one closing mark for both
+                    buf.append('"')
+                    depth = 0
                 if depth == 0:
                     qs.append(''.join(buf))
                     out.append(f' {QO}{len(qs) - 1}{QC} ')
@@ -367,8 +375,9 @@ QL = Q + r'(?:\s*(?:,|и|или)\s*(?:' + WORDS + r'\s+)?' + Q + r')*'
 NUM = r'\d+[а-я]?'
 NUMLIST = NUM + r'(?:\s*(?:,|и|-)\s*' + NUM + r')*'
 
+QLY = Q + r'(?:\s*(?:,|и|или)\s*(?:' + WORDS + r'\s+)?' + Q + r'(?!\s+(?:навсякъде\s+)?се\s+(?:заменя|заличава)))*'
 R_REPL_PAIRS = re.compile(r'(?:' + WORDS + r'\s+)?(' + QL + r')\s+(?:навсякъде\s+)?се\s+заменя(?:т)?\s+'
-                          r'(?:съответно\s+)?(?:със?|на)\s+(?:' + WORDS + r'\s+)?(' + QL + r')')
+                          r'(?:съответно\s+)?(?:със|с|на)\s+(?:' + WORDS + r'\s+)?(' + QLY + r')')
 R_DEL = re.compile(r'(?:' + WORDS + r'\s+)?(' + QL + r')(?:\s*(?:,|и)\s*(?:' + WORDS + r'\s+)?' + Q +
                    r')*\s+(?:навсякъде\s+)?се\s+заличава(?:т)?')
 R_TRUNC = re.compile(r'след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+(?:се\s+поставя\s+(точка|запетая|точка\s+и\s+запетая)'
@@ -392,10 +401,11 @@ R_RENUM = re.compile(r'[Дд]осегашн(?:ата|ият|ото|ите)\s+(а
                      r'(' + NUMLIST + r'|(?:' + Q + r'(?:\s*(?:,|и)\s*' + Q + r')*))\s+става(?:т)?\s+(?:съответно\s+)?'
                      r'(ал\.|алинеи|алинея|т\.|точки|точка|чл\.|членове|букв[аи]|§|параграфи)\s*'
                      r'(' + NUMLIST + r'|(?:' + Q + r'(?:\s*(?:,|и)\s*' + Q + r')*))')
+LVL_KEY = {'ал.': 'al', 'алинеи': 'al', 'алинея': 'al', 'т.': 't', 'точки': 't', 'точка': 't', 'буква': 'b', 'букви': 'b'}
 R_TEXT_AL1 = re.compile(r'[Дд]осегашни(?:ят|я)\s+текст(?:\s+на\s+(?:чл\.|§)\s*' + NUM + r')?\s+става\s+ал\.\s*1')
 R_CAP_REW = re.compile(r'[Зз]аглавието(?:\s+на\s+(?:чл\.|§)\s*' + NUM + r')?\s+се\s+изменя\s+така\s*:?\s*' + QC_)
 R_CAP_NEW = re.compile(r'(?:[Сс]ъздава\s+се|се\s+създава)\s+заглавие\s*:?\s*' + QC_)
-R_EVERY = re.compile(r'^(?:§\s*\d+[а-я]?\.\s*)?(?:[Нн]авсякъде\s+в\s+(?:кодекса|закона|текста)|[Вв]\s+целия\s+(?:кодекс|закон))')
+R_EVERY = re.compile(r'^(?:§\s*\d+[а-я]?\.\s*|\d+\.\s*|[а-я]\)\s*)?(?:\(\*+\)\s*)?(?:[Нн]авсякъде\s+в\s+(?:кодекса|закона|текста)|[Вв]\s+целия\s+(?:кодекс|закон))')
 R_VERB = re.compile(r'се\s+(?:заменя|заличава|добавя|създава|изменя|отменя|поставя|става|допълва|преномерира|'
                     r'премества|прехвърля)|(?:[Сс]ъздава|[Оо]тменя|[Дд]обавя|[Зз]аличава|[Ии]зменя)(?:т)?\s+се')
 
@@ -518,6 +528,8 @@ def split_items(masked):
 
 def subject_part(s):
     """Text of an item before its first quoted text or verb: where it says what is changed."""
+    s = re.sub(r'^\s*(?:§\s*\d+[а-я]?\.|\d+[а-я]?\.|[а-я]\))\s*(?:\(\*+\)\s*)?', '', s)  # the amending act's own number
+    s = re.sub(r'\((?:обн|ДВ)[^()]*(?:\([^()]*\)[^()]*)*\)', ' ', s)  # "(обн., ДВ, бр. ...)"
     m = re.search(QRX + r'|' + R_VERB.pattern + r'|думите|думата|накрая|след\s+думите|след\s+думата|навсякъде', s)
     return s[:m.start()] if m else s
 
@@ -620,7 +632,11 @@ def parse_instructions(excerpt):
     items = split_items(masked)
     ops = []
     stack = {-1: {}, 0: {}, 1: {}, 2: {}}
+    cur_par = None
     for level, s in items:
+        if level == 0:
+            mp = re.match(r'^§\s*(\d+[а-я]?)\.', s)
+            cur_par = mp.group(1) if mp else None
         parent = stack.get(level - 1, {}) if level > 0 else {}
         own = refs(subject_part(s), qs)
         ctx = merge_ctx(parent, own)
@@ -629,8 +645,45 @@ def parse_instructions(excerpt):
             stack[lv] = ctx
         if re.search(r'се\s+правят\s+следните|се\s+изменя\s+и\s+допълва\s+така|:\s*$', s) and not re.search(QRX, s):
             continue
-        ops.extend(item_ops(s, qs, ctx))
+        its = expand_targets(item_ops(s, qs, ctx), s, qs, parent, ctx)
+        for o in its:
+            o['_item'] = (len(ops), s[:40])
+            o['_par'] = cur_par
+        ops.extend(its)
     return ops
+
+
+WORD_KINDS = ('repl', 'del', 'ins', 'append', 'trunc', 'unparsed')
+
+
+def expand_targets(its, s, qs, parent, ctx):
+    """"В чл. 41, ал. 3, чл. 75, ал. 2 и чл. 187, ал. 1, т. 1 и 3 думата ... се заменя": one op for each place."""
+    sub = subject_part(s)
+    pieces = [p for p in re.split(r'(?=чл\.\s*\d|§\s*\d)', sub) if re.match(r'(?:чл\.|§)\s*\d', p)]
+    targets = [merge_ctx(parent, refs(p, qs)) for p in pieces] if len(pieces) > 1 else [ctx]
+    out = []
+    for op in its:
+        c0 = op.get('ctx') or {}
+        same = all(c0.get(x) == ctx.get(x) for x in ('unit', 'al', 't', 'b'))
+        if op['k'] not in WORD_KINDS or not same:
+            out.append(op)
+            continue
+        many = len(targets) > 1 or any(len(ctx.get(x) or []) > 1 for x in ('al', 't', 'b'))
+        if not many:
+            out.append(op)
+            continue
+        for tg in targets:
+            for al in (tg.get('al') or [None]):
+                for t in (tg.get('t') or [None]):
+                    for b in (tg.get('b') or [None]):
+                        c = {x: y for x, y in c0.items() if x not in ('unit', 'al', 't', 'b')}
+                        if tg.get('unit'):
+                            c['unit'] = tg['unit']
+                        for key, v in (('al', al), ('t', t), ('b', b)):
+                            if v is not None:
+                                c[key] = [v]
+                        out.append(dict(op, ctx=c))
+    return out
 
 
 def item_ops(s, qs, ctx):
@@ -639,12 +692,15 @@ def item_ops(s, qs, ctx):
     def take(m, op):
         used.append((m.start(), m.end()))
         op['ctx'] = op.get('ctx', ctx)
+        op['_pos'] = m.start()
         ops.append(op)
 
     def free(m):
         return not any(a < m.end() and m.start() < b for a, b in used)
 
-    every = bool(R_EVERY.search(s))
+    sub0 = subject_part(s)
+    own0 = refs(sub0, qs)
+    every = bool(R_EVERY.search(s)) or bool(re.search(r'[Нн]авсякъде\s', s) and not any(own0.get(x) for x in ('art', 'par', 'al', 't', 'b')))
     if every:
         ctx = dict(ctx)
         ctx['every'] = True
@@ -754,13 +810,21 @@ def item_ops(s, qs, ctx):
                 take(m, {'k': 'skip'})
                 continue
             take(m, {'k': 'rep', 'ctx': c, 'own': r})
+    # "досегашната ал. 4 става ал. 5 и в нея ...": the rest of the item is about the new number
+    for m in R_RENUM.finditer(s):
+        lvl = LVL_KEY.get(m.group(3))
+        if lvl and re.match(r'\s*,?\s*(?:и\s+)?в\s+(?:нея|него|тях)\b', s[m.end():]):
+            b = expand(m.group(4)) if not m.group(4).startswith(QO) else letters(m.group(4), qs)
+            for op in ops:
+                if op.get('_pos', -1) > m.start() and op['k'] != 'renum':
+                    op['ctx'] = dict(op['ctx'], **{lvl: b})
     # anything that looks like an instruction but was not understood
     rest = s
     for a, b in sorted(used, reverse=True):
         rest = rest[:a] + ' ' * (b - a) + rest[b:]
     if R_VERB.search(rest) and not re.search(r'се\s+правят\s+следните', rest):
         c = merge_ctx(ctx, own) if own else ctx
-        ops.append({'k': 'unparsed', 'ctx': c, 't': s[:200]})
+        ops.append({'k': 'unparsed', 'ctx': c, 't': s[:200], 'qs': [qs[int(n)] for n in re.findall(QRX, rest)]})
     return ops
 
 
@@ -815,10 +879,17 @@ def text_op(u, op, fwd):
     """Word-level ops on the blocks in scope. Raises Fail when the text cannot be found."""
     ctx = op['ctx']
     if ctx.get('cap'):
-        if u['cap'] is None:
+        more = ctx.get('intro') or ctx.get('al') or ctx.get('t')
+        if u['cap'] is not None:
+            try:
+                u['cap'] = word_op(u['cap'], op, fwd, None)
+            except Fail:
+                if not more:
+                    raise
+        if not more:
             return
-        u['cap'] = word_op(u['cap'], op, fwd, None)
-        return
+        ctx = {kk: vv for kk, vv in ctx.items() if kk != 'cap'}
+        op = dict(op, ctx=ctx)
     addr = addr_of(ctx, u)
     idx = scope_blocks(u, addr, ctx)
     if not idx:
@@ -862,14 +933,28 @@ def word_op(t, op, fwd, sent):
             return mk + ' '.join(x for x in ss if x)
     k = op['k']
     if k == 'repl':
-        out = body
-        for x, y in (op['pairs'] if fwd else [(b, a) for a, b in reversed(op['pairs'])]):
-            rx = wb(x)
-            if not rx.search(out):
+        pairs = op['pairs'] if fwd else [(b, a) for a, b in op['pairs']]
+        if len(pairs) == 1 or len({x for x, _ in pairs}) < len(pairs):
+            out = body
+            for x, y in (pairs if fwd else list(reversed(pairs))):
+                rx = wb(x)
+                if not rx.search(out):
+                    raise Fail('repl')
+                out = rx.sub(lambda _m: y, out)
+                if not fwd and re.match(r'^(и|или)\s', x):
+                    out = re.sub(r',\s+(' + re.escape(x) + ')', r' \1', out)
+            return mk + out
+        # several texts in one item ("„А“ се заменя с „Б“, а „Б“ се заменя с „В“"): at once, not one after another
+        for x, _ in pairs:
+            if not wb(x).search(body):
                 raise Fail('repl')
-            out = rx.sub(lambda _m: y, out)
-            if not fwd and re.match(r'^(и|или)\s', x):
-                out = re.sub(r',\s+(' + re.escape(x) + ')', r' \1', out)
+        order = sorted(range(len(pairs)), key=lambda j: -len(pairs[j][0]))
+        rx = re.compile('|'.join('(' + wb(pairs[j][0]).pattern + ')' for j in order))
+        out = rx.sub(lambda m: pairs[order[m.lastindex - 1]][1], body)
+        if not fwd:
+            for x, _ in pairs:
+                if re.match(r'^(и|или)\s', x):
+                    out = re.sub(r',\s+(' + re.escape(x) + ')', r' \1', out)
         return mk + out
     if k == 'del':
         if not fwd:
@@ -1191,11 +1276,12 @@ def unit_level_ops(ops):
         if op['k'] in ('rew', 'new'):
             whole = [x for x in op['units'] if x[0] in ('art', 'par')]
             for x in whole:
+                tags = {t: op[t] for t in ('_par', '_by') if t in op}
                 if x[0] == 'art':
-                    per.setdefault(x[1], []).append({'k': 'u_' + op['k'], 'text': x[2]})
+                    per.setdefault(x[1], []).append({'k': 'u_' + op['k'], 'text': x[2], **tags})
                 else:
                     per.setdefault(('par', x[1], ctx.get('sec')), []).append(
-                        {'k': 'u_' + op['k'], 'text': '# § ' + x[1] + '\n' + x[2] + '\n'})
+                        {'k': 'u_' + op['k'], 'text': '# § ' + x[1] + '\n' + x[2] + '\n', **tags})
             blks = [x for x in op['units'] if x[0] == 'blk']
             if blks:
                 for key in ctx_units(ctx):
@@ -1205,7 +1291,7 @@ def unit_level_ops(ops):
             own = op.get('own') or {}
             if (own.get('art') or own.get('par')) and not (own.get('al') or own.get('t') or own.get('b')):
                 for key in ctx_units(ctx):
-                    per.setdefault(key, []).append({'k': 'u_rep'})
+                    per.setdefault(key, []).append({'k': 'u_rep', **{t: op[t] for t in ('_par', '_by') if t in op}})
                 continue
         keys = ctx_units(ctx)
         if not keys:
@@ -1255,9 +1341,44 @@ def order_ops(ops):
     return out
 
 
+LVL_NORM = {'ал.': 'ал', 'алинеи': 'ал', 'алинея': 'ал', 'т.': 'т', 'точки': 'т', 'точка': 'т', 'буква': 'б', 'букви': 'б'}
+
+
+def merge_repls(ops):
+    out = []
+    for op in ops:
+        prev = out[-1] if out else None
+        if op['k'] == 'repl' and prev is not None and prev['k'] == 'repl' and prev.get('_item') == op.get('_item') \
+                and prev.get('_item') is not None and prev['ctx'] == op['ctx']:
+            out[-1] = dict(prev, pairs=prev['pairs'] + op['pairs'])
+            continue
+        out.append(op)
+    return out
+
+
+def merge_renums(ops):
+    """"Досегашните ал. 2, 3 и 4 стават ал. 3, 4 и 5" and "досегашната ал. 5 става ал. 6" happen at once."""
+    out, first = [], {}
+    for op in ops:
+        if op['k'] != 'renum':
+            out.append(op)
+            continue
+        c = op['ctx']
+        lv = LVL_NORM.get(op['lvl'], op['lvl'])
+        g = (lv, tuple((c.get('al') or [''])[:1]) if lv != 'ал' else (), tuple((c.get('t') or [''])[:1]) if lv == 'б' else ())
+        if g in first:
+            m = first[g]
+            m['pairs'] = m['pairs'] + [p for p in op['pairs'] if p not in m['pairs']]
+            continue
+        m = dict(op, pairs=list(op['pairs']))
+        first[g] = m
+        out.append(m)
+    return out
+
+
 def apply_unit_ops(u, ops, fwd, key):
     """All ops of one event on one unit, forwards or backwards."""
-    ops = order_ops(ops)
+    ops = order_ops(merge_renums(merge_repls(ops)))
     seq = ops if fwd else list(reversed(ops))
     for op in seq:
         k = op['k']
@@ -1373,6 +1494,38 @@ def covered(addr, touched, whole):
     return False
 
 
+LOOK = str.maketrans({'є': 'й', 'ù': 'й', 'ѝ': 'й', 'e': 'е', 'o': 'о', 'a': 'а', 'c': 'с', 'p': 'р', 'x': 'х',
+                      'y': 'у', 'K': 'К', 'M': 'М', 'H': 'Н', 'T': 'Т', 'B': 'В', 'E': 'Е', 'O': 'О', 'A': 'А',
+                      'C': 'С', 'P': 'Р', 'X': 'Х', '–': '-', '—': '-'})
+
+
+def typo_eq(a, b):
+    """The same text but for a misprint in one of them: a letter missing, extra or changed inside a word, a Latin
+    letter that looks Cyrillic, "є" for "й", spaces. Numbers, punctuation and whole words always count."""
+    if not isinstance(a, str) or not isinstance(b, str):
+        return False
+    x = re.sub(r'\s+', '', a.translate(LOOK))
+    y = re.sub(r'\s+', '', b.translate(LOOK))
+    if x == y:
+        return True
+    if abs(len(x) - len(y)) > 2:
+        return False
+    import difflib
+    sm = difflib.SequenceMatcher(None, x, y, autojunk=False)
+    bad = 0
+    for o, a1, a2, b1, b2 in sm.get_opcodes():
+        if o == 'equal':
+            continue
+        seg = x[a1:a2] + y[b1:b2]
+        if re.search(r'[\d.,;:()"\-]', seg) or max(a2 - a1, b2 - b1) > 2:
+            return False
+        bad += 1
+    if bad > 2:
+        return False
+    # only inside words: both texts have the same number of words
+    return len(re.findall(r'\w+', a.translate(LOOK))) == len(re.findall(r'\w+', b.translate(LOOK)))
+
+
 def minor(a, b):
     """A difference of a few letters (a typo fixed by the publisher): keep the text derived from the newer one."""
     if abs(len(a) - len(b)) > 3:
@@ -1426,6 +1579,33 @@ def merge(b, f):
     return out, conflict
 
 
+def apply_glob(u, glob, fwd):
+    """Changes "everywhere in the act". Going back, a text that two old texts became cannot be told apart.
+    An instruction for the whole act that was not understood makes every part with its quoted words unknown."""
+    if not glob or not isinstance(u, dict) or 'blocks' not in u:
+        return u
+    u2 = copy(u)
+    for op in glob:
+        if op['k'] == 'repl':
+            ys = [y for _, y in op['pairs']]
+            amb = {y for y in ys if ys.count(y) > 1}
+            for bi, (ad, t) in enumerate(u2['blocks']):
+                if t is None:
+                    continue
+                if not fwd and any(wb(y).search(t) for y in amb):
+                    u2['blocks'][bi][1] = None
+                    continue
+                try:
+                    u2['blocks'][bi][1] = word_op(t, op, fwd, None)
+                except Fail:
+                    pass
+        elif op['k'] == 'unparsed_global' and op.get('qs'):
+            for bi, (ad, t) in enumerate(u2['blocks']):
+                if t is not None and any(len(q) > 2 and q in t for q in op['qs']):
+                    u2['blocks'][bi][1] = None
+    return u2
+
+
 def comparable(t):
     if t is None or t is ABSENT:
         return t
@@ -1437,6 +1617,9 @@ def emptied(nu, u, fwd):
     if not fwd and isinstance(nu, dict) and 'blocks' in nu and not nu['blocks'] and not nu.get('rep')             and isinstance(u, dict) and u.get('blocks'):
         return ABSENT
     return nu
+
+
+NONINV = {'u_rew', 'rew', 'rep', 'u_rep', 'del', 'sent_rew', 'sent_del', 'trunc', 'intro_rew', 'cap_rew'}
 
 
 def build_hist(a, lex, anchors_only_latest=False):
@@ -1530,6 +1713,7 @@ def build_hist(a, lex, anchors_only_latest=False):
     # --- instructions per event
     is_zid = lambda t: gen in t and re.match(r'^Закон за (изменение|допълнение|изменение и допълнение)', t)
     ev_ops, ev_glob, ev_parsed = [], [], []
+    ev_rules = {}
     stats = {'ops': 0, 'unparsed': 0}
     for e in events:
         if not e.get('by'):
@@ -1537,9 +1721,17 @@ def build_hist(a, lex, anchors_only_latest=False):
             ev_glob.append([])
             ev_parsed.append(False)
             continue
-        tx = B.amender_text(e['by']['path'])
-        ex = B.excerpt_for(tx, gen, bool(is_zid(e['by']['title'])))
-        ops = parse_instructions(ex)
+        ops = []
+        pub = datetime.date.fromisoformat(e['date']) if e.get('date') else None
+        rules = []
+        for bi, by in enumerate([e['by']] + e.get('also', [])):
+            tx = B.amender_text(by['path'])
+            got = parse_instructions(B.excerpt_for(tx, gen, bool(is_zid(by['title']))))
+            for o in got:
+                o['_by'] = bi
+            ops += got
+            rules.append(IF.act_rules(tx, pub))
+        ev_rules[len(ev_ops)] = rules
         stats['ops'] += len(ops)
         stats['unparsed'] += sum(1 for o in ops if o['k'] == 'unparsed')
         per, glob = unit_level_ops(ops)
@@ -1572,7 +1764,63 @@ def build_hist(a, lex, anchors_only_latest=False):
             if k not in all_keys:
                 all_keys.append(k)
 
+    # events that renumber the parts of a unit: the notes of the latest text name today's numbers, so notes of
+    # earlier events cannot be placed once the numbers have changed
+    renum_ev = {}
+    for k in all_keys:
+        r = set()
+        for i in range(n):
+            if any(o['k'] in ('renum', 'text_al1') for o in ev_ops[i].get(k, [])):
+                r.add(i)
+        for lst in latest_notes.get(k, {}).values():
+            for d, kinds, prev in lst:
+                if 'prev' in kinds and d in dv_idx:
+                    r.add(dv_idx[d])
+        renum_ev[k] = r
+
+    def place_notes(u, k, i, nts, fwd):
+        if any(j > i for j in renum_ev.get(k, ())) and isinstance(u, dict) and 'blocks' in u and                 any(x[0] not in ((), ('cap',)) for x in nts):
+            u = apply_notes(u, [x for x in nts if x[0] in ((), ('cap',))], fwd, k)
+            if isinstance(u, dict) and 'blocks' in u:
+                u = copy(u)
+                for b in u['blocks']:
+                    b[1] = None
+            return u
+        return apply_notes(u, nts, fwd, k)
+
+    why, confl = {}, {}
+
+    def n_unk(u):
+        if u is None:
+            return 10 ** 6
+        if u is ABSENT or not isinstance(u, dict) or 'raw' in u:
+            return 0
+        return sum(1 for _, t in u['blocks'] if t is None) + (1 if u.get('cap') is None else 0)
+
     def step(u, k, i, fwd):
+        nu = step0(u, k, i, fwd)
+        if not fwd and n_unk(nu) > n_unk(u):
+            # why the text before event i is not known: the reason is shown with the text
+            kinds = {o['k'] for o in ev_ops[i].get(k, [])}
+            nts = notes_ops(latest_notes.get(k, {}), events[i]['dv'])
+            if not events[i].get('by'):
+                code = 'noact'
+            elif kinds & NONINV:
+                code = 'rew'
+            elif 'unparsed' in kinds or any(o['k'] == 'unparsed_global' and o.get('qs') for o in ev_glob[i]):
+                code = 'unparsed'
+            elif nts and any(j > i for j in renum_ev.get(k, ())):
+                code = 'renum'
+            elif nts:
+                code = 'notes'
+            elif few_notes and not ev_ops[i]:
+                code = 'noexpl'
+            else:
+                code = 'other'
+            why.setdefault(k, {})[i] = code
+        return nu
+
+    def step0(u, k, i, fwd):
         """State of unit k across event i: fwd = after from before; else before from after."""
         e = events[i]
         if info.get(k, {}).get('amender') == e['dv']:
@@ -1583,28 +1831,23 @@ def build_hist(a, lex, anchors_only_latest=False):
         if few_notes and i > 0 and not ev_ops[i] and e['dv'] not in noted and not any(o['k'] == 'repl' for o in glob):
             # an amendment that neither the notes nor the parsed instructions explain: nothing is certain
             return None if (k.startswith('art-') or k.startswith('par-')) else u
+        if not fwd:
+            u = apply_glob(u, glob, fwd)
         if ops:
             nu = apply_unit_ops(u, ops, fwd, k)
+            if fwd:
+                nu = apply_glob(nu, glob, fwd)
             nu = emptied(nu, u, fwd)
             # parts the notes call changed but no instruction touched
             touched, whole = blocks_touched(ops, u if fwd else nu)
             rest = [x for x in nts if x[0] not in ((), ('cap',)) and not covered(x[0], touched, whole)]
             if rest:
-                nu = apply_notes(nu, rest, fwd, k)
+                nu = place_notes(nu, k, i, rest, fwd)
             return nu
-        for op in glob:
-            if op['k'] == 'repl' and isinstance(u, dict) and 'blocks' in u:
-                u2 = copy(u)
-                for bi, (ad, t) in enumerate(u2['blocks']):
-                    if t is None:
-                        continue
-                    try:
-                        u2['blocks'][bi][1] = word_op(t, op, fwd, None)
-                    except Fail:
-                        pass
-                u = u2
+        if fwd:
+            u = apply_glob(u, glob, fwd)
         if nts:
-            return emptied(apply_notes(u, nts, fwd, k), u, fwd)
+            return emptied(place_notes(u, k, i, nts, fwd), u, fwd)
         if not ev_parsed[i] or any(o['k'] == 'unparsed_global' for o in glob):
             # no instruction and no note: assume unchanged (the notes list every changed part)
             return u
@@ -1640,6 +1883,8 @@ def build_hist(a, lex, anchors_only_latest=False):
                     continue
                 m, c = merge(bw.get(i), fw.get(i))
                 conflicts += c
+                if c:
+                    confl.setdefault(k, set()).add(i)
                 if c and dbg[0] > 0:
                     dbg[0] -= 1
                     import difflib
@@ -1650,12 +1895,17 @@ def build_hist(a, lex, anchors_only_latest=False):
                                   '\n  F:', rf[max(0, b1 - 60):b2 + 60].replace('\n', ' / '))
                             break
                 states[k][i] = m
+    for k in all_keys:  # the record keeps a second wording of some articles ("-d"): only for today's text
+        if k.endswith('-d'):
+            for i in range(latest_i):
+                states[k][i] = None
     for k in all_keys:  # events after the latest anchor are not in its text: apply them forwards
         cur = states[k][latest_i]
         for i in range(latest_i + 1, n):
             cur = step(cur, k, i, True)
             states[k][i] = cur
     return {'states': states, 'keys': all_keys, 'anchors': anchors, 'models': models, 'stats': stats,
+            'why': why, 'confl': confl, 'ev_ops': ev_ops, 'ev_glob': ev_glob, 'ev_rules': ev_rules, 'latest_notes': latest_notes,
             'conflicts': conflicts, 'latest': latest_i}
 
 
@@ -1690,6 +1940,9 @@ def check(a, lex):
                 elif isinstance(want, dict) and isinstance(got, dict) and loose(render(got)) == loose(render(want)):
                     c['ok'] += 1
                     c['punct'] = c.get('punct', 0) + 1
+                elif typo_eq(str(render(got)), str(render(want))):
+                    c['ok'] += 1
+                    c['typo'] = c.get('typo', 0) + 1
                 else:
                     c['bad'] += 1
                     c['bad_keys'].append(k)
@@ -1700,12 +1953,73 @@ def check(a, lex):
                 for ad, t in got['blocks']:
                     if t is None:
                         continue
-                    if wb.get(ad) == t:
+                    if wb.get(ad) == t or typo_eq(wb.get(ad), t):
                         c['bok'] += 1
                     else:
                         c['bbad'] += 1
         res.append({'i': i, 'dv': a['amend'][i]['dv'], 'kind': a['commits'][ci]['kind'], **c})
     return res
+
+
+def inforce_data(a, r, u):
+    """{unit: [[event, date, source, candidates, reason]]} and [[general date, label, exceptions]] per event."""
+    events = a['amend']
+    n = len(events)
+    ef = []
+    for i, e in enumerate(events):
+        pub = datetime.date.fromisoformat(e['date']) if e.get('date') else None
+        rs = r['ev_rules'].get(i) or []
+        g = rs[0]['gen'] if rs and rs[0]['gen'] else None
+        if g:
+            ef.append([IF.iso(g[0]), g[1] or '', len(rs[0]['exc'])])
+        elif e.get('by'):
+            ef.append([IF.iso(IF.default_date(pub)), 'k', len(rs[0]['exc']) if rs else 0])
+        else:
+            ef.append([None, '', 0])  # the amending act is not in the record
+    force = {}
+    for k in u:
+        latest = (a['files'].get(k) or [{}])[-1].get('text')
+        nd = IF.note_dates(latest)
+        rows = []
+        for i in range(1, n):
+            e = events[i]
+            ops = r['ev_ops'][i].get(k, [])
+            noted = any(d == e['dv'] for lst in r['latest_notes'].get(k, {}).values() for d, _, _ in lst)
+            a0, a1 = r['states'][k][i - 1], r['states'][k][i]
+            changed = isinstance(a0, dict) and isinstance(a1, dict) and known(a0) and known(a1) and render(a0) != render(a1)
+            if not (ops or noted or changed or e['dv'] in nd):
+                continue
+            pub = datetime.date.fromisoformat(e['date']) if e.get('date') else None
+            rs = r['ev_rules'].get(i) or []
+            if not rs and e['dv'] not in nd:
+                rows.append([i, None, 'x'])  # the amending act is not in the record
+                continue
+            by_pars = {}
+            if not ops and changed:
+                ops = [o for o in r['ev_glob'][i] if o['k'] == 'repl']  # a change "everywhere in the act"
+            for o in ops:
+                by_pars.setdefault(o.get('_by', 0), set()).update([o['_par']] if o.get('_par') else [])
+            if not by_pars:
+                by_pars = {0: set()}
+            res = []
+            for bi, pars in by_pars.items():
+                rule = rs[bi] if bi < len(rs) else None
+                res.append(IF.decide(pars, rule, pub, nd.get(e['dv'])))
+            if len(res) == 1:
+                x = res[0]
+            else:
+                ds = {y['d'] for y in res}
+                x = res[0] if len(ds) == 1 and None not in ds else {
+                    'd': None, 's': 'u', 'r': 'acts', 'c': IF._uniq([c for y in res for c in (y.get('c') or [[y['d'], '']])])}
+            if x['s'] == 'u' and x.get('c') and len({c[0] for c in x['c']}) == 1 and x['c'][0][0]:
+                x = {'d': x['c'][0][0], 's': 'a'}
+            row = [i, x['d'], x['s']]
+            if x['s'] == 'u':
+                row += [x.get('c') or [], x.get('r') or '']
+            rows.append(row)
+        if rows:
+            force[k] = rows
+    return force, ef
 
 
 def to_json(a, r):
@@ -1736,7 +2050,11 @@ def to_json(a, r):
             elif s is not None:
                 part += 1
         cov.append([full, part, tot])
-    return {'ev': [[e['dv'], e.get('date')] for e in events], 'u': u, 'cov': cov,
+    why = {k: sorted([j, c] for j, c in d.items()) for k, d in r['why'].items() if k in u}
+    force, ef = inforce_data(a, r, u)
+    confl = {k: sorted(v) for k, v in r['confl'].items() if k in u}
+    return {'ev': [[e['dv'], e.get('date')] for e in events], 'u': u, 'cov': cov, 'why': why, 'confl': confl,
+            'f': force, 'ef': ef,
             'anchors': sorted(r['anchors']), 'latest': r['latest']}
 
 
@@ -1770,8 +2088,8 @@ def main():
         if len(r['anchors']) > 1:  # measure: rebuild from the latest text only, compare with the older official texts
             for x in check(a, lex) or []:
                 tot = idx.setdefault('check', {'ok': 0, 'bad': 0, 'part': 0, 'unk': 0, 'list': []})
-                for kk in ('ok', 'bad', 'part', 'unk'):
-                    tot[kk] += x[kk]
+                for kk in ('ok', 'bad', 'part', 'unk', 'punct', 'typo', 'bok', 'bbad'):
+                    tot[kk] = tot.get(kk, 0) + x.get(kk, 0)
                 tot['list'].append({'title': a['title'], 'slug': it['slug'], 'dv': x['dv'], 'date': a['amend'][x['i']].get('date'),
                                     **{kk: x[kk] for kk in ('ok', 'bad', 'part', 'unk')}})
         out = to_json(a, r)

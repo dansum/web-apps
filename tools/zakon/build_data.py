@@ -345,7 +345,8 @@ def excerpt_for(text, gen, whole):
         blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + cut[0])
         return '\n'.join(b.strip('\n') for b in blocks if not other_act(b, gen)).strip()
     blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + text)
-    keep = [b.strip() for b in blocks if re.search(r'(^|\s)В\s+' + re.escape(gen) + r'(\s|\s*\()', b[:600])]
+    keep = [b.strip() for b in blocks
+            if re.search(r'(?:^|\s)[Вв]ъ?\s+' + re.escape(gen) + r'(?:\s|\s*\(|,)', b[:1500])]
     return '\n'.join(keep)
 
 
@@ -428,7 +429,10 @@ def summary(ev, ops, touched):
     s = '; '.join(parts)
     ex = next((o for o in ops if o['k'] == 'replace' and o.get('p')), None)
     if ex and len(ex['p'][0][0]) < 80 and len(ex['p'][0][1]) < 80:
-        s += f'. Например в {art_label(ex["a"])} „{ex["p"][0][0]}“ става „{ex["p"][0][1]}“'
+        if not s:  # only a change "навсякъде в закона"
+            s = 'сменени думи навсякъде в текста'
+        where = f'в {art_label(ex["a"])} ' if ex.get('a') else ''
+        s += f'. Например {where}„{ex["p"][0][0]}“ става „{ex["p"][0][1]}“'
     if not s and touched:
         names = [unit_label(k) for k in touched]
         s = ('Засегнат' if len(names) == 1 else 'Засегнати') + ' според бележките в текста: ' + ', '.join(names[:6]) +             (f' и още {len(names) - 6}' if len(names) > 6 else '')
@@ -530,26 +534,32 @@ def build_act(path, kind, acts, issues, cat):
         y = int(ev['dv'].split('/')[1])
         rec = {**ev, 'touched': nidx.get(ev['dv'], [])}
         if y >= 2003:
-            cands = issues.get(ev['dv'], [])
-            best = None
-            for a in sorted(cands, key=lambda a: 0 if is_zid(a) else 1):
+            # every act in this issue that changes the act: its own amending act and the transitional and final
+            # provisions of other acts ("§ 11. В Кодекса за ... се правят следните изменения")
+            found, seen = [], set()
+            for a in sorted(issues.get(ev['dv'], []), key=lambda a: 0 if is_zid(a) else 1):
+                if a['path'] in seen or a['path'] == path:
+                    continue
+                seen.add(a['path'])
                 tx = amender_text(a['path'])
                 if not tx:
                     continue
                 if is_zid(a):
-                    best = (a, excerpt_for(tx, gen, True))
-                    break
-                if re.search(r'В\s+' + re.escape(gen), tx):
+                    ex = excerpt_for(tx, gen, True)
+                elif re.search(r'(?:^|\s)[Вв]ъ?\s+' + re.escape(gen), tx):
                     ex = excerpt_for(tx, gen, False)
-                    if ex:
-                        best = (a, ex)
-                        break
-            if best:
-                a, ex = best
-                ops = parse_ops(ex)
+                else:
+                    ex = ''
+                if ex:
+                    found.append((a, ex))
+            if found:
+                a, ex = found[0]
+                ops = [o for _, x in found for o in parse_ops(x)]
                 rec['by'] = {'title': a['title'], 'path': a['path']}
+                if len(found) > 1:
+                    rec['also'] = [{'title': b['title'], 'path': b['path']} for b, _ in found[1:]]
                 rec['ops'] = ops
-                rec['ex'] = ex[:6000]
+                rec['ex'] = '\n\n'.join(x for _, x in found)[:6000]
                 rec['sum'] = summary(ev, ops, rec['touched'])
         if 'sum' not in rec and rec['touched']:
             rec['sum'] = summary(ev, [], rec['touched'])
