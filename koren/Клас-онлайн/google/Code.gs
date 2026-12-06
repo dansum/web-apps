@@ -4,7 +4,7 @@
    - папка „Корен – Клас онлайн“ в Google Drive: по един JSON файл с напредъка на ученик.
    Как се пуска: Пускане-в-Google.md. Проверки: node test-gas.js (с имитация на Google). */
 
-var VERSION = "g1.1";
+var VERSION = "g1.2";
 var MAX_BODY = 600 * 1024;
 var MAX_SEATS = 40;
 var MAX_SKILLS = 2500;
@@ -198,6 +198,37 @@ function cleanProgress(p) {
   return [{ version: 1, skills: skills, activity: act }, null];
 }
 
+// Доклад 16, т. 2: един номер от две устройства. Всяко праща целия си напредък, затова сливаме, а не заменяме:
+// за всяко умение – по-новият запис (по последно упражнение), най-големият брой опити и верни, общата история;
+// за всеки ден – най-голямото от двете.
+function mergeProgress(old, cur) {
+  if (!old || typeof old !== "object" || !old.skills) return cur;
+  var out = { version: 1, skills: {}, activity: {} }, os = old.skills || {}, ns = cur.skills || {};
+  Object.keys(os).concat(Object.keys(ns)).forEach(function (id) {
+    if (out.skills[id]) return;
+    var a = os[id], b = ns[id];
+    if (!a || !b) { out.skills[id] = b || a; return; }
+    var newer = (+b.lastPracticed || 0) >= (+a.lastPracticed || 0) ? b : a, o = {};
+    Object.keys(newer).forEach(function (k) { if (k !== "history") o[k] = newer[k]; });
+    o.attempts = Math.max(+a.attempts || 0, +b.attempts || 0);
+    o.correct = Math.min(o.attempts, Math.max(+a.correct || 0, +b.correct || 0));
+    var seen = {}, hist = [];
+    (a.history || []).concat(b.history || []).forEach(function (h) {
+      var k = h.t + "|" + (h.correct ? 1 : 0);
+      if (!seen[k]) { seen[k] = 1; hist.push(h); }
+    });
+    hist.sort(function (x, y) { return x.t - y.t; });
+    if (hist.length) o.history = hist.slice(-MAX_HISTORY);
+    out.skills[id] = o;
+  });
+  var oa = old.activity || {}, na = cur.activity || {};
+  Object.keys(oa).concat(Object.keys(na)).sort().slice(-MAX_DAYS).forEach(function (d) {
+    var x = oa[d] || {}, y = na[d] || {};
+    out.activity[d] = { attempts: Math.max(+x.attempts || 0, +y.attempts || 0), correct: Math.max(+x.correct || 0, +y.correct || 0), ms: Math.max(+x.ms || 0, +y.ms || 0) };
+  });
+  return out;
+}
+
 /* ---------- Търсене ---------- */
 function liveClass(pred) {
   var t = now();
@@ -280,7 +311,8 @@ function putProgress(b) {
   return withLock(function () {
     var x = seatByToken(b.token);
     if (!x) return [401, { error: "Не си в клас или класът е изтрит." }];
-    var text = JSON.stringify(c[0]), t = now(), id = x.seat.file_id;
+    var t = now(), id = x.seat.file_id;
+    var text = JSON.stringify(mergeProgress(id ? readFile(id) : null, c[0]));
     var ok = false;
     if (id) { try { DriveApp.getFileById(id).setContent(text); ok = true; } catch (e) { ok = false; } }
     if (!ok) id = folder().createFile(String(x.cls.code) + "-" + x.seat.number + ".json", text, "application/json").getId();

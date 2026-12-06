@@ -240,6 +240,26 @@ class T(unittest.TestCase):
         s, a, _ = self.req("PUT", "/api/teacher/assignments", {"assignments": []}, auth=k["teacherKey"])
         self.assertEqual(a["assignments"], [])
 
+    def test_two_devices_merge(self):
+        k = self.new_class()
+        s, j1, _ = self.req("POST", "/api/join", {"code": k["code"], "number": 5, "pin": "1234"})
+        s, j2, _ = self.req("POST", "/api/join", {"code": k["code"], "number": 5, "pin": "1234"})
+        a = {"version": 1, "skills": {"math.g1.a": {"level": 2, "attempts": 10, "correct": 8, "lastPracticed": 100,
+                                                     "history": [{"t": 100, "correct": True}]}},
+             "activity": {"2026-12-05": {"attempts": 10, "correct": 8, "ms": 1000}}}
+        b = {"version": 1, "skills": {"math.g1.a": {"level": 1, "attempts": 4, "correct": 2, "lastPracticed": 50,
+                                                     "history": [{"t": 50, "correct": False}]},
+                                       "math.g1.b": {"level": 2, "attempts": 3, "correct": 3, "lastPracticed": 200}},
+             "activity": {"2026-12-05": {"attempts": 4, "correct": 2, "ms": 3000}, "2026-12-06": {"attempts": 3, "correct": 3, "ms": 500}}}
+        self.req("PUT", "/api/progress", {"progress": a}, auth=j1["token"])
+        self.req("PUT", "/api/progress", {"progress": b}, auth=j2["token"])
+        self.req("PUT", "/api/progress", {"progress": a}, auth=j1["token"])
+        s, g, _ = self.req("GET", "/api/progress", auth=j1["token"])
+        sk = g["progress"]["skills"]
+        self.assertEqual(set(sk), {"math.g1.a", "math.g1.b"})
+        self.assertEqual((sk["math.g1.a"]["level"], sk["math.g1.a"]["attempts"], len(sk["math.g1.a"]["history"])), (2, 10, 2))
+        self.assertEqual(g["progress"]["activity"]["2026-12-05"], {"attempts": 10, "correct": 8, "ms": 3000})
+
     def test_old_db_upgrade(self):
         import sqlite3
         path = os.path.join(self.tmp.name, "old.db")

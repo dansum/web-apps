@@ -578,7 +578,8 @@ window.KOREN = window.KOREN || {};
   }
   function profileDataKeys(id) {
     var k = profileKey(STORAGE_KEY, id);
-    return [k, k + ".backup", profileKey("koren.game.v1", id)];
+    // Доклад 16, т. 1: и връзката с „Клас онлайн“ (иначе нов профил със същия номер я наследява).
+    return [k, k + ".backup", profileKey("koren.game.v1", id), "koren.class.student." + id, "koren.class.gone." + id];
   }
   // Трие профила и данните му. Последният профил не се трие (за него е „Изтрий напредъка“).
   function deleteProfile(id) {

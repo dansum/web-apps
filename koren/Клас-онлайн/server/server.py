@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-VERSION = "1.1"
+VERSION = "1.2"
 MAX_ASSIGN = 20                # домашни в клас
 MAX_ASSIGN_SKILLS = 30         # умения в домашна
 MAX_BODY = 600 * 1024          # байта на заявка
@@ -167,6 +167,38 @@ def clean_assignments(lst):
     return out, None
 
 
+def merge_progress(old, cur):
+    """Доклад 16, т. 2: един номер от две устройства. Сливаме, а не заменяме (както в Code.gs)."""
+    if not isinstance(old, dict) or not isinstance(old.get("skills"), dict):
+        return cur
+    out = {"version": 1, "skills": {}, "activity": {}}
+    os_, ns = old.get("skills") or {}, cur.get("skills") or {}
+    for sid in list(os_.keys()) + [k for k in ns.keys() if k not in os_]:
+        a, b = os_.get(sid), ns.get(sid)
+        if not a or not b:
+            out["skills"][sid] = b or a
+            continue
+        newer = b if (b.get("lastPracticed") or 0) >= (a.get("lastPracticed") or 0) else a
+        o = {k: v for k, v in newer.items() if k != "history"}
+        o["attempts"] = max(a.get("attempts") or 0, b.get("attempts") or 0)
+        o["correct"] = min(o["attempts"], max(a.get("correct") or 0, b.get("correct") or 0))
+        seen, hist = set(), []
+        for h in (a.get("history") or []) + (b.get("history") or []):
+            k = (h.get("t"), bool(h.get("correct")))
+            if k not in seen:
+                seen.add(k)
+                hist.append(h)
+        hist.sort(key=lambda h: h.get("t") or 0)
+        if hist:
+            o["history"] = hist[-MAX_HISTORY:]
+        out["skills"][sid] = o
+    oa, na = old.get("activity") or {}, cur.get("activity") or {}
+    for d in sorted(set(oa) | set(na))[-MAX_DAYS:]:
+        x, y = oa.get(d) or {}, na.get(d) or {}
+        out["activity"][d] = {f: max(x.get(f) or 0, y.get(f) or 0) for f in ("attempts", "correct", "ms")}
+    return out
+
+
 class Store:
     def __init__(self, path):
         self.path = path
@@ -271,6 +303,12 @@ class Store:
             if not s:
                 return None
             t = now()
+            old = c.execute("SELECT progress FROM seats WHERE class_id=? AND number=?", (s[0], s[1])).fetchone()
+            if old and old[0]:
+                try:
+                    prog = merge_progress(json.loads(old[0]), prog)
+                except ValueError:
+                    pass
             c.execute("UPDATE seats SET progress=?, updated=? WHERE class_id=? AND number=?",
                       (json.dumps(prog, ensure_ascii=False, separators=(",", ":")), t, s[0], s[1]))
             return t

@@ -525,7 +525,7 @@ window.KOREN = window.KOREN || {};
     ".mn-form{display:grid;gap:10px}.mn-form label{display:grid;gap:4px;font-weight:700;font-size:.92rem}",
     ".mn-form input,.mn-form select,.mn-form textarea,.mn-wrap select{font:inherit;padding:8px;min-height:44px;border:1px solid var(--mn-l0-line);border-radius:8px;background:var(--mn-card);color:inherit;box-sizing:border-box}",
     ".mn-form textarea{min-height:56px;resize:vertical}",
-    ".mn-fields label{display:grid;gap:4px;font-weight:700;font-size:.92rem}.mn-fields input,.mn-okbox input{font:inherit;font-weight:400;padding:8px;min-height:44px;border:1px solid var(--mn-l0-line);border-radius:8px;background:var(--mn-card);color:inherit;box-sizing:border-box;width:100%}",
+    ".mn-fields label{display:grid;gap:4px;font-weight:700;font-size:.92rem}.mn-fields input,.mn-fields select,.mn-okbox input{font:inherit;font-size:16px;font-weight:400;padding:8px;min-height:44px;border:1px solid var(--mn-l0-line);border-radius:8px;background:var(--mn-card);color:inherit;box-sizing:border-box;width:100%}",
     ".mn-hw-skills{display:grid;gap:6px;margin:4px 0 10px}.mn-okbox .mn-list{margin:6px 0 0}",
     ".mn-okbox{background:var(--mn-soft);border-radius:10px;padding:12px 14px;margin:10px 0}.mn-okbox p{margin:0 0 8px}.mn-check{display:flex;gap:8px;align-items:flex-start}.mn-check input{width:22px;height:22px;flex:none;margin-top:2px}",
     ".mn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.mn-row>*{flex:1 1 140px;min-width:0}.mn-wrap select{max-width:100%;min-width:0;width:100%}",
@@ -1012,7 +1012,7 @@ window.KOREN = window.KOREN || {};
     var open = h("button", { type: "button", class: "mn-btn mn-del-ghost", "aria-expanded": "false", "aria-controls": "mn-del-confirm", id: "mn-del-open" }, "Изтрий моите данни");
     var yes = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-del-yes" }, "Да, изтрий всичко");
     var no = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Отказ");
-    panel.appendChild(h("p", { id: "mn-del-q" }, h("b", null, "Сигурен(на) ли си? "), "Всичко ще бъде изтрито от този браузър завинаги."));
+    panel.appendChild(h("p", { id: "mn-del-q" }, h("b", null, "Сигурен(на) ли си? "), "Всичко ще бъде изтрито от този браузър" + (classOn() && CL().link() ? " и от „Клас онлайн“" : "") + " завинаги."));
     panel.appendChild(h("div", null, yes, no));
     open.addEventListener("click", function () { panel.hidden = false; open.setAttribute("aria-expanded", "true"); open.disabled = true; no.focus(); });
     no.addEventListener("click", function () { panel.hidden = true; open.setAttribute("aria-expanded", "false"); open.disabled = false; open.focus(); });
@@ -1339,8 +1339,10 @@ window.KOREN = window.KOREN || {};
       var m = n.querySelector(".mn-msg"); if (m && text) m.focus();
     }
     if (!l) {
+      var gone = C.goneNote ? C.goneNote() : null;
+      if (gone) card.appendChild(h("p", { class: "mn-warn", text: "Вече не си в класа" + (gone.label ? " „" + gone.label + "“" : "") + ": учителят е изтрил класа или е освободил номера ти. Напредъкът на това устройство е непокътнат." }));
       card.appendChild(h("p", { class: "mn-muted", text: "Учителят ти е дал код на класа? Свържи се и той ще вижда напредъка ти, без да му пращаш файлове. Не изпращаме име." }));
-      var code = h("input", { type: "text", id: "mn-cl-code", maxlength: "7", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "напр. ABC-123" });
+      var code = h("input", { type: "text", id: "mn-cl-code", maxlength: "14", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "напр. ABC-123" });
       var num = h("input", { type: "text", id: "mn-cl-num", maxlength: "2", inputmode: "numeric", autocomplete: "off", placeholder: "1–40" });
       var pin = h("input", { type: "password", id: "mn-cl-pin", maxlength: "6", inputmode: "numeric", autocomplete: "off", placeholder: "4–6 цифри" });
       var ok = h("input", { type: "checkbox", id: "mn-cl-ok" });
@@ -1355,6 +1357,8 @@ window.KOREN = window.KOREN || {};
       card.appendChild(h("div", { class: "mn-row" }, h("div", null, go)));
       var choice = h("div", { class: "mn-confirm", hidden: true });
       card.appendChild(choice);
+      // Enter в полетата изпраща (доклад 16, т. 9).
+      [code, num, pin].forEach(function (inp) { inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); go.click(); } }); });
       go.addEventListener("click", function () {
         var c = code.value.replace(/[\s-]/g, "").toUpperCase(), n = parseInt(num.value, 10), p = pin.value.trim();
         if (!/^[A-Z0-9]{6}$/.test(c)) { msg.textContent = "Кодът на класа е 6 знака, напр. ABC-123."; code.focus(); return; }
@@ -1367,12 +1371,18 @@ window.KOREN = window.KOREN || {};
           if (!res.ok) { msg.textContent = res.error; return; }
           if (!res.remote) { redraw("Готово. Вече си в класа. Учителят вижда напредъка ти."); return; }
           // Номерът вече има напредък от друго устройство.
+          msg.textContent = "";
           clear(choice); choice.hidden = false;
           var a = h("button", { type: "button", class: "mn-btn", id: "mn-cl-remote" }, "Вземи напредъка от класа");
-          var b = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Остави този от устройството");
-          choice.appendChild(h("p", null, h("b", null, "Този номер вече има напредък в класа. "), "Вероятно от друго твое устройство. Кой напредък да остане?"));
-          choice.appendChild(h("p", { class: "mn-muted", text: "„Вземи напредъка от класа“ заменя напредъка на това устройство. ✦ и аватарът остават." }));
-          choice.appendChild(h("div", null, a, b));
+          var b = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Събери двата");
+          var x = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Отказ");
+          choice.appendChild(h("p", null, h("b", null, "Този номер вече има напредък в класа. "), "Вероятно от друго твое устройство. Какво да направим?"));
+          choice.appendChild(h("ul", { class: "mn-muted" },
+            h("li", null, "„Вземи напредъка от класа“: напредъкът на това устройство се заменя с този от класа. ✦ и аватарът остават."),
+            h("li", null, "„Събери двата“: напредъкът на устройството остава, а в класа учителят вижда и двата.")));
+          choice.appendChild(h("p", { class: "mn-muted", text: "Докато не избереш, не си в класа." }));
+          choice.appendChild(h("div", null, a, b, x));
+          x.addEventListener("click", function () { C.cancelJoin(); redraw("Не се свърза. Нищо не е изпратено."); });
           a.focus();
           a.addEventListener("click", function () {
             var done = C.useRemote(res.remote);
@@ -1381,7 +1391,8 @@ window.KOREN = window.KOREN || {};
             if (m) { m.textContent = done ? "Напредъкът от класа е зареден на това устройство." : "Напредъкът от класа не се зареди. Нищо не е променено."; m.focus(); }
           });
           b.addEventListener("click", function () {
-            C.syncNow().then(function (r) { redraw(r.ok ? "Готово. В класа вече е напредъкът от това устройство." : "Свързан(а) си, но изпращането не успя. Ще опитаме пак."); });
+            C.confirmJoin(); b.disabled = true; msg.textContent = "Изпращам…";
+            C.syncNow().then(function (r) { redraw(r.ok ? "Готово. В класа са събрани двата напредъка." : "Свързан(а) си, но изпращането не успя. Ще опитаме пак."); });
           });
         });
       });
@@ -1421,12 +1432,13 @@ window.KOREN = window.KOREN || {};
       n.focus();
     }
     leave.addEventListener("click", function () {
-      ask("Вече няма да изпращаме напредъка ти. Изпратеното остава при учителя до " + (until || "края на учебната година") + ", ако не го изтриеш. Излизаш ли?", "Да, излез", function () {
+      ask("Вече няма да изпращаме напредъка ти. Изпратеното остава при учителя до " + (until || "края на учебната година") + ". За да го изтриеш, избери „Изтрий данните ми от класа“. Излизаш ли?", "Да, излез", function () {
         C.leave(); redraw("Излезе от класа. Вече нищо не се изпраща.");
       });
     });
     del.addEventListener("click", function () {
       ask("Ще изтрием напредъка ти от класа на сървъра. Напредъкът на това устройство остава. Продължаваш ли?", "Да, изтрий", function () {
+        var yb = panel.querySelector("#mn-cl-yes"); if (yb) { yb.disabled = true; yb.textContent = "Изтривам…"; }
         C.deleteRemote().then(function (r) { redraw(r.ok ? "Данните ти в класа са изтрити. Вече не си в класа." : "Връзката е махната, но сървърът не отговори: " + r.error + " Помоли учителя да освободи номера ти."); });
       });
     });
@@ -2720,7 +2732,7 @@ window.KOREN = window.KOREN || {};
   function isReal() { return roster.length > 0; }
   M._classRows = classRows;
   // T07-11: още малко данни, но повечето отговори са грешни.
-  function fewWrong(st) { return "малко задачи, но повечето грешни (" + st.correct + " верни от " + st.attempts + ")"; }
+  function fewWrong(st) { return (st.attempts >= 15 ? "повечето отговори са грешни" : "малко задачи, но повечето грешни") + " (" + st.correct + " верни от " + st.attempts + ")"; }
   function unbackedWhy(n) { return plural(n, "ниво", "нива") + " без решени задачи (файлът може да е променен)"; }
 
   function rosterCard(el) {
@@ -2899,12 +2911,13 @@ window.KOREN = window.KOREN || {};
     var label = h("input", { type: "text", id: "mn-co-label", maxlength: "30", autocomplete: "off", placeholder: "напр. 5 б" });
     var grade = h("select", { id: "mn-co-grade" });
     grade.appendChild(h("option", { value: "" }, "—"));
-    for (var g = 1; g <= 12; g++) grade.appendChild(h("option", { value: String(g), selected: teacherSel.grade === g ? "selected" : null }, g + ". клас"));
+    for (var g = 1; g <= 12; g++) grade.appendChild(h("option", { value: String(g) }, g + ". клас"));
     var mk = h("button", { type: "button", class: "mn-btn", id: "mn-co-create" }, "Създай клас");
     card.appendChild(h("div", { class: "mn-row mn-fields" },
       h("label", { for: "mn-co-label" }, "Име на класа ", label),
       h("label", { for: "mn-co-grade" }, "Клас ", grade),
       h("div", null, mk)));
+    label.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); mk.click(); } });
     mk.addEventListener("click", function () {
       var t = label.value.trim();
       if (!t) { msg.textContent = "Напиши име на класа, напр. „5 б“."; label.focus(); return; }
@@ -2938,6 +2951,9 @@ window.KOREN = window.KOREN || {};
         var open = onlineClass && onlineClass.key === k.key;
         var b1 = h("button", { type: "button", class: "mn-btn mn-small" + (open ? " mn-ghost" : ""), "aria-label": "Зареди класа " + k.label }, open ? "Обнови" : "Зареди класа");
         var b3 = h("button", { type: "button", class: "mn-btn mn-ghost mn-small", "aria-label": "Изтрий класа " + k.label }, "Изтрий класа");
+        var b2 = h("button", { type: "button", class: "mn-btn mn-ghost mn-small", "aria-label": "Покажи ключа на класа " + k.label, "aria-expanded": "false" }, "Покажи ключа");
+        var keyOut = h("p", { class: "mn-muted", hidden: true }, "Ключ на учителя (запиши го, не го давай на учениците): ", h("code", { style: { wordBreak: "break-all" } }, k.key));
+        b2.addEventListener("click", function () { keyOut.hidden = !keyOut.hidden; b2.setAttribute("aria-expanded", String(!keyOut.hidden)); b2.textContent = keyOut.hidden ? "Покажи ключа" : "Скрий ключа"; });
         b1.addEventListener("click", function () { b1.disabled = true; msg.textContent = "Зареждам…"; loadOnline(el, k.key); });
         b3.addEventListener("click", function () {
           clear(confirmBox); confirmBox.hidden = false;
@@ -2947,6 +2963,7 @@ window.KOREN = window.KOREN || {};
           confirmBox.appendChild(h("div", null, y, n));
           n.addEventListener("click", function () { confirmBox.hidden = true; clear(confirmBox); });
           y.addEventListener("click", function () {
+            y.disabled = true; n.disabled = true; y.textContent = "Изтривам…"; msg.textContent = "Изтривам класа…";
             C.deleteClass(k.key).then(function (r) {
               if (r.ok && onlineClass && onlineClass.key === k.key) { onlineClass = null; M.rosterClear(); }
               if (r.ok && onlineNew && onlineNew.teacherKey === k.key) onlineNew = null;
@@ -2957,7 +2974,7 @@ window.KOREN = window.KOREN || {};
           n.focus();
         });
         ul.appendChild(h("li", null, h("b", null, "„" + k.label + "“"),
-          h("span", { class: "mn-why" }, "код " + C.fmtCode(k.code) + (k.grade ? " · " + k.grade + ". клас" : "") + " · до " + C.fmtDate(k.expires)), b1, b3));
+          h("span", { class: "mn-why" }, "код " + C.fmtCode(k.code) + (k.grade ? " · " + k.grade + ". клас" : "") + " · до " + C.fmtDate(k.expires)), b1, b2, b3, keyOut));
       });
       card.appendChild(h("h3", { style: { fontSize: "1rem", margin: "14px 0 4px" }, text: "Твоите класове на това устройство" }));
       card.appendChild(ul);
@@ -2971,15 +2988,23 @@ window.KOREN = window.KOREN || {};
       free.addEventListener("click", function () {
         var n = parseInt(seat.value, 10);
         if (!(n >= 1 && n <= 40)) { msg.textContent = "Напиши номер от 1 до 40."; seat.focus(); return; }
-        free.disabled = true;
+        if (free.getAttribute("data-sure") !== String(n)) {
+          free.setAttribute("data-sure", String(n)); free.textContent = "Да, освободи № " + n;
+          msg.textContent = "Напредъкът на № " + n + " в класа ще се изтрие. Натисни пак, за да потвърдиш.";
+          return;
+        }
+        free.removeAttribute("data-sure");
+        free.disabled = true; free.textContent = "Освобождавам…"; msg.textContent = "Освобождавам номер " + n + "…";
         C.removeSeat(onlineClass.key, n).then(function (r) {
-          free.disabled = false;
+          free.disabled = false; free.textContent = "Освободи номера";
           if (!r.ok) { msg.textContent = r.error; return; }
           if (!r.deleted) { msg.textContent = "Номер " + n + " не е зает."; return; }
           loadOnline(el, onlineClass.key, "Номер " + n + " е освободен. Напредъкът му в класа е изтрит. Ученикът може да се свърже пак с нов ПИН.");
         });
       });
       card.appendChild(h("p", { class: "mn-muted", text: "Ученик е забравил ПИН-а си? Освободи номера му. Напредъкът му в класа се трие, а на неговото устройство остава. После той се свързва пак с нов ПИН." }));
+      seat.addEventListener("input", function () { free.removeAttribute("data-sure"); free.textContent = "Освободи номера"; });
+      seat.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); free.click(); } });
       card.appendChild(h("div", { class: "mn-row mn-fields" }, h("label", { for: "mn-co-seat" }, "Номер ", seat), h("div", null, free)));
     }
     if (onlineClass) card.appendChild(homeworkSection(el, C, msg));
@@ -2987,6 +3012,7 @@ window.KOREN = window.KOREN || {};
     var key = h("input", { type: "text", id: "mn-co-keyin", autocomplete: "off", spellcheck: "false", placeholder: "T-…" });
     var add = h("button", { type: "button", class: "mn-btn mn-ghost" }, "Отвори класа");
     add.addEventListener("click", function () { msg.textContent = "Зареждам…"; loadOnline(el, key.value.trim()); });
+    key.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); add.click(); } });
     card.appendChild(h("details", null, h("summary", null, "Имам ключ на учителя"),
       h("div", { class: "mn-row mn-fields" }, h("label", { for: "mn-co-keyin" }, "Ключ на учителя ", key), h("div", null, add))));
     card.appendChild(msg);

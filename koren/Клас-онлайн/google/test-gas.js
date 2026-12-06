@@ -62,7 +62,7 @@ t("цял път: влизане, запис, учител, второ устр�
   assert.strictEqual(j2.data.new, false);
   const g = call({ action: "getProgress", token: j2.data.token });
   assert.strictEqual(g.data.number, 7);
-  assert.strictEqual(g.data.progress.skills["math.g3.add"].attempts, 3);
+  assert.strictEqual(g.data.progress.skills["math.g3.add"].attempts, 7);   // сливане (g1.2): по-големият брой опити
   const fileId = Object.keys(G._state.files).pop();
   assert.strictEqual(call({ action: "deleteProgress", token: j.data.token }).status, 200);
   assert.ok(G._state.trashed[fileId], "файлът е в кошчето");
@@ -175,6 +175,21 @@ t("домашни: учителят задава, ученикът ги вижд
   assert.strictEqual(call({ action: "assignments", token: "S-nope" }).status, 401);
   assert.strictEqual(call({ action: "teacherSetAssignments", key: k.teacherKey, assignments: [] }).data.assignments.length, 0);
   assert.deepStrictEqual(call({ action: "assignments", token: j.data.token }).data.assignments, []);
+});
+
+t("две устройства на един номер: сливане (доклад 16)", () => {
+  const k = newClass();
+  const j1 = call({ action: "join", code: k.code, number: 5, pin: "1234" }), j2 = call({ action: "join", code: k.code, number: 5, pin: "1234" });
+  const a = { version: 1, skills: { "math.g1.a": { level: 2, attempts: 10, correct: 8, lastPracticed: 100, history: [{ t: 100, correct: true }] } },
+    activity: { "2026-12-05": { attempts: 10, correct: 8, ms: 1000 } } };
+  const b = { version: 1, skills: { "math.g1.a": { level: 1, attempts: 4, correct: 2, lastPracticed: 50, history: [{ t: 50, correct: false }] },
+    "math.g1.b": { level: 2, attempts: 3, correct: 3, lastPracticed: 200 } }, activity: { "2026-12-05": { attempts: 4, correct: 2, ms: 3000 } } };
+  call({ action: "putProgress", token: j1.data.token, progress: a });
+  call({ action: "putProgress", token: j2.data.token, progress: b });
+  call({ action: "putProgress", token: j1.data.token, progress: a });
+  const sk = call({ action: "getProgress", token: j1.data.token }).data.progress.skills;
+  assert.deepStrictEqual(Object.keys(sk).sort(), ["math.g1.a", "math.g1.b"]);
+  assert.deepStrictEqual([sk["math.g1.a"].level, sk["math.g1.a"].attempts, sk["math.g1.a"].history.length], [2, 10, 2]);
 });
 
 console.log((fail ? "НЕУСПЕХ" : "УСПЕХ") + ": " + pass + " минаха, " + fail + " не минаха.");

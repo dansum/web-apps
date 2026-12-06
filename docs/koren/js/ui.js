@@ -4116,7 +4116,7 @@ window.KOREN = window.KOREN || {};
               '<button type="button" class="btn btn-ghost btn-small" data-pf="cancel">Откажи</button></span></form></li>';
           }
           if (mode.del === x.id) {
-            return '<li class="pf-row pf-del" role="group" aria-labelledby="pf-dq"><p id="pf-dq"><b>Да изтрия ли профила „' + nm + '“?</b> Целият му напредък ще се изтрие от това устройство. Не може да се върне.</p>' +
+            return '<li class="pf-row pf-del" role="group" aria-labelledby="pf-dq"><p id="pf-dq"><b>Да изтрия ли профила „' + nm + '“?</b> Целият му напредък ще се изтрие от това устройство' + (K.classroom && K.classroom.linkOf && K.classroom.linkOf(x.id) ? " и от „Клас онлайн“" : "") + '. Не може да се върне.</p>' +
               '<span class="row"><button type="button" class="btn btn-danger btn-small" data-pf="del-yes" data-id="' + esc(x.id) + '">Изтрий профила</button>' +
               '<button type="button" class="btn btn-ghost btn-small" data-pf="cancel">Откажи</button></span></li>';
           }
@@ -4151,7 +4151,13 @@ window.KOREN = window.KOREN || {};
       if (act === "edit") { mode = { edit: id, del: null }; draw("#pf-rn"); return; }
       if (act === "del") { mode = { edit: null, del: id }; draw('[data-pf="cancel"]'); return; }
       if (act === "cancel") { mode = { edit: null, del: null }; draw("#pf-h"); return; }
-      if (act === "del-yes") { if (safe(function () { return eng().deleteProfile(id); }, false)) location.reload(); return; }
+      if (act === "del-yes") {
+        // Първо данните на профила в „Клас онлайн“ (заявката продължава и след презареждането).
+        var cl = K.classroom && K.classroom.dropProfile ? safe(function () { return K.classroom.dropProfile(id); }, null) : null;
+        var go = function () { if (safe(function () { return eng().deleteProfile(id); }, false)) location.reload(); };
+        if (cl && cl.then) { b.disabled = true; b.textContent = "Изтривам…"; cl.then(go, go); } else go();
+        return;
+      }
     });
     sec.addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -4450,6 +4456,7 @@ window.KOREN = window.KOREN || {};
         "<li>Нивата на уменията, ✦ „Успех“, отговорите по задачи, целите и дневника.</li>" +
         "<li>Избраният клас, модел за ментора и дали менторът ползва само европейски модел.</li>" +
         "<li>Изборът ти за статистиката.</li>" +
+        (classOnline ? "<li>Ако си в „Клас онлайн“: кодът на класа, номерът ти и знак за достъп (не ПИН-ът). Ако си учител: ключовете на твоите класове.</li>" : "") +
         "<li>Бутонът „Прочети“ ползва гласа на браузъра. Ако на устройството няма български глас, някои браузъри (напр. Chrome) ползват мрежов глас на Google и изпращат текста на задачата към него.</li>" +
         "<li>Ключът за ментора и разговорът с него се пазят само в отворения раздел (sessionStorage). Изтриват се, когато го затвориш.</li></ul>" +
         "<p>Основание: използваш услугата, която си поискал. За тези записи не е нужно съгласие, защото са необходими за работата на страницата.</p>") +
@@ -4463,7 +4470,7 @@ window.KOREN = window.KOREN || {};
         "<li><b>Колко време</b>: до 31 август (края на учебната година). По-рано, ако учителят изтрие класа или ти натиснеш „Изтрий данните ми от класа“. " +
           (classGoogle ? "Изтритите файлове остават в кошчето на Google до 30 дни.</li>" : "Резервните копия изчезват до 14 дни след това.</li>") +
         "<li><b>Ако си под 14 години</b>: попитай родител, преди да въведеш кода.</li></ul>" +
-        "<p>Основание: твоето съгласие (под 14 години – на родителя). Оттегляш го с „Излез от класа“ или „Изтрий данните ми от класа“.</p>") : "") +
+        "<p>Основание: твоето съгласие (под 14 години – на родителя). Оттегляш го с „Изтрий данните ми от класа“: данните се трият от сървъра. „Излез от класа“ само спира изпращането; изпратеното остава до 31 август, ако не го изтриеш.</p>") : "") +
       sec("Статистика за посещенията", "<p>Ако натиснеш „Приемам“, Google Analytics брои посещенията. Google слага бисквитки и получава адреса на страницата, вида на устройството и приблизително местоположение. Не изпращаме име, отговори или напредък.</p>" +
         "<p>Основание: твоето съгласие. Без него „Корен“ не зарежда Google Analytics. Можеш да го оттеглиш с бутона „Статистика за посещенията“ най-долу на страницата.</p>" +
         "<p><b>Внимание:</b> някои 3D преживявания се отварят на друга страница на ОбР и показват видео от YouTube. Видеото не се зарежда само. YouTube (Google) може да получи данни, след като пуснеш видеото.</p>" +

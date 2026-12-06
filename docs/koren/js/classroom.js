@@ -57,7 +57,11 @@
   function lsGet(k) { try { var v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без запис */ } }
   function profile() { var e = E(); try { return (e && e.currentProfile && e.currentProfile()) || "p1"; } catch (x) { return "p1"; } }
-  function studentKey() { return "koren.class.student." + profile(); }
+  function studentKey(id) { return "koren.class.student." + (id || profile()); }
+  function goneKey() { return "koren.class.gone." + profile(); }
+  // Доклад 16, т. 11: класът е изтрит или номерът е освободен – казваме го веднъж.
+  function markGone(l) { lsSet(goneKey(), { label: (l && (l.label || C.fmtCode(l.code))) || "", at: Date.now() }); }
+  C.goneNote = function () { var g = lsGet(goneKey()); lsSet(goneKey(), null); return g && g.at && Date.now() - g.at < 30 * 86400000 ? g : null; };
   var TEACHER_KEY = "koren.class.teacher";
 
   function api(method, path, body, token, keepalive) {
@@ -113,6 +117,8 @@
   C.link = function () {
     var l = lsGet(studentKey());
     if (!l || typeof l.token !== "string") return null;
+    // Доклад 16, т. 3: свързването не е довършено (ученикът не избра кой напредък да остане) – не е в класа.
+    if (l.pending) { if (!l.pendingAt || Date.now() - l.pendingAt > 10 * 60 * 1000) lsSet(studentKey(), null); return null; }
     if (l.expires && l.expires * 1000 < Date.now()) { lsSet(studentKey(), null); return null; }
     return l;
   };
@@ -127,26 +133,47 @@
       if (!res.ok) return { ok: false, error: errText(res) };
       var d = res.data;
       lastSent = null;
-      saveLink({ code: String(code || "").replace(/[\s-]/g, "").toUpperCase(), label: d.label, grade: d.grade, number: d.number,
-        expires: d.expires, token: d.token, lastSync: null, lastError: null });
-      if (d["new"]) return C.syncNow().then(function () { changed(); return { ok: true }; });
-      // Номерът вече има данни (друго устройство): питаме кой напредък да остане.
+      var link = { code: String(code || "").replace(/[\s-]/g, "").toUpperCase(), label: d.label, grade: d.grade, number: d.number,
+        expires: d.expires, token: d.token, lastSync: null, lastError: null };
+      if (d["new"]) { saveLink(link); return C.syncNow().then(function () { changed(); return { ok: true }; }); }
+      // Номерът вече има данни (друго устройство). Докато ученикът не избере, връзката е „недовършена“.
+      link.pending = true; link.pendingAt = Date.now(); saveLink(link);
       return api("GET", "/api/progress", undefined, d.token).then(function (g) {
         var remote = g.ok && g.data && g.data.progress && Object.keys(g.data.progress.skills || {}).length ? g.data.progress : null;
-        if (!remote) return C.syncNow().then(function () { changed(); return { ok: true }; });
-        changed();
+        // Същият напредък (излизане и ново влизане от същото устройство) – не питаме.
+        if (!remote || sameProgress(remote, C.snapshot())) { C.confirmJoin(); return C.syncNow().then(function () { changed(); return { ok: true }; }); }
         return { ok: true, remote: remote };
       });
     });
   };
+  function sameProgress(a, b) {
+    var sa = (a && a.skills) || {}, sb = (b && b.skills) || {}, ka = Object.keys(sa), kb = Object.keys(sb);
+    if (ka.length !== kb.length) return false;
+    return ka.every(function (id) { var x = sa[id], y = sb[id]; return y && (x.level | 0) === (y.level | 0) && (x.attempts | 0) === (y.attempts | 0); });
+  }
+  // Ученикът избра: връзката вече е истинска.
+  C.confirmJoin = function () {
+    var l = lsGet(studentKey());
+    if (l && l.pending) { delete l.pending; delete l.pendingAt; saveLink(l); changed(); }
+  };
+  C.cancelJoin = function () { var l = lsGet(studentKey()); if (l && l.pending) { lsSet(studentKey(), null); changed(); } };
   // Вземи напредъка от класа на това устройство (заменя местния).
   C.useRemote = function (remote) {
+    C.confirmJoin();
     var e = E();
     var ok = false;
     try { ok = e.importProgress(JSON.stringify(remote)) !== false; } catch (x) { ok = false; }
     return ok;
   };
   C.leave = function () { lsSet(studentKey(), null); changed(); };
+  // Доклад 16, т. 1: профилът се трие – махаме връзката му и трием данните му в класа.
+  C.dropProfile = function (id) {
+    var l = lsGet(studentKey(id));
+    lsSet(studentKey(id), null); lsSet("koren.class.gone." + id, null);
+    if (!l || typeof l.token !== "string" || !C.enabled()) return Promise.resolve({ ok: true });
+    return api("DELETE", "/api/progress", undefined, l.token, true).then(function (res) { return { ok: res.ok || res.status === 401 }; });
+  };
+  C.linkOf = function (id) { var l = lsGet(studentKey(id)); return l && typeof l.token === "string" && !l.pending ? l : null; };
   // Трие мястото на сървъра. Връзката на това устройство се маха веднага (дори без интернет).
   C.deleteRemote = function () {
     var l = C.link();
@@ -177,7 +204,7 @@
       var cur = C.link();
       if (!cur || cur.token !== l.token) return { ok: false };
       if (res.status === 401) {
-        lsSet(studentKey(), null); changed();
+        markGone(cur); lsSet(studentKey(), null); changed();
         return { ok: false, gone: true };
       }
       if (res.ok) { lastSent = sg; cur.lastSync = Date.now(); cur.lastError = null; }
@@ -280,7 +307,7 @@
     return api("GET", "/api/assignments", undefined, l.token).then(function (res) {
       var cur = C.link();
       if (!cur || cur.token !== l.token) return { ok: false };
-      if (res.status === 401) { lsSet(studentKey(), null); changed(); return { ok: false, gone: true }; }
+      if (res.status === 401) { markGone(cur); lsSet(studentKey(), null); changed(); return { ok: false, gone: true }; }
       if (!res.ok) return { ok: false, error: errText(res) };
       cur.assignments = Array.isArray(res.data.assignments) ? res.data.assignments : [];
       cur.assignmentsAt = Date.now();
