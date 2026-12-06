@@ -88,11 +88,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "line", place: "ground", label: "Линия на времето", shape: "box", color: "#4a6fa5", pos: [0, 0.1, 0], scale: [7, 0.1, 0.3], note: "Линията на времето показва събитията едно след друго – от по-старите към по-новите." },
+              { id: "line", model: "timelineBG", label: "Линия на времето", shape: "box", color: "#4a6fa5", pos: [0, 0.1, 0], scale: [7, 0.1, 0.3], note: "Линията на времето показва събитията едно след друго – от по-старите към по-новите." },
               { id: "thracians", model: "person", label: "Траките", shape: "cone", color: "#d4af37", pos: [-3, 0.6, -1], scale: 0.6, note: "Траките живеят по нашите земи хиляди години преди създаването на България." },
-              { id: "y681", place: "ground", label: "681 г. – създаване на България", shape: "box", color: "#c0392b", pos: [-1, 0.5, 1], scale: 0.6, note: "681 г. е в VII век. Тогава хан Аспарух създава българската държава." },
+              { id: "y681", model: "tug", label: "681 г. – създаване на България", shape: "box", color: "#c0392b", pos: [-1, 0.5, 1], scale: 0.6, note: "681 г. е в VII век. Тогава хан Аспарух създава българската държава." },
               { id: "y864", model: "crossGold", label: "864 г. – покръстване", shape: "cylinder", color: "#e8d9b0", pos: [1, 0.5, -1], scale: [0.4, 0.9, 0.4], note: "През IX век княз Борис I покръства българите." },
-              { id: "y1878", place: "ground", label: "1878 г. – Освобождение", shape: "cone", color: "#2e8b57", pos: [3, 0.6, 1], scale: 0.6, note: "1878 г. е в XIX век. Тогава България отново става свободна държава." }
+              { id: "y1878", model: "flagSamara", label: "1878 г. – Освобождение", shape: "cone", color: "#2e8b57", pos: [3, 0.6, 1], scale: 0.6, note: "1878 г. е в XIX век. Тогава България отново става свободна държава." }
             ]
           },
           questions: [

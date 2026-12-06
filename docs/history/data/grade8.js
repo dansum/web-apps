@@ -55,7 +55,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "timeline", place: "ground", label: "Линия на времето", shape: "box", color: "#8d6e63", pos: [0, 0.1, -2], scale: [6, 0.1, 0.3], note: "Новото време обхваща периода от края на XV – началото на XVI в. до Първата световна война (1914 г.)." },
+              { id: "timeline", model: "timelineModern", label: "Линия на времето", shape: "box", color: "#8d6e63", pos: [0, 0.1, -2], scale: [6, 0.1, 0.3], note: "Новото време обхваща периода от края на XV – началото на XVI в. до Първата световна война (1914 г.)." },
               { id: "press", model: "press", label: "Печатна преса", shape: "box", color: "#6d4c41", pos: [-3, 0.5, 0.5], scale: [0.9, 1, 0.9], note: "Печатната преса на Гутенберг (средата на XV в.) прави книгите достъпни и разпространява идеите." },
               { id: "map", model: "mapWorld", label: "Карта на света", shape: "plane", color: "#a5d6a7", pos: [-0.8, 0.05, 1.5], scale: [1.8, 1, 1.2], note: "Европейците излизат извън Европа и свързват континентите." },
               { id: "engine", model: "engine", label: "Парна машина", shape: "cylinder", color: "#455a64", pos: [1.5, 0.6, 0], scale: [0.6, 1.2, 0.6], note: "Индустриалната революция променя начина на производство и живот." },
@@ -166,7 +166,7 @@ export default {
               { id: "door", model: "churchDoor", label: "Вратата на църквата във Витенберг", shape: "box", color: "#6d4c41", pos: [-3, 1, -1], scale: [1, 2, 0.2], note: "Според преданието Лутер заковава тезисите си на вратата на църквата във Витенберг през 1517 г." },
               { id: "indulgence", model: "scroll", label: "Индулгенция", shape: "box", color: "#e8d9b0", pos: [-1, 0.2, 1], scale: [0.6, 0.1, 0.8], note: "Индулгенцията е грамота, която обещава опрощаване на греховете срещу пари." },
               { id: "bible", model: "book", label: "Библия на немски език", shape: "box", color: "#4e342e", pos: [1.2, 0.3, -1.2], scale: [0.7, 0.3, 0.9], note: "Лутер превежда Библията на немски, за да може всеки да я чете." },
-              { id: "jesuit", place: "table", label: "Знак на йезуитите", shape: "torus", color: "#212121", pos: [3, 0.6, 1], scale: 0.5, note: "Орденът на йезуитите е създаден от Игнаций Лойола и разпространява католицизма." },
+              { id: "jesuit", model: "jesuitSign", label: "Знак на йезуитите", shape: "torus", color: "#212121", pos: [3, 0.6, 1], scale: 0.5, note: "Орденът на йезуитите е създаден от Игнаций Лойола и разпространява католицизма." },
               { id: "nantes", model: "scroll", label: "Нантският едикт", shape: "cylinder", color: "#d7ccc8", pos: [0.5, 0.5, 3], scale: [0.4, 1, 0.4], note: "С Нантския едикт (1598 г.) френският крал Анри IV дава права на протестантите (хугенотите)." }
             ]
           },
@@ -235,7 +235,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "petersburg", place: "table", label: "Санкт Петербург", shape: "box", color: "#90caf9", pos: [-3, 0.6, -1], scale: [1.4, 1.2, 1], note: "Петър I основава Санкт Петербург през 1703 г. като „прозорец към Европа“." },
+              { id: "petersburg", model: "petersburg", label: "Санкт Петербург", shape: "box", color: "#90caf9", pos: [-3, 0.6, -1], scale: [1.4, 1.2, 1], note: "Петър I основава Санкт Петербург през 1703 г. като „прозорец към Европа“." },
               { id: "ship", model: "warship", label: "Руски военен кораб", shape: "capsule", color: "#5d4037", pos: [-1, 0.5, 1.2], scale: [0.6, 0.6, 1.6], note: "Петър I създава първия руски военен флот." },
               { id: "beard", model: "scissors", label: "Ножица за бради", shape: "torus", color: "#9e9e9e", pos: [1, 0.4, -1.2], scale: 0.4, note: "Петър I заповядва на болярите да режат брадите си и да носят европейски дрехи." },
               { id: "vienna", model: "wall", label: "Стените на Виена", shape: "cylinder", color: "#bdbdbd", pos: [3, 0.6, 0.5], scale: [1, 1.2, 1], note: "През 1683 г. османците са разбити при Виена. Започва война на Свещената лига срещу тях." },
@@ -404,7 +404,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "estates", place: "ground", label: "Трите съсловия", shape: "box", color: "#a1887f", pos: [-3, 0.4, -1], scale: [1.2, 0.8, 0.6], note: "Духовенството и благородниците имат привилегии, а третото съсловие плаща данъците." },
+              { id: "estates", model: "estates", label: "Трите съсловия", shape: "box", color: "#a1887f", pos: [-3, 0.4, -1], scale: [1.2, 0.8, 0.6], note: "Духовенството и благородниците имат привилегии, а третото съсловие плаща данъците." },
               { id: "bastille", model: "fortGate", label: "Бастилията", shape: "cylinder", color: "#757575", pos: [-0.8, 0.8, 1], scale: [0.9, 1.6, 0.9], note: "Превземането на Бастилията на 14 юли 1789 г. е символ на революцията. Днес това е националният празник на Франция." },
               { id: "declaration", model: "scroll", label: "Декларацията за правата на човека и гражданина", shape: "plane", color: "#e8d9b0", pos: [1.2, 1.2, -1.5], scale: [0.9, 1.2, 1], note: "Приета през август 1789 г.: „Хората се раждат и остават свободни и равни в правата си.“" },
               { id: "cockade", model: "cockade", label: "Трицветна кокарда", shape: "torus", color: "#1565c0", pos: [3, 0.6, 1], scale: 0.5, note: "Синьо, бяло и червено – цветовете на революцията и на днешното знаме на Франция." },
@@ -649,8 +649,8 @@ export default {
             setting: "field",
             objects: [
               { id: "redshirt", model: "redShirt", label: "Червената риза на Гарибалди", shape: "box", color: "#d32f2f", pos: [-3, 0.6, -1], scale: [0.8, 1, 0.3], note: "Джузепе Гарибалди и неговите „червени ризи“ освобождават Южна Италия (1860 г.)." },
-              { id: "mirrors", place: "table", label: "Огледалната зала във Версай", shape: "box", color: "#f0d9a0", pos: [-1, 0.6, 1.2], scale: [1.6, 1.2, 0.6], note: "Там на 18 януари 1871 г. е провъзгласена Германската империя." },
-              { id: "iron", place: "ground", label: "Желязо и кръв", shape: "box", color: "#616161", pos: [1.2, 0.3, -1.2], scale: [0.8, 0.4, 0.5], note: "Бисмарк обединява Германия „с желязо и кръв“ – чрез три войни." },
+              { id: "mirrors", model: "mirrorHall", label: "Огледалната зала във Версай", shape: "box", color: "#f0d9a0", pos: [-1, 0.6, 1.2], scale: [1.6, 1.2, 0.6], note: "Там на 18 януари 1871 г. е провъзгласена Германската империя." },
+              { id: "iron", model: "pickelhaube", label: "Желязо и кръв", shape: "box", color: "#616161", pos: [1.2, 0.3, -1.2], scale: [0.8, 0.4, 0.5], note: "Бисмарк обединява Германия „с желязо и кръв“ – чрез три войни." },
               { id: "balkans", model: "mapBalkans", label: "Карта на Балканите", shape: "plane", color: "#c5e1a5", pos: [3, 0.05, 1], scale: [1.4, 1, 1.2], note: "През XIX в. на Балканите възникват Гърция, Сърбия, Румъния, Черна гора и България." },
               { id: "levski", model: "seal", label: "Печатът на Левски", shape: "cylinder", color: "#8d6e63", pos: [0.5, 0.3, 3], scale: [0.5, 0.3, 0.5], note: "Левски мечтае за свободна република с равни права за всички народности и вери." }
             ]
@@ -682,11 +682,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "cotton", place: "ground", label: "Памукова плантация", shape: "sphere", color: "#fafafa", pos: [-3, 0.4, -1], scale: 0.6, note: "Стопанството на Юга се крепи на плантации с труда на поробени хора." },
+              { id: "cotton", model: "cottonField", label: "Памукова плантация", shape: "sphere", color: "#fafafa", pos: [-3, 0.4, -1], scale: 0.6, note: "Стопанството на Юга се крепи на плантации с труда на поробени хора." },
               { id: "factory", model: "factory", label: "Фабрика на Севера", shape: "cylinder", color: "#757575", pos: [-1, 1, 1], scale: [0.5, 2, 0.5], note: "Северът е индустриален и не се нуждае от робски труд." },
               { id: "proclamation", model: "scroll", label: "Прокламацията за освобождението", shape: "cylinder", color: "#e8d9b0", pos: [1.2, 0.5, -1.2], scale: [0.4, 1, 0.4], note: "През 1863 г. президентът Ейбрахам Линкълн обявява свободата на робите в бунтовните щати." },
               { id: "gettysburg", model: "hill", label: "Хълмът при Гетисбърг", shape: "cone", color: "#6d4c41", pos: [3, 0.6, 1], scale: [1.2, 1.2, 1.2], note: "При Гетисбърг (1863 г.) армията на Севера спира настъплението на Юга." },
-              { id: "amendment", place: "ground", label: "13-ата поправка", shape: "box", color: "#d7ccc8", pos: [0.5, 0.25, 3], scale: [0.7, 0.2, 0.9], note: "С 13-ата поправка в Конституцията (1865 г.) робството в САЩ е премахнато." }
+              { id: "amendment", model: "chainBroken", label: "13-ата поправка", shape: "box", color: "#d7ccc8", pos: [0.5, 0.25, 3], scale: [0.7, 0.2, 0.9], note: "С 13-ата поправка в Конституцията (1865 г.) робството в САЩ е премахнато." }
             ]
           },
           questions: [
