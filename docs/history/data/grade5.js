@@ -51,12 +51,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "dig",
             objects: [
-              { id: "herodotus", model: "scroll", label: "Свитъкът „История“ на Херодот", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Херодот (V в. пр. Хр.) е наричан „бащата на историята“." },
-              { id: "amphora", model: "amphora", label: "Амфора", shape: "capsule", color: "#b5651d", pos: [-1, 0.7, -1.4], scale: [0.6, 1.2, 0.6], note: "Амфората е материален източник. Тя показва как са съхранявали вино и зехтин." },
-              { id: "coin", model: "coin", label: "Античната монета", shape: "cylinder", color: "#b08d57", pos: [0.8, 0.15, 1.3], scale: [0.5, 0.08, 0.5], note: "Монетата е материален източник, а надписът върху нея е и писмено сведение." },
-              { id: "stele", model: "stele", label: "Каменна плоча с надпис", shape: "box", color: "#9a9a9a", pos: [2.6, 0.9, -1], scale: [0.9, 1.8, 0.25], note: "Надписът е писмен източник, макар и издълбан в камък." },
-              { id: "trowel", model: "trowel", label: "Мистрия на археолог", shape: "cone", color: "#8a8f99", pos: [3, 0.3, 1.6], scale: [0.3, 0.6, 0.3], note: "Археологията търси и изучава материалните източници под земята." }
+              { id: "trowel", model: "trowel", place: "table", label: "Мистрия", shape: "cone", color: "#8a8f99", pos: [3, 0.3, 1.6], scale: [0.3, 0.6, 0.3], note: "С мистрията археолозите махат пръстта пласт по пласт. Така откриват материални източници, като това парче от глинен съд." },
+              { id: "herodotus", model: "scroll", place: "table", label: "Свитък на Херодот", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Херодот (V в. пр. Хр.) пише книгата „История“. Затова го наричат „бащата на историята“. Свитъкът е писмен източник." },
+              { id: "amphora", model: "amphora", place: "table", label: "Амфора", shape: "capsule", color: "#b5651d", pos: [-1, 0.7, -1.4], scale: [0.6, 1.2, 0.6], note: "В амфори са пренасяли и пазили вино, зехтин и зърно. Амфората е материален източник." },
+              { id: "coin", model: "coin", place: "table", label: "Монета", shape: "cylinder", color: "#b08d57", pos: [0.8, 0.15, 1.3], scale: [0.5, 0.08, 0.5], note: "Монета на цар Филип II. Отпред има глава, отзад — кон и името на царя. Монетата е материален източник, а надписът е писмен." },
+              { id: "stele", model: "stele", place: "table", label: "Плоча с надпис", shape: "box", color: "#9a9a9a", pos: [2.6, 0.9, -1], scale: [0.9, 1.8, 0.25], note: "Надписът е писмен източник, издълбан в камък. Буквите тук са само за картинка." },
             ]
           },
           questions: [
