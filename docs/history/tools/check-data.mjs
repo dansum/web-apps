@@ -9,7 +9,7 @@ const ALL = ['3', '4', '5', '6', '7', '8', '9', '10'];
 const SHAPES = new Set(['box', 'sphere', 'cylinder', 'cone', 'torus', 'capsule', 'ring', 'plane']);
 // Моделите и средите на опростените сцени — от js/lowfi-models.js и js/lowfi-settings.js.
 const modelsSrc = readFileSync(join(root, 'js/lowfi-models.js'), 'utf8');
-const MODEL_NAMES = new Set([...modelsSrc.matchAll(/^  ([a-zA-Z]+): (?:\{ make|\[')/gm)].map((m) => m[1]));
+const MODEL_NAMES = new Set([...modelsSrc.matchAll(/^  ([a-zA-Z][a-zA-Z0-9]*): (?:\{ make|\[')/gm)].map((m) => m[1]));
 const SETTING_NAMES = new Set((readFileSync(join(root, 'js/lowfi-settings.js'), 'utf8').match(/const SETTINGS = \{([^}]*)\}/)?.[1] || '').split(',').map((x) => x.trim()).filter(Boolean));
 const TYPES = new Set(['mcq', 'multi', 'sort', 'order', 'number', 'pick', 'source']);
 

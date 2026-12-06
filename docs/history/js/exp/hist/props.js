@@ -1,0 +1,1354 @@
+// Предмети за масата в опростените сцени (lowfi.js): корони, венци, карти, оръжия, свещи, кръстове,
+// икони, сечива, документи, дребни предмети, шапки и знаци. Всеки модел връща група, а действието му
+// е в userData.act(p, ctx) — p върви от 0 до 1, а в края предметът е пак на мястото си.
+// Всички модели са опростени възстановки с малко полигони. Текстурите са нарисувани в canvas.
+import { THREE } from '../../kit.js';
+import { col } from './city.js';
+
+// ---------- общи помощници ----------
+export const ease = (x) => x * x * (3 - 2 * x);
+export const seg = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
+export const bump = (p, a = 0.1, b = 0.9) => Math.sin(Math.PI * seg(p, a, b));   // 0 → 1 → 0
+const GEO = new Map();
+export const G = (key, make) => { if (!GEO.has(key)) GEO.set(key, make()); return GEO.get(key); };
+export const box = (w, h, d, m) => new THREE.Mesh(G(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d)), m);
+export const cyl = (rt, rb, h, m, s = 14) => new THREE.Mesh(G(`c${rt},${rb},${h},${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s)), m);
+export const sph = (r, m, ws = 14, hs = 10) => new THREE.Mesh(G(`s${r},${ws},${hs}`, () => new THREE.SphereGeometry(r, ws, hs)), m);
+export const tor = (r, t, m, arc = Math.PI * 2, rs = 8, ts = 24) => new THREE.Mesh(G(`t${r},${t},${arc},${rs},${ts}`, () => new THREE.TorusGeometry(r, t, rs, ts, arc)), m);
+export const lathe = (pts, m, s = 18) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), s), m);
+export function at(g, o, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; }
+export function shapeMesh(pts, depth, m, bevel = 0.004) {
+  const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+  const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1 });
+  geo.translate(0, 0, -depth / 2);
+  return new THREE.Mesh(geo, m);
+}
+// Материал с рисунка от canvas. draw(x, w, h) рисува; redraw(fn) рисува наново (за действия).
+export function paint(w, h, draw, o = {}) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: o.rough ?? 0.85, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent });
+  const redraw = (fn) => { x.clearRect(0, 0, w, h); fn(x, w, h); tex.needsUpdate = true; };
+  redraw(draw);
+  m.userData.redraw = redraw;
+  return m;
+}
+export const GOLD = () => col(0xd4af37, { metal: 0.85, rough: 0.28 });
+export const SILVER = () => col(0xc9ccd1, { metal: 0.85, rough: 0.3 });
+export const BRONZE = () => col(0xa8743a, { metal: 0.7, rough: 0.4 });
+export const IRON = () => col(0x5b5f66, { metal: 0.7, rough: 0.45 });
+export const WOOD = () => col(0x7a5233, { rough: 0.85 });
+export const DARKWOOD = () => col(0x4e3420, { rough: 0.85 });
+export const STONE = () => col(0x9c9588, { rough: 0.95 });
+const glowMat = (hex) => new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0, roughness: 0.5 });
+const flameMat = () => new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, opacity: 0.95 });
+function flame(g, x, y, z, s = 1) {
+  const f = new THREE.Group(); f.position.set(x, y, z); f.scale.setScalar(s); g.add(f);
+  const outer = new THREE.Mesh(G('flameO', () => new THREE.ConeGeometry(0.03, 0.1, 8).translate(0, 0.05, 0)), flameMat()); f.add(outer);
+  const inner = new THREE.Mesh(G('flameI', () => new THREE.ConeGeometry(0.016, 0.06, 8).translate(0, 0.03, 0)), new THREE.MeshBasicMaterial({ color: 0xfff1b0 })); f.add(inner);
+  return f;
+}
+// Пламъкът трепти и свети, докато on > 0.
+function burn(f, light, on, t) {
+  f.visible = on > 0.02;
+  f.scale.set(on * (1 + Math.sin(t * 37) * 0.08), on * (1 + Math.sin(t * 53) * 0.15), on * (1 + Math.sin(t * 41) * 0.08));
+  if (light) light.intensity = on * 1.6;
+}
+function lightAt(g, x, y, z, color = 0xffc070, d = 2.5) { const l = new THREE.PointLight(color, 0, d); l.position.set(x, y, z); g.add(l); return l; }
+// Възглавничка за корони, венци, скиптри.
+function cushion(g, w = 0.36, color = 0x8e1b24) {
+  const m = col(color, { rough: 0.9 });
+  const c = box(w, 0.07, w, m); c.position.y = 0.035; c.scale.set(1, 1, 1); g.add(c);
+  const top = new THREE.Mesh(G(`cushTop${w}`, () => new THREE.SphereGeometry(w * 0.55, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2)), m);
+  top.scale.set(1, 0.12, 1); top.position.y = 0.07; g.add(top);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) at(g, sph(0.018, GOLD(), 8, 6), sx * w / 2, 0.035, sz * w / 2);
+  return 0.09;   // височина на горната част
+}
+// Поставка: кръгла основа и колонка (за шлемове, шапки, знаци).
+function stand(g, h = 0.3, r = 0.12, m = DARKWOOD()) {
+  at(g, cyl(r, r * 1.1, 0.04, m, 18), 0, 0.02, 0);
+  at(g, cyl(0.02, 0.025, h, m, 8), 0, 0.04 + h / 2, 0);
+  return 0.04 + h;
+}
+// Подвижна част: вдига се, завърта се и пак ляга на мястото си.
+function liftTurn(part, p, h = 0.12) {
+  const y0 = part.userData.y0 ?? (part.userData.y0 = part.position.y);
+  part.position.y = y0 + h * bump(p, 0.05, 0.95);
+  part.rotation.y = Math.PI * 2 * ease(seg(p, 0.15, 0.85));
+}
+const spinY = (part, p) => { part.rotation.y = Math.PI * 2 * ease(seg(p, 0.05, 0.95)); };
+
+// ---------- корони и венци ----------
+// kind: medieval (средновековна, с висулки), western (западна, с лилии), imperial (на Карл Велики),
+// royal (царска/кралска от XIX–XX в.), pharaoh (двойната корона на фараона), fallen (свалена корона).
+export function crown(kind = 'royal') {
+  const g = new THREE.Group();
+  const top = cushion(g);
+  const c = new THREE.Group(); c.position.y = top; g.add(c);
+  const gold = GOLD(), red = col(0xb3122e, { rough: 0.3, metal: 0.2 }), blue = col(0x1f4fa8, { rough: 0.3, metal: 0.2 }), pearl = col(0xf4f0e6, { rough: 0.35 });
+  const band = (r, h) => { const b = new THREE.Mesh(G(`band${r},${h}`, () => new THREE.CylinderGeometry(r, r, h, 24, 1, true)), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28, side: THREE.DoubleSide })); b.position.y = h / 2; c.add(b); return b; };
+  if (kind === 'pharaoh') {
+    const white = col(0xf2eee4, { rough: 0.7 }), redC = col(0xb42a22, { rough: 0.7 });
+    at(c, lathe([[0, 0], [0.13, 0], [0.13, 0.1], [0.06, 0.12], [0.06, 0.24], [0.0, 0.26]], redC), 0, 0, 0);
+    at(c, lathe([[0, 0.08], [0.085, 0.08], [0.07, 0.25], [0.04, 0.36], [0.03, 0.38], [0, 0.39]], white), 0, 0, -0.01);
+    const curl = tor(0.035, 0.007, gold, Math.PI * 1.4); at(c, curl, 0, 0.16, 0.12, 0, 0, 0.6);
+    const cobra = cyl(0.008, 0.012, 0.08, gold, 6); at(c, cobra, 0, 0.12, 0.13, 0.2);
+  } else if (kind === 'imperial') {
+    // Осем плочи с камъни, кръст отпред и дъга отгоре.
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, h = i % 2 ? 0.13 : 0.17;
+      const plate = box(0.1, h, 0.012, gold); at(c, plate, Math.sin(a) * 0.12, h / 2, Math.cos(a) * 0.12, 0, a);
+      for (let k = 0; k < 3; k++) at(c, sph(0.012, [red, blue, pearl][(i + k) % 3], 8, 6), Math.sin(a) * 0.128, 0.03 + k * h * 0.3, Math.cos(a) * 0.128);
+    }
+    const arch = tor(0.12, 0.01, gold, Math.PI); at(c, arch, 0, 0.17, 0, 0, Math.PI / 2, 0);
+    at(c, box(0.012, 0.08, 0.012, gold), 0, 0.2, 0.12); at(c, box(0.05, 0.012, 0.012, gold), 0, 0.22, 0.12);
+  } else {
+    const fallen = kind === 'fallen';
+    const r = 0.12;
+    band(r, 0.06);
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; at(c, sph(0.009, i % 2 ? red : blue, 6, 4), Math.sin(a) * (r + 0.004), 0.03, Math.cos(a) * (r + 0.004)); }
+    if (kind === 'medieval' || kind === 'western') {
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const pt = kind === 'western'
+          ? shapeMesh([[-0.03, 0], [0.03, 0], [0.02, 0.03], [0.035, 0.055], [0, 0.085], [-0.035, 0.055], [-0.02, 0.03]], 0.008, gold, 0.002)
+          : shapeMesh([[-0.035, 0], [0.035, 0], [0, 0.07]], 0.008, gold, 0.002);
+        at(c, pt, Math.sin(a) * r, 0.06, Math.cos(a) * r, 0, a);
+        if (kind === 'medieval') at(c, sph(0.012, pearl, 8, 6), Math.sin(a) * r, 0.135, Math.cos(a) * r);
+      }
+      if (kind === 'medieval') for (const s of [-1, 1]) {   // висулки (препендулии) отстрани
+        for (let k = 0; k < 4; k++) at(c, sph(0.009, k % 2 ? pearl : red, 6, 4), s * (r + 0.01), -0.01 - k * 0.025, 0);
+      }
+    } else {
+      // royal / fallen: кадифена шапка, четири дъги, кълбо с кръст и хермелин.
+      at(c, tor(r, 0.016, col(0xf3f0ea, { rough: 0.9 }), Math.PI * 2, 6, 24), 0, 0.005, 0, Math.PI / 2);
+      const cap = new THREE.Mesh(G('crCap', () => new THREE.SphereGeometry(r * 0.95, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2)), col(0x8e1b24, { rough: 0.85 }));
+      cap.scale.y = 0.95; cap.position.y = 0.06; c.add(cap);
+      for (let i = 0; i < 4; i++) at(c, tor(r, 0.008, gold, Math.PI), 0, 0.06, 0, 0, (i * Math.PI) / 4);
+      at(c, sph(0.022, gold, 10, 8), 0, 0.06 + r + 0.02, 0);
+      at(c, box(0.01, 0.05, 0.01, gold), 0, 0.06 + r + 0.06, 0); at(c, box(0.035, 0.01, 0.01, gold), 0, 0.06 + r + 0.065, 0);
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; at(c, sph(0.012, pearl, 6, 4), Math.sin(a) * r, 0.07, Math.cos(a) * r); }
+    }
+    if (fallen) {   // корона, паднала на масата до възглавничката
+      c.rotation.z = 1.25; c.position.set(0.3, 0.13, 0.02);
+      g.userData.act = (p) => { c.rotation.z = 1.25 + Math.sin(p * Math.PI * 6) * 0.12 * (1 - p); };
+      return g;
+    }
+  }
+  g.userData.act = (p) => liftTurn(c, p, 0.14);
+  return g;
+}
+// Венец: laurel (лавров), olive (маслинов), flowers (цветя за 24 май).
+export function wreath(kind = 'laurel') {
+  const g = new THREE.Group();
+  const top = kind === 'flowers' ? 0 : cushion(g, 0.4, 0x284a78);
+  const w = new THREE.Group(); w.position.y = top + 0.02; g.add(w);
+  const leaf = col(kind === 'olive' ? 0x8a9a6a : 0x3f6e2f, { rough: 0.7 });
+  const r = kind === 'flowers' ? 0.2 : 0.14;
+  at(w, tor(r, 0.008, col(0x5a4428), Math.PI * 2, 6, 32), 0, 0, 0, Math.PI / 2);
+  const n = 26;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    for (const s of [-1, 1]) {
+      const l = sph(0.022, leaf, 6, 4); l.scale.set(0.45, 0.25, 1.1);
+      at(w, l, Math.sin(a) * (r + s * 0.018), 0.01, Math.cos(a) * (r + s * 0.018), 0, a + s * 0.5);
+    }
+    if (kind === 'flowers' && i % 2 === 0) at(w, sph(0.022, col([0xd8282b, 0xf5f2ea, 0xf3c13a, 0x3a6fc4][(i / 2) % 4], { rough: 0.6 }), 8, 6), Math.sin(a) * r, 0.03, Math.cos(a) * r);
+    if (kind === 'olive' && i % 3 === 0) at(w, sph(0.01, col(0x2f3a22), 6, 4), Math.sin(a) * (r + 0.02), 0.02, Math.cos(a) * (r + 0.02));
+  }
+  if (kind === 'flowers') {   // венецът е на стойка и има лента в цветовете на знамето
+    const st = new THREE.Group(); g.add(st);
+    for (const s of [-1, 1]) at(st, cyl(0.008, 0.008, 0.55, DARKWOOD(), 6), s * 0.12, 0.25, -0.05, 0.12 * s, 0, 0.25 * s);
+    at(st, cyl(0.008, 0.008, 0.5, DARKWOOD(), 6), 0, 0.24, 0.1, -0.4);
+    w.position.set(0, 0.5, 0); w.rotation.x = Math.PI / 2 - 0.15;
+    for (const [i, c] of [0xffffff, 0x00966e, 0xd62612].entries()) at(w, box(0.03, 0.002, 0.16, col(c)), -0.03 + i * 0.03, 0.012, -0.24);
+    g.userData.act = (p) => { w.rotation.z = Math.sin(p * Math.PI * 4) * 0.06 * (1 - p); w.scale.setScalar(1 + 0.08 * bump(p)); };
+    return g;
+  }
+  g.userData.act = (p) => liftTurn(w, p, 0.12);
+  return g;
+}
+// Скиптър на възглавничка.
+export function scepter() {
+  const g = new THREE.Group();
+  const top = cushion(g, 0.42);
+  const s = new THREE.Group(); s.position.y = top + 0.02; g.add(s);
+  at(s, cyl(0.012, 0.012, 0.5, GOLD(), 10), 0, 0, 0, 0, 0, Math.PI / 2);
+  at(s, sph(0.035, GOLD(), 12, 10), 0.27, 0, 0);
+  at(s, sph(0.018, col(0xb3122e, { rough: 0.3 }), 8, 6), 0.3, 0.025, 0);
+  for (const x of [-0.1, 0, 0.1]) at(s, tor(0.016, 0.004, GOLD()), x, 0, 0, 0, Math.PI / 2);
+  g.userData.act = (p) => liftTurn(s, p, 0.12);
+  return g;
+}
+
+// ---------- карти ----------
+// Приблизителни очертания (дължина, ширина). Само за картинка — не са точни граници.
+const LAND = {
+  europe: [[-9, 37], [-9, 43], [-2, 43.5], [-1.5, 46], [-4.5, 48.5], [-1.5, 49.5], [2, 51], [4, 52], [5, 53.4], [8.5, 53.7], [8.5, 55.5], [8, 57], [10.5, 57.7], [10.5, 55], [12.5, 54.4], [14, 54], [18.5, 54.8], [21, 55], [21, 57], [24, 57.5], [24, 59.5], [28, 60], [30, 60], [30, 62], [45, 62], [45, 45], [40, 47], [38, 47], [35, 45.5], [33.5, 44.5], [33, 46], [31, 46.5], [30, 45.5], [29, 44], [28, 42], [29, 41.2], [26, 40.5], [26, 41], [24, 40.8], [23, 40], [24, 38], [22, 36.5], [21.5, 37], [21, 38.5], [19.5, 40.5], [19.5, 42], [16, 43.5], [13.7, 45.5], [12.3, 45.3], [12.5, 44], [14, 42], [16, 41], [18.5, 40], [17, 39], [16.5, 38], [15.7, 38], [16, 39.5], [15, 40.2], [12.5, 41.5], [10.5, 43], [9, 44.3], [7.5, 43.8], [5, 43.3], [3, 43.3], [3.2, 42], [0.5, 40.5], [-0.3, 39.5], [0, 38.7], [-0.8, 37.6], [-2, 36.8], [-4.5, 36.7], [-6, 36.2], [-7, 37.2]],
+  scandinavia: [[5, 58], [5.5, 62], [10, 64], [14, 67], [18, 69.5], [25, 71], [30, 70], [29, 66], [25.5, 65.5], [21.5, 63], [17.5, 61], [19, 59.5], [16.5, 57], [14.5, 56], [13, 55.5], [12.5, 56.5], [11, 58.8], [8, 58]],
+  britain: [[-5.5, 50], [1.5, 51], [1.7, 52.7], [0, 53.5], [-1.5, 55], [-2, 57.5], [-3, 58.6], [-5, 58.6], [-5.5, 56.5], [-4.8, 55], [-3, 54.5], [-3, 53.3], [-4.5, 53], [-4.5, 51.6]],
+  ireland: [[-6, 52], [-6, 54], [-7.5, 55.2], [-10, 54], [-10, 51.5]],
+  sicily: [[12.4, 38], [15.6, 38.2], [15, 36.7], [12.4, 37.7]],
+  sardinia: [[8.4, 39], [9.6, 39], [9.8, 41], [8.2, 41]],
+  corsica: [[8.6, 41.4], [9.5, 41.4], [9.4, 43], [8.6, 42.4]],
+  crete: [[23.5, 35.3], [26.3, 35.1], [26, 35.3], [24, 35.6]],
+  cyprus: [[32.3, 34.7], [34, 35], [34.6, 35.7], [33, 35.4]],
+  africa: [[-17, 21], [-16, 24], [-13, 27.5], [-10, 29.5], [-9.5, 32], [-6.5, 34], [-5.8, 35.8], [-2, 35.1], [3, 36.8], [10, 37.3], [11, 36.5], [10.2, 34], [11.5, 33], [15, 32.4], [19, 30.5], [20, 31], [20, 32.5], [23, 32.6], [25, 31.7], [29, 30.9], [32, 31.2], [32.5, 29.9], [34, 27.5], [35, 24], [37, 21], [38.5, 18], [43, 12.5], [51, 11.8], [51, 10.5], [48, 5], [40, -3], [39.5, -7], [40.5, -11], [40.5, -15], [35, -20], [35.5, -24], [32.5, -26], [32, -29], [28, -33], [25, -34], [20, -34.8], [18, -33], [17, -29], [15, -26], [14.5, -22], [11.8, -17], [13.5, -11], [12, -5], [9.5, -1], [9.8, 3], [8.5, 4.5], [5.5, 4.3], [1, 6], [-4, 5.2], [-7.5, 4.4], [-11, 6.8], [-13.5, 9.5], [-15, 11], [-17, 14.7], [-16.2, 19]],
+  madagascar: [[44, -25], [47, -25], [50.5, -15], [49.5, -12], [44, -17]],
+  asiaWest: [[26, 40], [26.5, 41], [29, 41.2], [31, 41.1], [35, 42], [38, 41], [41.5, 41.5], [41.5, 43], [37, 45], [40, 47], [45, 45], [45, 62], [60, 62], [60, 22], [57, 23.5], [56, 26.5], [54, 24], [51.5, 24.5], [50, 26.5], [48, 29.5], [50, 30.5], [51, 28], [54.5, 26.8], [56.5, 27], [57, 25.5], [58.8, 22.3], [59.8, 22.5], [57, 19], [52, 16], [45, 13], [43, 13], [42.5, 15.5], [39, 21.5], [35, 28], [34.5, 29.5], [32.6, 29.9], [34, 31.3], [35, 33], [36, 34.6], [36, 36.5], [32, 36.2], [30.5, 36.5], [28, 36.7], [27.3, 37.5], [26.5, 38.5]],
+  asiaEast: [[60, 22], [60, 70], [70, 73], [80, 73], [100, 77], [115, 74], [130, 72], [140, 72.5], [160, 70], [180, 69], [180, 65], [170, 60], [163, 56], [156, 51], [155, 58], [143, 59], [137, 54], [141, 49], [142, 46], [135, 43], [130, 42.5], [129, 35], [126.5, 34.5], [126, 38], [124.5, 40], [121, 41], [122, 37], [119.5, 35], [121.5, 31], [122, 29], [119, 25], [114, 22.5], [110, 21], [108, 21.5], [106, 19], [109, 12], [107, 10.5], [104.5, 8.7], [103, 10.5], [100.5, 13.5], [100, 9], [103.5, 1.5], [101, 3], [98.5, 8], [98, 15], [94.5, 16.5], [92, 21], [89, 22], [86.5, 20], [80.3, 15.8], [80, 10], [77.5, 8], [76, 10], [72.8, 19], [72.5, 21.8], [70, 22.5], [67, 25], [61.6, 25.2]],
+  japan: [[130, 31], [132, 34], [135, 34], [140, 35], [141, 38], [142, 41], [140.5, 41.5], [139.5, 38.5], [137, 37], [133, 35.5], [130, 33.5]],
+  sumatra: [[95, 5.5], [98, 4], [104, -2], [106, -6], [101, -3], [96.5, 3]],
+  borneo: [[109, 1.5], [110, -3], [116, -4], [118, 1], [117, 7], [115, 5], [111, 2]],
+  newGuinea: [[131, -1], [141, -2.5], [150.5, -10.5], [143, -9], [138, -8], [132, -4]],
+  australia: [[114, -22], [114, -34], [118, -35], [124, -33.5], [131, -31.5], [135, -34.8], [138, -35.5], [140, -38], [146, -39], [150, -37.5], [153, -32], [153, -25], [146, -19], [145, -15], [142.5, -10.7], [141.5, -17], [139, -17], [136, -12], [132, -11.3], [129, -15], [125, -14], [122, -17.5]],
+  northAmerica: [[-168, 66], [-160, 70], [-140, 70], [-125, 70], [-95, 72], [-80, 73], [-62, 66], [-55, 52], [-66, 45], [-70, 42], [-74, 40], [-76, 35], [-81, 31], [-80, 25], [-82, 27], [-84, 30], [-89, 30], [-94, 29.5], [-97, 26], [-97.5, 22], [-95, 18.5], [-91, 19], [-90, 21], [-87, 21.5], [-88, 16], [-83.5, 15], [-83.5, 11], [-79.5, 9], [-77.5, 8], [-80, 7.5], [-85, 10], [-87, 13], [-92, 14.5], [-96, 15.7], [-105, 20], [-106, 23], [-109, 24], [-112.5, 30.5], [-110, 24], [-115, 30], [-118, 34], [-121, 35], [-124, 40], [-124, 48], [-130, 55], [-138, 59], [-145, 60], [-152, 59], [-158, 57], [-165, 54.5], [-160, 59], [-165, 61]],
+  greenland: [[-45, 60], [-42, 62], [-22, 70], [-18, 77], [-30, 83], [-60, 82], [-72, 78], [-55, 70], [-50, 64]],
+  southAmerica: [[-77.5, 8], [-75, 11], [-72, 12], [-63, 10.5], [-60, 8.5], [-52, 5], [-50, 0], [-44, -2.5], [-35, -5], [-35, -9], [-39, -13], [-41, -22], [-48, -26], [-53, -34], [-58, -38], [-62, -39], [-65, -42], [-67, -46], [-69, -51], [-68.5, -55], [-74, -52], [-75, -47], [-73.5, -40], [-71.5, -30], [-70.5, -18], [-76, -14], [-81, -6], [-80, -2], [-80, 1], [-78.5, 3]],
+};
+const WATER = { caspian: [[47, 45], [51, 47], [53, 45], [52, 41], [54, 37], [50, 37], [49, 40], [47, 43]] };
+const BULGARIA = [[22.4, 44.2], [23, 43.8], [25.5, 43.6], [27, 44.1], [28.6, 43.7], [27.9, 42], [26.4, 41.8], [25, 41.3], [23, 41.4], [22.4, 42.3], [22.7, 43.2]];
+const BIG_BG = [[22.3, 44.2], [28.6, 43.7], [28, 42], [26.5, 41.7], [24.5, 41], [22.5, 40.6], [20.5, 41], [20.7, 42.2], [22, 43]];
+const VIEWS = {
+  world: [-170, 180, -56, 80], europe: [-12, 50, 26, 60], balkans: [12, 34, 35, 48.5], africa: [-20, 55, -37, 38],
+  central: [5, 32, 45, 56], med: [-10, 55, 20, 50],
+};
+// Какво показва всяка карта: изглед, области (poly), точки (pins), пътища (routes).
+const MAPS = {
+  europe: { view: 'europe', pins: [[6, 50.8, '#3a62b8'], [28.9, 41, '#7a3aa8'], [26.9, 43.3, '#2f8a4a'], [-4.8, 37.9, '#c7802a']] },
+  migrations: { view: 'balkans', poly: [[BULGARIA, '#d9e8c8']], routes: [[[31, 39], [28, 41.5], [26.5, 42.5]], [[27.5, 39], [25.5, 41.5]], [[23, 43.3], [21.5, 45.5]], [[25, 43.8], [25.5, 46]]] },
+  diocese: { view: 'balkans', poly: [[BIG_BG, 'rgba(200,60,40,0.35)']] },
+  world: { view: 'world', routes: [[[-6, 37], [-30, 28], [-60, 22], [-75, 24]], [[-9, 38.7], [-20, 15], [5, -30], [20, -36], [40, -15], [55, 5], [72, 18]]] },
+  rigas: { view: 'balkans', poly: [[[[13.5, 45.5], [22, 44.8], [28.6, 44.2], [29, 41.2], [26, 40], [24, 37.5], [22, 36.5], [19.5, 40.5], [16, 43.5]], 'rgba(40,110,200,0.3)']] },
+  balkans: { view: 'balkans', pins: [[23.7, 38, '#2a62c8'], [20.5, 44.8, '#c83a2a'], [26.1, 44.4, '#d9a400'], [18.9, 42.4, '#8a2a2a'], [23.3, 42.7, '#2f8a4a']] },
+  africa: { view: 'africa', split: true },
+  sudeten: { view: 'central', poly: [[[[12.1, 50.3], [14.8, 51], [16.9, 50.4], [18.8, 49.6], [22.5, 49.1], [22, 48.4], [18.8, 47.8], [17, 48], [15, 48.8], [13.5, 48.6]], 'rgba(60,120,200,0.35)']], line: [[13.5, 48.6], [12.1, 50.3], [14.8, 51], [16.9, 50.4], [17.5, 49.6]] },
+  poland: { view: 'central', poly: [[[[14.2, 53.9], [18.5, 54.8], [23.5, 54.2], [24, 50.5], [22.6, 49.1], [19, 49.4], [15, 50.8], [14.6, 52.6]], 'rgba(200,60,60,0.3)']], routes: [[[9, 52.5], [17, 52.2]], [[18, 47.5], [19.5, 50.5]], [[31, 53], [23.8, 52.5]]] },
+  thrace: { view: 'balkans', poly: [[[[22, 47], [27, 48], [30, 45], [29, 41.2], [26, 40.5], [23, 40.6], [21.5, 42.5]], 'rgba(180,110,40,0.35)']] },
+  empire: { view: 'med', poly: [[[[16, 45], [22, 46.5], [28, 47], [34, 45], [42, 41.5], [48, 30], [44, 25], [39, 21.5], [36, 28], [33, 30], [25, 31.5], [20, 31], [10, 33], [8, 37], [11, 37.2], [20, 33], [30, 31.5], [34, 33], [36, 36], [30, 36.5], [26, 40], [23, 37], [19.5, 40.5], [15.5, 43.5]], 'rgba(40,140,90,0.38)']] },
+  banat: { view: 'balkans', pins: [[22.9, 43.4, '#2f8a4a'], [21.2, 45.7, '#c83a2a']], routes: [[[22.9, 43.4], [22, 44.6], [21.2, 45.7]]] },
+  borders: { view: 'balkans', poly: [[BIG_BG, 'rgba(200,60,40,0.18)'], [BULGARIA, 'rgba(40,140,90,0.45)']] },
+};
+// Рисува карта с изглед view в canvas. prog (0..1) показва колко от отбелязаното се вижда.
+function drawMap(x, w, h, kind, prog = 1, { frame = true } = {}) {
+  const spec = MAPS[kind] || MAPS.europe;
+  const [l0, l1, b0, b1] = VIEWS[spec.view];
+  const P = ([lon, lat]) => [((lon - l0) / (l1 - l0)) * w, ((b1 - lat) / (b1 - b0)) * h];
+  const poly = (pts) => { x.beginPath(); pts.forEach((q, i) => { const [a, b] = P(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); };
+  x.fillStyle = '#9fc6dc'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(255,255,255,0.35)'; x.lineWidth = 1;   // мрежа от паралели и меридиани
+  for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo((i * w) / 8, 0); x.lineTo((i * w) / 8, h); x.stroke(); x.beginPath(); x.moveTo(0, (i * h) / 6); x.lineTo(w, (i * h) / 6); x.stroke(); }
+  x.fillStyle = '#ead9ad'; x.strokeStyle = '#8a7650'; x.lineWidth = 2;
+  for (const pts of Object.values(LAND)) { poly(pts); x.fill(); x.stroke(); }
+  x.fillStyle = '#9fc6dc'; for (const pts of Object.values(WATER)) { poly(pts); x.fill(); x.stroke(); }
+  if (spec.split) {   // Африка, поделена на цветни области
+    const cols = ['#e2a46a', '#9cc79a', '#c9a3d6', '#e6d36a', '#9ab8e0', '#e48f8f', '#b7d47a', '#d9b48a'];
+    x.save(); poly(LAND.africa); x.clip();
+    const n = Math.ceil(cols.length * prog);
+    for (let i = 0; i < n; i++) { const c = i % 4, r = Math.floor(i / 4); const [a0, bb0] = P([-20 + c * 19, 38 - r * 37]); const [a1, bb1] = P([-1 + c * 19, 1 - r * 37]); x.fillStyle = cols[i]; x.fillRect(a0, bb0, a1 - a0, bb1 - bb0); }
+    x.strokeStyle = '#6a5a3a'; x.lineWidth = 2; x.stroke(); x.restore();
+    x.strokeStyle = '#8a7650'; poly(LAND.africa); x.stroke();
+  }
+  for (const [pts, c] of spec.poly || []) { x.globalAlpha = prog; x.fillStyle = c; poly(pts); x.fill(); x.globalAlpha = 1; }
+  if (spec.line) { x.strokeStyle = '#c0281e'; x.lineWidth = 6; x.globalAlpha = prog; x.beginPath(); spec.line.forEach((q, i) => { const [a, b] = P(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); x.globalAlpha = 1; }
+  for (const r of spec.routes || []) {   // пътят се рисува постепенно, със стрелка накрая
+    const pts = r.map(P); let len = 0; const L = [0];
+    for (let i = 1; i < pts.length; i++) { len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(len); }
+    const upTo = len * prog; x.strokeStyle = '#c0281e'; x.lineWidth = 4; x.setLineDash([10, 6]); x.beginPath(); x.moveTo(...pts[0]);
+    let end = pts[0], dir = [1, 0];
+    for (let i = 1; i < pts.length; i++) {
+      if (L[i] <= upTo) { x.lineTo(...pts[i]); end = pts[i]; dir = [pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]; continue; }
+      const k = (upTo - L[i - 1]) / (L[i] - L[i - 1]); end = [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k];
+      dir = [pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]; x.lineTo(...end); break;
+    }
+    x.stroke(); x.setLineDash([]);
+    if (prog > 0.02) { const a = Math.atan2(dir[1], dir[0]); x.fillStyle = '#c0281e'; x.beginPath(); x.moveTo(end[0] + Math.cos(a) * 12, end[1] + Math.sin(a) * 12); x.lineTo(end[0] + Math.cos(a + 2.4) * 12, end[1] + Math.sin(a + 2.4) * 12); x.lineTo(end[0] + Math.cos(a - 2.4) * 12, end[1] + Math.sin(a - 2.4) * 12); x.fill(); }
+  }
+  (spec.pins || []).forEach(([lon, lat, c], i) => {
+    const s = seg(prog, i / (spec.pins.length + 1), (i + 1.5) / (spec.pins.length + 1)); if (s <= 0) return;
+    const [a, b] = P([lon, lat]); x.fillStyle = c; x.strokeStyle = '#fff'; x.lineWidth = 3;
+    x.beginPath(); x.arc(a, b, 11 * s, 0, 7); x.fill(); x.stroke();
+  });
+  if (frame) { x.strokeStyle = '#6b4a2a'; x.lineWidth = 10; x.strokeRect(0, 0, w, h); }
+  // роза на ветровете
+  const rx = w - 34, ry = h - 34; x.fillStyle = '#6b4a2a';
+  x.beginPath(); x.moveTo(rx, ry - 22); x.lineTo(rx + 6, ry); x.lineTo(rx, ry + 22); x.lineTo(rx - 6, ry); x.fill();
+  x.font = 'bold 14px Arial'; x.textAlign = 'center'; x.fillText('N', rx, ry - 26);
+}
+// Карта на поставка, леко наклонена към зрителя. При клик отбелязаното се рисува наново.
+export function map(kind = 'europe') {
+  const g = new THREE.Group();
+  const [l0, l1, b0, b1] = VIEWS[(MAPS[kind] || MAPS.europe).view];
+  const aspect = Math.min(2.4, Math.max(0.9, ((l1 - l0) * Math.cos((((b0 + b1) / 2) * Math.PI) / 180)) / (b1 - b0)));
+  const W = 0.8, H = W / aspect, PX = 512;
+  const m = paint(PX, Math.round(PX / aspect), (x, w, h) => drawMap(x, w, h, kind), { side: THREE.DoubleSide });
+  // Дъската е наклонена: задният край е по-високо, за да се вижда картата отпред.
+  const T = 0.5, y0 = Math.sin(T) * (H / 2 + 0.02) + 0.03;
+  const board = new THREE.Group(); board.position.set(0, y0, 0); board.rotation.x = T; g.add(board);
+  at(board, box(W + 0.04, 0.02, H + 0.04, DARKWOOD()), 0, -0.012, 0);
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m); sheet.rotation.x = -Math.PI / 2; board.add(sheet);
+  at(g, box(0.06, y0 * 2, 0.04, DARKWOOD()), 0, y0, -Math.cos(T) * H / 2 + 0.02);
+  at(g, box(W * 0.9, 0.03, 0.04, DARKWOOD()), 0, 0.015, Math.cos(T) * H / 2);
+  g.userData.act = (p) => m.userData.redraw((x, w, h) => drawMap(x, w, h, kind, p < 0.98 ? ease(seg(p, 0.05, 0.85)) : 1));
+  return g;
+}
+export function worldTexture(w = 1024, h = 512) {
+  return paint(w, h, (x) => {
+    const [l0, l1, b0, b1] = [-180, 180, -90, 90];
+    const P = ([lon, lat]) => [((lon - l0) / (l1 - l0)) * w, ((b1 - lat) / (b1 - b0)) * h];
+    x.fillStyle = '#5f9fcf'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#d8c690'; x.strokeStyle = '#7a6a4a'; x.lineWidth = 1.5;
+    for (const pts of Object.values(LAND)) { x.beginPath(); pts.forEach((q, i) => { const [a, b] = P(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.fill(); x.stroke(); }
+    x.fillStyle = '#f2f2f2'; x.fillRect(0, h - 22, w, 22);
+  }, { rough: 0.6 });
+}
+export function globe() {
+  const g = new THREE.Group();
+  at(g, cyl(0.1, 0.13, 0.04, DARKWOOD(), 18), 0, 0.02, 0);
+  at(g, cyl(0.015, 0.02, 0.12, DARKWOOD(), 8), 0, 0.1, 0);
+  const tilt = new THREE.Group(); tilt.position.y = 0.36; tilt.rotation.z = 0.41; g.add(tilt);
+  at(tilt, tor(0.22, 0.008, BRONZE(), Math.PI * 1.2), 0, 0, 0, 0, 0, -Math.PI * 0.1);
+  const earth = sph(0.2, worldTexture(), 32, 20); tilt.add(earth);
+  g.userData.act = (p) => { earth.rotation.y = Math.PI * 2 * ease(p); };
+  return g;
+}
+
+// ---------- оръжия ----------
+// Меч на поставка. kind: knight (рицарски), gladius (римски, къс), bulgar (средновековен, леко извит).
+export function sword(kind = 'knight') {
+  const g = new THREE.Group();
+  for (const x of [-0.22, 0.2]) { at(g, box(0.04, 0.1, 0.1, DARKWOOD()), x, 0.05, 0); }
+  const s = new THREE.Group(); s.position.y = 0.11; g.add(s);
+  const L = kind === 'gladius' ? 0.36 : 0.56, steel = col(0xd5dae0, { metal: 0.9, rough: 0.2 });
+  const blade = shapeMesh(kind === 'bulgar'
+    ? [[0, -0.022], [L * 0.9, -0.012], [L, 0.02], [L * 0.9, 0.012], [0, 0.022]]
+    : kind === 'gladius' ? [[0, -0.024], [L * 0.8, -0.024], [L, 0], [L * 0.8, 0.024], [0, 0.024]]
+      : [[0, -0.02], [L * 0.92, -0.012], [L, 0], [L * 0.92, 0.012], [0, 0.02]], 0.008, steel, 0.002);
+  blade.rotation.x = Math.PI / 2; s.add(blade);
+  const hilt = kind === 'gladius' ? WOOD() : kind === 'knight' ? IRON() : GOLD();
+  at(s, box(0.025, 0.02, kind === 'gladius' ? 0.08 : 0.16, hilt), 0, 0, 0);
+  at(s, cyl(0.014, 0.014, 0.11, col(0x3a2616), 8), -0.06, 0, 0, 0, 0, Math.PI / 2);
+  at(s, sph(0.022, hilt, 10, 8), -0.125, 0, 0);
+  s.position.x = -(L - 0.12) / 2 + 0.06;
+  const shine = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+  shine.rotation.x = -Math.PI / 2; shine.position.y = 0.006; s.add(shine);
+  g.userData.act = (p) => {
+    const k = bump(p, 0.05, 0.95);
+    s.position.y = 0.11 + 0.16 * k; s.rotation.z = 0.5 * k;   // вдига се и се накланя като за поздрав
+    shine.material.opacity = seg(p, 0.25, 0.4) * (1 - seg(p, 0.7, 0.8));
+    shine.position.x = 0.04 + (L - 0.08) * seg(p, 0.25, 0.75);
+  };
+  return g;
+}
+// Щит на поставка. kind: round (кръгъл, с умбон), crusader (бял с червен кръст), templar (бял с червен кръст, тесен).
+export function shield(kind = 'round') {
+  const g = new THREE.Group();
+  at(g, box(0.36, 0.03, 0.14, DARKWOOD()), 0, 0.015, 0);
+  at(g, box(0.03, 0.34, 0.03, DARKWOOD()), 0, 0.17, -0.05, -0.15);
+  const s = new THREE.Group(); s.position.set(0, 0.25, 0.02); s.rotation.x = -0.15; g.add(s);
+  if (kind === 'round') {
+    const face = paint(256, 256, (x, w) => {
+      x.fillStyle = '#8a3a22'; x.fillRect(0, 0, w, w);
+      x.strokeStyle = '#d4af37'; x.lineWidth = 10;
+      for (const r of [118, 80]) { x.beginPath(); x.arc(128, 128, r, 0, 7); x.stroke(); }
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; x.beginPath(); x.moveTo(128 + Math.cos(a) * 30, 128 + Math.sin(a) * 30); x.lineTo(128 + Math.cos(a) * 80, 128 + Math.sin(a) * 80); x.stroke(); }
+    });
+    const disk = cyl(0.22, 0.22, 0.03, [col(0x5a3a22), face, col(0x5a3a22)], 28); disk.rotation.x = Math.PI / 2; s.add(disk);
+    at(s, sph(0.05, BRONZE(), 12, 8), 0, 0, 0.015).scale.z = 0.6;
+  } else {
+    const narrow = kind === 'templar';
+    const pts = [[-0.17, 0.2], [0.17, 0.2], [0.17, 0.02], [0.1, -0.14], [0, -0.24], [-0.1, -0.14], [-0.17, 0.02]].map(([a, b]) => [a * (narrow ? 0.85 : 1), b]);
+    const face = paint(256, 256, (x, w) => { x.fillStyle = '#f3f0e6'; x.fillRect(0, 0, w, w); x.fillStyle = '#c0201a'; x.fillRect(w * 0.42, 0, w * 0.16, w); x.fillRect(0, w * 0.3, w, w * 0.15); });
+    const geo = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))));
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + 0.17) / 0.34, (pos.getY(i) + 0.24) / 0.44);
+    const front = new THREE.Mesh(geo, face); front.position.z = 0.022; s.add(front);
+    const back = shapeMesh(pts, 0.03, col(0x8a8f96, { metal: 0.5, rough: 0.5 }), 0.003); s.add(back);
+  }
+  g.userData.act = (p) => { s.rotation.y = Math.PI * 2 * ease(seg(p, 0.05, 0.95)); };
+  return g;
+}
+// Шлем на стойка. kind: thracian (тракийски, бронзов, с извит връх), roman (римски, с гребен),
+// soldier (войнишка каска от 1912–1918 г.), pith (колониален шлем).
+export function helmet(kind = 'thracian') {
+  const g = new THREE.Group();
+  const top = stand(g, 0.2);
+  const h = new THREE.Group(); h.position.y = top; g.add(h);
+  const bronze = BRONZE();
+  if (kind === 'pith') {
+    at(h, lathe([[0, 0.0], [0.12, 0.0], [0.2, -0.03], [0.2, -0.02], [0.13, 0.02], [0.12, 0.1], [0.08, 0.18], [0, 0.2]], col(0xe2d6b4, { rough: 0.8 }), 22));
+  } else if (kind === 'soldier') {
+    at(h, lathe([[0, 0.0], [0.12, 0.0], [0.165, -0.02], [0.16, -0.01], [0.135, 0.03], [0.12, 0.1], [0.08, 0.15], [0, 0.16]], col(0x5d6648, { rough: 0.6, metal: 0.3 }), 22));
+  } else {
+    const dome = new THREE.Mesh(G('helmDome', () => new THREE.SphereGeometry(0.12, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2)), bronze); h.add(dome);
+    for (const s of [-1, 1]) at(h, box(0.012, 0.1, 0.07, bronze), s * 0.11, -0.04, 0.05, 0, 0, s * -0.1);   // наличници
+    if (kind === 'thracian') {
+      const tip = cyl(0.012, 0.05, 0.12, bronze, 10); at(h, tip, 0, 0.15, 0.04, 0.6);
+      at(h, tor(0.122, 0.006, GOLD()), 0, 0.01, 0, Math.PI / 2);
+    } else {
+      const crest = new THREE.Mesh(G('crest', () => new THREE.TorusGeometry(0.13, 0.025, 6, 16, Math.PI)), col(0xb3221c, { rough: 0.9 }));
+      crest.rotation.y = Math.PI / 2; crest.scale.set(1, 1, 0.6); h.add(crest);
+    }
+  }
+  g.userData.act = (p) => spinY(h, p);
+  return g;
+}
+// Копие/пика на стойка (стои на земята). kind: sarissa (дълга македонска пика), lance (копие на конник с флагче),
+// trident (тризъбецът на Нептун).
+export function spear(kind = 'sarissa') {
+  const g = new THREE.Group();
+  at(g, cyl(0.16, 0.2, 0.12, STONE(), 10), 0, 0.06, 0);
+  const s = new THREE.Group(); s.position.y = 0.12; g.add(s);
+  const L = kind === 'sarissa' ? 2.4 : 1.8;
+  const shaft = kind === 'trident' ? GOLD() : WOOD();
+  at(s, cyl(0.02, 0.025, L, shaft, 8), 0, L / 2, 0);
+  if (kind === 'trident') {
+    at(s, box(0.32, 0.03, 0.03, GOLD()), 0, L, 0);
+    for (const x of [-0.15, 0, 0.15]) { at(s, cyl(0.012, 0.012, 0.25, GOLD(), 6), x, L + 0.12, 0); at(s, new THREE.Mesh(G('tip', () => new THREE.ConeGeometry(0.03, 0.08, 6)), GOLD()), x, L + 0.28, 0); }
+  } else {
+    at(s, new THREE.Mesh(G('spearTip', () => new THREE.ConeGeometry(0.04, 0.22, 4)), IRON()), 0, L + 0.11, 0);
+    if (kind === 'lance') { const f = shapeMesh([[0, 0], [0.3, 0.06], [0, 0.12]], 0.004, col(0xb3221c, { side: THREE.DoubleSide }), 0); at(s, f, 0.02, L - 0.3, 0); s.userData.flag = f; }
+  }
+  g.userData.act = (p) => { s.rotation.z = -0.35 * bump(p, 0.05, 0.95); if (s.userData.flag) s.userData.flag.rotation.y = Math.sin(p * 30) * 0.3; };
+  return g;
+}
+// Пистолет или пушка с кремък на поставка. При клик — пламък и облаче дим.
+export function firearm(kind = 'pistol') {
+  const g = new THREE.Group();
+  const long = kind === 'rifle', L = long ? 1.0 : 0.42;
+  for (const x of [-L * 0.3, L * 0.3]) at(g, box(0.04, 0.08, 0.1, DARKWOOD()), x, 0.04, 0);
+  const f = new THREE.Group(); f.position.y = 0.1; g.add(f);
+  at(f, cyl(0.016, 0.02, L * 0.7, IRON(), 10), L * 0.12, 0.02, 0, 0, 0, Math.PI / 2);
+  const stock = shapeMesh(long ? [[-0.5, -0.02], [-0.15, 0.0], [0.2, 0.0], [0.2, 0.03], [-0.15, 0.035], [-0.5, 0.05]]
+    : [[-0.2, -0.07], [-0.1, -0.02], [0.1, 0.0], [0.1, 0.035], [-0.08, 0.035], [-0.22, -0.03]], 0.035, WOOD(), 0.003);
+  stock.rotation.x = -Math.PI / 2; stock.rotation.z = 0; f.add(stock); stock.rotation.set(0, 0, 0); stock.position.y = -0.01;
+  for (const x of [-0.02, 0.06]) at(f, tor(0.022, 0.004, kind === 'pistol' ? GOLD() : SILVER()), x * (long ? 2 : 1), 0.02, 0, 0, Math.PI / 2);
+  at(f, box(0.03, 0.04, 0.012, IRON()), long ? -0.1 : -0.06, 0.05, 0.015);   // ударникът
+  const muzzle = L * 0.12 + L * 0.35;
+  const fl = flame(f, muzzle + 0.04, 0.02, 0, 1.4); fl.rotation.z = -Math.PI / 2; fl.visible = false;
+  const smoke = sph(0.06, new THREE.MeshStandardMaterial({ color: 0xdedad2, transparent: true, opacity: 0, depthWrite: false }), 10, 8); at(f, smoke, muzzle + 0.12, 0.04, 0);
+  g.userData.act = (p) => {
+    const shot = seg(p, 0.2, 0.3);
+    fl.visible = p > 0.2 && p < 0.32;
+    f.position.x = -0.03 * Math.sin(Math.PI * seg(p, 0.2, 0.45));
+    smoke.material.opacity = 0.7 * shot * (1 - seg(p, 0.45, 0.95));
+    smoke.scale.setScalar(0.5 + 1.5 * seg(p, 0.2, 0.95)); smoke.position.y = 0.04 + 0.12 * seg(p, 0.3, 0.95);
+  };
+  return g;
+}
+// Мълнията на Зевс на постамент — проблясва.
+export function bolt() {
+  const g = new THREE.Group();
+  at(g, cyl(0.12, 0.14, 0.12, col(0xeeeae0, { rough: 0.6 }), 16), 0, 0.06, 0);
+  const m = new THREE.MeshStandardMaterial({ color: 0xe8c040, emissive: 0xffe680, emissiveIntensity: 0.1, metalness: 0.6, roughness: 0.3 });
+  const b = shapeMesh([[0.02, 0.6], [0.1, 0.6], [0.03, 0.34], [0.1, 0.34], [-0.06, 0], [0.0, 0.26], [-0.07, 0.26]], 0.035, m, 0.006);
+  b.position.y = 0.12; g.add(b);
+  const l = lightAt(g, 0, 0.5, 0.2, 0xfff0a0, 3);
+  g.userData.act = (p) => { const f = p < 0.9 ? (Math.sin(p * 60) > 0.3 ? 1 : 0.2) * bump(p, 0.05, 0.9) : 0; m.emissiveIntensity = 0.1 + 1.6 * f; l.intensity = 3 * f; };
+  return g;
+}
+
+// ---------- светлина ----------
+// Свещ на свещник (single), менора (menorah), глинено кандило (oil), електрическа крушка (bulb).
+export function candle(kind = 'single') {
+  const g = new THREE.Group();
+  const brass = col(0xc9a24a, { metal: 0.8, rough: 0.3 }), wax = col(0xf4eedc, { rough: 0.7 });
+  const flames = []; let lightY = 0.4;
+  if (kind === 'menorah') {
+    at(g, lathe([[0, 0], [0.12, 0], [0.1, 0.03], [0.03, 0.06], [0.02, 0.3], [0, 0.3]], brass));
+    for (let i = 1; i <= 3; i++) at(g, tor(i * 0.07, 0.008, brass, Math.PI, 6, 18), 0, 0.3, 0, 0, 0, Math.PI);
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 0.07; at(g, cyl(0.015, 0.012, 0.03, brass, 8), x, 0.31, 0);
+      if (i) at(g, cyl(0.008, 0.008, 0.3 - Math.abs(i) * 0.0, brass, 6), x, 0.3 + 0, 0).scale.y = 0.0001;
+      at(g, cyl(0.011, 0.011, 0.08, wax, 8), x, 0.36, 0); flames.push(flame(g, x, 0.4, 0, 0.7));
+    }
+    lightY = 0.45;
+  } else if (kind === 'oil') {
+    at(g, lathe([[0, 0], [0.08, 0], [0.06, 0.02], [0.02, 0.05], [0.02, 0.15], [0.07, 0.16], [0, 0.17]], col(0xa8643a, { rough: 0.8 })));
+    const lamp = sph(0.07, col(0xb8703f, { rough: 0.8 }), 14, 8); lamp.scale.set(1.3, 0.45, 1); at(g, lamp, 0, 0.19, 0);
+    at(g, cyl(0.02, 0.025, 0.06, col(0xb8703f, { rough: 0.8 }), 8), 0.1, 0.2, 0, 0, 0, 1.4);
+    flames.push(flame(g, 0.13, 0.21, 0, 0.9)); lightY = 0.3;
+  } else if (kind === 'bulb') {
+    at(g, cyl(0.09, 0.1, 0.04, DARKWOOD(), 16), 0, 0.02, 0);
+    at(g, cyl(0.03, 0.035, 0.05, BRONZE(), 10), 0, 0.065, 0);
+    const glass = new THREE.MeshStandardMaterial({ color: 0xf2f4f0, emissive: 0xffd27a, emissiveIntensity: 0, transparent: true, opacity: 0.55, roughness: 0.1 });
+    const bulb = lathe([[0, 0], [0.03, 0], [0.035, 0.04], [0.07, 0.11], [0.06, 0.17], [0.02, 0.2], [0, 0.2]], glass, 20); bulb.position.y = 0.09; g.add(bulb);
+    const fil = tor(0.02, 0.003, new THREE.MeshBasicMaterial({ color: 0x553311 }), Math.PI); at(g, fil, 0, 0.2, 0);
+    const l = lightAt(g, 0, 0.25, 0.1, 0xffd27a, 3);
+    g.userData.act = (p) => { const on = p > 0.08 && p < 0.92 ? 1 : 0; glass.emissiveIntensity = on * 1.4; fil.material.color.setHex(on ? 0xfff2a0 : 0x553311); l.intensity = on * 2.5; };
+    return g;
+  } else {
+    at(g, lathe([[0, 0], [0.1, 0], [0.09, 0.02], [0.03, 0.04], [0.02, 0.2], [0.05, 0.22], [0.05, 0.24], [0, 0.24]], brass));
+    at(g, cyl(0.022, 0.022, 0.22, wax, 10), 0, 0.35, 0);
+    flames.push(flame(g, 0, 0.46, 0, 1)); lightY = 0.55;
+  }
+  const l = lightAt(g, 0, lightY, 0.1);
+  for (const f of flames) f.visible = false;
+  g.userData.act = (p, ctx) => { const on = seg(p, 0.03, 0.15) * (1 - seg(p, 0.9, 1)); const t = (ctx?.time ?? performance.now() / 1000); flames.forEach((f, i) => burn(f, i ? null : l, on, t + i)); };
+  return g;
+}
+
+// ---------- вяра и изкуство ----------
+// Кръст: gold (златен на поставка), wood (дървен свещенически), chiRho (плочка с Христограма).
+export function cross(kind = 'gold') {
+  const g = new THREE.Group();
+  const m = kind === 'wood' ? new THREE.MeshStandardMaterial({ color: 0x6b4426, emissive: 0xffd27a, emissiveIntensity: 0, roughness: 0.8 })
+    : new THREE.MeshStandardMaterial({ color: 0xd4af37, emissive: 0xffd27a, emissiveIntensity: 0, metalness: 0.8, roughness: 0.3 });
+  if (kind === 'chiRho') {
+    at(g, box(0.36, 0.04, 0.1, STONE()), 0, 0.02, 0);
+    const face = paint(256, 256, (x, w) => {
+      x.fillStyle = '#e8e2d2'; x.fillRect(0, 0, w, w);
+      x.strokeStyle = '#7a1e1e'; x.lineWidth = 16; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(128, 42); x.lineTo(128, 216); x.moveTo(128, 42); x.lineTo(150, 42); x.stroke();
+      x.beginPath(); x.moveTo(60, 70); x.lineTo(196, 190); x.moveTo(196, 70); x.lineTo(60, 190); x.stroke();
+      x.beginPath(); x.arc(150, 66, 24, -Math.PI / 2, Math.PI / 2); x.lineTo(128, 90); x.stroke();
+      x.beginPath(); x.arc(128, 128, 112, 0, 7); x.lineWidth = 8; x.stroke();
+    });
+    face.emissive = new THREE.Color(0xffd27a); face.emissiveIntensity = 0; face.emissiveMap = face.map;
+    const plate = new THREE.Group(); plate.position.set(0, 0.2, 0); plate.rotation.x = -0.2; g.add(plate);
+    const disk = cyl(0.17, 0.17, 0.03, STONE(), 28); disk.rotation.x = Math.PI / 2; plate.add(disk);
+    at(plate, new THREE.Mesh(new THREE.CircleGeometry(0.16, 28), face), 0, 0, 0.016);
+    g.userData.act = (p) => { face.emissiveIntensity = 0.6 * bump(p); };
+    return g;
+  }
+  if (kind === 'wood') {
+    const top = cushion(g, 0.36, 0x6a1a1a);
+    const c = new THREE.Group(); c.position.y = top + 0.015; g.add(c);
+    at(c, box(0.06, 0.025, 0.36, m), 0, 0, 0.02); at(c, box(0.22, 0.025, 0.06, m), 0, 0, -0.06);
+    g.userData.act = (p) => { liftTurn(c, p, 0.1); m.emissiveIntensity = 0.3 * bump(p); };
+    return g;
+  }
+  at(g, lathe([[0, 0], [0.12, 0], [0.1, 0.04], [0.04, 0.07], [0.03, 0.1], [0, 0.1]], m));
+  at(g, box(0.04, 0.6, 0.03, m), 0, 0.4, 0); at(g, box(0.3, 0.04, 0.03, m), 0, 0.55, 0);
+  for (const [x, y] of [[0, 0.7], [0.15, 0.55], [-0.15, 0.55]]) at(g, sph(0.026, m, 10, 8), x, y, 0);
+  const l = lightAt(g, 0, 0.5, 0.25, 0xffe2a0, 2);
+  g.userData.act = (p) => { const k = bump(p); m.emissiveIntensity = 0.5 * k; l.intensity = 1.5 * k; };
+  return g;
+}
+// Картини: икона, мозайка, стенопис, рисунки в пещера и известни платна (опростени, рисувани наново).
+const PAINT = {
+  icon(x, w, h) {
+    x.fillStyle = '#c9a23a'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#e8c860'; x.beginPath(); x.arc(w / 2, h * 0.3, w * 0.2, 0, 7); x.fill();
+    x.fillStyle = '#d9a982'; x.beginPath(); x.ellipse(w / 2, h * 0.31, w * 0.1, w * 0.13, 0, 0, 7); x.fill();
+    x.fillStyle = '#4a2a1a'; x.beginPath(); x.ellipse(w / 2, h * 0.25, w * 0.11, w * 0.07, 0, Math.PI, 0); x.fill();
+    x.fillStyle = '#8e1b24'; x.beginPath(); x.moveTo(w * 0.2, h); x.quadraticCurveTo(w * 0.25, h * 0.45, w / 2, h * 0.44); x.quadraticCurveTo(w * 0.75, h * 0.45, w * 0.8, h); x.fill();
+    x.fillStyle = '#1f3f7a'; x.beginPath(); x.moveTo(w * 0.34, h); x.lineTo(w * 0.42, h * 0.5); x.lineTo(w * 0.58, h * 0.5); x.lineTo(w * 0.66, h); x.fill();
+    x.strokeStyle = '#7a1e1e'; x.lineWidth = 10; x.strokeRect(6, 6, w - 12, h - 12);
+  },
+  mosaic(x, w, h) {
+    PAINT.icon(x, w, h);
+    x.fillStyle = '#c9a23a'; x.fillRect(w * 0.38, h * 0.12, w * 0.24, h * 0.05);   // корона
+    for (let i = 0; i < w; i += 8) for (let j = 0; j < h; j += 8) { x.fillStyle = `rgba(${(i * j) % 2 ? 255 : 0},0,0,0.08)`; x.fillRect(i, j, 7, 7); }
+    x.strokeStyle = 'rgba(80,60,30,0.35)'; x.lineWidth = 1;
+    for (let i = 0; i < w; i += 8) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); }
+    for (let j = 0; j < h; j += 8) { x.beginPath(); x.moveTo(0, j); x.lineTo(w, j); x.stroke(); }
+  },
+  fresco(x, w, h) {
+    x.fillStyle = '#28406e'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3; i++) {
+      const cx = w * (0.2 + i * 0.3);
+      x.fillStyle = '#e0b84a'; x.beginPath(); x.arc(cx, h * 0.3, w * 0.09, 0, 7); x.fill();
+      x.fillStyle = '#d9a982'; x.beginPath(); x.ellipse(cx, h * 0.31, w * 0.05, w * 0.065, 0, 0, 7); x.fill();
+      x.fillStyle = ['#a8322a', '#2f7a4a', '#c97a2a'][i]; x.fillRect(cx - w * 0.1, h * 0.42, w * 0.2, h * 0.55);
+    }
+    x.strokeStyle = '#a8322a'; x.lineWidth = 12; x.strokeRect(6, 6, w - 12, h - 12);
+  },
+  cave(x, w, h) {
+    x.fillStyle = '#c9b48a'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(90,70,40,${0.05 + (i % 5) * 0.02})`; x.beginPath(); x.arc((i * 73) % w, (i * 41) % h, 10 + (i % 7) * 4, 0, 7); x.fill(); }
+    x.strokeStyle = '#3a2a1a'; x.fillStyle = '#3a2a1a'; x.lineWidth = 6; x.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {   // хора с вдигнати ръце
+      const cx = w * (0.15 + i * 0.22), cy = h * 0.6;
+      x.beginPath(); x.arc(cx, cy - 40, 9, 0, 7); x.fill();
+      x.beginPath(); x.moveTo(cx, cy - 30); x.lineTo(cx, cy + 10); x.lineTo(cx - 14, cy + 40); x.moveTo(cx, cy + 10); x.lineTo(cx + 14, cy + 40);
+      x.moveTo(cx - 22, cy - 50); x.lineTo(cx, cy - 22); x.lineTo(cx + 22, cy - 50); x.stroke();
+    }
+    x.beginPath(); x.ellipse(w * 0.55, h * 0.2, 40, 14, 0, 0, 7); x.fill();   // животно
+    for (const dx of [-28, -10, 10, 28]) { x.beginPath(); x.moveTo(w * 0.55 + dx, h * 0.2); x.lineTo(w * 0.55 + dx, h * 0.2 + 30); x.stroke(); }
+    x.beginPath(); x.moveTo(w * 0.55 + 38, h * 0.2 - 4); x.lineTo(w * 0.55 + 56, h * 0.2 - 22); x.stroke();
+  },
+  carpet(x, w, h) {
+    x.fillStyle = '#a8261e'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#1f3f6e'; x.fillRect(16, 16, w - 32, h - 32); x.fillStyle = '#a8261e'; x.fillRect(30, 30, w - 60, h - 60);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
+      const cx = w * (0.3 + c * 0.4), cy = h * (0.22 + r * 0.28);
+      x.fillStyle = ['#e8c050', '#f3efe0', '#2f7a4a'][(r + c) % 3];
+      x.beginPath(); x.moveTo(cx, cy - 36); x.lineTo(cx + 30, cy); x.lineTo(cx, cy + 36); x.lineTo(cx - 30, cy); x.fill();
+      x.fillStyle = '#1f3f6e'; x.beginPath(); x.moveTo(cx, cy - 14); x.lineTo(cx + 12, cy); x.lineTo(cx, cy + 14); x.lineTo(cx - 12, cy); x.fill();
+    }
+  },
+  monaLisa(x, w, h) {
+    const sky = x.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#8a9a7a'); sky.addColorStop(0.5, '#6a7a5a'); sky.addColorStop(1, '#3a3222');
+    x.fillStyle = sky; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#2a2016'; x.beginPath(); x.ellipse(w / 2, h * 0.32, w * 0.2, h * 0.2, 0, 0, 7); x.fill();
+    x.fillStyle = '#d9b07a'; x.beginPath(); x.ellipse(w / 2, h * 0.3, w * 0.12, h * 0.13, 0, 0, 7); x.fill();
+    x.fillStyle = '#2a2016'; x.beginPath(); x.moveTo(w * 0.12, h); x.quadraticCurveTo(w * 0.2, h * 0.45, w / 2, h * 0.46); x.quadraticCurveTo(w * 0.8, h * 0.45, w * 0.88, h); x.fill();
+    x.fillStyle = '#d9b07a'; x.beginPath(); x.ellipse(w * 0.45, h * 0.88, w * 0.15, h * 0.05, 0.2, 0, 7); x.fill();
+    x.strokeStyle = '#6a3a22'; x.lineWidth = 2; x.beginPath(); x.arc(w / 2, h * 0.33, w * 0.04, 0.3, Math.PI - 0.3); x.stroke();
+  },
+  liberty(x, w, h) {
+    x.fillStyle = '#8a7a5a'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a4a3a'; x.fillRect(0, h * 0.7, w, h * 0.3);
+    for (const [i, c] of ['#1f3f9a', '#f3f0e6', '#c0201a'].entries()) { x.fillStyle = c; x.fillRect(w * 0.5 + i * w * 0.08, h * 0.08, w * 0.08, h * 0.22); }
+    x.fillStyle = '#3a2a1a'; x.fillRect(w * 0.49, h * 0.08, 5, h * 0.5);
+    x.fillStyle = '#e8d8b8'; x.beginPath(); x.moveTo(w * 0.38, h * 0.85); x.lineTo(w * 0.42, h * 0.4); x.lineTo(w * 0.52, h * 0.42); x.lineTo(w * 0.56, h * 0.85); x.fill();
+    x.fillStyle = '#d9b07a'; x.beginPath(); x.arc(w * 0.47, h * 0.34, w * 0.05, 0, 7); x.fill();
+    x.fillStyle = '#2a2a2a'; for (const cx of [0.18, 0.75, 0.85]) { x.beginPath(); x.arc(w * cx, h * 0.55, w * 0.04, 0, 7); x.fill(); x.fillRect(w * cx - 14, h * 0.58, 28, h * 0.3); }
+  },
+  stonebreakers(x, w, h) {
+    x.fillStyle = '#6a7a5a'; x.fillRect(0, 0, w, h); x.fillStyle = '#9a8a6a'; x.fillRect(0, h * 0.6, w, h * 0.4);
+    for (let i = 0; i < 20; i++) { x.fillStyle = '#7a7266'; x.beginPath(); x.arc(w * 0.6 + (i % 5) * 18, h * 0.85 - Math.floor(i / 5) * 12, 9, 0, 7); x.fill(); }
+    x.fillStyle = '#8a6a4a'; x.fillRect(w * 0.18, h * 0.4, w * 0.16, h * 0.3); x.fillStyle = '#d9b07a'; x.beginPath(); x.arc(w * 0.26, h * 0.35, w * 0.05, 0, 7); x.fill();
+    x.fillStyle = '#4a4a5a'; x.fillRect(w * 0.55, h * 0.42, w * 0.15, h * 0.25); x.fillStyle = '#d9b07a'; x.beginPath(); x.arc(w * 0.62, h * 0.37, w * 0.045, 0, 7); x.fill();
+    x.strokeStyle = '#3a2a1a'; x.lineWidth = 5; x.beginPath(); x.moveTo(w * 0.7, h * 0.45); x.lineTo(w * 0.85, h * 0.3); x.stroke();
+  },
+  impression(x, w, h) {
+    const sky = x.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#8aa0b0'); sky.addColorStop(1, '#5a7a8a'); x.fillStyle = sky; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 80; i++) { x.fillStyle = `rgba(${120 + (i % 3) * 20},${150 + (i % 4) * 10},170,0.5)`; x.fillRect((i * 37) % w, h * 0.5 + ((i * 23) % (h * 0.5)), 26, 5); }
+    x.fillStyle = '#ff6a1a'; x.beginPath(); x.arc(w * 0.55, h * 0.35, w * 0.05, 0, 7); x.fill();
+    for (let i = 0; i < 6; i++) { x.fillStyle = '#ff7a2a'; x.fillRect(w * 0.52, h * (0.55 + i * 0.05), w * 0.07, 4); }
+    x.fillStyle = '#2a3a4a'; x.beginPath(); x.ellipse(w * 0.4, h * 0.72, 30, 7, 0, 0, 7); x.fill(); x.fillRect(w * 0.4 - 2, h * 0.62, 3, 40);
+  },
+  scream(x, w, h) {
+    for (let i = 0; i < 14; i++) { x.strokeStyle = ['#e8742a', '#d9502a', '#f0a83a', '#3a6a9a'][i % 4]; x.lineWidth = 14; x.beginPath(); for (let k = 0; k <= 20; k++) x.lineTo((k / 20) * w, i * 14 + Math.sin(k / 2 + i) * 10); x.stroke(); }
+    x.fillStyle = '#2a4a6a'; x.fillRect(0, h * 0.45, w, h * 0.55);
+    x.strokeStyle = '#8a5a3a'; x.lineWidth = 16; x.beginPath(); x.moveTo(0, h * 0.95); x.lineTo(w, h * 0.45); x.stroke();
+    x.fillStyle = '#d8d0a8'; x.beginPath(); x.ellipse(w * 0.45, h * 0.62, w * 0.08, h * 0.11, 0, 0, 7); x.fill();
+    x.fillStyle = '#1a1a1a'; for (const dx of [-0.03, 0.03]) { x.beginPath(); x.ellipse(w * (0.45 + dx), h * 0.6, 5, 9, 0, 0, 7); x.fill(); }
+    x.beginPath(); x.ellipse(w * 0.45, h * 0.69, 6, 12, 0, 0, 7); x.fill();
+    x.fillStyle = '#2a2a3a'; x.beginPath(); x.moveTo(w * 0.35, h); x.lineTo(w * 0.4, h * 0.72); x.lineTo(w * 0.5, h * 0.72); x.lineTo(w * 0.55, h); x.fill();
+  },
+  kandinsky(x, w, h) {
+    x.fillStyle = '#f2ead8'; x.fillRect(0, 0, w, h);
+    for (const [cx, cy, r, c] of [[0.3, 0.3, 0.16, '#2a4a9a'], [0.68, 0.4, 0.1, '#e8b82a'], [0.5, 0.7, 0.13, '#c8302a'], [0.2, 0.75, 0.06, '#2a8a5a']]) { x.fillStyle = c; x.beginPath(); x.arc(cx * w, cy * h, r * w, 0, 7); x.fill(); }
+    x.strokeStyle = '#1a1a1a'; x.lineWidth = 5; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo((i * 0.2) * w, h * 0.1); x.lineTo(w - i * 30, h * 0.9); x.stroke(); }
+  },
+  dali(x, w, h) {
+    const sky = x.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#d8b880'); sky.addColorStop(0.6, '#8aa0a8'); x.fillStyle = sky; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#5a4a3a'; x.fillRect(0, h * 0.7, w, h * 0.3);
+    x.fillStyle = '#d8dcd8'; x.strokeStyle = '#6a5a3a'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(w * 0.2, h * 0.45); x.quadraticCurveTo(w * 0.42, h * 0.38, w * 0.45, h * 0.5); x.quadraticCurveTo(w * 0.46, h * 0.68, w * 0.4, h * 0.75); x.quadraticCurveTo(w * 0.32, h * 0.6, w * 0.2, h * 0.55); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = '#1a1a1a'; x.font = 'bold 16px Arial'; x.fillText('XII', w * 0.3, h * 0.48);
+    x.strokeStyle = '#1a1a1a'; x.beginPath(); x.moveTo(w * 0.32, h * 0.52); x.lineTo(w * 0.38, h * 0.56); x.stroke();
+    x.fillStyle = '#4a3a2a'; x.fillRect(w * 0.65, h * 0.35, 8, h * 0.35); x.fillRect(w * 0.65, h * 0.35, w * 0.15, 6);
+  },
+  guernica(x, w, h) {
+    x.fillStyle = '#d8d8d4'; x.fillRect(0, 0, w, h);
+    const sh = (pts, c) => { x.fillStyle = c; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a * w, b * h) : x.moveTo(a * w, b * h))); x.closePath(); x.fill(); };
+    sh([[0, 0], [0.3, 0], [0.2, 0.5], [0, 0.7]], '#3a3a3a'); sh([[0.35, 0.1], [0.65, 0.2], [0.55, 0.6], [0.3, 0.5]], '#8a8a88');
+    sh([[0.7, 0], [1, 0], [1, 0.6], [0.8, 0.4]], '#2a2a2a'); sh([[0.1, 0.7], [0.5, 0.65], [0.6, 1], [0.05, 1]], '#5a5a58');
+    x.strokeStyle = '#111'; x.lineWidth = 4; x.beginPath(); x.ellipse(w * 0.45, h * 0.15, 28, 16, 0, 0, 7); x.stroke();
+    x.fillStyle = '#f2f2ee'; x.beginPath(); x.arc(w * 0.45, h * 0.15, 8, 0, 7); x.fill();
+  },
+  cubist(x, w, h) {
+    x.fillStyle = '#b8a888'; x.fillRect(0, 0, w, h);
+    const cols = ['#8a7a5a', '#6a5a4a', '#c8b898', '#4a4a4a', '#a89878'];
+    for (let i = 0; i < 18; i++) { x.fillStyle = cols[i % 5]; x.beginPath(); const cx = w * (0.3 + ((i * 37) % 40) / 100), cy = h * (0.15 + ((i * 53) % 70) / 100); x.moveTo(cx, cy); x.lineTo(cx + 40, cy + 10); x.lineTo(cx + 20, cy + 50); x.closePath(); x.fill(); }
+    x.strokeStyle = '#2a2a2a'; x.lineWidth = 3; x.strokeRect(w * 0.38, h * 0.12, w * 0.24, h * 0.22); x.beginPath(); x.moveTo(w * 0.5, h * 0.34); x.lineTo(w * 0.5, h * 0.85); x.stroke();
+  },
+  athens(x, w, h) {
+    x.fillStyle = '#c8b898'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#8aa8c8'; x.beginPath(); x.arc(w / 2, h * 0.45, w * 0.3, Math.PI, 0); x.fill();
+    x.strokeStyle = '#8a7a5a'; x.lineWidth = 14; for (const r of [0.33, 0.38]) { x.beginPath(); x.arc(w / 2, h * 0.45, w * r, Math.PI, 0); x.stroke(); }
+    x.fillStyle = '#a89878'; x.fillRect(0, h * 0.6, w, h * 0.4);
+    for (let i = 0; i < 12; i++) { x.fillStyle = ['#a8322a', '#2f5a9a', '#d8a83a', '#3a7a4a'][i % 4]; const cx = w * (0.08 + i * 0.077), cy = h * (0.7 + (i % 3) * 0.06); x.fillRect(cx - 8, cy, 16, 40); x.fillStyle = '#d9b07a'; x.beginPath(); x.arc(cx, cy - 6, 7, 0, 7); x.fill(); }
+  },
+  vitruvian(x, w, h) {
+    x.fillStyle = '#efe2c0'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#6a4a2a'; x.lineWidth = 3; x.beginPath(); x.arc(w / 2, h * 0.5, w * 0.38, 0, 7); x.stroke(); x.strokeRect(w * 0.17, h * 0.17, w * 0.66, h * 0.7);
+    x.lineWidth = 4; x.beginPath(); x.arc(w / 2, h * 0.27, 14, 0, 7); x.stroke();
+    x.beginPath(); x.moveTo(w / 2, h * 0.31); x.lineTo(w / 2, h * 0.6); x.moveTo(w * 0.15, h * 0.37); x.lineTo(w * 0.85, h * 0.37); x.moveTo(w * 0.2, h * 0.25); x.lineTo(w / 2, h * 0.37); x.lineTo(w * 0.8, h * 0.25);
+    x.moveTo(w / 2, h * 0.6); x.lineTo(w * 0.4, h * 0.87); x.moveTo(w / 2, h * 0.6); x.lineTo(w * 0.6, h * 0.87); x.moveTo(w / 2, h * 0.6); x.lineTo(w * 0.28, h * 0.8); x.moveTo(w / 2, h * 0.6); x.lineTo(w * 0.72, h * 0.8); x.stroke();
+  },
+  portrait(x, w, h) {
+    x.fillStyle = '#b8261e'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#f2ead8'; x.fillRect(w * 0.15, h * 0.1, w * 0.7, h * 0.75);
+    x.fillStyle = '#3a3a3a'; x.beginPath(); x.moveTo(w * 0.2, h * 0.85); x.quadraticCurveTo(w * 0.3, h * 0.5, w / 2, h * 0.5); x.quadraticCurveTo(w * 0.7, h * 0.5, w * 0.8, h * 0.85); x.fill();
+    x.fillStyle = '#d9b07a'; x.beginPath(); x.ellipse(w / 2, h * 0.36, w * 0.13, h * 0.15, 0, 0, 7); x.fill();
+    x.fillStyle = '#3a2a1a'; x.beginPath(); x.ellipse(w / 2, h * 0.25, w * 0.14, h * 0.06, 0, Math.PI, 0); x.fill(); x.fillRect(w * 0.44, h * 0.42, w * 0.12, h * 0.025);
+  },
+  poster(x, w, h) {
+    x.fillStyle = '#f2e6c8'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0201a'; x.fillRect(0, h * 0.75, w, h * 0.25);
+    x.fillStyle = '#c0201a'; x.beginPath(); x.moveTo(w * 0.2, h * 0.75); x.lineTo(w * 0.4, h * 0.3); x.lineTo(w * 0.55, h * 0.75); x.fill();
+    x.fillStyle = '#3a3a3a'; x.beginPath(); x.arc(w * 0.42, h * 0.24, w * 0.07, 0, 7); x.fill();
+    x.strokeStyle = '#3a3a3a'; x.lineWidth = 14; x.beginPath(); x.moveTo(w * 0.45, h * 0.38); x.lineTo(w * 0.7, h * 0.15); x.stroke();
+    x.fillStyle = '#f2e6c8'; x.fillRect(w * 0.1, h * 0.82, w * 0.8, 10); x.fillRect(w * 0.2, h * 0.88, w * 0.6, 10);
+  },
+};
+// Картина: икона на поставка (table) или платно на статив (за земята).
+export function picture(kind = 'icon') {
+  const g = new THREE.Group();
+  const tall = ['monaLisa', 'scream', 'icon', 'mosaic', 'portrait', 'vitruvian', 'poster', 'cubist'].includes(kind);
+  const W = tall ? 0.5 : 0.7, H = tall ? 0.66 : 0.48;
+  const m = paint(256, Math.round(256 * (H / W)), PAINT[kind] || PAINT.icon);
+  m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.08;
+  const board = new THREE.Group(); g.add(board);
+  if (kind === 'icon' || kind === 'mosaic' || kind === 'fresco' || kind === 'vitruvian' || kind === 'poster' || kind === 'carpet') {
+    // Малка картина на масата, на поставка.
+    at(board, box(W + 0.04, H + 0.04, 0.03, kind === 'carpet' ? DARKWOOD() : col(0x6b4426)), 0, 0, -0.016);
+    at(board, new THREE.Mesh(new THREE.PlaneGeometry(W, H), m), 0, 0, 0.0);
+    board.rotation.x = -0.12; board.position.y = H / 2 + 0.06;
+    at(g, box(W * 0.6, 0.06, 0.12, DARKWOOD()), 0, 0.03, 0);
+    at(g, box(0.03, H * 0.7, 0.03, DARKWOOD()), 0, H * 0.35, -0.08, 0.2);
+  } else if (kind === 'cave') {
+    // Скална стена с рисунки (стои на земята).
+    const rock = col(0xa89c88, { rough: 0.95 });
+    const slab = sph(1, rock, 10, 8); slab.scale.set(0.75, 0.62, 0.22); at(g, slab, 0, 0.58, -0.12);
+    at(board, new THREE.Mesh(new THREE.PlaneGeometry(W * 1.6, H * 1.6), m), 0, 0, 0);
+    board.position.set(0, 0.62, 0.105); board.rotation.x = -0.05;
+  } else {
+    // Платно на статив (стои на земята).
+    const legs = DARKWOOD(), Hs = 1.5;
+    at(g, box(0.035, Hs, 0.035, legs), -0.3, Hs / 2, 0, 0, 0, 0.12); at(g, box(0.035, Hs, 0.035, legs), 0.3, Hs / 2, 0, 0, 0, -0.12);
+    at(g, box(0.035, Hs, 0.035, legs), 0, Hs / 2 - 0.05, -0.35, 0.25);
+    at(g, box(0.7, 0.04, 0.08, legs), 0, 0.62, 0.02);
+    at(board, box(W * 1.6 + 0.06, H * 1.6 + 0.06, 0.04, col(0xb8923a, { metal: 0.4, rough: 0.5 })), 0, 0, -0.025);
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.6, H * 1.6), m); board.add(pic);
+    board.position.set(0, 0.64 + (H * 1.6) / 2 + 0.03, 0.08); board.rotation.x = -0.08;
+  }
+  g.userData.act = (p, ctx) => { ctx?.look?.(p); m.emissiveIntensity = 0.08 + 0.25 * bump(p); };
+  return g;
+}
+
+// ---------- везни, сечива, символи на труда ----------
+export function scales(kind = 'plain') {
+  const g = new THREE.Group();
+  const brass = col(0xc9a24a, { metal: 0.8, rough: 0.3 });
+  at(g, cyl(0.12, 0.14, 0.03, DARKWOOD(), 16), 0, 0.015, 0);
+  at(g, cyl(0.012, 0.016, 0.5, brass, 8), 0, 0.28, 0);
+  const beam = new THREE.Group(); beam.position.y = 0.52; g.add(beam);
+  at(beam, box(0.5, 0.014, 0.014, brass));
+  const pans = [-1, 1].map((s) => {
+    const p = new THREE.Group(); p.position.x = s * 0.24; beam.add(p);
+    for (const a of [0, 2.1, 4.2]) at(p, cyl(0.002, 0.002, 0.24, IRON(), 4), Math.sin(a) * 0.04, -0.12, Math.cos(a) * 0.04, Math.cos(a) * 0.17, 0, -Math.sin(a) * 0.17);
+    at(p, lathe([[0, 0], [0.07, 0.0], [0.08, 0.02], [0.075, 0.025], [0.06, 0.005], [0, 0.005]], brass), 0, -0.25, 0);
+    return p;
+  });
+  if (kind === 'weights') [0.012, 0.016, 0.02].forEach((r, i) => at(pans[0], cyl(r, r, r * 1.6, IRON(), 10), -0.03 + i * 0.028, -0.24 + r * 0.8, 0));
+  else at(pans[0], sph(0.03, GOLD(), 10, 8), 0, -0.22, 0);
+  g.userData.act = (p) => {
+    const a = 0.25 * Math.sin(Math.PI * seg(p, 0, 0.35)) * (1 - seg(p, 0.35, 1)) + Math.sin(p * Math.PI * 5) * 0.06 * (1 - p);
+    beam.rotation.z = a; for (const q of pans) q.rotation.z = -a;
+  };
+  return g;
+}
+// Рало (стои на земята). При клик се тегли напред по бразда.
+export function plough() {
+  const g = new THREE.Group();
+  const w = WOOD();
+  at(g, box(0.9, 0.06, 0.07, w), 0.1, 0.12, 0, 0, 0, -0.08);        // основа
+  at(g, new THREE.Mesh(G('share', () => new THREE.ConeGeometry(0.05, 0.22, 4)), IRON()), -0.45, 0.08, 0, 0, 0, Math.PI / 2 + 0.3);
+  at(g, box(0.05, 0.5, 0.05, w), 0.4, 0.38, 0, 0, 0, -0.5);         // ръчка
+  at(g, box(1.1, 0.05, 0.05, w), -0.75, 0.32, 0, 0, 0, -0.18);       // ок
+  const furrow = box(1, 0.01, 0.1, col(0x5a4128, { rough: 1 })); furrow.position.set(0.1, 0.005, 0); furrow.scale.x = 0.001; g.add(furrow);
+  const parts = g.children.filter((o) => o !== furrow);
+  g.userData.act = (p) => {
+    const d = 0.3 * Math.sin(Math.PI * ease(p));
+    parts.forEach((o) => { o.userData.x0 ??= o.position.x; o.position.x = o.userData.x0 - d; });
+    furrow.scale.x = Math.max(0.001, d * 2.5); furrow.position.x = 0.1 - d / 2;
+  };
+  return g;
+}
+// Сърп, брадва, ръчно рубило, ножица — на масата.
+export function tool(kind = 'sickle') {
+  const g = new THREE.Group();
+  const t = new THREE.Group(); g.add(t);
+  if (kind === 'sickle') {
+    at(t, tor(0.14, 0.012, col(0xb8bcc2, { metal: 0.8, rough: 0.3 }), Math.PI * 1.2, 6, 20), 0.05, 0.02, 0, -Math.PI / 2);
+    at(t, cyl(0.016, 0.016, 0.16, WOOD(), 8), -0.15, 0.02, 0.0, 0, 0, Math.PI / 2);
+    g.userData.act = (p) => { t.rotation.y = Math.sin(Math.PI * 2 * ease(p)) * 0.8; t.position.y = 0.06 * bump(p); };
+    return g;
+  }
+  if (kind === 'axe') {
+    at(t, cyl(0.016, 0.016, 0.42, WOOD(), 8), 0, 0.02, 0, 0, 0, Math.PI / 2);
+    const head = shapeMesh([[0, -0.03], [0.06, -0.035], [0.12, -0.08], [0.13, 0.0], [0.12, 0.08], [0.06, 0.035], [0, 0.03]], 0.03, BRONZE(), 0.004);
+    at(t, head, 0.2, 0.02, 0, 0, -Math.PI / 2, 0);
+    t.rotation.y = 0.75;
+    g.userData.act = (p) => liftTurn(t, p, 0.1);
+    return g;
+  }
+  if (kind === 'handaxe') {
+    const s = sph(0.12, col(0x7a6a58, { rough: 0.9 }), 8, 6); s.scale.set(0.7, 0.3, 1.1); at(t, s, 0, 0.04, 0);
+    g.userData.act = (p) => liftTurn(t, p, 0.1);
+    return g;
+  }
+  if (kind === 'scissors') {
+    const steel = col(0xb8bcc2, { metal: 0.85, rough: 0.25 });
+    const blades = [-1, 1].map((s) => { const b = new THREE.Group(); b.position.y = 0.02 + (s + 1) * 0.006; t.add(b); at(b, shapeMesh([[0, -0.015], [0.3, -0.004], [0.3, 0.004], [0, 0.015]], 0.008, steel, 0.001), 0.0, 0, 0, Math.PI / 2); at(b, tor(0.045, 0.01, col(0x2a2a2a)), -0.07, 0, s * 0.045, Math.PI / 2); at(b, box(0.05, 0.01, 0.02, col(0x2a2a2a)), -0.025, 0, s * 0.02); return b; });
+    const open = (a) => { blades[0].rotation.y = a; blades[1].rotation.y = -a; };
+    open(0.18);
+    g.userData.act = (p) => open(0.18 + 0.3 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - seg(p, 0.85, 1)));
+    return g;
+  }
+  if (kind === 'hammerSickle') {
+    at(t, cyl(0.12, 0.14, 0.03, DARKWOOD(), 18), 0, 0.015, 0);
+    const e = new THREE.Group(); e.position.y = 0.3; t.add(e);
+    const red = col(0xc0201a, { rough: 0.5 }); const disk = cyl(0.18, 0.18, 0.02, red, 28); disk.rotation.x = Math.PI / 2; e.add(disk);
+    at(e, cyl(0.012, 0.012, 0.3, DARKWOOD(), 6), 0, 0.3 - 0.28, -0.03);
+    const gold = GOLD();
+    at(e, tor(0.09, 0.012, gold, Math.PI * 1.3, 6, 18), 0.01, 0.01, 0.02, 0, 0, 2.6);
+    at(e, box(0.03, 0.2, 0.012, gold), -0.02, -0.02, 0.025, 0, 0, 0.75); at(e, box(0.08, 0.035, 0.014, gold), 0.04, 0.06, 0.026, 0, 0, 0.75);
+    g.userData.act = (p) => spinY(e, p);
+    return g;
+  }
+  return g;
+}
+// Сноп жито — класовете се полюшват.
+export function sheaf() {
+  const g = new THREE.Group();
+  const straw = col(0xd8b860, { rough: 0.8 }), ear = col(0xc89a3a, { rough: 0.8 });
+  const stalks = [];
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2, r = 0.03 + (i % 3) * 0.02;
+    const s = new THREE.Group(); s.position.set(Math.sin(a) * r * 0.4, 0, Math.cos(a) * r * 0.4); g.add(s);
+    const tilt = 0.12 + (i % 3) * 0.06;
+    s.rotation.set(Math.cos(a) * tilt, 0, -Math.sin(a) * tilt);
+    at(s, cyl(0.004, 0.005, 0.55, straw, 4), 0, 0.275, 0);
+    const e = sph(0.016, ear, 6, 4); e.scale.set(0.8, 2.6, 0.8); at(s, e, 0, 0.58, 0);
+    stalks.push(s);
+  }
+  at(g, tor(0.05, 0.012, col(0xb8923a), Math.PI * 2, 6, 16), 0, 0.26, 0, Math.PI / 2);
+  g.userData.act = (p) => { g.children.forEach((s, i) => { if (stalks.includes(s)) s.rotation.y = Math.sin(p * Math.PI * 4 + i) * 0.15 * bump(p, 0, 1); }); stalks.forEach((s) => { s.position.y = 0; }); g.rotation.z = Math.sin(p * Math.PI * 4) * 0.05 * bump(p, 0, 1); };
+  return g;
+}
+// Верига: broken (скъсана — двете половини се разделят), shackles (окови), keys (връзка ключове).
+export function chain(kind = 'broken') {
+  const g = new THREE.Group();
+  const iron = col(0x6a6e74, { metal: 0.75, rough: 0.4 });
+  if (kind === 'keys') {
+    const k = new THREE.Group(); k.position.y = 0.3; g.add(k);
+    at(g, cyl(0.1, 0.12, 0.03, DARKWOOD(), 16), 0, 0.015, 0); at(g, box(0.02, 0.3, 0.02, DARKWOOD()), 0, 0.17, -0.05); at(g, box(0.02, 0.02, 0.1, DARKWOOD()), 0, 0.32, 0);
+    at(k, tor(0.04, 0.005, SILVER()), 0, 0, 0.04, 0, 0, 0);
+    for (let i = 0; i < 4; i++) { const key = new THREE.Group(); key.position.set(0, -0.04, 0.04); key.rotation.z = (i - 1.5) * 0.35; k.add(key); at(key, box(0.012, 0.13, 0.004, [GOLD(), SILVER()][i % 2]), 0, -0.07, 0); at(key, cyl(0.022, 0.022, 0.005, [GOLD(), SILVER()][i % 2], 12), 0, -0.01, 0, Math.PI / 2); at(key, box(0.03, 0.02, 0.004, [GOLD(), SILVER()][i % 2]), 0.012, -0.12, 0); }
+    g.userData.act = (p) => { k.children.forEach((c, i) => { if (i) c.rotation.z = (i - 2.5) * 0.35 + Math.sin(p * 50 + i) * 0.3 * bump(p, 0, 1); }); };
+    return g;
+  }
+  const halves = [-1, 1].map((s) => {
+    const h = new THREE.Group(); g.add(h);
+    const n = kind === 'shackles' ? 3 : 4;
+    for (let i = 0; i < n; i++) at(h, tor(0.035, 0.009, iron, Math.PI * 2, 6, 14), s * (0.04 + i * 0.055), 0.04, 0, i % 2 ? Math.PI / 2 : 0, 0, 0);
+    if (kind === 'shackles') at(h, tor(0.07, 0.014, iron, Math.PI * 2, 6, 18), s * 0.24, 0.015, 0, Math.PI / 2);
+    return h;
+  });
+  if (kind === 'broken') halves.forEach((h, i) => { h.position.x = (i ? 1 : -1) * 0.02; });
+  g.userData.act = (p) => { const d = 0.08 * bump(p, 0.05, 0.95); halves[0].position.x = -0.02 - d; halves[1].position.x = 0.02 + d; halves[0].rotation.z = 0.2 * bump(p); halves[1].rotation.z = -0.2 * bump(p); };
+  return g;
+}
+// Ликторски сноп: пръчки, вързани с червени ленти, и брадва.
+export function fasces() {
+  const g = new THREE.Group();
+  for (const x of [-0.2, 0.2]) at(g, box(0.05, 0.06, 0.12, DARKWOOD()), x, 0.03, 0);
+  const f = new THREE.Group(); f.position.y = 0.1; g.add(f);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; at(f, cyl(0.01, 0.01, 0.6, WOOD(), 5), 0, Math.sin(a) * 0.03, Math.cos(a) * 0.03, 0, 0, Math.PI / 2); }
+  for (const x of [-0.18, 0, 0.18]) at(f, tor(0.04, 0.008, col(0xb3221c)), x, 0, 0, 0, Math.PI / 2);
+  const head = shapeMesh([[0, 0], [0.08, -0.04], [0.1, 0.05], [0.08, 0.13], [0, 0.07]], 0.01, IRON(), 0.002); at(f, head, 0.26, 0.03, 0);
+  g.userData.act = (p) => liftTurn(f, p, 0.12);
+  return g;
+}
+// Перо и мастилница с лист. При клик перото се топва и пише.
+export function quill() {
+  const g = new THREE.Group();
+  const lines = paint(256, 256, (x, w, h) => { x.fillStyle = '#efe2c0'; x.fillRect(0, 0, w, h); });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), lines); sheet.rotation.x = -Math.PI / 2; sheet.position.set(-0.06, 0.004, 0); g.add(sheet);
+  at(g, cyl(0.045, 0.05, 0.07, col(0x1e2a3a, { rough: 0.2, metal: 0.2 }), 14), 0.2, 0.035, -0.08);
+  at(g, cyl(0.02, 0.02, 0.012, col(0x111111), 10), 0.2, 0.075, -0.08);
+  const q = new THREE.Group(); g.add(q);
+  const feather = shapeMesh([[0, 0], [0.04, 0.12], [0.03, 0.34], [0, 0.4], [-0.02, 0.3], [-0.015, 0.1]], 0.004, col(0xf2efe6, { rough: 0.7 }), 0);
+  feather.rotation.z = -0.4; q.add(feather);
+  const home = new THREE.Vector3(0.2, 0.09, -0.08);
+  q.position.copy(home);
+  const write = (k) => lines.userData.redraw((x, w, h) => {
+    x.fillStyle = '#efe2c0'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#2a1e14'; x.lineWidth = 3;
+    const total = 6 * k;
+    for (let r = 0; r < 6; r++) { const part = Math.min(1, Math.max(0, total - r)); if (part <= 0) break; x.beginPath(); for (let i = 0; i <= 40 * part; i++) x.lineTo(30 + i * 5, 40 + r * 34 + Math.sin(i * 1.7) * 4); x.stroke(); }
+  });
+  write(1);
+  g.userData.act = (p) => {
+    const dip = bump(p, 0, 0.2), wr = seg(p, 0.25, 0.85), back = seg(p, 0.85, 1);
+    if (p < 0.2) { q.position.set(home.x, home.y - 0.04 * dip, home.z); }
+    else if (p < 0.85) { const r = Math.floor(wr * 6), i = (wr * 6) % 1; q.position.set(-0.2 + i * 0.25, 0.02 + Math.abs(Math.sin(p * 80)) * 0.01, -0.12 + r * 0.045); }
+    else q.position.lerpVectors(new THREE.Vector3(0.05, 0.03, 0.12), home, back);
+    write(p < 0.2 ? 0 : p < 0.85 ? wr : 1);
+  };
+  return g;
+}
+// Чекрък — колелото се върти (стои на масата, малък модел).
+export function spinningWheel() {
+  const g = new THREE.Group();
+  at(g, box(0.5, 0.04, 0.18, WOOD()), 0, 0.02, 0);
+  for (const z of [-0.06, 0.06]) at(g, box(0.03, 0.32, 0.03, WOOD()), -0.08, 0.18, z);
+  const wheel = new THREE.Group(); wheel.position.set(-0.08, 0.3, 0); g.add(wheel);
+  at(wheel, tor(0.2, 0.01, WOOD(), Math.PI * 2, 6, 28));
+  for (let i = 0; i < 8; i++) at(wheel, box(0.006, 0.4, 0.006, WOOD()), 0, 0, 0, 0, 0, (i * Math.PI) / 8);
+  at(g, cyl(0.02, 0.02, 0.1, col(0xf2efe6), 10), 0.18, 0.12, 0, 0, 0, Math.PI / 2);
+  g.userData.act = (p) => { wheel.rotation.z = -Math.PI * 4 * ease(p); };
+  return g;
+}
+
+// ---------- документи и вестници ----------
+export function newspaper(kind = 'news') {
+  const g = new THREE.Group();
+  const head = { news: 'ВЕСТНИК', foreign: 'DAILY NEWS', euro: 'LE JOURNAL', free: 'СВОБОДА', perestroika: 'ПЕРЕСТРОЙКА', orel: 'БЪЛГАРСКИ ОРЕЛ', abagar: 'АБАГАР' }[kind] || 'ВЕСТНИК';
+  const page = (half) => paint(256, 320, (x, w, h) => {
+    x.fillStyle = kind === 'abagar' ? '#efe2c0' : '#f2efe6'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#1a1a1a';
+    if (half === 0) { x.font = `bold ${head.length > 10 ? 24 : 32}px Georgia, serif`; x.textAlign = 'center'; x.fillText(head, w / 2, 44); x.fillRect(16, 56, w - 32, 3); }
+    if (kind === 'abagar' && half === 1) { x.fillStyle = '#a8322a'; x.fillRect(40, 40, w - 80, 120); x.fillStyle = '#e0b84a'; x.beginPath(); x.arc(w / 2, 90, 30, 0, 7); x.fill(); }
+    x.fillStyle = '#6a6a6a';
+    for (let c = 0; c < 2; c++) for (let r = 0; r < 20; r++) { const y = (half === 0 ? 76 : kind === 'abagar' ? 180 : 24) + r * 11; if (y > h - 14) break; x.fillRect(16 + c * 116, y, 104 - ((r * 7) % 20), 5); }
+    if (half === 0 && kind !== 'abagar') { x.fillStyle = '#9a9a9a'; x.fillRect(16, 76, 104, 70); }
+  });
+  const left = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.34), page(0)); const right = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.34), page(1));
+  // Вестникът стои на ниска поставка, наклонен към зрителя, за да се чете отдалеч.
+  const t = new THREE.Group(); t.rotation.x = 0.9; t.position.set(-0.07, 0.18, 0.0); t.scale.setScalar(1.25); g.add(t);
+  at(g, box(0.36, 0.03, 0.05, WOOD()), 0.09, 0.015, 0.14);
+  at(g, box(0.02, 0.24, 0.02, WOOD()), 0.09, 0.11, -0.1, -0.6, 0, 0);
+  const lp = new THREE.Group(); lp.position.y = 0.006; t.add(lp);
+  const hinge = new THREE.Group(); hinge.position.set(0.13, 0.008, 0); t.add(hinge);
+  left.rotation.x = -Math.PI / 2; left.position.x = 0; lp.add(left);
+  right.rotation.x = -Math.PI / 2; right.position.x = 0.13; hinge.add(right);
+  lp.position.x = 0.0;
+  hinge.position.x = 0.13;
+  // В покой вестникът е сгънат: дясната половина е под лявата. При клик се разгъва.
+  const set = (k) => { hinge.rotation.z = Math.PI * (1 - k); hinge.position.y = 0.008 + 0.002 * (1 - k); };
+  set(0);
+  g.userData.act = (p) => set(ease(seg(p, 0.05, 0.3)) * (1 - ease(seg(p, 0.8, 1))));
+  return g;
+}
+// Ноти на пулт — нотите светват една след друга.
+export function sheetMusic() {
+  const g = new THREE.Group();
+  at(g, cyl(0.09, 0.11, 0.03, IRON(), 14), 0, 0.015, 0); at(g, cyl(0.01, 0.01, 0.4, IRON(), 6), 0, 0.22, 0);
+  const notes = [];
+  const draw = (k) => (x, w, h) => {
+    x.fillStyle = '#f4efe2'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#333'; x.lineWidth = 2;
+    for (let s = 0; s < 3; s++) for (let l = 0; l < 5; l++) { const y = 40 + s * 80 + l * 9; x.beginPath(); x.moveTo(14, y); x.lineTo(w - 14, y); x.stroke(); }
+    for (let i = 0; i < 24; i++) { const s = Math.floor(i / 8), y = 40 + s * 80 + ((i * 5) % 5) * 9 + 4, xx = 36 + (i % 8) * 27; x.fillStyle = i / 24 < k ? '#c0281e' : '#1a1a1a'; x.beginPath(); x.ellipse(xx, y, 6, 4.5, -0.4, 0, 7); x.fill(); x.fillRect(xx + 4, y - 26, 2, 26); }
+  };
+  const m = paint(256, 300, draw(0));
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.4), m); sheet.position.set(0, 0.6, 0.02); sheet.rotation.x = -0.3; g.add(sheet);
+  at(g, box(0.38, 0.03, 0.05, IRON()), 0, 0.41, 0.08, -0.3);
+  g.userData.act = (p) => m.userData.redraw(draw(p < 0.97 ? seg(p, 0.05, 0.9) : 0));
+  return g;
+}
+// Табло с букви — буквите светват една след друга. kind: cyrillic.
+export function letterBoard(kind = 'cyrillic') {
+  const g = new THREE.Group();
+  const abc = kind === 'cyrillic' ? 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const draw = (k) => (x, w, h) => {
+    x.fillStyle = '#2f4a3a'; x.fillRect(0, 0, w, h);
+    x.font = 'bold 34px Georgia, serif'; x.textAlign = 'center';
+    [...abc].forEach((ch, i) => { x.fillStyle = i / abc.length < k ? '#ffd24a' : '#f2efe6'; x.fillText(ch, 30 + (i % 8) * 50, 50 + Math.floor(i / 8) * 54); });
+  };
+  const m = paint(420, 240, draw(0));
+  at(g, box(0.62, 0.38, 0.03, DARKWOOD()), 0, 0.27, -0.02, -0.12);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.34), m); at(g, face, 0, 0.27, 0.0, -0.12);
+  at(g, box(0.4, 0.05, 0.14, DARKWOOD()), 0, 0.025, -0.02);
+  g.userData.act = (p) => m.userData.redraw(draw(p < 0.97 ? seg(p, 0.05, 0.9) : 0));
+  return g;
+}
+// Календар с голяма дата — листовете се обръщат.
+export function calendar(day = '22', month = 'СЕПТЕМВРИ', year = '') {
+  const g = new THREE.Group();
+  const face = (d, mo) => paint(200, 240, (x, w, h) => {
+    x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0281e'; x.fillRect(0, 0, w, 56);
+    x.fillStyle = '#fff'; x.font = 'bold 24px Arial'; x.textAlign = 'center'; x.fillText(mo, w / 2, 38);
+    x.fillStyle = '#1a1a1a'; x.font = 'bold 110px Arial'; x.fillText(d, w / 2, 170);
+    if (year) { x.font = 'bold 30px Arial'; x.fillText(year, w / 2, 220); }
+  });
+  at(g, box(0.3, 0.34, 0.06, col(0xe8e4da)), 0, 0.2, -0.03, -0.25);
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.32), face(day, month)); at(g, base, 0, 0.21, 0.004, -0.25);
+  const hinge = new THREE.Group(); hinge.position.set(0, 0.37, 0.042); hinge.rotation.x = -0.25; g.add(hinge);
+  const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.32), paint(200, 240, (x, w, h) => { x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0281e'; x.fillRect(0, 0, w, 56); x.fillStyle = '#ccc'; x.font = 'bold 110px Arial'; x.textAlign = 'center'; x.fillText(String(Math.max(1, +day - 1 || 31)), w / 2, 170); }, { side: THREE.DoubleSide }));
+  leaf.position.y = -0.16; hinge.add(leaf);
+  // В покой се вижда датата. При клик предишният ден пада и откъсва листа до датата.
+  hinge.visible = false;
+  g.userData.act = (p) => { hinge.visible = p > 0.02 && p < 0.98; const k = ease(seg(p, 0.25, 0.75)); hinge.children[0].parent.rotation.x = -0.25 - Math.PI * 0.9 * k; leaf.material.opacity = 1; };
+  return g;
+}
+// Лична карта (idcard) или паспорт с лична карта (passport) — обръщат се.
+export function idCard(kind = 'idcard') {
+  const g = new THREE.Group();
+  const card = new THREE.Group(); card.position.y = 0.006; g.add(card);
+  const face = paint(256, 160, (x, w, h) => {
+    x.fillStyle = '#dfe9f2'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a5aa8'; x.fillRect(0, 0, w, 26);
+    x.fillStyle = '#fff'; x.font = 'bold 16px Arial'; x.fillText('ЛИЧНА КАРТА', 12, 19);
+    x.fillStyle = '#b8c4d0'; x.fillRect(14, 38, 70, 96); x.fillStyle = '#8a9aa8'; x.beginPath(); x.arc(49, 72, 18, 0, 7); x.fill(); x.fillRect(27, 96, 44, 38);
+    x.fillStyle = '#5a6a7a'; for (let i = 0; i < 6; i++) x.fillRect(100, 44 + i * 16, 120 - (i % 3) * 20, 6);
+  });
+  const c = box(0.3, 0.006, 0.19, [col(0xdfe9f2), col(0xdfe9f2), face, col(0xdfe9f2), col(0xdfe9f2), col(0xdfe9f2)]);
+  face.map.rotation = 0; c.material[2] = face; card.add(c);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.19), face); top.rotation.x = -Math.PI / 2; top.position.y = 0.0035; card.add(top);
+  if (kind === 'passport') {
+    const pp = new THREE.Group(); pp.position.set(-0.08, 0.012, -0.12); pp.rotation.y = 0.3; g.add(pp);
+    at(pp, box(0.2, 0.02, 0.28, col(0x7a1e2a, { rough: 0.7 })));
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.06), paint(128, 48, (x, w, h) => { x.fillStyle = '#7a1e2a'; x.fillRect(0, 0, w, h); x.fillStyle = '#e0c060'; x.font = 'bold 16px Arial'; x.textAlign = 'center'; x.fillText('ПАСПОРТ', w / 2, 30); }));
+    t.rotation.x = -Math.PI / 2; t.position.set(0, 0.011, -0.05); pp.add(t);
+    card.position.set(0.1, 0.006, 0.06);
+  }
+  g.userData.act = (p) => { card.userData.y0 ??= card.position.y; card.position.y = card.userData.y0 + 0.12 * bump(p); card.rotation.z = Math.PI * 2 * ease(seg(p, 0.1, 0.9)); };
+  return g;
+}
+// Златната плоча на „Вояджър“ в рамка.
+export function goldenRecord() {
+  const g = new THREE.Group();
+  at(g, box(0.4, 0.04, 0.12, IRON()), 0, 0.02, 0);
+  const d = new THREE.Group(); d.position.set(0, 0.24, 0); g.add(d);
+  const face = paint(256, 256, (x, w) => {
+    const gr = x.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, '#f2d27a'); gr.addColorStop(1, '#b8902a');
+    x.fillStyle = gr; x.beginPath(); x.arc(128, 128, 126, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(90,60,10,0.4)'; for (let r = 30; r < 124; r += 5) { x.beginPath(); x.arc(128, 128, r, 0, 7); x.stroke(); }
+    x.fillStyle = '#8a6a1a'; x.beginPath(); x.arc(128, 128, 14, 0, 7); x.fill();
+  }, { transparent: true });
+  const disk = cyl(0.2, 0.2, 0.01, [GOLD(), face, GOLD()], 36); disk.rotation.x = Math.PI / 2; d.add(disk);
+  g.userData.act = (p) => { d.rotation.y = Math.PI * 2 * ease(p); };
+  return g;
+}
+
+// ---------- дребни предмети ----------
+export function small(kind = 'pouch') {
+  const g = new THREE.Group();
+  const t = new THREE.Group(); g.add(t);
+  let act = (p) => liftTurn(t, p, 0.1);
+  if (kind === 'pouch') {
+    at(t, lathe([[0, 0], [0.12, 0.01], [0.15, 0.08], [0.12, 0.16], [0.05, 0.2], [0.06, 0.24], [0.04, 0.25], [0, 0.25]], col(0x8a6a42, { rough: 0.95 }), 14));
+    at(t, tor(0.05, 0.008, col(0x5a3a1a)), 0, 0.2, 0, Math.PI / 2);
+    for (let i = 0; i < 4; i++) at(t, cyl(0.03, 0.03, 0.006, GOLD(), 14), 0.17 + (i % 2) * 0.05, 0.003 + i * 0.006, 0.05 - i * 0.02);
+  } else if (kind === 'ball') {
+    const face = paint(256, 128, (x, w, h) => { x.fillStyle = '#f6f6f2'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a1a1a'; for (let i = 0; i < 12; i++) { const cx = (i % 6) * 44 + (Math.floor(i / 6) ? 22 : 0), cy = Math.floor(i / 6) * 64 + 32; x.beginPath(); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; x.lineTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14); } x.fill(); } });
+    at(t, sph(0.11, face, 20, 14), 0, 0.11, 0);
+    act = (p) => { t.position.y = Math.abs(Math.sin(p * Math.PI * 3)) * 0.2 * (1 - p); t.rotation.z = -p * 6; };
+  } else if (kind === 'bread') {
+    const b = sph(0.14, col(0xc08a4a, { rough: 0.9 }), 16, 10); b.scale.set(1.4, 0.55, 0.9); at(t, b, 0, 0.07, 0);
+    for (const x of [-0.08, 0, 0.08]) at(t, box(0.012, 0.01, 0.12, col(0xe8c890)), x, 0.145, 0, 0, 0.4);
+  } else if (kind === 'shell') {
+    const s = shapeMesh(Array.from({ length: 15 }, (_, i) => { const a = Math.PI * (0.1 + 0.8 * (i / 14)); return [Math.cos(a) * 0.15, Math.sin(a) * 0.15]; }).concat([[0.03, -0.03], [-0.03, -0.03]]), 0.03, col(0xf0dcc0, { rough: 0.6 }), 0.008);
+    s.rotation.x = -Math.PI / 2 + 0.35; at(t, s, 0, 0.04, 0.03); s.rotation.set(-Math.PI / 2 + 0.35, 0, 0);
+    for (let i = 0; i < 7; i++) { const a = Math.PI * (0.15 + 0.7 * (i / 6)); const r = box(0.006, 0.012, 0.14, col(0xd8b890)); at(t, r, Math.cos(a) * 0.07, 0.07, -Math.sin(a) * 0.06 + 0.03, 0, Math.PI / 2 - a, 0); }
+  } else if (kind === 'eggs') {
+    at(t, lathe([[0, 0], [0.14, 0], [0.18, 0.08], [0.17, 0.09], [0.13, 0.01], [0, 0.01]], col(0xb8924a, { rough: 0.95 }), 16));
+    [0xc0281e, 0x2a62c8, 0xe8b82a, 0x2f8a4a, 0xc0281e, 0x8a3ab8].forEach((c, i) => { const e = sph(0.045, col(c, { rough: 0.4 }), 12, 10); e.scale.y = 1.3; const a = (i / 6) * Math.PI * 2; at(t, e, Math.sin(a) * 0.08 * (i ? 1 : 0), 0.08 + (i ? 0 : 0.03), Math.cos(a) * 0.08 * (i ? 1 : 0), 0.3 * Math.cos(a), 0, 0.3 * Math.sin(a)); });
+  } else if (kind === 'vial' || kind === 'vaccine') {
+    const glass = new THREE.MeshStandardMaterial({ color: 0xe8f4f8, transparent: true, opacity: 0.45, roughness: 0.1, emissive: 0x7ad0ff, emissiveIntensity: 0 });
+    at(t, cyl(0.045, 0.045, 0.16, glass, 16), 0, 0.08, 0);
+    at(t, cyl(0.04, 0.04, 0.09, col(0xf2d27a, { rough: 0.3 }), 14), 0, 0.05, 0);
+    at(t, cyl(0.03, 0.03, 0.03, col(0xa8322a), 12), 0, 0.175, 0);
+    const lbl = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.06, 16, 1, true, -0.8, 1.6), paint(64, 32, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a5aa8'; x.fillRect(4, 10, w - 8, 4); x.fillRect(4, 20, w - 18, 3); }));
+    at(t, lbl, 0, 0.09, 0);
+    if (kind === 'vaccine') { const s = new THREE.Group(); s.position.set(0.16, 0.02, 0.02); s.rotation.y = 0.4; t.add(s); at(s, cyl(0.018, 0.018, 0.16, glass, 10), 0, 0, 0, 0, 0, Math.PI / 2); at(s, cyl(0.003, 0.003, 0.08, SILVER(), 4), 0.12, 0, 0, 0, 0, Math.PI / 2); at(s, box(0.01, 0.04, 0.04, col(0x2a2a2a)), -0.085, 0, 0); }
+    act = (p) => { liftTurn(t, p, 0.06); glass.emissiveIntensity = 0.6 * bump(p); };
+  } else if (kind === 'glass') {   // прозорец със счупено стъкло и парчета отдолу
+    const fr = DARKWOOD();
+    at(t, box(0.5, 0.03, 0.08, fr), 0, 0.015, 0); at(t, box(0.5, 0.03, 0.03, fr), 0, 0.5, 0);
+    for (const x of [-0.235, 0.235]) at(t, box(0.03, 0.5, 0.03, fr), x, 0.265, 0);
+    const pane = paint(128, 128, (x, w, h) => {
+      x.fillStyle = 'rgba(200,225,235,0.45)'; x.fillRect(0, 0, w, h); x.clearRect(70, 60, 40, 50);
+      x.strokeStyle = 'rgba(40,50,60,0.9)'; x.lineWidth = 2;
+      for (const [a, b] of [[80, 70], [70, 20], [20, 40], [110, 110], [30, 120], [125, 30], [60, 128]]) { x.beginPath(); x.moveTo(85, 80); x.lineTo(a === 80 ? 0 : a, b); x.stroke(); }
+    }, { transparent: true, side: THREE.DoubleSide });
+    pane.depthWrite = false;
+    at(t, new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), pane), 0, 0.265, 0);
+    const gl = new THREE.MeshStandardMaterial({ color: 0xcfe6ee, transparent: true, opacity: 0.6, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0 });
+    for (let i = 0; i < 7; i++) { const sh = shapeMesh([[0, 0], [0.05 + (i % 3) * 0.02, 0.01], [0.02, 0.05 + (i % 2) * 0.03]], 0.003, gl, 0); at(t, sh, -0.2 + i * 0.06, 0.005, 0.1 + (i % 2) * 0.06, -Math.PI / 2, 0, i); }
+    act = (p) => { gl.emissiveIntensity = 0.6 * bump(p); t.rotation.y = 0.3 * Math.sin(Math.PI * p); };
+  } else if (kind === 'flowers') {
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2, tilt = 0.15 + (i % 3) * 0.08;
+      const s = new THREE.Group(); s.rotation.set(Math.cos(a) * tilt, 0, -Math.sin(a) * tilt); t.add(s);
+      at(s, cyl(0.004, 0.004, 0.4, col(0x3f6e2f), 4), 0, 0.2, 0);
+      at(s, sph(0.035, col([0xd8282b, 0xf5f2ea, 0xf3c13a, 0xe86aa8][i % 4], { rough: 0.6 }), 10, 8), 0, 0.41, 0);
+    }
+    at(t, cyl(0.045, 0.035, 0.12, col(0xf2efe6, { rough: 0.8 }), 12), 0, 0.06, 0);
+    act = (p) => { t.rotation.z = Math.sin(p * Math.PI * 4) * 0.08 * bump(p, 0, 1); };
+  } else if (kind === 'ring') {
+    at(t, box(0.16, 0.08, 0.14, col(0x2a3a6a, { rough: 0.8 })), 0, 0.04, 0);
+    const r = new THREE.Group(); r.position.y = 0.12; t.add(r);
+    at(r, tor(0.045, 0.01, GOLD(), Math.PI * 2, 8, 24));
+    at(r, sph(0.016, col(0xe8f4ff, { metal: 0.1, rough: 0.05 }), 10, 8), 0, 0.055, 0);
+    act = (p) => liftTurn(r, p, 0.08);
+  } else if (kind === 'euro') {
+    const face = paint(128, 128, (x, w) => { x.fillStyle = '#c8a64a'; x.beginPath(); x.arc(64, 64, 63, 0, 7); x.fill(); x.fillStyle = '#c9ccd1'; x.beginPath(); x.arc(64, 64, 44, 0, 7); x.fill(); x.fillStyle = '#4a4a4a'; x.font = 'bold 20px Arial'; x.textAlign = 'center'; x.fillText('ЕВРО', 64, 72); x.fillStyle = '#8a7a2a'; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; x.beginPath(); x.arc(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54, 3, 0, 7); x.fill(); } }, { transparent: true });
+    const coin = new THREE.Group(); coin.position.y = 0.14; coin.rotation.x = -0.25; t.add(coin);
+    const edge = cyl(0.12, 0.12, 0.02, col(0xc8a64a, { metal: 0.7 }), 32); edge.rotation.x = Math.PI / 2; coin.add(edge);
+    for (const s2 of [1, -1]) at(coin, new THREE.Mesh(new THREE.CircleGeometry(0.118, 32), face), 0, 0, s2 * 0.011, 0, s2 > 0 ? 0 : Math.PI, 0);
+    at(t, box(0.2, 0.04, 0.1, DARKWOOD()), 0, 0.02, 0);
+    act = (p) => { coin.rotation.y = Math.PI * 2 * ease(p); };
+  } else if (kind === 'pot') {
+    const pot = lathe([[0, 0], [0.08, 0], [0.13, 0.08], [0.14, 0.15], [0.1, 0.24], [0.09, 0.27], [0.1, 0.28], [0.085, 0.28], [0.08, 0.26], [0.0, 0.26]], paint(128, 64, (x, w, h) => { x.fillStyle = '#9a6a42'; x.fillRect(0, 0, w, h); x.strokeStyle = '#5a3a22'; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= 16; i++) x.lineTo(i * 8, 22 + (i % 2) * 10); x.stroke(); }), 20);
+    pot.material.side = THREE.DoubleSide; t.add(pot);
+  } else if (kind === 'moon') {
+    const s = cyl(0.25, 0.27, 0.05, col(0x9a9a98, { rough: 1 }), 24); s.position.y = 0.025; t.add(s);
+    const print = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.26), paint(64, 128, (x, w, h) => { x.fillStyle = '#6a6a68'; x.beginPath(); x.ellipse(32, 64, 26, 60, 0, 0, 7); x.fill(); x.strokeStyle = '#8a8a88'; x.lineWidth = 4; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(10, 14 + i * 12); x.lineTo(54, 14 + i * 12); x.stroke(); } }, { transparent: true }));
+    print.material.alphaTest = 0.1; print.rotation.x = -Math.PI / 2; print.rotation.z = 0.3; print.position.y = 0.052; t.add(print);
+    act = (p) => spinY(t, p);
+  } else if (kind === 'discus') {
+    at(t, box(0.2, 0.04, 0.12, DARKWOOD()), 0, 0.02, 0);
+    const d = lathe([[0, -0.02], [0.08, -0.012], [0.11, 0], [0.08, 0.012], [0, 0.02]], BRONZE(), 24); d.rotation.x = Math.PI / 2 - 0.2; d.position.y = 0.14; t.add(d);
+    act = (p) => { d.rotation.y = Math.PI * 4 * ease(p); };
+  } else if (kind === 'clothRoll') {
+    const cloth = col(0x7a6a52, { rough: 1 });
+    const roll = new THREE.Group(); roll.position.y = 0.1; t.add(roll);
+    const body = cyl(0.1, 0.1, 0.34, cloth, 18); body.rotation.z = Math.PI / 2; roll.add(body);
+    const end = paint(64, 64, (x) => { x.fillStyle = '#7a6a52'; x.fillRect(0, 0, 64, 64); x.strokeStyle = '#4a3e2e'; x.lineWidth = 2; x.beginPath(); for (let a = 0; a < 26; a += 0.2) x.lineTo(32 + Math.cos(a) * a * 1.15, 32 + Math.sin(a) * a * 1.15); x.stroke(); });
+    for (const s2 of [-1, 1]) at(roll, new THREE.Mesh(new THREE.CircleGeometry(0.1, 18), end), s2 * 0.171, 0, 0, 0, s2 * Math.PI / 2, 0);
+    t.rotation.y = -0.6;
+    const flat = box(0.34, 0.008, 0.3, cloth); flat.position.set(0, 0.004, 0); flat.scale.z = 0.001; t.add(flat);
+    act = (p) => { const k = bump(p, 0.05, 0.95); roll.position.z = 0.28 * k; roll.rotation.x = k * 4; flat.scale.z = Math.max(0.001, k * 0.95); flat.position.z = 0.28 * k / 2; };
+  } else if (kind === 'sash' || kind === 'scarf' || kind === 'cockade' || kind === 'yellowStar') {
+    if (kind === 'sash') {
+      const m = paint(256, 32, (x, w, h) => { [['#5a2a7a', 0], ['#f2efe6', 1], ['#2a7a3a', 2]].forEach(([c, i]) => { x.fillStyle = c; x.fillRect(0, (i * h) / 3, w, h / 3 + 1); }); x.fillStyle = '#5a2a7a'; x.font = 'bold 14px Arial'; });
+      for (let i = 0; i < 3; i++) at(t, tor(0.08 - i * 0.012, 0.004, m, Math.PI * 2, 4, 24), 0, 0.02 + i * 0.008, 0, Math.PI / 2);
+      const tail = box(0.3, 0.004, 0.06, m); tail.position.set(0.2, 0.002, 0.03); t.add(tail);
+    } else if (kind === 'scarf') {
+      const s = shapeMesh([[-0.2, 0], [0.2, 0], [0, -0.16]], 0.004, col(0xc0201a, { rough: 0.8 }), 0); s.rotation.x = -Math.PI / 2; s.position.y = 0.004; t.add(s);
+      at(t, tor(0.025, 0.012, col(0xa81a14)), 0, 0.012, 0.0, Math.PI / 2);
+    } else if (kind === 'cockade') {
+      [[0x1f3f9a, 0.11], [0xf3f0e6, 0.08], [0xc0201a, 0.05]].forEach(([c, r], i) => at(t, cyl(r, r, 0.012, col(c, { rough: 0.7 }), 24), 0, 0.006 + i * 0.012, 0));
+      act = (p) => liftTurn(t, p, 0.1);
+    } else {
+      const m = paint(128, 128, (x, w) => { x.fillStyle = '#f2c81a'; x.fillRect(0, 0, w, w); x.strokeStyle = '#1a1a1a'; x.lineWidth = 6; const tri = (r) => { x.beginPath(); for (let i = 0; i < 3; i++) { const a = r + (i * Math.PI * 2) / 3; x.lineTo(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50); } x.closePath(); x.stroke(); }; tri(-Math.PI / 2); tri(Math.PI / 2); });
+      const pts = []; for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 6, r = i % 2 ? 0.075 : 0.13; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+      const sg = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))));
+      const uv = sg.attributes.uv, ps = sg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + 0.13) / 0.26, (ps.getY(i) + 0.13) / 0.26);
+      const s = new THREE.Mesh(sg, m); s.rotation.x = -Math.PI / 2; s.position.y = 0.006; t.add(s);
+      at(t, box(0.36, 0.004, 0.3, col(0x3a3e4a, { rough: 0.95 })), 0, 0.002, 0);
+    }
+  } else if (kind === 'wings') {
+    at(t, cyl(0.1, 0.12, 0.04, DARKWOOD(), 16), 0, 0.02, 0); at(t, cyl(0.015, 0.015, 0.3, DARKWOOD(), 6), 0, 0.17, 0);
+    const wax = col(0xf2e8c8, { rough: 0.7 });
+    const wings = [-1, 1].map((s) => { const w = new THREE.Group(); w.position.set(0, 0.3, 0); t.add(w); for (let i = 0; i < 7; i++) { const f = sph(0.03, wax, 6, 4); f.scale.set(0.8, 3.4 - i * 0.3, 0.25); at(w, f, s * (0.04 + i * 0.042), 0.015 * i - 0.04, 0, 0, 0, s * (0.15 + i * 0.05)); } return w; });
+    act = (p) => { const a = Math.sin(p * Math.PI * 6) * 0.4 * bump(p, 0, 1); wings[0].rotation.z = a; wings[1].rotation.z = -a; };
+  } else if (kind === 'umbrella') {
+    const u = new THREE.Group(); u.position.set(0, 0.02, 0); u.rotation.z = Math.PI / 2; t.add(u);
+    at(u, cyl(0.008, 0.008, 0.7, IRON(), 6), 0, 0.35, 0);
+    at(u, tor(0.04, 0.008, DARKWOOD(), Math.PI), 0.04, 0.0, 0, 0, 0, Math.PI);
+    const canopy = new THREE.Mesh(G('canopy', () => new THREE.ConeGeometry(0.4, 0.2, 8, 1, true).translate(0, -0.1, 0)), col(0x1a1a1a, { rough: 0.7, side: THREE.DoubleSide }));
+    canopy.position.y = 0.66; u.add(canopy);
+    const set = (k) => { canopy.scale.set(0.12 + 0.88 * k, 2.4 - 1.4 * k, 0.12 + 0.88 * k); };
+    set(0);
+    act = (p) => { const k = bump(p, 0.05, 0.95); u.rotation.z = Math.PI / 2 - 1.3 * k; u.position.y = 0.02 + 0.25 * k; set(ease(seg(p, 0.15, 0.4)) * (1 - ease(seg(p, 0.7, 0.9)))); };
+  } else if (kind === 'stamp') {   // печат: удря листа и оставя отпечатък
+    const paper = paint(128, 128, (x, w, h) => { x.fillStyle = '#efe2c0'; x.fillRect(0, 0, w, h); });
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), paper); sheet.rotation.x = -Math.PI / 2; sheet.position.set(0.08, 0.003, 0); t.add(sheet);
+    const st = new THREE.Group(); st.position.set(-0.18, 0, 0); t.add(st);
+    at(st, cyl(0.05, 0.05, 0.03, col(0x8a6a3a, { metal: 0.4 }), 18), 0, 0.015, 0);
+    at(st, lathe([[0.02, 0], [0.025, 0.05], [0.015, 0.1], [0.035, 0.13], [0, 0.15]], DARKWOOD()), 0, 0.03, 0);
+    const mark = (k) => paper.userData.redraw((x, w, h) => { x.fillStyle = '#efe2c0'; x.fillRect(0, 0, w, h); if (k) { x.strokeStyle = '#8a1a1a'; x.fillStyle = '#8a1a1a'; x.lineWidth = 4; x.beginPath(); x.arc(64, 64, 40, 0, 7); x.stroke(); x.beginPath(); x.arc(64, 64, 30, 0, 7); x.stroke(); x.font = 'bold 26px Georgia'; x.textAlign = 'center'; x.fillText('☩', 64, 74); } });
+    mark(1);
+    act = (p) => {
+      const go = ease(seg(p, 0.05, 0.35)), back = ease(seg(p, 0.6, 0.95)), down = bump(p, 0.35, 0.6);
+      st.position.x = -0.18 + 0.26 * (go - back); st.position.y = 0.12 * (go - back) * (1 - down) ;
+      if (p > 0.05 && p < 0.47) mark(0); else mark(1);
+    };
+  } else if (kind === 'ticker') {   // апарат за борсовата лента — лентата излиза
+    at(t, box(0.18, 0.12, 0.14, col(0x2a2a2a, { metal: 0.4 })), 0, 0.06, 0);
+    const dome = new THREE.Mesh(G('tdome', () => new THREE.SphereGeometry(0.1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)), new THREE.MeshStandardMaterial({ color: 0xdfeef4, transparent: true, opacity: 0.35, roughness: 0.05 }));
+    at(t, dome, 0, 0.12, 0);
+    const tape = box(0.4, 0.004, 0.04, paint(256, 16, (x, w, h) => { x.fillStyle = '#f2efe6'; x.fillRect(0, 0, w, h); x.fillStyle = '#333'; x.font = '12px monospace'; x.fillText('▼ 35 ▼ 21 ▼ 48 ▼ 12 ▼ 9 ▼ 30 ▼', 2, 12); }));
+    tape.position.set(0.3, 0.002, 0.03); tape.scale.x = 0.25; t.add(tape);
+    act = (p) => { const k = 0.25 + 0.75 * bump(p, 0.05, 0.95); tape.scale.x = k; tape.position.x = 0.09 + 0.2 * k; };
+  } else if (kind === 'network') {   // мрежа от свързани точки — сигналът тича по връзките
+    at(t, cyl(0.16, 0.18, 0.03, IRON(), 20), 0, 0.015, 0);
+    const pts = [[0, 0.2, 0], [0.14, 0.3, 0.05], [-0.14, 0.32, 0.02], [0.08, 0.45, -0.04], [-0.06, 0.5, 0.06], [0.16, 0.55, 0], [-0.16, 0.18, -0.05]].map((a) => new THREE.Vector3(...a));
+    const nodes = pts.map((v) => { const m = new THREE.MeshStandardMaterial({ color: 0x2a6ac8, emissive: 0x7ac0ff, emissiveIntensity: 0, roughness: 0.4 }); const s = sph(0.025, m, 10, 8); s.position.copy(v); t.add(s); return m; });
+    const links = [[0, 1], [0, 2], [1, 3], [2, 4], [3, 4], [3, 5], [1, 5], [2, 6], [0, 6]];
+    for (const [a, b] of links) { const d = pts[b].clone().sub(pts[a]); const c = cyl(0.004, 0.004, d.length(), col(0x8aa0c0), 4); c.position.copy(pts[a]).add(pts[b]).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); t.add(c); }
+    at(t, cyl(0.008, 0.008, 0.2, IRON(), 6), 0, 0.12, 0);
+    act = (p) => nodes.forEach((m, i) => { m.emissiveIntensity = Math.max(0, Math.sin(p * Math.PI * 3 - i * 0.6)) * (1 - seg(p, 0.9, 1)); });
+  }
+  g.userData.act = act;
+  return g;
+}
+
+// ---------- шапки, маски и знаци ----------
+export function hat(kind = 'top') {
+  const g = new THREE.Group();
+  const top = stand(g, 0.24, 0.1);
+  const h = new THREE.Group(); h.position.y = top; g.add(h);
+  const black = col(0x1e1e22, { rough: 0.6 });
+  if (kind === 'top') at(h, lathe([[0, 0], [0.18, 0], [0.18, 0.012], [0.1, 0.012], [0.095, 0.2], [0.1, 0.22], [0, 0.22]], black, 22));
+  else if (kind === 'bowler') at(h, lathe([[0, 0], [0.16, 0.0], [0.17, 0.02], [0.1, 0.012], [0.105, 0.08], [0.08, 0.13], [0, 0.14]], col(0x3a2a1e, { rough: 0.6 }), 22));
+  else if (kind === 'bicorne') {
+    const b = shapeMesh([[-0.24, 0], [0.24, 0], [0.18, 0.05], [0.06, 0.15], [0, 0.16], [-0.06, 0.15], [-0.18, 0.05]], 0.12, black, 0.01); h.add(b);
+    const ck = [[0x1f3f9a, 0.04], [0xf3f0e6, 0.028], [0xc0201a, 0.016]];
+    ck.forEach(([c, r], i) => at(h, cyl(r, r, 0.006, col(c), 16), 0.08, 0.08, 0.066 + i * 0.002, Math.PI / 2));
+  } else if (kind === 'janissary') {
+    at(h, lathe([[0, 0], [0.1, 0], [0.11, 0.06], [0.09, 0.22], [0.06, 0.3], [0, 0.3]], col(0xf2efe6, { rough: 0.85 }), 18));
+    const flap = box(0.12, 0.3, 0.015, col(0xf2efe6, { rough: 0.85 })); at(h, flap, 0, 0.12, -0.12, -0.5);
+    at(h, cyl(0.025, 0.02, 0.08, GOLD(), 8), 0, 0.08, 0.11, 0.3);
+  } else if (kind === 'turban') {
+    const t = sph(0.15, col(0xf6f3ea, { rough: 0.8 }), 18, 12); t.scale.set(1, 0.8, 1); at(h, t, 0, 0.1, 0);
+    at(h, cyl(0.06, 0.07, 0.12, col(0xb3221c, { rough: 0.7 }), 14), 0, 0.2, 0);
+    at(h, sph(0.025, col(0x2aa86a, { rough: 0.1 }), 10, 8), 0, 0.14, 0.14);
+    const plume = sph(0.03, col(0xf2efe6), 8, 6); plume.scale.set(0.5, 3, 0.5); at(h, plume, 0.01, 0.25, 0.12, -0.3);
+  } else if (kind === 'cap') {
+    at(h, lathe([[0, 0], [0.1, 0], [0.1, 0.05], [0.14, 0.08], [0.13, 0.09], [0, 0.09]], col(0x4a5238, { rough: 0.7 }), 22));
+    const peak = new THREE.Mesh(G('peak', () => new THREE.CylinderGeometry(0.12, 0.12, 0.01, 16, 1, false, -0.9, 1.8)), black); at(h, peak, 0, 0.005, 0.02);
+    at(h, sph(0.016, GOLD(), 8, 6), 0, 0.05, 0.1);
+  } else if (kind === 'mask') {
+    const m = shapeMesh(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return [Math.cos(a) * 0.13, Math.sin(a) * 0.17]; }), 0.03, col(0xf2efe6, { rough: 0.4 }), 0.01);
+    at(h, m, 0, 0.17, 0.02);
+    const face = paint(128, 160, (x, w, hh) => { x.fillStyle = '#1a1a1a'; for (const dx of [-24, 24]) { x.beginPath(); x.ellipse(64 + dx, 62, 14, 9, dx > 0 ? -0.3 : 0.3, 0, 7); x.fill(); } x.lineWidth = 8; x.strokeStyle = '#1a1a1a'; x.beginPath(); x.arc(64, 96, 30, 0.2, Math.PI - 0.2); x.stroke(); }, { transparent: true });
+    const fp = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), face); fp.position.set(0, 0.17, 0.051); h.add(fp);
+  }
+  g.userData.act = (p) => spinY(h, p);
+  return g;
+}
+// Знак на поставка: star (червена звезда), kremlin (рубинена звезда), rings (олимпийските кръгове),
+// sun (слънцето на Луи XIV), amun (слънчевият диск на Амон-Ра), perun (знак на Перун), tangra (знак IYI).
+export function emblem(kind = 'star') {
+  const g = new THREE.Group();
+  const top = stand(g, kind === 'rings' ? 0.12 : 0.2, 0.12);
+  const e = new THREE.Group(); e.position.y = top; g.add(e);
+  const gm = (hex, o = {}) => new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0, roughness: o.rough ?? 0.35, metalness: o.metal ?? 0.3 });
+  const mats = [];
+  const starPts = (R, r, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / n, k = i % 2 ? r : R; return [Math.cos(a) * k, Math.sin(a) * k]; });
+  if (kind === 'star' || kind === 'kremlin') {
+    const m = gm(kind === 'kremlin' ? 0xb0121e : 0xd0201a, { rough: 0.25, metal: 0.2 }); mats.push(m);
+    at(e, shapeMesh(starPts(0.18, 0.075), 0.05, m, 0.01), 0, 0.18, 0);
+    if (kind === 'kremlin') { const gl = GOLD(); at(e, shapeMesh(starPts(0.2, 0.085), 0.03, gl, 0.004), 0, 0.18, -0.012); }
+  } else if (kind === 'rings') {
+    [[0x2a62c8, -0.2, 0.1], [0x1a1a1a, 0, 0.1], [0xd0201a, 0.2, 0.1], [0xe8b82a, -0.1, 0.03], [0x2f8a4a, 0.1, 0.03]].forEach(([c, x, y]) => { const m = gm(c); mats.push(m); at(e, tor(0.085, 0.012, m, Math.PI * 2, 8, 28), x, y + 0.1, 0); });
+  } else if (kind === 'sun' || kind === 'amun') {
+    const m = gm(kind === 'amun' ? 0xc8321e : 0xe0b030, { metal: 0.6 }); mats.push(m);
+    const disk = cyl(0.11, 0.11, 0.03, m, 28); at(e, disk, 0, 0.22, 0, Math.PI / 2);
+    if (kind === 'sun') for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; const r = shapeMesh([[-0.02, 0], [0.02, 0], [0, 0.08 + (i % 2) * 0.04]], 0.015, GOLD(), 0.002); at(e, r, Math.sin(a) * 0.12, 0.22 + Math.cos(a) * 0.12, 0, 0, 0, -a); }
+    else { const gl = GOLD(); for (const s of [-1, 1]) at(e, tor(0.1, 0.012, gl, Math.PI * 0.6, 6, 12), s * 0.05, 0.14, 0, 0, 0, s > 0 ? 0.2 : Math.PI - 0.2 - Math.PI * 0.6); const cobra = cyl(0.012, 0.02, 0.1, gl, 8); at(e, cobra, 0, 0.13, 0.03); }
+  } else if (kind === 'perun' || kind === 'tangra') {
+    const stone = col(0xa8a092, { rough: 0.95 });
+    at(e, box(0.34, 0.42, 0.08, stone), 0, 0.21, 0);
+    const m = paint(160, 200, (x, w, h) => {
+      x.fillStyle = 'rgba(0,0,0,0)'; x.clearRect(0, 0, w, h); x.strokeStyle = '#3a2e22'; x.lineWidth = 9; x.lineCap = 'round';
+      if (kind === 'perun') { x.beginPath(); x.arc(w / 2, h / 2, 58, 0, 7); x.stroke(); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; x.beginPath(); x.arc(w / 2 + Math.cos(a) * 29, h / 2 + Math.sin(a) * 29, 29, a + Math.PI - 1.05, a + Math.PI + 1.05); x.stroke(); } }
+      else { x.beginPath(); x.moveTo(40, 40); x.lineTo(40, 160); x.moveTo(120, 40); x.lineTo(120, 160); x.moveTo(50, 45); x.lineTo(80, 100); x.lineTo(110, 45); x.moveTo(80, 100); x.lineTo(80, 160); x.stroke(); }
+    }, { transparent: true });
+    m.emissive = new THREE.Color(0xffc040); m.emissiveIntensity = 0; m.emissiveMap = m.map; mats.push(m);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.38), m); at(e, face, 0, 0.21, 0.042);
+  }
+  g.userData.act = (p) => { if (!['perun', 'tangra'].includes(kind)) spinY(e, p); const k = bump(p); for (const m of mats) m.emissiveIntensity = 0.6 * k; };
+  return g;
+}
+// Статуетки: owl (совата на Атина), wolf (Капитолийската вълчица), eagle (орел), sphinx — малък модел за масата.
+export function figurine(kind = 'owl') {
+  const g = new THREE.Group();
+  const m = kind === 'owl' ? col(0x8a8478, { rough: 0.8 }) : BRONZE();
+  at(g, box(kind === 'wolf' ? 0.46 : 0.24, 0.08, 0.22, col(0xd8d2c4, { rough: 0.7 })), 0, 0.04, 0);
+  const f = new THREE.Group(); f.position.y = 0.08; g.add(f);
+  if (kind === 'owl') {
+    const body = sph(0.09, m, 14, 10); body.scale.set(1, 1.35, 0.95); at(f, body, 0, 0.12, 0);
+    at(f, sph(0.075, m, 14, 10), 0, 0.26, 0.0);
+    for (const s of [-1, 1]) { at(f, sph(0.026, col(0xf2d27a, { rough: 0.3 }), 10, 8), s * 0.03, 0.27, 0.06); at(f, sph(0.012, col(0x111111), 8, 6), s * 0.03, 0.27, 0.083); at(f, new THREE.Mesh(G('ear', () => new THREE.ConeGeometry(0.018, 0.05, 6)), m), s * 0.05, 0.33, 0, 0, 0, -s * 0.3); }
+    at(f, new THREE.Mesh(G('beak', () => new THREE.ConeGeometry(0.012, 0.03, 5)), col(0x5a4a2a)), 0, 0.245, 0.075, Math.PI);
+  } else if (kind === 'wolf') {
+    const body = sph(0.1, m, 12, 8); body.scale.set(1.9, 0.75, 0.75); at(f, body, 0, 0.22, 0);
+    for (const [x, z] of [[-0.13, -0.04], [-0.13, 0.04], [0.13, -0.04], [0.13, 0.04]]) at(f, cyl(0.016, 0.014, 0.18, m, 6), x, 0.09, z);
+    const head = new THREE.Group(); head.position.set(0.21, 0.3, 0); f.add(head);
+    at(head, sph(0.055, m, 10, 8)); at(head, cyl(0.02, 0.035, 0.08, m, 6), 0.06, -0.01, 0, 0, 0, Math.PI / 2);
+    for (const s of [-1, 1]) at(head, new THREE.Mesh(G('wear', () => new THREE.ConeGeometry(0.016, 0.04, 5)), m), -0.01, 0.05, s * 0.025);
+    at(f, cyl(0.01, 0.006, 0.18, m, 5), -0.27, 0.2, 0, 0, 0, 1.0);
+    for (const s of [-1, 1]) { const kid = new THREE.Group(); kid.position.set(-0.02 + s * 0.06, 0.0, 0.1); f.add(kid); const b = sph(0.03, m, 8, 6); b.scale.y = 1.4; at(kid, b, 0, 0.04, 0); at(kid, sph(0.022, m, 8, 6), 0, 0.09, 0); }
+  } else if (kind === 'eagle' || kind === 'eagle2') {
+    const gm2 = kind === 'eagle2' ? col(0x1e1e22, { rough: 0.4, metal: 0.3 }) : GOLD();
+    const body = sph(0.06, gm2, 12, 8); body.scale.set(0.9, 1.5, 0.8); at(f, body, 0, 0.18, 0);
+    const heads = kind === 'eagle2' ? [-1, 1] : [0];
+    for (const s of heads) { at(f, sph(0.035, gm2, 10, 8), s * 0.05, 0.3, 0.0); at(f, new THREE.Mesh(G('ebeak', () => new THREE.ConeGeometry(0.014, 0.04, 5)), GOLD()), s * 0.05 + (s || 1) * 0.03, 0.29, 0.0, 0, 0, -(s || 1) * Math.PI / 2); }
+    if (kind === 'eagle2') for (const s of [-1, 1]) at(f, cyl(0.008, 0.008, 0.06, GOLD(), 6), s * 0.05, 0.345, 0);
+    for (const s of [-1, 1]) { const w = shapeMesh([[0, 0], [0.22, 0.12], [0.24, 0.02], [0.2, -0.06], [0.12, -0.08], [0.02, -0.08]], 0.015, gm2, 0.004); w.scale.x = s; at(f, w, s * 0.03, 0.2, -0.01); }
+  }
+  g.userData.act = (p) => spinY(f, p);
+  return g;
+}
+// Музикални инструменти: gusla, lyre, flute.
+export function instrument(kind = 'gusla') {
+  const g = new THREE.Group();
+  const t = new THREE.Group(); g.add(t);
+  const rings = [];
+  const ring = () => { const r = tor(0.1, 0.004, new THREE.MeshBasicMaterial({ color: 0xc89a3a, transparent: true, opacity: 0, depthWrite: false })); r.rotation.x = Math.PI / 2; t.add(r); rings.push(r); return r; };
+  if (kind === 'gusla') {
+    t.rotation.z = 0.0;
+    const body = sph(0.12, WOOD(), 14, 10); body.scale.set(1.3, 0.35, 1); at(t, body, -0.08, 0.05, 0);
+    at(t, box(0.42, 0.03, 0.05, WOOD()), 0.2, 0.05, 0);
+    const head = sph(0.03, DARKWOOD(), 8, 6); at(t, head, 0.43, 0.06, 0);
+    at(t, box(0.6, 0.004, 0.004, col(0xe8e0c8)), 0.12, 0.09, 0);
+    const bow = new THREE.Group(); bow.position.set(-0.05, 0.11, 0.14); t.add(bow);
+    at(bow, tor(0.22, 0.006, DARKWOOD(), Math.PI * 0.6), 0, 0, 0, Math.PI / 2, 0, Math.PI * 1.2);
+    g.userData.act = (p) => { bow.position.x = -0.05 + Math.sin(p * Math.PI * 6) * 0.1 * bump(p, 0, 1); rings.forEach((r, i) => { const k = (p * 3 + i / 3) % 1; r.scale.setScalar(0.5 + k * 2); r.material.opacity = (1 - k) * 0.7 * bump(p, 0, 1); r.position.set(-0.08, 0.15 + k * 0.1, 0); }); };
+    ring(); ring(); ring();
+    return g;
+  }
+  if (kind === 'lyre') {
+    const shell = sph(0.1, col(0x8a6a3a, { rough: 0.6 }), 14, 10); shell.scale.set(1, 0.45, 0.6); at(t, shell, 0, 0.05, 0);
+    for (const s of [-1, 1]) at(t, tor(0.18, 0.01, GOLD(), Math.PI * 0.45, 6, 12), s * 0.18 * 0.85, 0.06, 0, 0, 0, s > 0 ? Math.PI * 0.55 : 0);
+    at(t, box(0.22, 0.02, 0.02, GOLD()), 0, 0.35, 0);
+    const strings = []; for (let i = 0; i < 6; i++) strings.push(at(t, box(0.003, 0.28, 0.003, col(0xf2efe6)), -0.06 + i * 0.024, 0.2, 0.01));
+    t.position.y = 0; t.rotation.x = -0.15;
+    ring(); ring(); ring();
+    g.userData.act = (p) => { strings.forEach((s, i) => { s.position.z = 0.01 + Math.sin(p * 90 + i) * 0.006 * bump(p, 0, 1); }); rings.forEach((r, i) => { const k = (p * 3 + i / 3) % 1; r.scale.setScalar(0.5 + k * 2); r.material.opacity = (1 - k) * 0.7 * bump(p, 0, 1); r.position.set(0, 0.25 + k * 0.1, 0); }); };
+    return g;
+  }
+  // flute
+  for (const x of [-0.18, 0.18]) at(t, box(0.04, 0.05, 0.08, DARKWOOD()), x, 0.025, 0);
+  at(t, cyl(0.016, 0.016, 0.55, col(0x2a1a12, { rough: 0.4 }), 12), 0, 0.066, 0, 0, 0, Math.PI / 2);
+  for (let i = 0; i < 6; i++) at(t, cyl(0.006, 0.006, 0.01, col(0x111111), 6), -0.08 + i * 0.04, 0.082, 0);
+  for (const x of [-0.27, -0.1, 0.1, 0.27]) at(t, tor(0.017, 0.003, GOLD()), x, 0.066, 0, 0, Math.PI / 2);
+  ring(); ring(); ring();
+  g.userData.act = (p) => { t.position.y = 0.04 * bump(p); rings.forEach((r, i) => { const k = (p * 3 + i / 3) % 1; r.scale.setScalar(0.4 + k * 1.6); r.material.opacity = (1 - k) * 0.7 * bump(p, 0, 1); r.position.set(-0.25, 0.1 + k * 0.08, 0); }); };
+  return g;
+}
+// Печатна преса (малка, за масата) — плочата слиза и листът излиза отпечатан.
+export function press() {
+  const g = new THREE.Group();
+  const w = DARKWOOD();
+  at(g, box(0.5, 0.06, 0.3, w), 0, 0.03, 0);
+  for (const x of [-0.2, 0.2]) at(g, box(0.05, 0.6, 0.05, w), x, 0.33, 0);
+  at(g, box(0.5, 0.06, 0.08, w), 0, 0.62, 0);
+  at(g, cyl(0.02, 0.02, 0.24, IRON(), 8), 0, 0.5, 0);
+  const platen = new THREE.Group(); platen.position.y = 0.36; g.add(platen);
+  at(platen, box(0.3, 0.04, 0.2, w)); at(platen, box(0.3, 0.012, 0.02, IRON()), 0, 0.14, 0, 0, 0, 0);
+  const handle = new THREE.Group(); handle.position.y = 0.52; g.add(handle); at(handle, box(0.36, 0.015, 0.015, IRON()));
+  const paper = paint(128, 96, (x, ww, h) => { x.fillStyle = '#f2efe6'; x.fillRect(0, 0, ww, h); x.fillStyle = '#1a1a1a'; x.font = 'bold 14px Georgia'; x.fillText('LIBER', 40, 22); for (let i = 0; i < 7; i++) x.fillRect(12, 34 + i * 8, 104 - (i % 3) * 8, 3); });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.18), paper); sheet.rotation.x = -Math.PI / 2; sheet.position.set(0, 0.062, 0); g.add(sheet);
+  g.userData.act = (p) => {
+    const down = bump(p, 0.1, 0.6); platen.position.y = 0.36 - 0.27 * down; handle.rotation.y = Math.PI * 1.5 * seg(p, 0.1, 0.6);
+    const out = seg(p, 0.6, 0.85) * (1 - seg(p, 0.9, 1)); sheet.position.z = 0.22 * out; sheet.position.y = 0.062 + 0.01 * out;
+  };
+  return g;
+}
+// Компютър (Атанасов–Бери): маса с два барабана и лампи — лампите светват, барабаните се въртят.
+export function computer() {
+  const g = new THREE.Group();
+  at(g, box(0.8, 0.04, 0.4, col(0x6a6e74, { metal: 0.5 })), 0, 0.42, 0);
+  for (const x of [-0.36, 0.36]) for (const z of [-0.16, 0.16]) at(g, box(0.03, 0.42, 0.03, IRON()), x, 0.21, z);
+  const drums = [-0.18, 0.12].map((x) => { const d = cyl(0.1, 0.1, 0.22, col(0x3a2e22, { rough: 0.5 }), 16); d.rotation.x = Math.PI / 2; d.position.set(x, 0.55, 0); g.add(d); return d; });
+  const tubes = [];
+  for (let i = 0; i < 10; i++) { const m = new THREE.MeshStandardMaterial({ color: 0x9a8a6a, emissive: 0xff8a2a, emissiveIntensity: 0, transparent: true, opacity: 0.85 }); at(g, cyl(0.016, 0.016, 0.07, m, 8), -0.32 + i * 0.07, 0.48, 0.17); tubes.push(m); }
+  at(g, box(0.3, 0.18, 0.04, col(0x2a2a2a)), 0.24, 0.56, -0.17);
+  g.userData.act = (p) => { drums.forEach((d) => { d.rotation.y = p * Math.PI * 4; }); tubes.forEach((m, i) => { m.emissiveIntensity = (Math.sin(p * 30 + i * 1.7) > 0 ? 1.2 : 0.2) * bump(p, 0.05, 0.95); }); };
+  return g;
+}
+// Микрофон от 60-те на стойка — от него се разнасят звукови вълни.
+export function microphone() {
+  const g = new THREE.Group();
+  at(g, cyl(0.1, 0.12, 0.03, IRON(), 18), 0, 0.015, 0);
+  at(g, cyl(0.01, 0.01, 0.5, SILVER(), 8), 0, 0.27, 0);
+  const head = new THREE.Group(); head.position.set(0, 0.55, 0); head.rotation.x = 0.3; g.add(head);
+  at(head, cyl(0.04, 0.035, 0.12, SILVER(), 14));
+  at(head, sph(0.042, col(0x5a5e66, { metal: 0.6, rough: 0.5 }), 12, 8), 0, 0.07, 0);
+  const rings = [0, 1, 2].map(() => { const r = tor(0.1, 0.004, new THREE.MeshBasicMaterial({ color: 0x2a6ac8, transparent: true, opacity: 0, depthWrite: false })); g.add(r); return r; });
+  g.userData.act = (p) => rings.forEach((r, i) => { const k = (p * 3 + i / 3) % 1; r.scale.setScalar(0.5 + k * 2.5); r.material.opacity = (1 - k) * 0.8 * bump(p, 0, 1); r.position.set(0, 0.6, 0.06 + k * 0.1); });
+  return g;
+}
+// Кинопроектор — ролките се въртят и светва лъч.
+export function projector() {
+  const g = new THREE.Group();
+  at(g, box(0.34, 0.2, 0.16, col(0x2a2a2a, { metal: 0.4 })), 0, 0.1, 0);
+  const reels = [[-0.1, 0.36], [0.12, 0.34]].map(([x, y]) => { const r = cyl(0.1, 0.1, 0.02, col(0x5a5e66, { metal: 0.6 }), 18); r.rotation.x = Math.PI / 2; r.position.set(x, y, 0); g.add(r); at(g, box(0.02, y - 0.2, 0.02, IRON()), x, 0.2 + (y - 0.2) / 2, 0); return r; });
+  at(g, cyl(0.04, 0.05, 0.1, IRON(), 12), 0.21, 0.12, 0, 0, 0, Math.PI / 2);
+  const beam = new THREE.Mesh(G('beam', () => new THREE.ConeGeometry(0.2, 0.8, 16, 1, true).translate(0, -0.4, 0)), new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  beam.rotation.z = Math.PI / 2; beam.position.set(0.26, 0.12, 0); g.add(beam);
+  g.userData.act = (p) => { reels.forEach((r) => { r.rotation.y = -p * Math.PI * 6; }); beam.material.opacity = 0.3 * (p > 0.08 && p < 0.92 ? 1 : 0); };
+  return g;
+}

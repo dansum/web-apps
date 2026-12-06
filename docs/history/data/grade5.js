@@ -19,11 +19,11 @@ export default {
         scene: {
           setting: "field",
           objects: [
-            { id: "cave", place: "ground", label: "Пещера", shape: "sphere", color: "#6b5a4a", pos: [-3, 0.8, -0.5], scale: 1.4, note: "Първите хора често намират подслон в пещери, като Бачо Киро и Козарника. Не е в мащаб." },
-            { id: "fire", place: "table", label: "Огнище", shape: "cone", color: "#e67e22", pos: [-1.2, 0.4, 1.4], scale: 0.5, note: "Огънят дава топлина, светлина и защита и позволява храната да се приготвя." },
-            { id: "wheat", place: "table", label: "Сноп жито", shape: "cylinder", color: "#d9c36a", pos: [0.6, 0.5, -1.3], scale: [0.4, 1, 0.4], note: "Земеделието превръща ловците и събирачите в уседнали земеделци." },
+            { id: "cave", model: "cave", label: "Пещера", shape: "sphere", color: "#6b5a4a", pos: [-3, 0.8, -0.5], scale: 1.4, note: "Първите хора често намират подслон в пещери, като Бачо Киро и Козарника. Не е в мащаб." },
+            { id: "fire", model: "hearth", label: "Огнище", shape: "cone", color: "#e67e22", pos: [-1.2, 0.4, 1.4], scale: 0.5, note: "Огънят дава топлина, светлина и защита и позволява храната да се приготвя." },
+            { id: "wheat", model: "sheaf", label: "Сноп жито", shape: "cylinder", color: "#d9c36a", pos: [0.6, 0.5, -1.3], scale: [0.4, 1, 0.4], note: "Земеделието превръща ловците и събирачите в уседнали земеделци." },
             { id: "gold", model: "treasure", label: "Злато от Варна", shape: "torus", color: "#d4af37", pos: [2.2, 0.4, 1.3], scale: 0.5, note: "Във Варненския некропол е открито най-старото обработено злато в света." },
-            { id: "pyramid", place: "ground", label: "Пирамида", shape: "cone", color: "#d8c08a", pos: [3.2, 1, -1.3], scale: [1.4, 1.8, 1.4], note: "Пирамидите в Египет са гробници на фараони. Не е в мащаб." }
+            { id: "pyramid", model: "pyramid", label: "Пирамида", shape: "cone", color: "#d8c08a", pos: [3.2, 1, -1.3], scale: [1.4, 1.8, 1.4], note: "Пирамидите в Египет са гробници на фараони. Не е в мащаб." }
           ]
         },
         steps: [
@@ -92,7 +92,7 @@ export default {
               { id: "line", place: "ground", label: "Линия на времето", shape: "box", color: "#4a6fa5", pos: [0, 0.1, 0], scale: [7.5, 0.1, 0.3], note: "Линията на времето има начална точка – раждането на Христос. Вляво са годините преди, вдясно – след." },
               { id: "zero", place: "ground", label: "Началото на летоброенето", shape: "cylinder", color: "#f1c40f", pos: [0, 0.6, 0], scale: [0.2, 1, 0.2], note: "Годините преди тази точка пишем „пр. Хр.“, а след нея – „сл. Хр.“." },
               { id: "olympics", place: "ground", label: "776 г. пр. Хр.", shape: "torus", color: "#2e86c1", pos: [-2, 0.6, 1.2], scale: 0.5, note: "Първите известни олимпийски игри са през 776 г. пр. Хр. – в VIII в. пр. Хр." },
-              { id: "pyramids", place: "ground", label: "Пирамидите", shape: "cone", color: "#d8c08a", pos: [-3.5, 0.7, -1], scale: 0.8, note: "Голямата пирамида в Гиза е построена през III хилядолетие пр. Хр." },
+              { id: "pyramids", model: "giza", label: "Пирамидите", shape: "cone", color: "#d8c08a", pos: [-3.5, 0.7, -1], scale: 0.8, note: "Голямата пирамида в Гиза е построена през III хилядолетие пр. Хр." },
               { id: "milan", place: "ground", label: "313 г. – Милански едикт", shape: "box", color: "#e8d9b0", pos: [2, 0.5, -1.2], scale: [0.6, 0.6, 0.1], note: "През 313 г. християнството става разрешена религия в Римската империя. Това е IV век." }
             ]
           },
@@ -127,11 +127,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "handaxe", place: "table", label: "Каменно ръчно рубило", shape: "cone", color: "#8a8a7a", pos: [-3, 0.4, 0], scale: [0.5, 0.8, 0.3], note: "Оръдията от старокаменната епоха са от камък, кост и дърво." },
-              { id: "fire", place: "table", label: "Огнище", shape: "cone", color: "#e67e22", pos: [-1.2, 0.4, -1.4], scale: 0.5, note: "Огънят топли, пази от зверове и прави храната по-лесна за ядене." },
-              { id: "wheat", place: "table", label: "Сноп жито", shape: "cylinder", color: "#d9c36a", pos: [0.6, 0.5, 1.3], scale: [0.4, 1, 0.4], note: "Земеделието възниква първо в Близкия изток, преди около 10 000 години." },
-              { id: "pot", place: "table", label: "Глинен съд", shape: "sphere", color: "#a0522d", pos: [2.4, 0.5, -1.1], scale: 0.6, note: "Земеделците правят глинени съдове, за да пазят зърното." },
-              { id: "bronze", place: "table", label: "Бронзова брадва", shape: "box", color: "#b08d57", pos: [3.2, 0.3, 1.5], scale: [0.7, 0.2, 0.3], note: "Бронзът е сплав от мед и калай. Той е по-твърд от медта." }
+              { id: "handaxe", model: "handaxe", label: "Каменно ръчно рубило", shape: "cone", color: "#8a8a7a", pos: [-3, 0.4, 0], scale: [0.5, 0.8, 0.3], note: "Оръдията от старокаменната епоха са от камък, кост и дърво." },
+              { id: "fire", model: "hearth", label: "Огнище", shape: "cone", color: "#e67e22", pos: [-1.2, 0.4, -1.4], scale: 0.5, note: "Огънят топли, пази от зверове и прави храната по-лесна за ядене." },
+              { id: "wheat", model: "sheaf", label: "Сноп жито", shape: "cylinder", color: "#d9c36a", pos: [0.6, 0.5, 1.3], scale: [0.4, 1, 0.4], note: "Земеделието възниква първо в Близкия изток, преди около 10 000 години." },
+              { id: "pot", model: "claypot", label: "Глинен съд", shape: "sphere", color: "#a0522d", pos: [2.4, 0.5, -1.1], scale: 0.6, note: "Земеделците правят глинени съдове, за да пазят зърното." },
+              { id: "bronze", model: "axe", label: "Бронзова брадва", shape: "box", color: "#b08d57", pos: [3.2, 0.3, 1.5], scale: [0.7, 0.2, 0.3], note: "Бронзът е сплав от мед и калай. Той е по-твърд от медта." }
             ]
           },
           questions: [
@@ -202,11 +202,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "nile", place: "ground", label: "Река Нил", shape: "plane", color: "#3a86c8", pos: [-3, 0.05, 0], scale: [0.8, 1, 3], note: "Нил разлива водите си всяка година и оставя плодородна тиня." },
-              { id: "tigris", place: "ground", label: "Реките Тигър и Ефрат", shape: "plane", color: "#4fa3e0", pos: [2.5, 0.05, -1], scale: [2.5, 1, 0.6], note: "Месопотамия значи „Междуречие“ – земята между Тигър и Ефрат." },
-              { id: "crown", place: "ground", label: "Двойната корона на фараона", shape: "cone", color: "#e8e2d0", pos: [-1, 0.7, -1.3], scale: [0.5, 1, 0.5], note: "Фараонът управлява обединения Египет. Той е смятан за бог на земята." },
+              { id: "nile", model: "river", label: "Река Нил", shape: "plane", color: "#3a86c8", pos: [-3, 0.05, 0], scale: [0.8, 1, 3], note: "Нил разлива водите си всяка година и оставя плодородна тиня." },
+              { id: "tigris", model: "river", label: "Реките Тигър и Ефрат", shape: "plane", color: "#4fa3e0", pos: [2.5, 0.05, -1], scale: [2.5, 1, 0.6], note: "Месопотамия значи „Междуречие“ – земята между Тигър и Ефрат." },
+              { id: "crown", model: "crownPharaoh", label: "Двойната корона на фараона", shape: "cone", color: "#e8e2d0", pos: [-1, 0.7, -1.3], scale: [0.5, 1, 0.5], note: "Фараонът управлява обединения Египет. Той е смятан за бог на земята." },
               { id: "stele", model: "stele", label: "Стелата със законите на Хамурапи", shape: "box", color: "#2f3b40", pos: [0.8, 1, 1.3], scale: [0.8, 2, 0.4], note: "Законите на вавилонския цар Хамурапи са издълбани върху каменна стела. Днес тя е в Лувъра." },
-              { id: "ziggurat", place: "ground", label: "Зикурат", shape: "box", color: "#c9a26b", pos: [3, 0.7, 1.4], scale: [1.4, 1.4, 1.4], note: "Шумерските градове-държави издигат храмове-кули – зикурати." }
+              { id: "ziggurat", model: "ziggurat", label: "Зикурат", shape: "box", color: "#c9a26b", pos: [3, 0.7, 1.4], scale: [1.4, 1.4, 1.4], note: "Шумерските градове-държави издигат храмове-кули – зикурати." }
             ]
           },
           questions: [
@@ -239,11 +239,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "pyramid", place: "ground", label: "Пирамидите в Гиза", shape: "cone", color: "#d8c08a", pos: [-3, 1, -0.5], scale: [1.6, 2, 1.6], note: "Пирамидите са гробници на фараоните. Най-голямата е на фараона Хеопс. Не е в мащаб." },
-              { id: "sphinx", place: "ground", label: "Големият сфинкс", shape: "box", color: "#c9a26b", pos: [-0.8, 0.5, 1.4], scale: [1.6, 0.9, 0.7], note: "Сфинксът има тяло на лъв и глава на човек. Той пази пирамидите в Гиза. Не е в мащаб." },
+              { id: "pyramid", model: "giza", label: "Пирамидите в Гиза", shape: "cone", color: "#d8c08a", pos: [-3, 1, -0.5], scale: [1.6, 2, 1.6], note: "Пирамидите са гробници на фараоните. Най-голямата е на фараона Хеопс. Не е в мащаб." },
+              { id: "sphinx", model: "sphinx", label: "Големият сфинкс", shape: "box", color: "#c9a26b", pos: [-0.8, 0.5, 1.4], scale: [1.6, 0.9, 0.7], note: "Сфинксът има тяло на лъв и глава на човек. Той пази пирамидите в Гиза. Не е в мащаб." },
               { id: "ishtar", model: "fortGate", label: "Портата на Ищар", shape: "box", color: "#1f4fa0", pos: [1.4, 1, -1.4], scale: [1.4, 2, 0.4], note: "Портата на Ищар във Вавилон е облицована със сини глазирани тухли с изображения на животни." },
               { id: "scribe", model: "person", label: "Писар с палитра", shape: "capsule", color: "#e8e2d0", pos: [2.8, 0.6, 1.2], scale: [0.5, 1, 0.5], note: "Писарите са грамотни и уважавани. Те водят сметките на държавата." },
-              { id: "sickle", place: "table", label: "Сърп на земеделеца", shape: "torus", color: "#8b6f47", pos: [3.4, 0.3, -0.4], scale: 0.4, note: "Повечето хора са земеделци. Те плащат данъци в зърно." }
+              { id: "sickle", model: "sickle", label: "Сърп на земеделеца", shape: "torus", color: "#8b6f47", pos: [3.4, 0.3, -0.4], scale: 0.4, note: "Повечето хора са земеделци. Те плащат данъци в зърно." }
             ]
           },
           questions: [
@@ -277,8 +277,8 @@ export default {
             objects: [
               { id: "papyrus", model: "scroll", label: "Папирус с йероглифи", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Египтяните пишат с йероглифи – знаци-картинки – върху папирус." },
               { id: "tablet", model: "stele", label: "Глинена плочка с клинопис", shape: "box", color: "#b5865a", pos: [-1, 0.3, -1.3], scale: [0.7, 0.15, 0.9], note: "В Месопотамия пишат с тръстикова пръчица върху мокра глина. Знаците приличат на клинове." },
-              { id: "rosetta", place: "table", label: "Розетският камък", shape: "box", color: "#3b3b3b", pos: [0.8, 0.8, 1.3], scale: [0.8, 1.4, 0.3], note: "Розетският камък има един текст на три писмености. С негова помощ Шамполион разчита йероглифите." },
-              { id: "phoenician", place: "table", label: "Финикийска азбука", shape: "box", color: "#7a2e3a", pos: [2.6, 0.6, -1], scale: [1, 0.8, 0.1], note: "Финикийците създават буквено писмо: всеки знак отговаря на звук." },
+              { id: "rosetta", model: "stele", label: "Розетският камък", shape: "box", color: "#3b3b3b", pos: [0.8, 0.8, 1.3], scale: [0.8, 1.4, 0.3], note: "Розетският камък има един текст на три писмености. С негова помощ Шамполион разчита йероглифите." },
+              { id: "phoenician", model: "stele", label: "Финикийска азбука", shape: "box", color: "#7a2e3a", pos: [2.6, 0.6, -1], scale: [1, 0.8, 0.1], note: "Финикийците създават буквено писмо: всеки знак отговаря на звук." },
               { id: "school", model: "school", label: "Училище за писари", shape: "box", color: "#d9c7a7", pos: [3.2, 0.5, 1.6], scale: [1, 0.8, 0.8], note: "Децата учат години наред, за да станат писари. Грамотните хора са малко и са уважавани." }
             ]
           },
@@ -312,9 +312,9 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "sun", place: "table", label: "Слънчевият диск на Амон-Ра", shape: "sphere", color: "#f1c40f", pos: [-3, 1.8, 0], scale: 0.7, note: "Амон-Ра е бог на слънцето и главен бог на египтяните." },
+              { id: "sun", model: "amunDisc", label: "Слънчевият диск на Амон-Ра", shape: "sphere", color: "#f1c40f", pos: [-3, 1.8, 0], scale: 0.7, note: "Амон-Ра е бог на слънцето и главен бог на египтяните." },
               { id: "anubis", model: "statue", label: "Статуя на Анубис", shape: "capsule", color: "#222222", pos: [-1.2, 0.7, 1.3], scale: [0.5, 1.4, 0.5], note: "Анубис е с глава на чакал. Той е покровител на балсамирането и пази гробниците." },
-              { id: "mummy", place: "table", label: "Саркофаг с мумия", shape: "capsule", color: "#c9a26b", pos: [0.6, 0.5, -1.3], scale: [0.6, 1.6, 0.6], note: "Египтяните балсамират телата, защото вярват, че душата ще се нуждае от тях в отвъдния свят." },
+              { id: "mummy", model: "sarcophagus", label: "Саркофаг с мумия", shape: "capsule", color: "#c9a26b", pos: [0.6, 0.5, -1.3], scale: [0.6, 1.6, 0.6], note: "Египтяните балсамират телата, защото вярват, че душата ще се нуждае от тях в отвъдния свят." },
               { id: "marduk", place: "table", label: "Символ на Мардук", shape: "cone", color: "#8b2f2f", pos: [2.4, 0.7, 1.2], scale: 0.6, note: "Мардук е главният бог на Вавилон." },
               { id: "tablets", model: "stele", label: "Скрижалите с десетте Божи заповеди", shape: "box", color: "#bfb8a8", pos: [3.2, 0.8, -1.2], scale: [0.9, 1.2, 0.2], note: "Според Библията Мойсей получава от Бога десетте заповеди. Евреите вярват в един Бог." }
             ]
@@ -344,7 +344,7 @@ export default {
         scene: {
           setting: "field",
           objects: [
-            { id: "ship", place: "table", label: "Елински кораб", shape: "capsule", color: "#8b5a2b", pos: [-3, 0.4, 0.5], scale: [0.6, 1.8, 0.6], note: "Елините са опитни мореплаватели. Морето свързва полисите им." },
+            { id: "ship", model: "greekShip", label: "Елински кораб", shape: "capsule", color: "#8b5a2b", pos: [-3, 0.4, 0.5], scale: [0.6, 1.8, 0.6], note: "Елините са опитни мореплаватели. Морето свързва полисите им." },
             { id: "parthenon", model: "temple", label: "Партенонът", shape: "box", color: "#e8e2d0", pos: [-1, 0.8, -1.4], scale: [1.8, 1, 1], note: "Партенонът на Акропола в Атина е посветен на богинята Атина." },
             { id: "apollonia", model: "ancientTown", label: "Аполония (Созопол)", shape: "cylinder", color: "#bfb8a8", pos: [0.8, 0.5, 1.4], scale: [0.8, 1, 0.8], note: "Аполония е гръцка колония на брега на Черно море – днешният Созопол." },
             { id: "phiale", model: "goldCup", label: "Тракийска златна фиала", shape: "cylinder", color: "#d4af37", pos: [2.6, 0.3, -1], scale: [0.7, 0.15, 0.7], note: "Траките ценят изящните съдове от злато и сребро." },
@@ -380,8 +380,8 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "sea", place: "ground", label: "Егейско море", shape: "plane", color: "#3a86c8", pos: [-2, 0.05, 0], scale: [3, 1, 3], note: "Морето с многото острови улеснява плаването и търговията." },
-              { id: "ship", place: "table", label: "Кораб на колонисти", shape: "capsule", color: "#8b5a2b", pos: [-2.5, 0.4, 1.2], scale: [0.5, 1.6, 0.5], note: "Колонистите тръгват с кораби да търсят нова земя." },
+              { id: "sea", model: "sea", label: "Егейско море", shape: "plane", color: "#3a86c8", pos: [-2, 0.05, 0], scale: [3, 1, 3], note: "Морето с многото острови улеснява плаването и търговията." },
+              { id: "ship", model: "greekShip", label: "Кораб на колонисти", shape: "capsule", color: "#8b5a2b", pos: [-2.5, 0.4, 1.2], scale: [0.5, 1.6, 0.5], note: "Колонистите тръгват с кораби да търсят нова земя." },
               { id: "acropolis", model: "temple", label: "Акропол на полис", shape: "box", color: "#e8e2d0", pos: [0.6, 0.7, -1.4], scale: [1.4, 1.2, 1], note: "Полисът е град-държава с околните земи. Той има свои закони, войска и монети." },
               { id: "mesambria", model: "ancientTown", label: "Месамбрия (Несебър)", shape: "cylinder", color: "#bfb8a8", pos: [2.6, 0.5, 1], scale: [0.8, 1, 0.8], note: "Месамбрия е гръцка колония на Черноморския бряг – днешният Несебър." },
               { id: "amphora", model: "amphora", label: "Амфора за търговия", shape: "capsule", color: "#b5651d", pos: [3.2, 0.6, -1.2], scale: [0.5, 1, 0.5], note: "В амфори елините пренасят вино и зехтин, а купуват зърно, кожи и метали." }
@@ -455,11 +455,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "horse", place: "table", label: "Троянският кон", shape: "box", color: "#8b5a2b", pos: [-3, 0.9, 0], scale: [1, 1.4, 1.6], note: "Според Омировата „Илиада“ и митовете елините превземат Троя с хитрост." },
-              { id: "thermopylae", place: "ground", label: "Проходът Термопили", shape: "box", color: "#8a8a7a", pos: [-1, 0.6, -1.4], scale: [0.6, 1.2, 2], note: "През 480 г. пр. Хр. цар Леонид и спартанците защитават Термопили срещу персите." },
-              { id: "trireme", place: "table", label: "Триера при Саламин", shape: "capsule", color: "#6b4423", pos: [0.8, 0.4, 1.4], scale: [0.5, 1.8, 0.5], note: "През 480 г. пр. Хр. атинският флот побеждава персите при Саламин." },
-              { id: "spear", place: "table", label: "Копието на Александър", shape: "cone", color: "#b08d57", pos: [2.6, 1, -1], scale: [0.15, 2, 0.15], note: "Александър Македонски създава огромна държава – от Елада до Индия." },
-              { id: "alexandria", place: "ground", label: "Фарът в Александрия", shape: "cylinder", color: "#e8e2d0", pos: [3.2, 1, 1.4], scale: [0.5, 2, 0.5], note: "Александрия в Египет е основана от Александър. Тя става център на елинистическата култура." }
+              { id: "horse", model: "trojanHorse", label: "Троянският кон", shape: "box", color: "#8b5a2b", pos: [-3, 0.9, 0], scale: [1, 1.4, 1.6], note: "Според Омировата „Илиада“ и митовете елините превземат Троя с хитрост." },
+              { id: "thermopylae", model: "pass", label: "Проходът Термопили", shape: "box", color: "#8a8a7a", pos: [-1, 0.6, -1.4], scale: [0.6, 1.2, 2], note: "През 480 г. пр. Хр. цар Леонид и спартанците защитават Термопили срещу персите." },
+              { id: "trireme", model: "trireme", label: "Триера при Саламин", shape: "capsule", color: "#6b4423", pos: [0.8, 0.4, 1.4], scale: [0.5, 1.8, 0.5], note: "През 480 г. пр. Хр. атинският флот побеждава персите при Саламин." },
+              { id: "spear", model: "sarissa", label: "Копието на Александър", shape: "cone", color: "#b08d57", pos: [2.6, 1, -1], scale: [0.15, 2, 0.15], note: "Александър Македонски създава огромна държава – от Елада до Индия." },
+              { id: "alexandria", model: "lighthouse", label: "Фарът в Александрия", shape: "cylinder", color: "#e8e2d0", pos: [3.2, 1, 1.4], scale: [0.5, 2, 0.5], note: "Александрия в Египет е основана от Александър. Тя става център на елинистическата култура." }
             ]
           },
           questions: [
@@ -494,9 +494,9 @@ export default {
             setting: "field",
             objects: [
               { id: "theatre", model: "theatre", label: "Театърът в Епидавър", shape: "cylinder", color: "#d9c7a7", pos: [-2.6, 0.5, -0.6], scale: [2, 0.8, 2], note: "В театъра в Епидавър и шепотът от сцената се чува на последните редове." },
-              { id: "mask", place: "table", label: "Театрална маска", shape: "sphere", color: "#f2f2f2", pos: [-0.6, 1, 1.4], scale: [0.5, 0.6, 0.3], note: "Актьорите играят с маски. Има трагедии и комедии." },
-              { id: "discus", place: "table", label: "Диск", shape: "cylinder", color: "#b08d57", pos: [1.2, 0.2, -1.2], scale: [0.5, 0.08, 0.5], note: "Хвърлянето на диск е част от олимпийския петобой." },
-              { id: "wreath", place: "table", label: "Маслинов венец", shape: "torus", color: "#5d7a3a", pos: [2.6, 0.6, 1.2], scale: 0.5, note: "Победителят в Олимпия получава маслинов венец и голяма слава." },
+              { id: "mask", model: "mask", label: "Театрална маска", shape: "sphere", color: "#f2f2f2", pos: [-0.6, 1, 1.4], scale: [0.5, 0.6, 0.3], note: "Актьорите играят с маски. Има трагедии и комедии." },
+              { id: "discus", model: "discus", label: "Диск", shape: "cylinder", color: "#b08d57", pos: [1.2, 0.2, -1.2], scale: [0.5, 0.08, 0.5], note: "Хвърлянето на диск е част от олимпийския петобой." },
+              { id: "wreath", model: "wreathOlive", label: "Маслинов венец", shape: "torus", color: "#5d7a3a", pos: [2.6, 0.6, 1.2], scale: 0.5, note: "Победителят в Олимпия получава маслинов венец и голяма слава." },
               { id: "academy", model: "scroll", label: "Свитък от Академията", shape: "cylinder", color: "#e8d9b0", pos: [3.3, 0.4, -1], scale: [0.25, 1, 0.25], note: "В Атина Платон основава Академията, а Аристотел – Ликея." }
             ]
           },
@@ -529,11 +529,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "olympus", place: "ground", label: "Връх Олимп", shape: "cone", color: "#8a9a8a", pos: [-3, 1.2, -1], scale: [1.4, 2.4, 1.4], note: "Според елините главните богове живеят на връх Олимп." },
-              { id: "thunder", place: "table", label: "Мълнията на Зевс", shape: "cone", color: "#f1c40f", pos: [-1, 1.6, 1], scale: [0.2, 1, 0.2], note: "Зевс е върховният бог – владетел на небето и гръмотевиците." },
-              { id: "owl", place: "table", label: "Совата на Атина", shape: "sphere", color: "#8b7d6b", pos: [0.8, 0.5, -1.4], scale: 0.5, note: "Атина е богиня на мъдростта. Совата е неин символ." },
-              { id: "lyre", place: "table", label: "Лирата на Аполон", shape: "torus", color: "#d4af37", pos: [2.4, 0.8, 1.3], scale: 0.5, note: "Аполон е бог на светлината и изкуствата." },
-              { id: "wings", place: "table", label: "Крилата на Икар", shape: "plane", color: "#f5f0e0", pos: [3.2, 2, -1], scale: 1, note: "Икар лети с крила от пера и восък. Той се приближава до Слънцето, восъкът се топи и той пада." }
+              { id: "olympus", model: "peak", label: "Връх Олимп", shape: "cone", color: "#8a9a8a", pos: [-3, 1.2, -1], scale: [1.4, 2.4, 1.4], note: "Според елините главните богове живеят на връх Олимп." },
+              { id: "thunder", model: "bolt", label: "Мълнията на Зевс", shape: "cone", color: "#f1c40f", pos: [-1, 1.6, 1], scale: [0.2, 1, 0.2], note: "Зевс е върховният бог – владетел на небето и гръмотевиците." },
+              { id: "owl", model: "owl", label: "Совата на Атина", shape: "sphere", color: "#8b7d6b", pos: [0.8, 0.5, -1.4], scale: 0.5, note: "Атина е богиня на мъдростта. Совата е неин символ." },
+              { id: "lyre", model: "lyre", label: "Лирата на Аполон", shape: "torus", color: "#d4af37", pos: [2.4, 0.8, 1.3], scale: 0.5, note: "Аполон е бог на светлината и изкуствата." },
+              { id: "wings", model: "wings", label: "Крилата на Икар", shape: "plane", color: "#f5f0e0", pos: [3.2, 2, -1], scale: 1, note: "Икар лети с крила от пера и восък. Той се приближава до Слънцето, восъкът се топи и той пада." }
             ]
           },
           questions: [
@@ -606,8 +606,8 @@ export default {
               { id: "panagyurishte", model: "goldCup", label: "Ритон от Панагюрското съкровище", shape: "cone", color: "#d4af37", pos: [-3, 0.6, 0], scale: 0.7, note: "Панагюрското съкровище е от девет златни съда, открити през 1949 г." },
               { id: "valchitran", model: "treasure", label: "Съд от Вълчитрънското съкровище", shape: "cylinder", color: "#e0b84a", pos: [-1.2, 0.4, -1.4], scale: [0.7, 0.5, 0.7], note: "Вълчитрънското съкровище, открито край Плевен през 1924 г., тежи около 12,5 кг злато." },
               { id: "rogozen", model: "silverCup", label: "Сребърна фиала от Рогозен", shape: "cylinder", color: "#c0c0c0", pos: [0.6, 0.2, 1.4], scale: [0.7, 0.12, 0.7], note: "Рогозенското съкровище е от 165 сребърни съда, открити в Северозападна България." },
-              { id: "sveshtari", place: "table", label: "Свещарската гробница", shape: "sphere", color: "#8f7a5a", pos: [2.5, 0.6, -1.2], scale: 1.1, note: "Свещарската гробница е под закрилата на ЮНЕСКО. В нея има каменни женски фигури – кариатиди." },
-              { id: "lyre", place: "table", label: "Лирата на Орфей", shape: "torus", color: "#b08d57", pos: [3.2, 0.8, 1.4], scale: 0.6, note: "Според митовете песните на тракиеца Орфей омайват хора, животни и дори камъните." }
+              { id: "sveshtari", model: "tomb", label: "Свещарската гробница", shape: "sphere", color: "#8f7a5a", pos: [2.5, 0.6, -1.2], scale: 1.1, note: "Свещарската гробница е под закрилата на ЮНЕСКО. В нея има каменни женски фигури – кариатиди." },
+              { id: "lyre", model: "lyre", label: "Лирата на Орфей", shape: "torus", color: "#b08d57", pos: [3.2, 0.8, 1.4], scale: 0.6, note: "Според митовете песните на тракиеца Орфей омайват хора, животни и дори камъните." }
             ]
           },
           questions: [
@@ -635,11 +635,11 @@ export default {
         scene: {
           setting: "field",
           objects: [
-            { id: "wolf", place: "table", label: "Капитолийската вълчица", shape: "capsule", color: "#7a5a3a", pos: [-3, 0.5, 0], scale: [0.6, 1.2, 0.6], note: "Според легендата вълчица отглежда близнаците Ромул и Рем." },
+            { id: "wolf", model: "wolf", label: "Капитолийската вълчица", shape: "capsule", color: "#7a5a3a", pos: [-3, 0.5, 0], scale: [0.6, 1.2, 0.6], note: "Според легендата вълчица отглежда близнаците Ромул и Рем." },
             { id: "senate", model: "temple", label: "Сенатът", shape: "box", color: "#e8e2d0", pos: [-1, 0.8, -1.4], scale: [1.6, 1.2, 1], note: "В Римската република Сенатът има огромна власт." },
-            { id: "road", place: "ground", label: "Римски път", shape: "plane", color: "#8a8a7a", pos: [0.8, 0.05, 1.3], scale: [2.4, 1, 0.6], note: "Римските пътища свързват провинциите. Един от тях минава през Сердика и Филипопол." },
+            { id: "road", model: "roadRoman", label: "Римски път", shape: "plane", color: "#8a8a7a", pos: [0.8, 0.05, 1.3], scale: [2.4, 1, 0.6], note: "Римските пътища свързват провинциите. Един от тях минава през Сердика и Филипопол." },
             { id: "theatre", model: "theatre", label: "Античният театър в Пловдив", shape: "cylinder", color: "#d9c7a7", pos: [2.6, 0.5, -1], scale: [1.6, 0.7, 1.6], note: "Театърът във Филипопол (Пловдив) е построен през II век." },
-            { id: "chi_rho", place: "table", label: "Християнски знак", shape: "ring", color: "#d4af37", pos: [3.2, 1.4, 1.5], scale: 0.6, note: "През 313 г. християнството става разрешена религия в империята." }
+            { id: "chi_rho", model: "chiRho", label: "Християнски знак", shape: "ring", color: "#d4af37", pos: [3.2, 1.4, 1.5], scale: 0.6, note: "През 313 г. християнството става разрешена религия в империята." }
           ]
         },
         steps: [
@@ -672,10 +672,10 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "wolf", place: "table", label: "Капитолийската вълчица", shape: "capsule", color: "#7a5a3a", pos: [-3, 0.5, 0], scale: [0.6, 1.2, 0.6], note: "Според мита вълчица кърми изоставените близнаци Ромул и Рем." },
-              { id: "fasces", place: "table", label: "Ликторски сноп", shape: "cylinder", color: "#8b5a2b", pos: [-1, 0.8, -1.4], scale: [0.3, 1.6, 0.3], note: "Снопът от пръти с брадва е знак на властта на римските магистрати." },
+              { id: "wolf", model: "wolf", label: "Капитолийската вълчица", shape: "capsule", color: "#7a5a3a", pos: [-3, 0.5, 0], scale: [0.6, 1.2, 0.6], note: "Според мита вълчица кърми изоставените близнаци Ромул и Рем." },
+              { id: "fasces", model: "fasces", label: "Ликторски сноп", shape: "cylinder", color: "#8b5a2b", pos: [-1, 0.8, -1.4], scale: [0.3, 1.6, 0.3], note: "Снопът от пръти с брадва е знак на властта на римските магистрати." },
               { id: "senate", model: "temple", label: "Сенатът", shape: "box", color: "#e8e2d0", pos: [0.8, 0.8, 1.3], scale: [1.6, 1.2, 1], note: "Сенатът е съвет на най-знатните римляни. В републиката той ръководи политиката." },
-              { id: "laurel", place: "table", label: "Лавровият венец на Цезар", shape: "torus", color: "#5d7a3a", pos: [2.6, 0.6, -1], scale: 0.5, note: "Юлий Цезар завладява Галия и става диктатор. Убит е през 44 г. пр. Хр." },
+              { id: "laurel", model: "wreathLaurel", label: "Лавровият венец на Цезар", shape: "torus", color: "#5d7a3a", pos: [2.6, 0.6, -1], scale: 0.5, note: "Юлий Цезар завладява Галия и става диктатор. Убит е през 44 г. пр. Хр." },
               { id: "augustus", model: "statue", label: "Статуя на Октавиан Август", shape: "capsule", color: "#e0dcd0", pos: [3.2, 0.9, 1.5], scale: [0.5, 1.8, 0.5], note: "Октавиан Август е първият римски император (27 г. пр. Хр.)." }
             ]
           },
@@ -709,10 +709,10 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "toga", place: "table", label: "Тога на патриций", shape: "capsule", color: "#f5f0e0", pos: [-3, 0.8, 0], scale: [0.6, 1.6, 0.6], note: "Патрициите са знатните римски родове. От тях излизат сенаторите." },
-              { id: "bread", place: "table", label: "Хляб на плебей", shape: "sphere", color: "#c9a26b", pos: [-1, 0.3, 1.4], scale: [0.6, 0.35, 0.6], note: "Плебеите са свободни, но първоначално без политически права. С борба те ги извоюват." },
-              { id: "chain", place: "table", label: "Окови на роб", shape: "torus", color: "#6b6b6b", pos: [0.8, 0.3, -1.4], scale: 0.5, note: "Робите нямат права. Те са собственост на господаря си." },
-              { id: "gladius", place: "table", label: "Меч на гладиатор", shape: "box", color: "#8a8f99", pos: [2.6, 0.8, 1], scale: [0.12, 1.2, 0.12], note: "Тракиецът Спартак, гладиатор, води голямо робско въстание (73–71 г. пр. Хр.)." },
+              { id: "toga", model: "toga", label: "Тога на патриций", shape: "capsule", color: "#f5f0e0", pos: [-3, 0.8, 0], scale: [0.6, 1.6, 0.6], note: "Патрициите са знатните римски родове. От тях излизат сенаторите." },
+              { id: "bread", model: "bread", label: "Хляб на плебей", shape: "sphere", color: "#c9a26b", pos: [-1, 0.3, 1.4], scale: [0.6, 0.35, 0.6], note: "Плебеите са свободни, но първоначално без политически права. С борба те ги извоюват." },
+              { id: "chain", model: "shackles", label: "Окови на роб", shape: "torus", color: "#6b6b6b", pos: [0.8, 0.3, -1.4], scale: 0.5, note: "Робите нямат права. Те са собственост на господаря си." },
+              { id: "gladius", model: "swordGladius", label: "Меч на гладиатор", shape: "box", color: "#8a8f99", pos: [2.6, 0.8, 1], scale: [0.12, 1.2, 0.12], note: "Тракиецът Спартак, гладиатор, води голямо робско въстание (73–71 г. пр. Хр.)." },
               { id: "forum", place: "ground", label: "Римският форум", shape: "plane", color: "#d9c7a7", pos: [3, 0.05, -1.3], scale: 1.6, note: "Форумът е площадът на Рим. Там се търгува, съди и обсъждат държавните дела." }
             ]
           },
@@ -780,11 +780,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "trident", place: "table", label: "Тризъбецът на Нептун", shape: "cone", color: "#4a90d9", pos: [-3, 1, 0], scale: [0.2, 1.8, 0.2], note: "Нептун е бог на морето." },
-              { id: "flame", place: "table", label: "Огънят на Веста", shape: "cone", color: "#e67e22", pos: [-1, 0.5, -1.4], scale: 0.5, note: "Веста е богиня на домашното огнище. Жриците ѝ пазят свещения огън." },
-              { id: "helmet", place: "table", label: "Шлемът на Марс", shape: "sphere", color: "#b08d57", pos: [0.8, 0.5, 1.4], scale: 0.5, note: "Марс е бог на войната." },
+              { id: "trident", model: "trident", label: "Тризъбецът на Нептун", shape: "cone", color: "#4a90d9", pos: [-3, 1, 0], scale: [0.2, 1.8, 0.2], note: "Нептун е бог на морето." },
+              { id: "flame", model: "altarFire", label: "Огънят на Веста", shape: "cone", color: "#e67e22", pos: [-1, 0.5, -1.4], scale: 0.5, note: "Веста е богиня на домашното огнище. Жриците ѝ пазят свещения огън." },
+              { id: "helmet", model: "helmetRoman", label: "Шлемът на Марс", shape: "sphere", color: "#b08d57", pos: [0.8, 0.5, 1.4], scale: 0.5, note: "Марс е бог на войната." },
               { id: "bible", model: "book", label: "Библия", shape: "box", color: "#7a2e3a", pos: [2.6, 0.3, -1], scale: [0.7, 0.25, 0.9], note: "Библията се състои от Стария и Новия завет. Новият завет разказва за Исус Христос." },
-              { id: "chi_rho", place: "table", label: "Християнски знак", shape: "ring", color: "#d4af37", pos: [3.2, 1.4, 1.5], scale: 0.6, note: "През 313 г. Константин Велики разрешава християнството с Миланския едикт." }
+              { id: "chi_rho", model: "chiRho", label: "Християнски знак", shape: "ring", color: "#d4af37", pos: [3.2, 1.4, 1.5], scale: 0.6, note: "През 313 г. Константин Велики разрешава християнството с Миланския едикт." }
             ]
           },
           questions: [
