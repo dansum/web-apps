@@ -21,7 +21,7 @@ export default {
           objects: [
             { id: "huns", model: "rider", label: "Конник от степите", shape: "capsule", color: "#5a3e2b", pos: [-3.2, 0.6, 0], scale: [0.6, 1.2, 0.6], note: "През 375 г. хуните нахлуват в Европа и раздвижват много народи." },
             { id: "sophia", model: "church", label: "Църквата „Св. София“", shape: "sphere", color: "#c9b28a", pos: [-1, 0.9, -1.4], scale: [1.4, 1, 1.4], note: "„Св. София“ в Константинопол е построена при император Юстиниан I." },
-            { id: "crown", place: "table", label: "Короната на Карл Велики", shape: "torus", color: "#d4af37", pos: [0.8, 0.8, 1.4], scale: 0.5, note: "През 800 г. Карл Велики е коронясан за император в Рим." },
+            { id: "crown", model: "crownImperial", label: "Короната на Карл Велики", shape: "torus", color: "#d4af37", pos: [0.8, 0.8, 1.4], scale: 0.5, note: "През 800 г. Карл Велики е коронясан за император в Рим." },
             { id: "madara", model: "rider", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [2.6, 1.2, -1], scale: 1.4, note: "Мадарският конник е от началото на VIII век. Той е под закрилата на ЮНЕСКО." },
             { id: "book", model: "book", label: "Старобългарска книга", shape: "box", color: "#7a4a2a", pos: [3.2, 0.3, 1.6], scale: [0.8, 0.25, 0.6], note: "При Симеон в Преслав и Охрид се създават и превеждат много книги." }
           ]
@@ -57,7 +57,7 @@ export default {
               { id: "line", place: "ground", label: "Линия на времето V–XV в.", shape: "box", color: "#4a6fa5", pos: [0, 0.1, 0], scale: [7.5, 0.1, 0.3], note: "Европейското средновековие обхваща около хиляда години – от V до XV век." },
               { id: "rome", place: "ground", label: "Падането на Рим (476 г.)", shape: "box", color: "#bfb8a8", pos: [-3.2, 0.5, -1], scale: [0.6, 0.8, 0.6], note: "Краят на Западната Римска империя през 476 г. е началото на Средновековието." },
               { id: "castle", model: "fortGate", label: "Замък", shape: "box", color: "#8a8a7a", pos: [-1, 0.8, 1.3], scale: [1, 1.4, 1], note: "Замъците на феодалите са символ на епохата. Не е в мащаб." },
-              { id: "cathedral", place: "table", label: "Катедрала", shape: "cone", color: "#c9b28a", pos: [1, 1, -1.3], scale: [0.8, 2, 0.8], note: "Църквата е най-влиятелната сила в живота на средновековния човек. Не е в мащаб." },
+              { id: "cathedral", model: "gothic", label: "Катедрала", shape: "cone", color: "#c9b28a", pos: [1, 1, -1.3], scale: [0.8, 2, 0.8], note: "Църквата е най-влиятелната сила в живота на средновековния човек. Не е в мащаб." },
               { id: "constantinople", place: "ground", label: "Падането на Константинопол (1453 г.)", shape: "cylinder", color: "#7a2e3a", pos: [3.2, 0.6, 1], scale: [0.6, 1.2, 0.6], note: "Превземането на Константинопол от османците през 1453 г. е сред събитията в края на епохата." }
             ]
           },
@@ -126,9 +126,9 @@ export default {
             objects: [
               { id: "sophia", model: "church", label: "Църквата „Св. София“", shape: "sphere", color: "#c9b28a", pos: [-2.8, 1, 0], scale: [1.6, 1.1, 1.6], note: "Храмът „Св. София“ е завършен през 537 г. Куполът му е чудо на строителството." },
               { id: "code", model: "book", label: "Сборникът със закони на Юстиниан", shape: "box", color: "#7a2e3a", pos: [-0.6, 0.3, 1.4], scale: [0.8, 0.3, 1], note: "Юстиниан събира римските закони в един сборник. Той влияе на правото в Европа и днес." },
-              { id: "mosaic", place: "table", label: "Мозайка с императора", shape: "plane", color: "#d4af37", pos: [0.8, 1.2, -1.4], scale: 1.2, note: "Мозайката в Равена показва Юстиниан с ореол – знак, че властта му е от Бога." },
+              { id: "mosaic", model: "mosaic", label: "Мозайка с императора", shape: "plane", color: "#d4af37", pos: [0.8, 1.2, -1.4], scale: 1.2, note: "Мозайката в Равена показва Юстиниан с ореол – знак, че властта му е от Бога." },
               { id: "walls", model: "wall", label: "Стените на Константинопол", shape: "box", color: "#a89f8f", pos: [2.6, 0.7, 1], scale: [2, 1.4, 0.4], note: "Константинопол е столицата на Византия и най-големият град в Европа." },
-              { id: "ship", place: "table", label: "Византийски военен кораб", shape: "capsule", color: "#6b4423", pos: [3.2, 0.4, -1.4], scale: [0.5, 1.6, 0.5], note: "Армията на Юстиниан завладява Северна Африка и Италия." }
+              { id: "ship", model: "dromon", label: "Византийски военен кораб", shape: "capsule", color: "#6b4423", pos: [3.2, 0.4, -1.4], scale: [0.5, 1.6, 0.5], note: "Армията на Юстиниан завладява Северна Африка и Италия." }
             ]
           },
           questions: [
@@ -160,8 +160,8 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "map", place: "table", label: "Карта на Европа и Средиземноморието", shape: "plane", color: "#c9b28a", pos: [0, 0.05, 0], scale: 4, note: "Около 800 г. на картата се открояват Франкската империя, Византия, България и Халифатът." },
-              { id: "charlemagne", place: "table", label: "Короната на Карл Велики", shape: "torus", color: "#d4af37", pos: [-2.6, 0.8, -1.4], scale: 0.5, note: "На Коледа през 800 г. папата коронясва Карл Велики за император в Рим." },
+              { id: "map", model: "mapEurope", label: "Карта на Европа и Средиземноморието", shape: "plane", color: "#c9b28a", pos: [0, 0.05, 0], scale: 4, note: "Около 800 г. на картата се открояват Франкската империя, Византия, България и Халифатът." },
+              { id: "charlemagne", model: "crownImperial", label: "Короната на Карл Велики", shape: "torus", color: "#d4af37", pos: [-2.6, 0.8, -1.4], scale: 0.5, note: "На Коледа през 800 г. папата коронясва Карл Велики за император в Рим." },
               { id: "aachen", model: "church", label: "Параклисът в Аахен", shape: "cylinder", color: "#bfb8a8", pos: [-2.6, 0.6, 1.2], scale: [0.8, 1.2, 0.8], note: "Аахен е любимата резиденция на Карл Велики." },
               { id: "mosque", model: "mosque", label: "Джамия с минаре", shape: "cylinder", color: "#e8e2d0", pos: [2.8, 1, 1.2], scale: [0.4, 2, 0.4], note: "Арабите разпространяват исляма от Арабия до Испания и Средна Азия." },
               { id: "quran", model: "book", label: "Коранът", shape: "box", color: "#2e7d32", pos: [2.6, 0.3, -1.4], scale: [0.7, 0.25, 0.9], note: "Коранът е свещената книга на мюсюлманите." }
@@ -235,11 +235,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "cross", place: "table", label: "Кръстът на Борис I", shape: "box", color: "#d4af37", pos: [-3, 0.9, 0], scale: [0.2, 1.4, 0.2], note: "Княз Борис I покръства българите през 864 г." },
+              { id: "cross", model: "crossGold", label: "Кръстът на Борис I", shape: "box", color: "#d4af37", pos: [-3, 0.9, 0], scale: [0.2, 1.4, 0.2], note: "Княз Борис I покръства българите през 864 г." },
               { id: "basilica", model: "basilica", label: "Голямата базилика в Плиска", shape: "box", color: "#bfb8a8", pos: [-1, 0.8, -1.4], scale: [2, 1.2, 1], note: "Голямата базилика в Плиска е един от най-големите християнски храмове в Европа по онова време." },
               { id: "golden", model: "church", label: "Златната църква в Преслав", shape: "cylinder", color: "#e6c46a", pos: [0.8, 0.9, 1.3], scale: [0.9, 1.6, 0.9], note: "Златната (Кръглата) църква в Преслав е построена при Симеон." },
-              { id: "acheloos", place: "table", label: "Мечът от Ахелой", shape: "box", color: "#8a8f99", pos: [2.6, 0.9, -1], scale: [0.15, 1.6, 0.15], note: "През 917 г. Симеон побеждава византийците при Ахелой." },
-              { id: "crown", place: "table", label: "Царската корона", shape: "torus", color: "#d4af37", pos: [3.2, 0.6, 1.6], scale: 0.5, note: "Симеон приема титлата цар. При него България е най-силната държава в Югоизточна Европа." }
+              { id: "acheloos", model: "swordBulgar", label: "Мечът от Ахелой", shape: "box", color: "#8a8f99", pos: [2.6, 0.9, -1], scale: [0.15, 1.6, 0.15], note: "През 917 г. Симеон побеждава византийците при Ахелой." },
+              { id: "crown", model: "crownMedieval", label: "Царската корона", shape: "torus", color: "#d4af37", pos: [3.2, 0.6, 1.6], scale: 0.5, note: "Симеон приема титлата цар. При него България е най-силната държава в Югоизточна Европа." }
             ]
           },
           questions: [
@@ -311,10 +311,10 @@ export default {
             setting: "field",
             objects: [
               { id: "church", model: "church", label: "Църква", shape: "cylinder", color: "#d9c7a7", pos: [-3, 0.8, 0], scale: [0.9, 1.6, 0.9], note: "Християните се молят в църкви. Свещената им книга е Библията." },
-              { id: "icon", place: "table", label: "Икона", shape: "box", color: "#d4af37", pos: [-1, 0.8, 1.4], scale: [0.7, 1, 0.1], note: "Иконите изобразяват Христос, Богородица и светците." },
+              { id: "icon", model: "icon", label: "Икона", shape: "box", color: "#d4af37", pos: [-1, 0.8, 1.4], scale: [0.7, 1, 0.1], note: "Иконите изобразяват Христос, Богородица и светците." },
               { id: "mosque", model: "mosque", label: "Джамия", shape: "sphere", color: "#e8e2d0", pos: [1, 0.8, -1.4], scale: [1.2, 0.9, 1.2], note: "Мюсюлманите се молят в джамии, обърнати към Мека." },
-              { id: "kaaba", place: "ground", label: "Каабата в Мека", shape: "box", color: "#222222", pos: [2.8, 0.6, 1.2], scale: [0.9, 1, 0.9], note: "Мека е свещеният град на исляма. Поклонението в Мека е задължение на мюсюлманина." },
-              { id: "bread", place: "table", label: "Хляб за бедните", shape: "sphere", color: "#c9a26b", pos: [3.2, 0.3, -1.2], scale: [0.5, 0.3, 0.5], note: "И християнството, и ислямът учат на милосърдие и помощ за бедните." }
+              { id: "kaaba", model: "kaaba", label: "Каабата в Мека", shape: "box", color: "#222222", pos: [2.8, 0.6, 1.2], scale: [0.9, 1, 0.9], note: "Мека е свещеният град на исляма. Поклонението в Мека е задължение на мюсюлманина." },
+              { id: "bread", model: "bread", label: "Хляб за бедните", shape: "sphere", color: "#c9a26b", pos: [3.2, 0.3, -1.2], scale: [0.5, 0.3, 0.5], note: "И християнството, и ислямът учат на милосърдие и помощ за бедните." }
             ]
           },
           questions: [
@@ -347,11 +347,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "cross", place: "table", label: "Кръст на свещеник", shape: "box", color: "#d4af37", pos: [-3, 0.9, 0], scale: [0.2, 1.4, 0.2], note: "Духовенството се моли за всички. Това е първото съсловие." },
-              { id: "sword", place: "table", label: "Меч на рицар", shape: "box", color: "#8a8f99", pos: [-1, 0.9, -1.4], scale: [0.15, 1.6, 0.15], note: "Рицарите воюват и пазят земята. Те са второто съсловие." },
-              { id: "plough", place: "table", label: "Рало на селянин", shape: "capsule", color: "#6b4423", pos: [0.8, 0.3, 1.3], scale: [0.3, 1.1, 0.3], note: "Селяните работят и изхранват всички. Те са най-многобройни." },
+              { id: "cross", model: "crossWood", label: "Кръст на свещеник", shape: "box", color: "#d4af37", pos: [-3, 0.9, 0], scale: [0.2, 1.4, 0.2], note: "Духовенството се моли за всички. Това е първото съсловие." },
+              { id: "sword", model: "swordKnight", label: "Меч на рицар", shape: "box", color: "#8a8f99", pos: [-1, 0.9, -1.4], scale: [0.15, 1.6, 0.15], note: "Рицарите воюват и пазят земята. Те са второто съсловие." },
+              { id: "plough", model: "plough", label: "Рало на селянин", shape: "capsule", color: "#6b4423", pos: [0.8, 0.3, 1.3], scale: [0.3, 1.1, 0.3], note: "Селяните работят и изхранват всички. Те са най-многобройни." },
               { id: "fief", place: "ground", label: "Феод", shape: "plane", color: "#6f8f5a", pos: [2.6, 0.05, -1], scale: 1.6, note: "Феодът е земя, която сеньорът дава на васала си срещу служба." },
-              { id: "tournament", place: "table", label: "Знаме от рицарски турнир", shape: "plane", color: "#c0392b", pos: [3.2, 1.2, 1.5], scale: 0.8, note: "Рицарските турнири са любимо развлечение на знатните." }
+              { id: "tournament", model: "flagKnight", label: "Знаме от рицарски турнир", shape: "plane", color: "#c0392b", pos: [3.2, 1.2, 1.5], scale: 0.8, note: "Рицарските турнири са любимо развлечение на знатните." }
             ]
           },
           questions: [
@@ -378,11 +378,11 @@ export default {
         scene: {
           setting: "field",
           objects: [
-            { id: "cathedral", place: "table", label: "Готическа катедрала", shape: "cone", color: "#c9b28a", pos: [-3, 1.2, -0.5], scale: [0.9, 2.4, 0.9], note: "Готическите катедрали с високите си кули и витражи са гордост на средновековните градове." },
-            { id: "crusader", place: "table", label: "Щит на кръстоносец", shape: "cylinder", color: "#f2f2f2", pos: [-1, 0.6, 1.4], scale: [0.8, 0.1, 0.8], note: "Кръстоносните походи започват през 1096 г." },
+            { id: "cathedral", model: "gothic", label: "Готическа катедрала", shape: "cone", color: "#c9b28a", pos: [-3, 1.2, -0.5], scale: [0.9, 2.4, 0.9], note: "Готическите катедрали с високите си кули и витражи са гордост на средновековните градове." },
+            { id: "crusader", model: "shieldCrusader", label: "Щит на кръстоносец", shape: "cylinder", color: "#f2f2f2", pos: [-1, 0.6, 1.4], scale: [0.8, 0.1, 0.8], note: "Кръстоносните походи започват през 1096 г." },
             { id: "tsarevets", model: "fortGate", label: "Крепостта Царевец", shape: "box", color: "#a89f8f", pos: [1, 0.8, -1.3], scale: [1.6, 1.4, 1.2], note: "Царевец е сърцето на Търновград – столицата на Асеневци." },
             { id: "gospel", model: "book", label: "Лондонското четвероевангелие", shape: "box", color: "#7a2e3a", pos: [2.6, 0.3, 1.2], scale: [0.7, 0.3, 0.9], note: "Четвероевангелието на цар Иван Александър е украсено с 366 миниатюри." },
-            { id: "cannon", place: "table", label: "Османско оръдие", shape: "cylinder", color: "#5a5a5a", pos: [3.3, 0.4, -1.3], scale: [0.4, 1.4, 0.4], note: "През 1453 г. османците превземат Константинопол." }
+            { id: "cannon", model: "cannon", label: "Османско оръдие", shape: "cylinder", color: "#5a5a5a", pos: [3.3, 0.4, -1.3], scale: [0.4, 1.4, 0.4], note: "През 1453 г. османците превземат Константинопол." }
           ]
         },
         steps: [
@@ -414,7 +414,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "hastings", place: "ground", label: "Бойното поле при Хейстингс", shape: "plane", color: "#6f8f5a", pos: [-3, 0.05, 0], scale: 1.4, note: "През 1066 г. Уилям Завоевателя побеждава при Хейстингс и става крал на Англия." },
+              { id: "hastings", model: "battlefield", label: "Бойното поле при Хейстингс", shape: "plane", color: "#6f8f5a", pos: [-3, 0.05, 0], scale: 1.4, note: "През 1066 г. Уилям Завоевателя побеждава при Хейстингс и става крал на Англия." },
               { id: "domesday", model: "book", label: "„Книгата на Страшния съд“", shape: "box", color: "#7a4a2a", pos: [-1, 0.3, -1.4], scale: [0.8, 0.3, 1], note: "Уилям I заповядва да се опишат всички земи и имоти в Англия (1086 г.)." },
               { id: "charter", model: "scroll", label: "Великата харта на свободите", shape: "box", color: "#e8d9b0", pos: [0.8, 0.2, 1.3], scale: [0.9, 0.05, 1.1], note: "През 1215 г. английските барони принуждават крал Джон да подпише Великата харта на свободите." },
               { id: "parliament", model: "govBuilding", label: "Английският парламент", shape: "box", color: "#8b2f2f", pos: [2.6, 0.7, -1], scale: [1.4, 1.2, 1], note: "Парламентът в Англия събира представители на съсловията." },
@@ -450,7 +450,7 @@ export default {
             setting: "field",
             objects: [
               { id: "clermont", place: "ground", label: "Призивът в Клермон", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.1, 0.3], note: "През 1095 г. в Клермон папа Урбан II призовава рицарите да тръгнат към Йерусалим." },
-              { id: "shield", place: "table", label: "Щит с червен кръст", shape: "cylinder", color: "#f2f2f2", pos: [-1, 0.6, 1.4], scale: [0.8, 0.1, 0.8], note: "Кръстоносците пришиват кръст на дрехите си. Оттам идва името им." },
+              { id: "shield", model: "shieldCrusader", label: "Щит с червен кръст", shape: "cylinder", color: "#f2f2f2", pos: [-1, 0.6, 1.4], scale: [0.8, 0.1, 0.8], note: "Кръстоносците пришиват кръст на дрехите си. Оттам идва името им." },
               { id: "jerusalem", place: "table", label: "Йерусалим", shape: "box", color: "#d8c08a", pos: [0.8, 0.7, -1.4], scale: [1.4, 1.2, 1], note: "През 1099 г. участниците в Първия кръстоносен поход превземат Йерусалим." },
               { id: "venice", model: "ship", label: "Венециански кораб", shape: "capsule", color: "#6b4423", pos: [2.6, 0.4, 1.2], scale: [0.5, 1.6, 0.5], note: "Италианските търговски градове, като Венеция, забогатяват от походите." },
               { id: "spices", model: "spices", label: "Торба с подправки", shape: "sphere", color: "#c0392b", pos: [3.2, 0.4, -1.2], scale: 0.5, note: "В Европа стават по-известни подправки, захар и коприна от Изтока." }
@@ -487,10 +487,10 @@ export default {
             setting: "field",
             objects: [
               { id: "church", model: "church", label: "Църквата „Св. Димитър“ в Търново", shape: "cylinder", color: "#c9a27a", pos: [-3, 0.7, 0], scale: [0.8, 1.4, 0.8], note: "При освещаването на тази църква през 1185 г. Асен и Петър обявяват въстание." },
-              { id: "crown", place: "table", label: "Короната от папата", shape: "torus", color: "#d4af37", pos: [-1, 0.6, 1.4], scale: 0.5, note: "Калоян сключва уния с Рим и през 1204 г. получава царска корона от папата." },
+              { id: "crown", model: "crownWestern", label: "Короната от папата", shape: "torus", color: "#d4af37", pos: [-1, 0.6, 1.4], scale: 0.5, note: "Калоян сключва уния с Рим и през 1204 г. получава царска корона от папата." },
               { id: "tsarevets", model: "fortGate", label: "Царевец", shape: "box", color: "#a89f8f", pos: [0.8, 0.8, -1.4], scale: [1.6, 1.4, 1.2], note: "Търновград е столицата на Асеневци." },
               { id: "column", model: "inscribedColumn", label: "Колоната на Иван Асен II", shape: "cylinder", color: "#bfb8a8", pos: [2.6, 1, 1.2], scale: [0.4, 2, 0.4], note: "Надписът на колоната в църквата „Св. Четиридесет мъченици“ разказва за победата при Клокотница (1230 г.)." },
-              { id: "ring", place: "table", label: "Сватбен пръстен", shape: "torus", color: "#e6c46a", pos: [3.3, 0.4, -1.2], scale: 0.35, note: "Иван Асен II сключва бракове на децата си с владетели от съседни държави – това е дипломация." }
+              { id: "ring", model: "ring", label: "Сватбен пръстен", shape: "torus", color: "#e6c46a", pos: [3.3, 0.4, -1.2], scale: 0.35, note: "Иван Асен II сключва бракове на децата си с владетели от съседни държави – това е дипломация." }
             ]
           },
           questions: [
@@ -601,9 +601,9 @@ export default {
             objects: [
               { id: "rome", model: "basilica", label: "Базилика в Рим", shape: "sphere", color: "#e0dcd0", pos: [-3, 0.8, 0], scale: [1.2, 0.9, 1.2], note: "Католическата църква е водена от папата в Рим." },
               { id: "constantinople", model: "church", label: "Патриаршията в Константинопол", shape: "sphere", color: "#c9b28a", pos: [-1, 0.8, -1.4], scale: [1.2, 0.9, 1.2], note: "Православните църкви признават патриарха в Константинопол за пръв по чест." },
-              { id: "templar", place: "table", label: "Щит на тамплиер", shape: "cylinder", color: "#f2f2f2", pos: [0.8, 0.6, 1.4], scale: [0.7, 0.1, 0.7], note: "Тамплиерите са рицарски орден. Те пазят поклонниците по пътя към Йерусалим." },
-              { id: "monk", place: "table", label: "Расо на францисканец", shape: "capsule", color: "#7a5a3a", pos: [2.6, 0.7, -1], scale: [0.5, 1.4, 0.5], note: "Францисканците са монашески орден. Те живеят в бедност и проповядват сред хората." },
-              { id: "shell", place: "table", label: "Мида на поклонник", shape: "sphere", color: "#f5e6c8", pos: [3.2, 0.3, 1.5], scale: [0.4, 0.15, 0.4], note: "Мидата е знак на поклонниците, отиващи в Сантяго де Компостела." }
+              { id: "templar", model: "shieldCrusader", label: "Щит на тамплиер", shape: "cylinder", color: "#f2f2f2", pos: [0.8, 0.6, 1.4], scale: [0.7, 0.1, 0.7], note: "Тамплиерите са рицарски орден. Те пазят поклонниците по пътя към Йерусалим." },
+              { id: "monk", model: "cassock", label: "Расо на францисканец", shape: "capsule", color: "#7a5a3a", pos: [2.6, 0.7, -1], scale: [0.5, 1.4, 0.5], note: "Францисканците са монашески орден. Те живеят в бедност и проповядват сред хората." },
+              { id: "shell", model: "shell", label: "Мида на поклонник", shape: "sphere", color: "#f5e6c8", pos: [3.2, 0.3, 1.5], scale: [0.4, 0.15, 0.4], note: "Мидата е знак на поклонниците, отиващи в Сантяго де Компостела." }
             ]
           },
           questions: [
@@ -637,9 +637,9 @@ export default {
             objects: [
               { id: "boyana", model: "church", label: "Боянската църква", shape: "cylinder", color: "#c9a27a", pos: [-3, 0.7, 0], scale: [0.8, 1.4, 0.8], note: "Стенописите в Боянската църква са от 1259 г. Лицата на светците са живи и човешки." },
               { id: "gospel", model: "book", label: "Лондонското четвероевангелие", shape: "box", color: "#7a2e3a", pos: [-1, 0.3, 1.4], scale: [0.7, 0.3, 0.9], note: "Създадено е за цар Иван Александър през 1355–1356 г. Днес е в Британската библиотека в Лондон." },
-              { id: "ivanovo", place: "ground", label: "Ивановските скални църкви", shape: "box", color: "#9a8a6a", pos: [0.8, 1, -1.4], scale: [1.6, 1.6, 0.6], note: "Скалните църкви край Русе са изписани с ценни стенописи от XIV век." },
+              { id: "ivanovo", model: "rockChurch", label: "Ивановските скални църкви", shape: "box", color: "#9a8a6a", pos: [0.8, 1, -1.4], scale: [1.6, 1.6, 0.6], note: "Скалните църкви край Русе са изписани с ценни стенописи от XIV век." },
               { id: "nessebar", model: "church", label: "Църква в Несебър", shape: "box", color: "#b5651d", pos: [2.6, 0.6, 1.2], scale: [1, 1.2, 0.8], note: "Старият Несебър е под закрилата на ЮНЕСКО заради своите средновековни църкви." },
-              { id: "evtimiy", place: "table", label: "Перото на патриарх Евтимий", shape: "cone", color: "#f5f0e0", pos: [3.2, 0.6, -1.2], scale: [0.15, 1, 0.15], note: "Патриарх Евтимий уеднаквява правописа и поправя преводите на църковните книги." }
+              { id: "evtimiy", model: "quill", label: "Перото на патриарх Евтимий", shape: "cone", color: "#f5f0e0", pos: [3.2, 0.6, -1.2], scale: [0.15, 1, 0.15], note: "Патриарх Евтимий уеднаквява правописа и поправя преводите на църковните книги." }
             ]
           },
           questions: [
@@ -701,7 +701,7 @@ export default {
         scene: {
           setting: "field",
           objects: [
-            { id: "tughra", place: "table", label: "Тугра на султана", shape: "plane", color: "#d4af37", pos: [-3, 1.2, 0], scale: 1, note: "Туграта е подписът-знак на султана. Неговата власт е неограничена." },
+            { id: "tughra", model: "scroll", label: "Тугра на султана", shape: "plane", color: "#d4af37", pos: [-3, 1.2, 0], scale: 1, note: "Туграта е подписът-знак на султана. Неговата власт е неограничена." },
             { id: "village", model: "medievalHouse", label: "Българско село", shape: "box", color: "#8b5a2b", pos: [-1, 0.5, 1.4], scale: [1.2, 0.9, 1], note: "Повечето българи живеят в села и се занимават със земеделие и скотовъдство." },
             { id: "mosque", model: "mosque", label: "Джамия в града", shape: "cylinder", color: "#e8e2d0", pos: [0.8, 1, -1.4], scale: [0.4, 2, 0.4], note: "В градовете се строят джамии, бани и чаршии." },
             { id: "forest", model: "tree", label: "Хайдушка гора", shape: "cone", color: "#2e7d32", pos: [2.6, 0.9, 1.2], scale: 1.2, note: "Хайдутите се крият в планините и се бият срещу насилието на властта." },
@@ -737,10 +737,10 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "sultan", place: "table", label: "Тюрбанът на султана", shape: "sphere", color: "#f5f0e0", pos: [-3, 1, 0], scale: 0.6, note: "Султанът е върховен владетел с неограничена власт." },
+              { id: "sultan", model: "turban", label: "Тюрбанът на султана", shape: "sphere", color: "#f5f0e0", pos: [-3, 1, 0], scale: 0.6, note: "Султанът е върховен владетел с неограничена власт." },
               { id: "divan", place: "ground", label: "Диванът", shape: "box", color: "#8b2f2f", pos: [-1, 0.5, -1.4], scale: [1.4, 0.6, 1], note: "Диванът е съветът на султана. Ръководи го великият везир." },
-              { id: "spahi", place: "table", label: "Копието на спахия", shape: "cone", color: "#b08d57", pos: [0.6, 1, 1.4], scale: [0.15, 2, 0.15], note: "Спахиите са конници. За военната си служба получават приходите от земи – тимари." },
-              { id: "janissary", place: "table", label: "Шапката на еничар", shape: "cylinder", color: "#f2f2f2", pos: [2.4, 0.6, -1.1], scale: [0.4, 1, 0.4], note: "Еничарите са пехота. Част от тях са християнски момчета, взети с „кръвния данък“." },
+              { id: "spahi", model: "lance", label: "Копието на спахия", shape: "cone", color: "#b08d57", pos: [0.6, 1, 1.4], scale: [0.15, 2, 0.15], note: "Спахиите са конници. За военната си служба получават приходите от земи – тимари." },
+              { id: "janissary", model: "janissaryHat", label: "Шапката на еничар", shape: "cylinder", color: "#f2f2f2", pos: [2.4, 0.6, -1.1], scale: [0.4, 1, 0.4], note: "Еничарите са пехота. Част от тях са християнски момчета, взети с „кръвния данък“." },
               { id: "kadi", model: "scroll", label: "Свитък на кадията", shape: "cylinder", color: "#e8d9b0", pos: [3.2, 0.4, 1.4], scale: [0.25, 1, 0.25], note: "Кадията е съдия. Той съди по ислямското право." }
             ]
           },
@@ -772,11 +772,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "forest", place: "ground", label: "Хайдушко леговище", shape: "cone", color: "#2e7d32", pos: [-3, 0.9, 0], scale: 1.2, note: "Хайдутите действат от пролетта, „от Гергьовден“, до есента, „до Димитровден“." },
-              { id: "tarnovo", place: "table", label: "Знаме на Търновското въстание", shape: "plane", color: "#c0392b", pos: [-1, 1.2, -1.4], scale: 0.9, note: "Първото Търновско въстание е през 1598 г., а второто – през 1686 г." },
+              { id: "forest", model: "hut", label: "Хайдушко леговище", shape: "cone", color: "#2e7d32", pos: [-3, 0.9, 0], scale: 1.2, note: "Хайдутите действат от пролетта, „от Гергьовден“, до есента, „до Димитровден“." },
+              { id: "tarnovo", model: "flagCross", label: "Знаме на Търновското въстание", shape: "plane", color: "#c0392b", pos: [-1, 1.2, -1.4], scale: 0.9, note: "Първото Търновско въстание е през 1598 г., а второто – през 1686 г." },
               { id: "chiprovtsi", place: "table", label: "Чипровци", shape: "box", color: "#8a8a7a", pos: [0.8, 0.6, 1.3], scale: [1.2, 1, 0.9], note: "Чипровското въстание (1688 г.) е в Северозападна България." },
-              { id: "gusla", place: "table", label: "Гусла", shape: "capsule", color: "#a0703c", pos: [2.6, 0.5, -1], scale: [0.4, 1, 0.4], note: "Песните за Крали Марко и за хайдутите се пеят под звуците на гусла и гайда." },
-              { id: "song", place: "table", label: "Песента „Даваш ли, даваш, Балканджи Йово“", shape: "box", color: "#e8d9b0", pos: [3.2, 0.3, 1.5], scale: [0.7, 0.05, 0.9], note: "Песента разказва за момък, който не дава любимата си и вярата си дори с цената на живота." }
+              { id: "gusla", model: "gusla", label: "Гусла", shape: "capsule", color: "#a0703c", pos: [2.6, 0.5, -1], scale: [0.4, 1, 0.4], note: "Песните за Крали Марко и за хайдутите се пеят под звуците на гусла и гайда." },
+              { id: "song", model: "sheetMusic", label: "Песента „Даваш ли, даваш, Балканджи Йово“", shape: "box", color: "#e8d9b0", pos: [3.2, 0.3, 1.5], scale: [0.7, 0.05, 0.9], note: "Песента разказва за момък, който не дава любимата си и вярата си дори с цената на живота." }
             ]
           },
           questions: [
@@ -807,7 +807,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "map", place: "table", label: "Карта на преселенията", shape: "plane", color: "#c9b28a", pos: [0, 0.05, 0], scale: 3.6, note: "Картата показва потоците на хора към българските земи и от тях." },
+              { id: "map", model: "mapMigrations", label: "Карта на преселенията", shape: "plane", color: "#c9b28a", pos: [0, 0.05, 0], scale: 3.6, note: "Картата показва потоците на хора към българските земи и от тях." },
               { id: "anatolia", place: "table", label: "Стрелка от Мала Азия", shape: "cone", color: "#c0392b", pos: [3, 0.4, 1.6], scale: [0.4, 1, 0.4], note: "От Мала Азия в Тракия и Североизточна България се заселват мюсюлмани, сред тях юруци-скотовъдци." },
               { id: "north", place: "table", label: "Стрелка към Влашко и Банат", shape: "cone", color: "#4a6fa5", pos: [-2.6, 0.4, -1.8], scale: [0.4, 1, 0.4], note: "След Чипровското въстание (1688 г.) много българи католици се преселват във Влашко и Банат." },
               { id: "mountains", model: "town", label: "Планински селища", shape: "cone", color: "#5d7a4a", pos: [-1.4, 0.8, 1.6], scale: 1, note: "Част от българите се изтеглят от равнините в планините, по-далеч от пътищата и властта." },
@@ -847,8 +847,8 @@ export default {
               { id: "house", model: "medievalHouse", label: "Селска къща", shape: "box", color: "#8b5a2b", pos: [-3, 0.5, 0], scale: [1.2, 1, 1], note: "Голямото семейство живее заедно. Децата учат езика, песните и обичаите от родителите си." },
               { id: "bazaar", model: "stall", label: "Чаршия", shape: "box", color: "#c9a26b", pos: [-1, 0.4, -1.4], scale: [1.6, 0.8, 0.8], note: "В градската чаршия работят занаятчии и търговци от различни вери." },
               { id: "banya", model: "mosque", label: "Баня баши джамия", shape: "sphere", color: "#e8e2d0", pos: [0.8, 0.7, 1.3], scale: [1, 0.8, 1], note: "Баня баши джамия в София е построена през XVI век." },
-              { id: "synagogue", place: "table", label: "Свещник на синагога", shape: "cylinder", color: "#d4af37", pos: [2.6, 0.6, -1], scale: [0.3, 1.2, 0.3], note: "Евреите се молят в синагоги и празнуват Пасха (Песах)." },
-              { id: "kozunak", place: "table", label: "Великденски яйца", shape: "sphere", color: "#c0392b", pos: [3.2, 0.3, 1.6], scale: 0.4, note: "Християните празнуват Великден и Коледа. Мюсюлманите – Рамазан байрам и Курбан байрам." }
+              { id: "synagogue", model: "menorah", label: "Свещник на синагога", shape: "cylinder", color: "#d4af37", pos: [2.6, 0.6, -1], scale: [0.3, 1.2, 0.3], note: "Евреите се молят в синагоги и празнуват Пасха (Песах)." },
+              { id: "kozunak", model: "eggs", label: "Великденски яйца", shape: "sphere", color: "#c0392b", pos: [3.2, 0.3, 1.6], scale: 0.4, note: "Християните празнуват Великден и Коледа. Мюсюлманите – Рамазан байрам и Курбан байрам." }
             ]
           },
           questions: [

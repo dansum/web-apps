@@ -20,7 +20,7 @@ export default {
           setting: "field",
           objects: [
             { id: "caravel", model: "ship", label: "Каравела", shape: "capsule", color: "#8d6e63", pos: [-3, 0.5, -1], scale: [0.6, 0.6, 1.6], note: "С леките и бързи каравели португалци и испанци преплават океаните." },
-            { id: "globe", place: "table", label: "Глобус", shape: "sphere", color: "#4a90c2", pos: [-1, 0.9, 1.2], scale: 0.8, note: "След околосветското плаване на експедицията на Магелан (1519 – 1522 г.) е доказано, че Земята е кръгла и може да се обиколи." },
+            { id: "globe", model: "globe", label: "Глобус", shape: "sphere", color: "#4a90c2", pos: [-1, 0.9, 1.2], scale: 0.8, note: "След околосветското плаване на експедицията на Магелан (1519 – 1522 г.) е доказано, че Земята е кръгла и може да се обиколи." },
             { id: "david", model: "statue", label: "Статуя на Давид", shape: "capsule", color: "#eeeeee", pos: [1.2, 1, -1.5], scale: [0.5, 1.6, 0.5], note: "„Давид“ на Микеланджело прославя силата и красотата на човека." },
             { id: "theses", model: "scroll", label: "95-те тезиса", shape: "plane", color: "#e8d9b0", pos: [3, 1, 1], scale: [0.8, 1, 1], note: "През 1517 г. Мартин Лутер обявява своите 95 тезиса срещу продажбата на индулгенции." },
             { id: "versailles", model: "govBuilding", label: "Дворецът Версай", shape: "box", color: "#f0d9a0", pos: [0.5, 0.5, 3], scale: [2.4, 0.8, 0.8], note: "Луи XIV превръща Версай в символ на абсолютната монархия." }
@@ -56,10 +56,10 @@ export default {
             setting: "field",
             objects: [
               { id: "timeline", place: "ground", label: "Линия на времето", shape: "box", color: "#8d6e63", pos: [0, 0.1, -2], scale: [6, 0.1, 0.3], note: "Новото време обхваща периода от края на XV – началото на XVI в. до Първата световна война (1914 г.)." },
-              { id: "press", place: "table", label: "Печатна преса", shape: "box", color: "#6d4c41", pos: [-3, 0.5, 0.5], scale: [0.9, 1, 0.9], note: "Печатната преса на Гутенберг (средата на XV в.) прави книгите достъпни и разпространява идеите." },
-              { id: "map", place: "table", label: "Карта на света", shape: "plane", color: "#a5d6a7", pos: [-0.8, 0.05, 1.5], scale: [1.8, 1, 1.2], note: "Европейците излизат извън Европа и свързват континентите." },
+              { id: "press", model: "press", label: "Печатна преса", shape: "box", color: "#6d4c41", pos: [-3, 0.5, 0.5], scale: [0.9, 1, 0.9], note: "Печатната преса на Гутенберг (средата на XV в.) прави книгите достъпни и разпространява идеите." },
+              { id: "map", model: "mapWorld", label: "Карта на света", shape: "plane", color: "#a5d6a7", pos: [-0.8, 0.05, 1.5], scale: [1.8, 1, 1.2], note: "Европейците излизат извън Европа и свързват континентите." },
               { id: "engine", model: "engine", label: "Парна машина", shape: "cylinder", color: "#455a64", pos: [1.5, 0.6, 0], scale: [0.6, 1.2, 0.6], note: "Индустриалната революция променя начина на производство и живот." },
-              { id: "crescent", place: "table", label: "Османски полумесец", shape: "torus", color: "#c62828", pos: [3, 0.8, 2], scale: 0.5, note: "През по-голямата част от Новото време българите живеят в Османската империя." }
+              { id: "crescent", model: "flagOttoman", label: "Османски полумесец", shape: "torus", color: "#c62828", pos: [3, 0.8, 2], scale: 0.5, note: "През по-голямата част от Новото време българите живеят в Османската империя." }
             ]
           },
           questions: [
@@ -126,11 +126,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "mona", place: "table", label: "„Мона Лиза“", shape: "plane", color: "#8d7b4a", pos: [-3, 1.2, -1], scale: [0.8, 1, 1], note: "Портретът е дело на Леонардо да Винчи – художник, учен и изобретател." },
-              { id: "david", place: "table", label: "„Давид“", shape: "capsule", color: "#eeeeee", pos: [-1, 1, 1], scale: [0.5, 1.6, 0.5], note: "Микеланджело извайва „Давид“ от един мраморен блок." },
-              { id: "school", place: "table", label: "„Атинската школа“", shape: "plane", color: "#c5a880", pos: [1.2, 1.2, -1.5], scale: [1.4, 1, 1], note: "Рафаело рисува древните мислители като събрани в една зала." },
-              { id: "quill", place: "table", label: "Перо и мастилница", shape: "cone", color: "#fafafa", pos: [3, 0.5, 1], scale: [0.3, 1, 0.3], note: "Шекспир пише „Хамлет“, а Сервантес – „Дон Кихот“." },
-              { id: "vitruvian", place: "table", label: "Човекът в кръг", shape: "ring", color: "#d4af37", pos: [0.5, 1, 3], scale: 0.8, note: "Рисунката на Леонардо показва идеалните пропорции на човека – символ на хуманизма." }
+              { id: "mona", model: "paintMonaLisa", label: "„Мона Лиза“", shape: "plane", color: "#8d7b4a", pos: [-3, 1.2, -1], scale: [0.8, 1, 1], note: "Портретът е дело на Леонардо да Винчи – художник, учен и изобретател." },
+              { id: "david", model: "statue", label: "„Давид“", shape: "capsule", color: "#eeeeee", pos: [-1, 1, 1], scale: [0.5, 1.6, 0.5], note: "Микеланджело извайва „Давид“ от един мраморен блок." },
+              { id: "school", model: "paintAthens", label: "„Атинската школа“", shape: "plane", color: "#c5a880", pos: [1.2, 1.2, -1.5], scale: [1.4, 1, 1], note: "Рафаело рисува древните мислители като събрани в една зала." },
+              { id: "quill", model: "quill", label: "Перо и мастилница", shape: "cone", color: "#fafafa", pos: [3, 0.5, 1], scale: [0.3, 1, 0.3], note: "Шекспир пише „Хамлет“, а Сервантес – „Дон Кихот“." },
+              { id: "vitruvian", model: "vitruvian", label: "Човекът в кръг", shape: "ring", color: "#d4af37", pos: [0.5, 1, 3], scale: 0.8, note: "Рисунката на Леонардо показва идеалните пропорции на човека – символ на хуманизма." }
             ]
           },
           questions: [
@@ -163,8 +163,8 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "door", place: "table", label: "Вратата на църквата във Витенберг", shape: "box", color: "#6d4c41", pos: [-3, 1, -1], scale: [1, 2, 0.2], note: "Според преданието Лутер заковава тезисите си на вратата на църквата във Витенберг през 1517 г." },
-              { id: "indulgence", place: "table", label: "Индулгенция", shape: "box", color: "#e8d9b0", pos: [-1, 0.2, 1], scale: [0.6, 0.1, 0.8], note: "Индулгенцията е грамота, която обещава опрощаване на греховете срещу пари." },
+              { id: "door", model: "churchDoor", label: "Вратата на църквата във Витенберг", shape: "box", color: "#6d4c41", pos: [-3, 1, -1], scale: [1, 2, 0.2], note: "Според преданието Лутер заковава тезисите си на вратата на църквата във Витенберг през 1517 г." },
+              { id: "indulgence", model: "scroll", label: "Индулгенция", shape: "box", color: "#e8d9b0", pos: [-1, 0.2, 1], scale: [0.6, 0.1, 0.8], note: "Индулгенцията е грамота, която обещава опрощаване на греховете срещу пари." },
               { id: "bible", model: "book", label: "Библия на немски език", shape: "box", color: "#4e342e", pos: [1.2, 0.3, -1.2], scale: [0.7, 0.3, 0.9], note: "Лутер превежда Библията на немски, за да може всеки да я чете." },
               { id: "jesuit", place: "table", label: "Знак на йезуитите", shape: "torus", color: "#212121", pos: [3, 0.6, 1], scale: 0.5, note: "Орденът на йезуитите е създаден от Игнаций Лойола и разпространява католицизма." },
               { id: "nantes", model: "scroll", label: "Нантският едикт", shape: "cylinder", color: "#d7ccc8", pos: [0.5, 0.5, 3], scale: [0.4, 1, 0.4], note: "С Нантския едикт (1598 г.) френският крал Анри IV дава права на протестантите (хугенотите)." }
@@ -200,7 +200,7 @@ export default {
           scene: {
             setting: "square",
             objects: [
-              { id: "sun", place: "table", label: "Слънцето – знак на Луи XIV", shape: "sphere", color: "#ffd54f", pos: [-3, 1.5, -1], scale: 0.7, note: "Луи XIV е наричан „Кралят-слънце“. Той управлява Франция повече от 70 години." },
+              { id: "sun", model: "sunEmblem", label: "Слънцето – знак на Луи XIV", shape: "sphere", color: "#ffd54f", pos: [-3, 1.5, -1], scale: 0.7, note: "Луи XIV е наричан „Кралят-слънце“. Той управлява Франция повече от 70 години." },
               { id: "versailles", model: "govBuilding", label: "Дворецът Версай", shape: "box", color: "#f0d9a0", pos: [-0.5, 0.5, -1.5], scale: [2.4, 0.8, 0.8], note: "Във Версай живеят хиляди придворни. Всеки ден на краля е тържествена церемония." },
               { id: "coins", model: "coins", label: "Монети в сандък", shape: "box", color: "#bfa045", pos: [-2, 0.3, 1.5], scale: [0.7, 0.5, 0.5], note: "Меркантилизмът: държавата насърчава износа и ограничава вноса, за да трупа злато." },
               { id: "westminster", model: "govBuilding", label: "Английският парламент", shape: "box", color: "#a1887f", pos: [2, 0.7, 0], scale: [1.4, 1.4, 1], note: "След Славната революция (1688 г.) парламентът ограничава властта на краля." },
@@ -237,9 +237,9 @@ export default {
             objects: [
               { id: "petersburg", place: "table", label: "Санкт Петербург", shape: "box", color: "#90caf9", pos: [-3, 0.6, -1], scale: [1.4, 1.2, 1], note: "Петър I основава Санкт Петербург през 1703 г. като „прозорец към Европа“." },
               { id: "ship", model: "warship", label: "Руски военен кораб", shape: "capsule", color: "#5d4037", pos: [-1, 0.5, 1.2], scale: [0.6, 0.6, 1.6], note: "Петър I създава първия руски военен флот." },
-              { id: "beard", place: "table", label: "Ножица за бради", shape: "torus", color: "#9e9e9e", pos: [1, 0.4, -1.2], scale: 0.4, note: "Петър I заповядва на болярите да режат брадите си и да носят европейски дрехи." },
+              { id: "beard", model: "scissors", label: "Ножица за бради", shape: "torus", color: "#9e9e9e", pos: [1, 0.4, -1.2], scale: 0.4, note: "Петър I заповядва на болярите да режат брадите си и да носят европейски дрехи." },
               { id: "vienna", model: "wall", label: "Стените на Виена", shape: "cylinder", color: "#bdbdbd", pos: [3, 0.6, 0.5], scale: [1, 1.2, 1], note: "През 1683 г. османците са разбити при Виена. Започва война на Свещената лига срещу тях." },
-              { id: "chiprovtsi", place: "table", label: "Знаме на Чипровското въстание", shape: "plane", color: "#2e7d32", pos: [0.5, 1, 3], scale: [1, 0.7, 1], note: "Чипровското въстание (1688 г.) избухва, докато австрийските войски воюват с османците." }
+              { id: "chiprovtsi", model: "flagCross", label: "Знаме на Чипровското въстание", shape: "plane", color: "#2e7d32", pos: [0.5, 1, 3], scale: [1, 0.7, 1], note: "Чипровското въстание (1688 г.) избухва, докато австрийските войски воюват с османците." }
             ]
           },
           questions: [
@@ -267,7 +267,7 @@ export default {
           setting: "field",
           objects: [
             { id: "encyclopedia", model: "book", label: "Енциклопедията", shape: "box", color: "#6d4c41", pos: [-3, 0.4, -1], scale: [0.8, 0.8, 0.6], note: "Енциклопедията, редактирана от Дидро, събира знанията на епохата." },
-            { id: "liberty", place: "table", label: "Камбаната на свободата", shape: "cone", color: "#b08d57", pos: [-1, 0.6, 1.2], scale: [0.8, 1, 0.8], note: "Във Филаделфия през 1776 г. е приета Декларацията за независимост на САЩ." },
+            { id: "liberty", model: "libertyBell", label: "Камбаната на свободата", shape: "cone", color: "#b08d57", pos: [-1, 0.6, 1.2], scale: [0.8, 1, 0.8], note: "Във Филаделфия през 1776 г. е приета Декларацията за независимост на САЩ." },
             { id: "bastille", model: "fortGate", label: "Бастилията", shape: "cylinder", color: "#757575", pos: [1.2, 0.8, -1.5], scale: [0.9, 1.6, 0.9], note: "На 14 юли 1789 г. парижани превземат крепостта затвор Бастилия." },
             { id: "steam", model: "engine", label: "Парна машина", shape: "cylinder", color: "#455a64", pos: [3, 0.6, 1], scale: [0.6, 1.2, 0.6], note: "Парната машина на Джеймс Уат движи фабрики, а по-късно влакове и кораби." },
             { id: "paisiy", model: "scroll", label: "Свитък на Паисий", shape: "cylinder", color: "#e8d9b0", pos: [0.5, 0.4, 3], scale: [0.35, 0.9, 0.35], note: "През 1762 г. Паисий завършва „История славянобългарска“." }
@@ -302,9 +302,9 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "lamp", place: "table", label: "Светилник на разума", shape: "cone", color: "#ffd54f", pos: [-3, 0.6, -1], scale: [0.5, 1, 0.5], note: "Просвещението сравнява разума със светлина, която прогонва невежеството." },
-              { id: "scales", place: "table", label: "Три тежести на везна", shape: "box", color: "#90a4ae", pos: [-1, 0.4, 1], scale: [1.4, 0.2, 0.4], note: "Монтескьо предлага властта да се раздели на законодателна, изпълнителна и съдебна." },
-              { id: "quill", place: "table", label: "Перото на Волтер", shape: "cone", color: "#fafafa", pos: [1, 0.5, -1.2], scale: [0.3, 1, 0.3], note: "Волтер защитава свободата на словото и религиозната търпимост." },
+              { id: "lamp", model: "oilLamp", label: "Светилник на разума", shape: "cone", color: "#ffd54f", pos: [-3, 0.6, -1], scale: [0.5, 1, 0.5], note: "Просвещението сравнява разума със светлина, която прогонва невежеството." },
+              { id: "scales", model: "scalesWeights", label: "Три тежести на везна", shape: "box", color: "#90a4ae", pos: [-1, 0.4, 1], scale: [1.4, 0.2, 0.4], note: "Монтескьо предлага властта да се раздели на законодателна, изпълнителна и съдебна." },
+              { id: "quill", model: "quill", label: "Перото на Волтер", shape: "cone", color: "#fafafa", pos: [1, 0.5, -1.2], scale: [0.3, 1, 0.3], note: "Волтер защитава свободата на словото и религиозната търпимост." },
               { id: "contract", model: "scroll", label: "„Общественият договор“", shape: "box", color: "#e8d9b0", pos: [3, 0.25, 1], scale: [0.7, 0.2, 0.9], note: "Русо пише, че върховната власт принадлежи на народа (народен суверенитет)." },
               { id: "rights", model: "scroll", label: "Свитък „Живот, свобода, собственост“", shape: "cylinder", color: "#d7ccc8", pos: [0.5, 0.5, 3], scale: [0.4, 1, 0.4], note: "Джон Лок пише, че всеки човек има естествени права – на живот, свобода и собственост." }
             ]
@@ -337,10 +337,10 @@ export default {
             setting: "field",
             objects: [
               { id: "school", model: "school", label: "Селско училище", shape: "box", color: "#d7ccc8", pos: [-3, 0.5, -1], scale: [1.2, 1, 1], note: "Мария Терезия въвежда задължително основно образование в Хабсбургската монархия (1774 г.)." },
-              { id: "flute", place: "table", label: "Флейта", shape: "cylinder", color: "#8d6e63", pos: [-0.5, 0.6, 1], scale: [0.1, 1.2, 0.1], note: "Фридрих II свири на флейта и пише на френски. Нарича себе си „първият слуга на държавата“." },
+              { id: "flute", model: "flute", label: "Флейта", shape: "cylinder", color: "#8d6e63", pos: [-0.5, 0.6, 1], scale: [0.1, 1.2, 0.1], note: "Фридрих II свири на флейта и пише на френски. Нарича себе си „първият слуга на държавата“." },
               { id: "letter", model: "letters", label: "Писмо до Волтер", shape: "box", color: "#e8d9b0", pos: [1.5, 0.2, -1], scale: [0.6, 0.1, 0.8], note: "Екатерина II си пише с Волтер и Дидро." },
-              { id: "crown", place: "table", label: "Корона", shape: "torus", color: "#d4af37", pos: [3, 0.7, 1.2], scale: 0.5, note: "Монархът остава с неограничена власт, но се представя като просветен." },
-              { id: "plough", place: "table", label: "Ралото на крепостния селянин", shape: "box", color: "#6d4c41", pos: [0.5, 0.3, 3], scale: [1.2, 0.3, 0.4], note: "При Екатерина II крепостното право в Русия не е премахнато, а дори се засилва." }
+              { id: "crown", model: "crown", label: "Корона", shape: "torus", color: "#d4af37", pos: [3, 0.7, 1.2], scale: 0.5, note: "Монархът остава с неограничена власт, но се представя като просветен." },
+              { id: "plough", model: "plough", label: "Ралото на крепостния селянин", shape: "box", color: "#6d4c41", pos: [0.5, 0.3, 3], scale: [1.2, 0.3, 0.4], note: "При Екатерина II крепостното право в Русия не е премахнато, а дори се засилва." }
             ]
           },
           questions: [
@@ -372,8 +372,8 @@ export default {
             objects: [
               { id: "tea", model: "crate", label: "Сандък чай", shape: "box", color: "#795548", pos: [-3, 0.3, -1], scale: [0.7, 0.6, 0.7], note: "През 1773 г. колонисти в Бостън изхвърлят в морето чай в знак на протест срещу британските данъци." },
               { id: "declaration", model: "scroll", label: "Декларацията за независимост", shape: "cylinder", color: "#e8d9b0", pos: [-0.8, 0.5, 1], scale: [0.4, 1, 0.4], note: "Приета е на 4 юли 1776 г. Основен автор е Томас Джеферсън." },
-              { id: "cannon", place: "table", label: "Оръдие при Йорктаун", shape: "cylinder", color: "#555b61", pos: [1.5, 0.3, -1.2], scale: [0.3, 1.4, 0.3], note: "През 1781 г. британската армия се предава при Йорктаун." },
-              { id: "flag", place: "table", label: "Знаме с 13 звезди", shape: "plane", color: "#b71c1c", pos: [3, 1.2, 1], scale: [1, 0.7, 1], note: "13-те звезди и ивици отговарят на 13-те колонии." },
+              { id: "cannon", model: "cannon", label: "Оръдие при Йорктаун", shape: "cylinder", color: "#555b61", pos: [1.5, 0.3, -1.2], scale: [0.3, 1.4, 0.3], note: "През 1781 г. британската армия се предава при Йорктаун." },
+              { id: "flag", model: "flagUS13", label: "Знаме с 13 звезди", shape: "plane", color: "#b71c1c", pos: [3, 1.2, 1], scale: [1, 0.7, 1], note: "13-те звезди и ивици отговарят на 13-те колонии." },
               { id: "constitution", model: "constitution", label: "Конституцията на САЩ", shape: "box", color: "#d7ccc8", pos: [0.5, 0.25, 3], scale: [0.7, 0.2, 0.9], note: "Конституцията (1787 г.) създава президентска република с разделение на властите." }
             ]
           },
@@ -407,8 +407,8 @@ export default {
               { id: "estates", place: "ground", label: "Трите съсловия", shape: "box", color: "#a1887f", pos: [-3, 0.4, -1], scale: [1.2, 0.8, 0.6], note: "Духовенството и благородниците имат привилегии, а третото съсловие плаща данъците." },
               { id: "bastille", model: "fortGate", label: "Бастилията", shape: "cylinder", color: "#757575", pos: [-0.8, 0.8, 1], scale: [0.9, 1.6, 0.9], note: "Превземането на Бастилията на 14 юли 1789 г. е символ на революцията. Днес това е националният празник на Франция." },
               { id: "declaration", model: "scroll", label: "Декларацията за правата на човека и гражданина", shape: "plane", color: "#e8d9b0", pos: [1.2, 1.2, -1.5], scale: [0.9, 1.2, 1], note: "Приета през август 1789 г.: „Хората се раждат и остават свободни и равни в правата си.“" },
-              { id: "cockade", place: "table", label: "Трицветна кокарда", shape: "torus", color: "#1565c0", pos: [3, 0.6, 1], scale: 0.5, note: "Синьо, бяло и червено – цветовете на революцията и на днешното знаме на Франция." },
-              { id: "crownx", place: "table", label: "Свалената корона", shape: "torus", color: "#d4af37", pos: [0.5, 0.2, 3], scale: 0.5, note: "През 1792 г. Франция е обявена за република." }
+              { id: "cockade", model: "cockade", label: "Трицветна кокарда", shape: "torus", color: "#1565c0", pos: [3, 0.6, 1], scale: 0.5, note: "Синьо, бяло и червено – цветовете на революцията и на днешното знаме на Франция." },
+              { id: "crownx", model: "crownFallen", label: "Свалената корона", shape: "torus", color: "#d4af37", pos: [0.5, 0.2, 3], scale: 0.5, note: "През 1792 г. Франция е обявена за република." }
             ]
           },
           questions: [
@@ -476,9 +476,9 @@ export default {
             objects: [
               { id: "paisiy", model: "book", label: "„История славянобългарска“", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.5, -1], scale: [0.4, 1, 0.4], note: "Паисий пише своята история през 1762 г., за да събуди народностното чувство на българите." },
               { id: "rousseau", model: "scroll", label: "„Общественият договор“", shape: "box", color: "#d7ccc8", pos: [-1, 0.25, 1], scale: [0.7, 0.2, 0.9], note: "През същата 1762 г. Русо издава „Обществения договор“." },
-              { id: "rigas", place: "table", label: "Картата на Ригас", shape: "plane", color: "#c5e1a5", pos: [1.2, 0.05, -1], scale: [1.4, 1, 1], note: "Гръцкият просветител Ригас Велестинлис мечтае за свобода на всички балкански народи." },
+              { id: "rigas", model: "mapRigas", label: "Картата на Ригас", shape: "plane", color: "#c5e1a5", pos: [1.2, 0.05, -1], scale: [1.4, 1, 1], note: "Гръцкият просветител Ригас Велестинлис мечтае за свобода на всички балкански народи." },
               { id: "dositej", model: "book", label: "Книгата на Доситей", shape: "box", color: "#8d6e63", pos: [3, 0.25, 1], scale: [0.7, 0.2, 0.9], note: "Сръбският просветител Доситей Обрадович пише на народния език и защитава светското знание." },
-              { id: "lamp", place: "table", label: "Светилник", shape: "cone", color: "#ffd54f", pos: [0.5, 0.5, 3], scale: [0.5, 1, 0.5], note: "Просвещението вдъхновява балканските народи да учат и да познават своето минало." }
+              { id: "lamp", model: "oilLamp", label: "Светилник", shape: "cone", color: "#ffd54f", pos: [0.5, 0.5, 3], scale: [0.5, 1, 0.5], note: "Просвещението вдъхновява балканските народи да учат и да познават своето минало." }
             ]
           },
           questions: [
@@ -511,7 +511,7 @@ export default {
             objects: [
               { id: "colonnade", model: "column", label: "Колонадата на площад „Св. Петър“", shape: "torus", color: "#e0d6c2", pos: [-3, 0.5, -1], scale: [1, 1, 0.4], note: "Бернини създава величествената барокова колонада пред катедралата „Св. Петър“ в Рим." },
               { id: "spiral", model: "column", label: "Извита барокова колона", shape: "capsule", color: "#d4af37", pos: [-1, 1, 1.2], scale: [0.4, 1.6, 0.4], note: "Барокът обича движението, извивките, пищната украса и контраста на светлина и сянка." },
-              { id: "gate", place: "table", label: "Бранденбургската врата", shape: "box", color: "#e8e0d0", pos: [1.5, 0.9, -1.2], scale: [1.8, 1.6, 0.5], note: "Бранденбургската врата в Берлин е пример за класицизъм – строга симетрия и колони като в Античността." },
+              { id: "gate", model: "brandenburg", label: "Бранденбургската врата", shape: "box", color: "#e8e0d0", pos: [1.5, 0.9, -1.2], scale: [1.8, 1.6, 0.5], note: "Бранденбургската врата в Берлин е пример за класицизъм – строга симетрия и колони като в Античността." },
               { id: "column", model: "column", label: "Права антична колона", shape: "cylinder", color: "#f5f5f5", pos: [3, 1, 1], scale: [0.4, 2, 0.4], note: "Класицизмът подражава на Древна Гърция и Рим: ред, симетрия, простота." },
               { id: "plovdiv", model: "revivalHouse", label: "Възрожденска къща в Пловдив", shape: "box", color: "#f3e5ab", pos: [0.5, 0.7, 3], scale: [1.4, 1.2, 1], note: "Украсата на богатите пловдивски къщи носи барокови мотиви, дошли от Европа." }
             ]
@@ -540,11 +540,11 @@ export default {
         scene: {
           setting: "field",
           objects: [
-            { id: "bicorne", place: "table", label: "Двуъгълната шапка на Наполеон", shape: "cone", color: "#212121", pos: [-3, 0.4, -1], scale: [1, 0.4, 0.5], note: "Наполеон Бонапарт става император на французите през 1804 г." },
+            { id: "bicorne", model: "bicorne", label: "Двуъгълната шапка на Наполеон", shape: "cone", color: "#212121", pos: [-3, 0.4, -1], scale: [1, 0.4, 0.5], note: "Наполеон Бонапарт става император на французите през 1804 г." },
             { id: "vienna", model: "negTable", label: "Масата на Виенския конгрес", shape: "box", color: "#6d4c41", pos: [-1, 0.4, 1.2], scale: [1.4, 0.6, 0.8], note: "Виенският конгрес (1814 – 1815 г.) прекроява картата на Европа след Наполеоновите войни." },
-            { id: "tricolor", place: "table", label: "Знамена на нови държави", shape: "plane", color: "#43a047", pos: [1.2, 1.2, -1.5], scale: [1.2, 0.8, 1], note: "През XIX в. възникват обединените Италия и Германия и нови държави на Балканите." },
-            { id: "bulb", place: "table", label: "Електрическа крушка", shape: "sphere", color: "#fff59d", pos: [3, 1, 1], scale: 0.5, note: "Електричеството е символ на Втората индустриална революция." },
-            { id: "rings", place: "table", label: "Олимпийските кръгове", shape: "torus", color: "#1565c0", pos: [0.5, 0.8, 3], scale: 0.5, note: "Първите съвременни олимпийски игри са в Атина през 1896 г." }
+            { id: "tricolor", model: "flagsEurope", label: "Знамена на нови държави", shape: "plane", color: "#43a047", pos: [1.2, 1.2, -1.5], scale: [1.2, 0.8, 1], note: "През XIX в. възникват обединените Италия и Германия и нови държави на Балканите." },
+            { id: "bulb", model: "bulbLamp", label: "Електрическа крушка", shape: "sphere", color: "#fff59d", pos: [3, 1, 1], scale: 0.5, note: "Електричеството е символ на Втората индустриална революция." },
+            { id: "rings", model: "olympicRings", label: "Олимпийските кръгове", shape: "torus", color: "#1565c0", pos: [0.5, 0.8, 3], scale: 0.5, note: "Първите съвременни олимпийски игри са в Атина през 1896 г." }
           ]
         },
         steps: [
@@ -577,10 +577,10 @@ export default {
             setting: "field",
             objects: [
               { id: "code", model: "book", label: "Гражданският кодекс", shape: "box", color: "#e8d9b0", pos: [-3, 0.25, -1], scale: [0.7, 0.2, 0.9], note: "Гражданският кодекс (1804 г.) утвърждава равенството пред закона и правото на собственост." },
-              { id: "austerlitz", place: "table", label: "Слънцето на Аустерлиц", shape: "sphere", color: "#ffd54f", pos: [-1, 1.2, 1], scale: 0.5, note: "При Аустерлиц (1805 г.) Наполеон побеждава армиите на Австрия и Русия." },
-              { id: "waterloo", place: "ground", label: "Полето при Ватерлоо", shape: "plane", color: "#7cb342", pos: [1.2, 0.05, -1], scale: [1.6, 1, 1.2], note: "При Ватерлоо (1815 г.) Наполеон е окончателно победен." },
+              { id: "austerlitz", model: "sunEmblem", label: "Слънцето на Аустерлиц", shape: "sphere", color: "#ffd54f", pos: [-1, 1.2, 1], scale: 0.5, note: "При Аустерлиц (1805 г.) Наполеон побеждава армиите на Австрия и Русия." },
+              { id: "waterloo", model: "battlefield", label: "Полето при Ватерлоо", shape: "plane", color: "#7cb342", pos: [1.2, 0.05, -1], scale: [1.6, 1, 1.2], note: "При Ватерлоо (1815 г.) Наполеон е окончателно победен." },
               { id: "congress", model: "negTable", label: "Масата на Виенския конгрес", shape: "box", color: "#6d4c41", pos: [3, 0.4, 1], scale: [1.4, 0.6, 0.8], note: "Австрийският канцлер Метерних е главната фигура на конгреса." },
-              { id: "barricade", place: "ground", label: "Барикада от 1848 г.", shape: "box", color: "#8d6e63", pos: [0.5, 0.4, 3], scale: [1.6, 0.8, 0.5], note: "През 1848 г. революции избухват във Франция, германските земи, Австрийската империя и Италия." }
+              { id: "barricade", model: "barricade", label: "Барикада от 1848 г.", shape: "box", color: "#8d6e63", pos: [0.5, 0.4, 3], scale: [1.6, 0.8, 0.5], note: "През 1848 г. революции избухват във Франция, германските земи, Австрийската империя и Италия." }
             ]
           },
           questions: [
@@ -648,11 +648,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "redshirt", place: "table", label: "Червената риза на Гарибалди", shape: "box", color: "#d32f2f", pos: [-3, 0.6, -1], scale: [0.8, 1, 0.3], note: "Джузепе Гарибалди и неговите „червени ризи“ освобождават Южна Италия (1860 г.)." },
+              { id: "redshirt", model: "redShirt", label: "Червената риза на Гарибалди", shape: "box", color: "#d32f2f", pos: [-3, 0.6, -1], scale: [0.8, 1, 0.3], note: "Джузепе Гарибалди и неговите „червени ризи“ освобождават Южна Италия (1860 г.)." },
               { id: "mirrors", place: "table", label: "Огледалната зала във Версай", shape: "box", color: "#f0d9a0", pos: [-1, 0.6, 1.2], scale: [1.6, 1.2, 0.6], note: "Там на 18 януари 1871 г. е провъзгласена Германската империя." },
               { id: "iron", place: "ground", label: "Желязо и кръв", shape: "box", color: "#616161", pos: [1.2, 0.3, -1.2], scale: [0.8, 0.4, 0.5], note: "Бисмарк обединява Германия „с желязо и кръв“ – чрез три войни." },
-              { id: "balkans", place: "table", label: "Карта на Балканите", shape: "plane", color: "#c5e1a5", pos: [3, 0.05, 1], scale: [1.4, 1, 1.2], note: "През XIX в. на Балканите възникват Гърция, Сърбия, Румъния, Черна гора и България." },
-              { id: "levski", place: "table", label: "Печатът на Левски", shape: "cylinder", color: "#8d6e63", pos: [0.5, 0.3, 3], scale: [0.5, 0.3, 0.5], note: "Левски мечтае за свободна република с равни права за всички народности и вери." }
+              { id: "balkans", model: "mapBalkans", label: "Карта на Балканите", shape: "plane", color: "#c5e1a5", pos: [3, 0.05, 1], scale: [1.4, 1, 1.2], note: "През XIX в. на Балканите възникват Гърция, Сърбия, Румъния, Черна гора и България." },
+              { id: "levski", model: "seal", label: "Печатът на Левски", shape: "cylinder", color: "#8d6e63", pos: [0.5, 0.3, 3], scale: [0.5, 0.3, 0.5], note: "Левски мечтае за свободна република с равни права за всички народности и вери." }
             ]
           },
           questions: [
@@ -685,7 +685,7 @@ export default {
               { id: "cotton", place: "ground", label: "Памукова плантация", shape: "sphere", color: "#fafafa", pos: [-3, 0.4, -1], scale: 0.6, note: "Стопанството на Юга се крепи на плантации с труда на поробени хора." },
               { id: "factory", model: "factory", label: "Фабрика на Севера", shape: "cylinder", color: "#757575", pos: [-1, 1, 1], scale: [0.5, 2, 0.5], note: "Северът е индустриален и не се нуждае от робски труд." },
               { id: "proclamation", model: "scroll", label: "Прокламацията за освобождението", shape: "cylinder", color: "#e8d9b0", pos: [1.2, 0.5, -1.2], scale: [0.4, 1, 0.4], note: "През 1863 г. президентът Ейбрахам Линкълн обявява свободата на робите в бунтовните щати." },
-              { id: "gettysburg", place: "ground", label: "Хълмът при Гетисбърг", shape: "cone", color: "#6d4c41", pos: [3, 0.6, 1], scale: [1.2, 1.2, 1.2], note: "При Гетисбърг (1863 г.) армията на Севера спира настъплението на Юга." },
+              { id: "gettysburg", model: "hill", label: "Хълмът при Гетисбърг", shape: "cone", color: "#6d4c41", pos: [3, 0.6, 1], scale: [1.2, 1.2, 1.2], note: "При Гетисбърг (1863 г.) армията на Севера спира настъплението на Юга." },
               { id: "amendment", place: "ground", label: "13-ата поправка", shape: "box", color: "#d7ccc8", pos: [0.5, 0.25, 3], scale: [0.7, 0.2, 0.9], note: "С 13-ата поправка в Конституцията (1865 г.) робството в САЩ е премахнато." }
             ]
           },
@@ -717,11 +717,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "straits", place: "ground", label: "Проливите Босфор и Дарданели", shape: "plane", color: "#4a90c2", pos: [-3, 0.05, -1], scale: [1.4, 1, 1], note: "Контролът над проливите е главен спор между Великите сили в Източния въпрос." },
-              { id: "crimea", place: "table", label: "Оръдие от Кримската война", shape: "cylinder", color: "#555b61", pos: [-1, 0.3, 1], scale: [0.3, 1.4, 0.3], note: "В Кримската война (1853 – 1856 г.) Великобритания и Франция защитават Османската империя срещу Русия." },
-              { id: "suez", place: "ground", label: "Суецкият канал", shape: "box", color: "#29b6f6", pos: [1.2, 0.05, -1.2], scale: [0.3, 0.1, 2], note: "Суецкият канал (1869 г.) скъсява пътя от Европа до Индия." },
-              { id: "africa", place: "table", label: "Карта на Африка", shape: "plane", color: "#ffb74d", pos: [3, 0.05, 1], scale: [1.2, 1, 1.6], note: "В края на XIX в. европейските държави си поделят почти цяла Африка." },
-              { id: "pith", place: "table", label: "Колониален шлем", shape: "sphere", color: "#d7ccc8", pos: [0.5, 0.4, 3], scale: 0.5, note: "Колониализмът е завладяване и управление на земи извън Европа заради суровини, пазари и влияние." }
+              { id: "straits", model: "strait", label: "Проливите Босфор и Дарданели", shape: "plane", color: "#4a90c2", pos: [-3, 0.05, -1], scale: [1.4, 1, 1], note: "Контролът над проливите е главен спор между Великите сили в Източния въпрос." },
+              { id: "crimea", model: "cannon", label: "Оръдие от Кримската война", shape: "cylinder", color: "#555b61", pos: [-1, 0.3, 1], scale: [0.3, 1.4, 0.3], note: "В Кримската война (1853 – 1856 г.) Великобритания и Франция защитават Османската империя срещу Русия." },
+              { id: "suez", model: "canal", label: "Суецкият канал", shape: "box", color: "#29b6f6", pos: [1.2, 0.05, -1.2], scale: [0.3, 0.1, 2], note: "Суецкият канал (1869 г.) скъсява пътя от Европа до Индия." },
+              { id: "africa", model: "mapAfrica", label: "Карта на Африка", shape: "plane", color: "#ffb74d", pos: [3, 0.05, 1], scale: [1.2, 1, 1.6], note: "В края на XIX в. европейските държави си поделят почти цяла Африка." },
+              { id: "pith", model: "helmetPith", label: "Колониален шлем", shape: "sphere", color: "#d7ccc8", pos: [0.5, 0.4, 3], scale: 0.5, note: "Колониализмът е завладяване и управление на земи извън Европа заради суровини, пазари и влияние." }
             ]
           },
           questions: [
@@ -754,11 +754,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "bulb", place: "table", label: "Електрическа крушка", shape: "sphere", color: "#fff59d", pos: [-3, 1, -1], scale: 0.5, note: "Томас Едисон създава практична електрическа крушка (1879 г.)." },
+              { id: "bulb", model: "bulbLamp", label: "Електрическа крушка", shape: "sphere", color: "#fff59d", pos: [-3, 1, -1], scale: 0.5, note: "Томас Едисон създава практична електрическа крушка (1879 г.)." },
               { id: "phone", model: "phone", label: "Телефон", shape: "box", color: "#4e342e", pos: [-1, 0.3, 1], scale: [0.5, 0.6, 0.4], note: "Телефонът е патентован от Александър Бел през 1876 г." },
-              { id: "car", place: "table", label: "Автомобил", shape: "box", color: "#263238", pos: [1.2, 0.4, -1.2], scale: [1.4, 0.6, 0.7], note: "Карл Бенц създава автомобил с двигател с вътрешно горене през 1885 – 1886 г." },
-              { id: "cinema", place: "ground", label: "Кинопрожекция", shape: "plane", color: "#eeeeee", pos: [3, 1, 1], scale: [1.4, 1, 1], note: "Братя Люмиер показват първите филми пред публика в Париж през 1895 г." },
-              { id: "rings", place: "table", label: "Олимпийските кръгове", shape: "torus", color: "#1565c0", pos: [0.5, 0.8, 3], scale: 0.5, note: "Пиер дьо Кубертен възражда олимпийските игри. Първите са в Атина през 1896 г." }
+              { id: "car", model: "benz", label: "Автомобил", shape: "box", color: "#263238", pos: [1.2, 0.4, -1.2], scale: [1.4, 0.6, 0.7], note: "Карл Бенц създава автомобил с двигател с вътрешно горене през 1885 – 1886 г." },
+              { id: "cinema", model: "projector", label: "Кинопрожекция", shape: "plane", color: "#eeeeee", pos: [3, 1, 1], scale: [1.4, 1, 1], note: "Братя Люмиер показват първите филми пред публика в Париж през 1895 г." },
+              { id: "rings", model: "olympicRings", label: "Олимпийските кръгове", shape: "torus", color: "#1565c0", pos: [0.5, 0.8, 3], scale: 0.5, note: "Пиер дьо Кубертен възражда олимпийските игри. Първите са в Атина през 1896 г." }
             ]
           },
           questions: [
@@ -790,11 +790,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "liberty", place: "table", label: "„Свободата води народа“", shape: "plane", color: "#8d6e63", pos: [-3, 1.2, -1], scale: [1.2, 0.9, 1], note: "Картината на Йожен Дьолакроа (1830 г.) е образец на романтизма – страст, героизъм, свобода." },
-              { id: "stones", place: "table", label: "„Каменотрошачите“", shape: "plane", color: "#9e9e9e", pos: [-1, 1.2, 1], scale: [1.2, 0.9, 1], note: "Гюстав Курбе рисува тежкия труд на обикновените хора – реализъм." },
-              { id: "sunrise", place: "table", label: "„Впечатление. Изгряващо слънце“", shape: "plane", color: "#ff8a65", pos: [1.2, 1.2, -1.5], scale: [1.2, 0.9, 1], note: "Картината на Клод Моне дава името на импресионизма." },
-              { id: "scream", place: "table", label: "„Викът“", shape: "plane", color: "#e65100", pos: [3, 1.2, 1], scale: [0.9, 1.2, 1], note: "Едвард Мунк изразява тревогата на човека – предвестник на експресионизма." },
-              { id: "vaccine", place: "table", label: "Ваксина", shape: "capsule", color: "#b3e5fc", pos: [0.5, 0.4, 3], scale: 0.4, note: "Луи Пастьор създава ваксина срещу бяс (1885 г.)." }
+              { id: "liberty", model: "paintLiberty", label: "„Свободата води народа“", shape: "plane", color: "#8d6e63", pos: [-3, 1.2, -1], scale: [1.2, 0.9, 1], note: "Картината на Йожен Дьолакроа (1830 г.) е образец на романтизма – страст, героизъм, свобода." },
+              { id: "stones", model: "paintStonebreakers", label: "„Каменотрошачите“", shape: "plane", color: "#9e9e9e", pos: [-1, 1.2, 1], scale: [1.2, 0.9, 1], note: "Гюстав Курбе рисува тежкия труд на обикновените хора – реализъм." },
+              { id: "sunrise", model: "paintImpression", label: "„Впечатление. Изгряващо слънце“", shape: "plane", color: "#ff8a65", pos: [1.2, 1.2, -1.5], scale: [1.2, 0.9, 1], note: "Картината на Клод Моне дава името на импресионизма." },
+              { id: "scream", model: "paintScream", label: "„Викът“", shape: "plane", color: "#e65100", pos: [3, 1.2, 1], scale: [0.9, 1.2, 1], note: "Едвард Мунк изразява тревогата на човека – предвестник на експресионизма." },
+              { id: "vaccine", model: "vaccine", label: "Ваксина", shape: "capsule", color: "#b3e5fc", pos: [0.5, 0.4, 3], scale: 0.4, note: "Луи Пастьор създава ваксина срещу бяс (1885 г.)." }
             ]
           },
           questions: [
