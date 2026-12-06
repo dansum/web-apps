@@ -1,6 +1,14 @@
 // Опростена 3D сцена за уменията, които още са „В разработка“:
 // прости тела с етикети; клик показва кратък текст до обекта.
 import { createStage, labelSprite, mat, addHitBox, THREE, esc } from './kit.js';
+import { buildModel } from './lowfi-models.js';
+
+// Всички материали на обекта (простото тяло има един, моделът — много).
+function materialsOf(obj) {
+  const out = [];
+  obj.traverse((m) => { if (m.isMesh) for (const x of [].concat(m.material)) if (x && x.color && !out.includes(x)) out.push(x); });
+  return out;
+}
 
 function geometryFor(shape) {
   switch (shape) {
@@ -17,7 +25,9 @@ function geometryFor(shape) {
 }
 
 export function mountLowfi(container, objects = [], { onPick } = {}) {
-  const stage = createStage(container, { camPos: [0, 3.6, 8], target: [0, 0.9, 0] });
+  // На тесен екран (телефон) камерата е по-назад, за да се виждат всички обекти.
+  const narrow = (container.clientWidth || 800) < 560;
+  const stage = createStage(container, { camPos: narrow ? [0, 5.2, 12.5] : [0, 3.6, 8], target: [0, 0.9, 0] });
   const { scene } = stage;
 
   const ground = new THREE.Mesh(
@@ -31,11 +41,15 @@ export function mountLowfi(container, objects = [], { onPick } = {}) {
   const n = objects.length;
   objects.forEach((o, i) => {
     const g = new THREE.Group();
-    const mesh = new THREE.Mesh(geometryFor(o.shape), mat(o.color || '#88aacc'));
-    // scale е число или [x, y, z]
-    if (Array.isArray(o.scale) && o.scale.length === 3) mesh.scale.set(...o.scale.map((v) => +v || 1));
-    else mesh.scale.setScalar(+o.scale || 1);
-    if (o.shape === 'torus' || o.shape === 'ring') mesh.rotation.x = Math.PI / 2.4;
+    // Разпознаваем модел (model), ако има; иначе просто тяло (shape).
+    let mesh = o.model ? buildModel(o.model, o.size) : null;
+    if (!mesh) {
+      mesh = new THREE.Mesh(geometryFor(o.shape), mat(o.color || '#88aacc'));
+      // scale е число или [x, y, z]
+      if (Array.isArray(o.scale) && o.scale.length === 3) mesh.scale.set(...o.scale.map((v) => +v || 1));
+      else mesh.scale.setScalar(+o.scale || 1);
+      if (o.shape === 'torus' || o.shape === 'ring') mesh.rotation.x = Math.PI / 2.4;
+    }
     g.add(mesh);
     const box = new THREE.Box3().setFromObject(mesh);
     const top = box.max.y;
@@ -72,7 +86,7 @@ export function mountLowfi(container, objects = [], { onPick } = {}) {
   }
 
   stage.onHover((r) => {
-    for (const g of roots.values()) g.children[0].material.emissive?.setHex(g === r ? 0x333333 : 0x000000);
+    for (const g of roots.values()) for (const m of materialsOf(g.children[0])) m.emissive?.setHex(g === r ? 0x333333 : 0x000000);
   });
 
   let pickMode = false;
@@ -94,10 +108,11 @@ export function mountLowfi(container, objects = [], { onPick } = {}) {
     flash(id, ok) {
       const g = roots.get(id);
       if (!g) return;
-      const m = g.children[0].material;
-      const old = m.color.getHex();
-      m.color.setHex(ok ? 0x2fb36b : 0xe0443e);
-      setTimeout(() => m.color.setHex(old), 900);
+      for (const m of materialsOf(g.children[0])) {
+        const old = m.color.getHex();
+        m.color.setHex(ok ? 0x2fb36b : 0xe0443e);
+        setTimeout(() => m.color.setHex(old), 900);
+      }
     },
     dispose() { stage.dispose(); },
   };
