@@ -1095,7 +1095,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 @media print {
   body.print-week .site-header, body.print-week .site-footer, body.print-week .main-nav, body.print-week .breadcrumbs,
   body.print-week .week-share .row, body.print-week .week-share textarea, body.print-week .week-share label,
-  body.print-week [data-wk-msg], body.print-week #consent-banner, body.print-week .skip-link, body.print-week .mini-bar { display: none !important; }
+  body.print-week [data-wk-msg], body.print-week #d4c, body.print-week .skip-link, body.print-week .mini-bar { display: none !important; }
   body.print-week .week-print-note { display: block; }
   body.print-week .week-card { break-inside: avoid; box-shadow: none; border: 1px solid var(--text-2); }
   body.print-week .wd-bar > span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
