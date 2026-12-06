@@ -210,9 +210,12 @@ const LAND = {
 const WATER = { caspian: [[47, 45], [51, 47], [53, 45], [52, 41], [54, 37], [50, 37], [49, 40], [47, 43]] };
 const BULGARIA = [[22.4, 44.2], [23, 43.8], [25.5, 43.6], [27, 44.1], [28.6, 43.7], [27.9, 42], [26.4, 41.8], [25, 41.3], [23, 41.4], [22.4, 42.3], [22.7, 43.2]];
 const BIG_BG = [[22.3, 44.2], [28.6, 43.7], [28, 42], [26.5, 41.7], [24.5, 41], [22.5, 40.6], [20.5, 41], [20.7, 42.2], [22, 43]];
+// Княжество България и Източна Румелия след 1878 г. (приблизително).
+const PRINC = [[22.4, 44.2], [23, 43.85], [25, 43.65], [27, 44.1], [28, 43.75], [28.6, 43.4], [27.9, 42.7], [26, 42.75], [24.5, 42.7], [23.5, 42.4], [22.9, 42.2], [22.4, 42.4], [22.6, 43.2]];
+const RUMELIA = [[23.5, 42.4], [24.5, 42.7], [26, 42.75], [27.9, 42.7], [27.4, 42.0], [26.4, 41.8], [25.6, 41.95], [24.4, 41.95], [23.9, 42.1]];
 const VIEWS = {
   world: [-170, 180, -56, 80], europe: [-12, 50, 26, 60], balkans: [12, 34, 35, 48.5], africa: [-20, 55, -37, 38],
-  central: [5, 32, 45, 56], med: [-10, 55, 20, 50],
+  central: [5, 32, 45, 56], med: [-10, 55, 20, 50], bulgaria: [21.5, 29.5, 40.6, 44.6],
 };
 // Какво показва всяка карта: изглед, области (poly), точки (pins), пътища (routes).
 const MAPS = {
@@ -228,6 +231,8 @@ const MAPS = {
   thrace: { view: 'balkans', poly: [[[[22, 47], [27, 48], [30, 45], [29, 41.2], [26, 40.5], [23, 40.6], [21.5, 42.5]], 'rgba(180,110,40,0.35)']] },
   empire: { view: 'med', poly: [[[[16, 45], [22, 46.5], [28, 47], [34, 45], [42, 41.5], [48, 30], [44, 25], [39, 21.5], [36, 28], [33, 30], [25, 31.5], [20, 31], [10, 33], [8, 37], [11, 37.2], [20, 33], [30, 31.5], [34, 33], [36, 36], [30, 36.5], [26, 40], [23, 37], [19.5, 40.5], [15.5, 43.5]], 'rgba(40,140,90,0.38)']] },
   banat: { view: 'balkans', pins: [[22.9, 43.4, '#2f8a4a'], [21.2, 45.7, '#c83a2a']], routes: [[[22.9, 43.4], [22, 44.6], [21.2, 45.7]]] },
+  principality: { view: 'bulgaria', poly: [[PRINC, 'rgba(40,140,90,0.5)'], [RUMELIA, 'rgba(200,140,40,0.18)']], pins: [[23.3, 42.7, '#2f8a4a']] },
+  rumelia: { view: 'bulgaria', poly: [[PRINC, 'rgba(40,140,90,0.18)'], [RUMELIA, 'rgba(200,140,40,0.55)']], pins: [[24.75, 42.15, '#c7802a']] },
   borders: { view: 'balkans', poly: [[BIG_BG, 'rgba(200,60,40,0.18)'], [BULGARIA, 'rgba(40,140,90,0.45)']] },
 };
 // Рисува карта с изглед view в canvas. prog (0..1) показва колко от отбелязаното се вижда.
@@ -378,6 +383,11 @@ export function helmet(kind = 'thracian') {
   const bronze = BRONZE();
   if (kind === 'pith') {
     at(h, lathe([[0, 0.0], [0.12, 0.0], [0.2, -0.03], [0.2, -0.02], [0.13, 0.02], [0.12, 0.1], [0.08, 0.18], [0, 0.2]], col(0xe2d6b4, { rough: 0.8 }), 22));
+  } else if (kind === 'pickel') {   // пруска каска с шип
+    const blk = col(0x1e1e22, { rough: 0.35, metal: 0.2 });
+    at(h, lathe([[0, 0.0], [0.13, 0.0], [0.17, -0.015], [0.165, -0.005], [0.13, 0.03], [0.12, 0.1], [0.08, 0.16], [0, 0.17]], blk, 22));
+    at(h, cyl(0.006, 0.025, 0.12, GOLD(), 10), 0, 0.22, 0); at(h, cyl(0.03, 0.03, 0.015, GOLD(), 12), 0, 0.165, 0);
+    const eg = shapeMesh([[-0.05, 0], [0.05, 0], [0.06, 0.06], [0, 0.09], [-0.06, 0.06]], 0.01, GOLD(), 0.002); at(h, eg, 0, 0.04, 0.115, -0.3);
   } else if (kind === 'soldier') {
     at(h, lathe([[0, 0.0], [0.12, 0.0], [0.165, -0.02], [0.16, -0.01], [0.135, 0.03], [0.12, 0.1], [0.08, 0.15], [0, 0.16]], col(0x5d6648, { rough: 0.6, metal: 0.3 }), 22));
   } else {
@@ -779,6 +789,20 @@ export function tool(kind = 'sickle') {
     const open = (a) => { blades[0].rotation.y = a; blades[1].rotation.y = -a; };
     open(0.18);
     g.userData.act = (p) => open(0.18 + 0.3 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - seg(p, 0.85, 1)));
+    return g;
+  }
+  if (kind === 'shovel') {   // лопата, забита в купчина пръст: при клик копае и хвърля пръст
+    const earth = col(0x6a4a2e, { rough: 1 });
+    const mound = sph(0.16, earth, 10, 6); mound.scale.set(1.3, 0.45, 1); at(g, mound, 0, 0, 0);
+    const sh = new THREE.Group(); sh.position.set(0, 0.02, 0); t.add(sh);
+    at(sh, shapeMesh([[-0.07, 0], [0.07, 0], [0.07, 0.14], [0, 0.17], [-0.07, 0.14]], 0.01, IRON(), 0.002), 0, 0.16, 0, Math.PI, 0, 0);
+    at(sh, cyl(0.016, 0.016, 0.55, WOOD(), 8), 0, 0.43, 0);
+    at(sh, box(0.12, 0.03, 0.03, WOOD()), 0, 0.71, 0);
+    const dirt = sph(0.045, earth, 6, 4); dirt.scale.y = 0.6; dirt.visible = false; g.add(dirt);
+    g.userData.act = (p) => {
+      const k = bump(p, 0.05, 0.6); sh.rotation.z = 0.7 * k; sh.position.y = 0.02 + 0.1 * k;
+      const f = seg(p, 0.45, 0.85); dirt.visible = f > 0 && f < 1; dirt.position.set(-0.1 - 0.35 * f, 0.15 + 0.3 * Math.sin(Math.PI * f), 0);
+    };
     return g;
   }
   if (kind === 'hammerSickle') {
@@ -1188,6 +1212,10 @@ export function hat(kind = 'top') {
     at(h, lathe([[0, 0], [0.1, 0], [0.1, 0.05], [0.14, 0.08], [0.13, 0.09], [0, 0.09]], col(0x4a5238, { rough: 0.7 }), 22));
     const peak = new THREE.Mesh(G('peak', () => new THREE.CylinderGeometry(0.12, 0.12, 0.01, 16, 1, false, -0.9, 1.8)), black); at(h, peak, 0, 0.005, 0.02);
     at(h, sph(0.016, GOLD(), 8, 6), 0, 0.05, 0.1);
+  } else if (kind === 'tiara') {   // папската тиара: три корони една над друга
+    at(h, lathe([[0, 0], [0.11, 0], [0.11, 0.08], [0.1, 0.17], [0.075, 0.25], [0.03, 0.29], [0, 0.3]], col(0xf4f1e8, { rough: 0.6 }), 20));
+    for (const [y, r] of [[0.03, 0.112], [0.12, 0.105], [0.205, 0.085]]) at(h, tor(r, 0.014, GOLD(), Math.PI * 2, 6, 22), 0, y, 0, Math.PI / 2);
+    at(h, sph(0.025, GOLD(), 8, 6), 0, 0.31, 0); at(h, box(0.012, 0.07, 0.012, GOLD()), 0, 0.36, 0); at(h, box(0.045, 0.012, 0.012, GOLD()), 0, 0.37, 0);
   } else if (kind === 'mask') {
     const m = shapeMesh(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return [Math.cos(a) * 0.13, Math.sin(a) * 0.17]; }), 0.03, col(0xf2efe6, { rough: 0.4 }), 0.01);
     at(h, m, 0, 0.17, 0.02);
@@ -1199,6 +1227,27 @@ export function hat(kind = 'top') {
 }
 // Знак на поставка: star (червена звезда), kremlin (рубинена звезда), rings (олимпийските кръгове),
 // sun (слънцето на Луи XIV), amun (слънчевият диск на Амон-Ра), perun (знак на Перун), tangra (знак IYI).
+// Изправен лъв (силует) за знамена и гербове.
+export function lion(x, cx, cy, s, c) {
+  x.fillStyle = c; x.strokeStyle = c; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath(); x.ellipse(cx, cy + s * 0.1, s * 0.2, s * 0.4, 0.35, 0, 7); x.fill();             // тяло, изправено
+  x.beginPath(); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, r = s * (i % 2 ? 0.2 : 0.27); x.lineTo(cx - s * 0.1 + Math.cos(a) * r, cy - s * 0.36 + Math.sin(a) * r); } x.fill();   // грива
+  x.beginPath(); x.ellipse(cx - s * 0.26, cy - s * 0.36, s * 0.13, s * 0.09, 0, 0, 7); x.fill();   // муцуна, гледа наляво
+  x.lineWidth = s * 0.1;
+  for (const [a, b, c2, d, e, f] of [[-0.05, -0.1, -0.35, -0.2, -0.45, -0.05], [0.0, 0.0, -0.3, 0.05, -0.42, 0.18], [0.0, 0.42, -0.2, 0.55, -0.32, 0.82], [0.15, 0.4, 0.15, 0.65, 0.05, 0.85]]) { x.beginPath(); x.moveTo(cx + a * s, cy + b * s); x.quadraticCurveTo(cx + c2 * s, cy + d * s, cx + e * s, cy + f * s); x.stroke(); }   // лапи
+  x.lineWidth = s * 0.05; x.beginPath(); x.moveTo(cx + s * 0.2, cy + s * 0.4); x.bezierCurveTo(cx + s * 0.6, cy + s * 0.4, cx + s * 0.2, cy - s * 0.1, cx + s * 0.45, cy - s * 0.25); x.stroke();   // опашка
+  x.beginPath(); x.arc(cx + s * 0.46, cy - s * 0.27, s * 0.06, 0, 7); x.fill();
+}
+// Знаци, нарисувани върху кръгла плоча: lion (гербът с лъва), marduk (символът на Мардук — триъгълна лопата),
+// sds (знакът на СДС), ihs (знакът на йезуитите), un (емблемата на ООН), of (знакът на ОФ).
+const DISCS = {
+  lion: (x, w, h) => { x.fillStyle = '#7a1420'; x.beginPath(); x.moveTo(w * 0.2, h * 0.18); x.lineTo(w * 0.8, h * 0.18); x.lineTo(w * 0.8, h * 0.55); x.quadraticCurveTo(w * 0.8, h * 0.8, w / 2, h * 0.88); x.quadraticCurveTo(w * 0.2, h * 0.8, w * 0.2, h * 0.55); x.closePath(); x.fill(); lion(x, w * 0.5, h * 0.52, h * 0.34, '#e8b830'); },
+  marduk: (x, w, h) => { x.fillStyle = '#1f4fa0'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8b830'; x.fillRect(w * 0.47, h * 0.38, w * 0.06, h * 0.5); x.beginPath(); x.moveTo(w / 2, h * 0.12); x.lineTo(w * 0.64, h * 0.4); x.lineTo(w * 0.36, h * 0.4); x.fill(); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; x.beginPath(); x.arc(w / 2 + Math.cos(a) * w * 0.42, h / 2 + Math.sin(a) * h * 0.42, 6, 0, 7); x.fill(); } },
+  sds: (x, w, h) => { x.fillStyle = '#1f4fa8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = `bold ${Math.round(h * 0.3)}px Arial`; x.textAlign = 'center'; x.fillText('СДС', w / 2, h * 0.6); },
+  ihs: (x, w, h) => { x.fillStyle = '#2a2a3a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e8b830'; x.lineWidth = 5; for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, r = i % 2 ? 0.44 : 0.38; x.beginPath(); x.moveTo(w / 2 + Math.cos(a) * w * 0.25, h / 2 + Math.sin(a) * h * 0.25); x.lineTo(w / 2 + Math.cos(a) * w * r, h / 2 + Math.sin(a) * h * r); x.stroke(); } x.fillStyle = '#e8b830'; x.font = `bold ${Math.round(h * 0.2)}px Georgia`; x.textAlign = 'center'; x.fillText('IHS', w / 2, h * 0.58); x.fillRect(w * 0.485, h * 0.26, w * 0.03, h * 0.14); x.fillRect(w * 0.45, h * 0.3, w * 0.1, h * 0.03); },
+  un: (x, w, h) => { x.fillStyle = '#4b92db'; x.fillRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 3; for (const r of [0.08, 0.16, 0.24, 0.31]) { x.beginPath(); x.arc(w / 2, h * 0.47, w * r, 0, 7); x.stroke(); } for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; x.beginPath(); x.moveTo(w / 2, h * 0.47); x.lineTo(w / 2 + Math.cos(a) * w * 0.31, h * 0.47 + Math.sin(a) * w * 0.31); x.stroke(); } x.fillStyle = '#fff'; for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const a = Math.PI / 2 + s * (0.5 + i * 0.3); x.beginPath(); x.ellipse(w / 2 + Math.cos(a) * w * 0.4, h * 0.47 + Math.sin(a) * h * 0.4, 9, 4, a, 0, 7); x.fill(); } },
+  of: (x, w, h) => { x.fillStyle = '#c0201a'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = `bold ${Math.round(h * 0.36)}px Arial`; x.textAlign = 'center'; x.fillText('ОФ', w / 2, h * 0.63); },
+};
 export function emblem(kind = 'star') {
   const g = new THREE.Group();
   const top = stand(g, kind === 'rings' ? 0.12 : 0.2, 0.12);
@@ -1227,6 +1276,12 @@ export function emblem(kind = 'star') {
     }, { transparent: true });
     m.emissive = new THREE.Color(0xffc040); m.emissiveIntensity = 0; m.emissiveMap = m.map; mats.push(m);
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.38), m); at(e, face, 0, 0.21, 0.042);
+  }
+  else if (DISCS[kind]) {
+    const m = paint(256, 256, DISCS[kind]); m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0; mats.push(m);
+    const d = new THREE.Group(); d.position.y = 0.2; e.add(d);
+    at(d, cyl(0.17, 0.17, 0.03, GOLD(), 32), 0, 0, 0, Math.PI / 2);
+    for (const s of [1, -1]) { const f = new THREE.Mesh(G('discFace', () => new THREE.CircleGeometry(0.155, 32)), m); at(d, f, 0, 0, s * 0.0155, 0, s > 0 ? 0 : Math.PI, 0); }
   }
   g.userData.act = (p) => { if (!['perun', 'tangra'].includes(kind)) spinY(e, p); const k = bump(p); for (const m of mats) m.emissiveIntensity = 0.6 * k; };
   return g;
@@ -1350,5 +1405,134 @@ export function projector() {
   const beam = new THREE.Mesh(G('beam', () => new THREE.ConeGeometry(0.2, 0.8, 16, 1, true).translate(0, -0.4, 0)), new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   beam.rotation.z = Math.PI / 2; beam.position.set(0.26, 0.12, 0); g.add(beam);
   g.userData.act = (p) => { reels.forEach((r) => { r.rotation.y = -p * Math.PI * 6; }); beam.material.opacity = 0.3 * (p > 0.08 && p < 0.92 ? 1 : 0); };
+  return g;
+}
+
+// ---------- стъпка 3: предмети за събития и институции ----------
+// Линия на времето върху дъска. Маркер минава по нея, а белязаните години светват една след друга.
+// kind: bg (681 и 1878 г.), era (пр. Хр. / сл. Хр.), middle (Средновековие V–XV в.), modern (Новото време).
+const TIMELINES = {
+  bg: { ends: ['VI в.', 'XX в.'], marks: [[0.12, '681'], [0.86, '1878']] },
+  era: { ends: ['пр. Хр.', 'сл. Хр.'], zero: 0.5, marks: [[0.22, '776 пр. Хр.'], [0.5, '0'], [0.7, '313']] },
+  middle: { ends: ['V в.', 'XV в.'], marks: [[0.07, '476'], [0.93, '1453']] },
+  modern: { ends: ['XV в.', 'XX в.'], marks: [[0.1, '1492'], [0.6, '1789'], [0.93, '1914']] },
+};
+export function timeline(kind = 'bg') {
+  const g = new THREE.Group();
+  const spec = TIMELINES[kind] || TIMELINES.bg;
+  const W = 1.0, H = 0.3;
+  const draw = (prog) => (x, w, h) => {
+    x.fillStyle = '#f6efdc'; x.fillRect(0, 0, w, h);
+    const y = h * 0.58, x0 = 50, x1 = w - 60, X = (t) => x0 + (x1 - x0) * t;
+    x.fillStyle = '#c9bfa6'; x.fillRect(x0, y - 9, x1 - x0, 18);
+    x.fillStyle = '#2f8a4a'; x.fillRect(x0, y - 9, (x1 - x0) * prog, 18);
+    x.fillStyle = '#5a4a32'; for (let i = 0; i <= 10; i++) x.fillRect(X(i / 10) - 3, y - 22, 6, 44);
+    x.beginPath(); x.moveTo(x1 + 50, y); x.lineTo(x1 + 6, y - 28); x.lineTo(x1 + 6, y + 28); x.fill();
+    x.font = 'bold 40px Arial'; x.textAlign = 'left'; x.fillText(spec.ends[0], 12, h - 16); x.textAlign = 'right'; x.fillText(spec.ends[1], w - 12, h - 16);
+    if (spec.zero != null) { x.fillStyle = '#c0281e'; x.fillRect(X(spec.zero) - 6, y - 50, 12, 100); }
+    for (const [t, txt] of spec.marks) {
+      const on = prog >= t - 0.01;
+      x.fillStyle = on ? '#c0281e' : '#8a7f6a'; x.beginPath(); x.arc(X(t), y, on ? 24 : 18, 0, 7); x.fill();
+      x.font = `bold ${on ? 66 : 58}px Arial`; x.textAlign = 'center'; x.fillText(txt, Math.min(w - 150, Math.max(150, X(t))), y - 44);
+    }
+  };
+  const m = paint(1024, 307, draw(1));
+  const board = new THREE.Group(); board.position.set(0, 0.18, 0); board.rotation.x = -0.3; g.add(board);
+  at(board, box(W + 0.04, H + 0.04, 0.025, DARKWOOD()), 0, 0, -0.014);
+  at(board, new THREE.Mesh(new THREE.PlaneGeometry(W, H), m), 0, 0, 0.0);
+  for (const x of [-W * 0.4, W * 0.4]) { at(g, box(0.05, 0.03, 0.16, DARKWOOD()), x, 0.015, -0.02); at(g, box(0.03, 0.2, 0.03, DARKWOOD()), x, 0.1, -0.07, -0.3); }
+  const pin = new THREE.Group(); board.add(pin);
+  at(pin, new THREE.Mesh(G('tlPin', () => new THREE.ConeGeometry(0.025, 0.06, 8)), col(0xc0281e, { rough: 0.4 })), 0, 0.03, 0.03, Math.PI);
+  pin.visible = false;
+  g.userData.act = (p) => {
+    const k = ease(seg(p, 0.05, 0.8)); const xs = -W / 2 + 0.04 + (W - 0.08) * k;
+    pin.visible = p > 0.02 && p < 0.97; pin.position.set(xs, H / 2 + 0.02, 0.0);
+    m.userData.redraw(draw(p < 0.97 ? k : 1));
+  };
+  return g;
+}
+// Жезъл на владика (екзарх, митрополит): дълга тояга с две извити змийски глави и кръст. При клик се вдига и почуква.
+export function crozier() {
+  const g = new THREE.Group();
+  at(g, cyl(0.1, 0.12, 0.04, DARKWOOD(), 16), 0, 0.02, 0);
+  const s = new THREE.Group(); g.add(s);
+  const silver = SILVER(), gold = GOLD();
+  at(s, cyl(0.022, 0.022, 0.8, DARKWOOD(), 8), 0, 0.44, 0);
+  for (const y of [0.2, 0.45, 0.7]) at(s, cyl(0.022, 0.022, 0.03, silver, 10), 0, y, 0);
+  at(s, sph(0.03, gold, 10, 8), 0, 0.85, 0);
+  for (const k of [-1, 1]) { const arm = tor(0.06, 0.018, gold, Math.PI * 0.95, 6, 14); at(s, arm, k * 0.06, 0.88, 0); arm.scale.x = k; at(s, sph(0.03, gold, 8, 6), k * 0.12, 0.87, 0.0); }
+  at(s, box(0.012, 0.08, 0.012, gold), 0, 0.93, 0); at(s, box(0.05, 0.012, 0.012, gold), 0, 0.95, 0);
+  g.userData.act = (p) => { s.position.y = 0.06 * Math.abs(Math.sin(Math.PI * 3 * p)) * (1 - seg(p, 0.85, 1)); s.rotation.y = 0.6 * Math.sin(Math.PI * 2 * p); };
+  return g;
+}
+// Клетва на таен комитет: Евангелие, кръст, револвер и свещ върху червено сукно. При клик свещта пламва, кръстът светва.
+export function oath() {
+  const g = new THREE.Group();
+  at(g, box(0.62, 0.01, 0.36, col(0x8e1b24, { rough: 0.95 })), 0, 0.005, 0);
+  const book = new THREE.Group(); book.position.set(-0.1, 0.01, 0); g.add(book);
+  at(book, box(0.2, 0.05, 0.26, col(0x3a1e14, { rough: 0.7 })), 0, 0.025, 0);
+  at(book, box(0.19, 0.045, 0.25, col(0xf2ead6)), 0.006, 0.025, 0);
+  const gm = col(0xd4af37, { metal: 0.85, rough: 0.28 }); gm.emissive = new THREE.Color(0xffd070); gm.emissiveIntensity = 0;
+  const cr = new THREE.Group(); cr.position.set(-0.1, 0.06, -0.02); g.add(cr);
+  at(cr, box(0.03, 0.22, 0.02, gm), 0, 0.11, 0); at(cr, box(0.13, 0.03, 0.02, gm), 0, 0.15, 0); at(cr, box(0.06, 0.012, 0.05, gm), 0, 0.006, 0);
+  const gun = new THREE.Group(); gun.position.set(0.12, 0.02, 0.08); gun.rotation.y = -0.4; g.add(gun);
+  at(gun, cyl(0.012, 0.012, 0.16, IRON(), 8), 0.07, 0.0, 0, 0, 0, Math.PI / 2);
+  at(gun, cyl(0.03, 0.03, 0.04, IRON(), 8), -0.02, 0.0, 0, Math.PI / 2);
+  at(gun, box(0.04, 0.025, 0.09, DARKWOOD()), -0.06, 0.0, 0.035, 0, -0.4, 0);
+  const c = candle('single'); c.scale.setScalar(0.6); c.position.set(0.2, 0.01, -0.1); g.add(c);
+  g.userData.act = (p, ctx) => { c.userData.act?.(p, ctx); gm.emissiveIntensity = 0.7 * bump(p, 0.2, 0.9); cr.position.y = 0.06 + 0.04 * bump(p, 0.2, 0.9); };
+  return g;
+}
+// Трите съсловия: духовник, благородник и селянин. При клик чувалите с данъци падат върху селянина.
+export function estates() {
+  const g = new THREE.Group();
+  at(g, box(0.7, 0.03, 0.26, DARKWOOD()), 0, 0.015, 0);
+  const fig = (x, body, hatFn) => { const f = new THREE.Group(); f.position.set(x, 0.03, 0); g.add(f); at(f, cyl(0.045, 0.07, 0.2, col(body, { rough: 0.8 }), 12), 0, 0.1, 0); at(f, sph(0.045, col(0xe8c8a0, { rough: 0.7 }), 12, 8), 0, 0.245, 0); hatFn(f); return f; };
+  fig(-0.22, 0x1e1e22, (f) => { at(f, cyl(0.04, 0.045, 0.07, col(0x1e1e22), 12), 0, 0.3, 0); at(f, box(0.012, 0.06, 0.008, GOLD()), 0, 0.14, 0.06); at(f, box(0.035, 0.012, 0.008, GOLD()), 0, 0.155, 0.062); });
+  fig(0, 0x2a4fa0, (f) => { at(f, cyl(0.075, 0.075, 0.015, col(0x1e1e22), 16), 0, 0.28, 0); at(f, cyl(0.04, 0.045, 0.04, col(0x1e1e22), 12), 0, 0.3, 0); const pl = sph(0.02, col(0xd0201a), 8, 6); pl.scale.set(0.6, 2.4, 0.6); at(f, pl, 0.04, 0.33, 0, 0, 0, -0.5); at(f, box(0.1, 0.02, 0.02, GOLD()), 0, 0.15, 0.06); });
+  const peasant = fig(0.22, 0x7a5a3a, (f) => { at(f, new THREE.Mesh(G('strawHat', () => new THREE.ConeGeometry(0.09, 0.05, 14)), col(0xd8b860, { rough: 0.9 })), 0, 0.3, 0); });
+  const sacks = [0, 1, 2].map((i) => { const s = sph(0.05, col(0xc8b48a, { rough: 1 }), 10, 8); s.scale.set(1, 0.8, 0.9); s.position.set(0.22 + (i - 1) * 0.07, 0.6, 0.0); s.visible = false; g.add(s); return s; });
+  g.userData.act = (p) => {
+    const back = 1 - ease(seg(p, 0.85, 1));
+    sacks.forEach((s, i) => { const k = ease(seg(p, 0.1 + i * 0.15, 0.3 + i * 0.15)); s.visible = p > 0.08 && p < 0.97; s.position.y = 0.6 - (0.6 - (0.34 + i * 0.03)) * k + 0.3 * (1 - back); });
+    peasant.rotation.x = 0.25 * ease(seg(p, 0.2, 0.6)) * back; peasant.scale.y = 1 - 0.1 * ease(seg(p, 0.2, 0.6)) * back;
+  };
+  return g;
+}
+// Диванът (съветът на султана): нисък миндер с възглавници и масичка с документ. При клик печатът удря документа.
+export function divan() {
+  const g = new THREE.Group();
+  const red = col(0x8e1b24, { rough: 0.9 });
+  at(g, box(0.8, 0.1, 0.26, red), 0, 0.05, -0.08);
+  for (let i = 0; i < 4; i++) { const c = box(0.17, 0.14, 0.06, col(i % 2 ? 0xc9a24a : 0xa8322a, { rough: 0.9 })); at(g, c, -0.29 + i * 0.193, 0.17, -0.18, -0.2); }
+  at(g, cyl(0.12, 0.12, 0.02, col(0xc9a24a, { metal: 0.6, rough: 0.35 }), 20), 0, 0.09, 0.14);
+  at(g, cyl(0.03, 0.04, 0.08, DARKWOOD(), 8), 0, 0.04, 0.14);
+  const doc = paint(128, 96, (x, w, h) => { x.fillStyle = '#efe2c0'; x.fillRect(0, 0, w, h); x.fillStyle = '#6a5a3a'; for (let i = 0; i < 6; i++) x.fillRect(12, 14 + i * 11, w - 30 - (i % 3) * 10, 4); });
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.11), doc); at(g, paper, -0.02, 0.101, 0.14, -Math.PI / 2);
+  const st = new THREE.Group(); st.position.set(0.07, 0.1, 0.14); g.add(st);
+  at(st, cyl(0.022, 0.022, 0.02, col(0x8a6a2a, { metal: 0.6 }), 10), 0, 0.01, 0); at(st, cyl(0.01, 0.014, 0.06, DARKWOOD(), 8), 0, 0.05, 0); at(st, sph(0.018, DARKWOOD(), 8, 6), 0, 0.085, 0);
+  let marked = false;
+  g.userData.act = (p) => {
+    const down = seg(p, 0.35, 0.5) * (1 - seg(p, 0.55, 0.7));
+    const move = ease(seg(p, 0.05, 0.35)) * (1 - ease(seg(p, 0.75, 0.95)));
+    st.position.set(0.07 - 0.09 * move, 0.1 + 0.08 * move * (1 - down), 0.14);
+    const m = p > 0.5 && p < 0.97; if (m !== marked) { marked = m; doc.userData.redraw((x, w, h) => { x.fillStyle = '#efe2c0'; x.fillRect(0, 0, w, h); x.fillStyle = '#6a5a3a'; for (let i = 0; i < 6; i++) x.fillRect(12, 14 + i * 11, w - 30 - (i % 3) * 10, 4); if (m) { x.fillStyle = 'rgba(180,30,30,0.85)'; x.beginPath(); x.arc(w * 0.5, h * 0.55, 18, 0, 7); x.fill(); } }); }
+  };
+  return g;
+}
+// Петилетен план: табло с диаграма. При клик стълбовете растат година след година.
+export function planChart() {
+  const g = new THREE.Group();
+  const draw = (k) => (x, w, h) => {
+    x.fillStyle = '#f4efe2'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0201a'; x.fillRect(0, 0, w, 46);
+    x.fillStyle = '#fff'; x.font = 'bold 28px Arial'; x.textAlign = 'center'; x.fillText('ПЕТИЛЕТКА', w / 2, 33);
+    x.fillStyle = '#333'; x.fillRect(30, h - 34, w - 50, 3); x.fillRect(30, 60, 3, h - 92);
+    for (let i = 0; i < 5; i++) { const hh = (h - 110) * (0.3 + i * 0.16) * Math.min(1, Math.max(0, k * 5 - i)); x.fillStyle = '#c0201a'; x.fillRect(48 + i * 42, h - 34 - hh, 30, hh); x.fillStyle = '#333'; x.font = 'bold 16px Arial'; x.fillText(String(i + 1), 63 + i * 42, h - 12); }
+  };
+  const m = paint(256, 256, draw(1));
+  for (const s of [-1, 1]) at(g, box(0.025, 0.5, 0.025, WOOD()), s * 0.17, 0.25, -0.06, -0.12);
+  at(g, box(0.4, 0.4, 0.02, DARKWOOD()), 0, 0.3, -0.035, -0.12);
+  at(g, new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.37), m), 0, 0.3, -0.024, -0.12);
+  g.userData.act = (p) => m.userData.redraw(draw(p < 0.97 ? ease(seg(p, 0.05, 0.8)) : 1));
   return g;
 }

@@ -89,11 +89,11 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "line", place: "ground", label: "Линия на времето", shape: "box", color: "#4a6fa5", pos: [0, 0.1, 0], scale: [7.5, 0.1, 0.3], note: "Линията на времето има начална точка – раждането на Христос. Вляво са годините преди, вдясно – след." },
-              { id: "zero", place: "ground", label: "Началото на летоброенето", shape: "cylinder", color: "#f1c40f", pos: [0, 0.6, 0], scale: [0.2, 1, 0.2], note: "Годините преди тази точка пишем „пр. Хр.“, а след нея – „сл. Хр.“." },
-              { id: "olympics", place: "ground", label: "776 г. пр. Хр.", shape: "torus", color: "#2e86c1", pos: [-2, 0.6, 1.2], scale: 0.5, note: "Първите известни олимпийски игри са през 776 г. пр. Хр. – в VIII в. пр. Хр." },
+              { id: "line", model: "timelineEra", label: "Линия на времето", shape: "box", color: "#4a6fa5", pos: [0, 0.1, 0], scale: [7.5, 0.1, 0.3], note: "Линията на времето има начална точка – раждането на Христос. Вляво са годините преди, вдясно – след." },
+              { id: "zero", model: "calendarYear1", label: "Началото на летоброенето", shape: "cylinder", color: "#f1c40f", pos: [0, 0.6, 0], scale: [0.2, 1, 0.2], note: "Годините преди тази точка пишем „пр. Хр.“, а след нея – „сл. Хр.“." },
+              { id: "olympics", model: "discus", label: "776 г. пр. Хр.", shape: "torus", color: "#2e86c1", pos: [-2, 0.6, 1.2], scale: 0.5, note: "Първите известни олимпийски игри са през 776 г. пр. Хр. – в VIII в. пр. Хр." },
               { id: "pyramids", model: "giza", label: "Пирамидите", shape: "cone", color: "#d8c08a", pos: [-3.5, 0.7, -1], scale: 0.8, note: "Голямата пирамида в Гиза е построена през III хилядолетие пр. Хр." },
-              { id: "milan", place: "ground", label: "313 г. – Милански едикт", shape: "box", color: "#e8d9b0", pos: [2, 0.5, -1.2], scale: [0.6, 0.6, 0.1], note: "През 313 г. християнството става разрешена религия в Римската империя. Това е IV век." }
+              { id: "milan", model: "scroll", label: "313 г. – Милански едикт", shape: "box", color: "#e8d9b0", pos: [2, 0.5, -1.2], scale: [0.6, 0.6, 0.1], note: "През 313 г. християнството става разрешена религия в Римската империя. Това е IV век." }
             ]
           },
           questions: [
@@ -315,7 +315,7 @@ export default {
               { id: "sun", model: "amunDisc", label: "Слънчевият диск на Амон-Ра", shape: "sphere", color: "#f1c40f", pos: [-3, 1.8, 0], scale: 0.7, note: "Амон-Ра е бог на слънцето и главен бог на египтяните." },
               { id: "anubis", model: "statue", label: "Статуя на Анубис", shape: "capsule", color: "#222222", pos: [-1.2, 0.7, 1.3], scale: [0.5, 1.4, 0.5], note: "Анубис е с глава на чакал. Той е покровител на балсамирането и пази гробниците." },
               { id: "mummy", model: "sarcophagus", label: "Саркофаг с мумия", shape: "capsule", color: "#c9a26b", pos: [0.6, 0.5, -1.3], scale: [0.6, 1.6, 0.6], note: "Египтяните балсамират телата, защото вярват, че душата ще се нуждае от тях в отвъдния свят." },
-              { id: "marduk", place: "table", label: "Символ на Мардук", shape: "cone", color: "#8b2f2f", pos: [2.4, 0.7, 1.2], scale: 0.6, note: "Мардук е главният бог на Вавилон." },
+              { id: "marduk", model: "mardukSign", label: "Символ на Мардук", shape: "cone", color: "#8b2f2f", pos: [2.4, 0.7, 1.2], scale: 0.6, note: "Мардук е главният бог на Вавилон." },
               { id: "tablets", model: "stele", label: "Скрижалите с десетте Божи заповеди", shape: "box", color: "#bfb8a8", pos: [3.2, 0.8, -1.2], scale: [0.9, 1.2, 0.2], note: "Според Библията Мойсей получава от Бога десетте заповеди. Евреите вярват в един Бог." }
             ]
           },
@@ -713,7 +713,7 @@ export default {
               { id: "bread", model: "bread", label: "Хляб на плебей", shape: "sphere", color: "#c9a26b", pos: [-1, 0.3, 1.4], scale: [0.6, 0.35, 0.6], note: "Плебеите са свободни, но първоначално без политически права. С борба те ги извоюват." },
               { id: "chain", model: "shackles", label: "Окови на роб", shape: "torus", color: "#6b6b6b", pos: [0.8, 0.3, -1.4], scale: 0.5, note: "Робите нямат права. Те са собственост на господаря си." },
               { id: "gladius", model: "swordGladius", label: "Меч на гладиатор", shape: "box", color: "#8a8f99", pos: [2.6, 0.8, 1], scale: [0.12, 1.2, 0.12], note: "Тракиецът Спартак, гладиатор, води голямо робско въстание (73–71 г. пр. Хр.)." },
-              { id: "forum", place: "ground", label: "Римският форум", shape: "plane", color: "#d9c7a7", pos: [3, 0.05, -1.3], scale: 1.6, note: "Форумът е площадът на Рим. Там се търгува, съди и обсъждат държавните дела." }
+              { id: "forum", model: "ruins", label: "Римският форум", shape: "plane", color: "#d9c7a7", pos: [3, 0.05, -1.3], scale: 1.6, note: "Форумът е площадът на Рим. Там се търгува, съди и обсъждат държавните дела." }
             ]
           },
           questions: [

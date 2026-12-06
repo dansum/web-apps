@@ -121,8 +121,8 @@ export default {
           scene: {
             setting: "square",
             objects: [
-              { id: "principality", place: "ground", label: "Княжество България", shape: "box", color: "#2e8b57", pos: [-2.6, 0.2, -1], scale: [2, 0.3, 1.2], note: "Княжество България е със столица София." },
-              { id: "rumelia", place: "ground", label: "Източна Румелия", shape: "box", color: "#d4a017", pos: [-2.6, 0.2, 1], scale: [2, 0.3, 1.2], note: "Източна Румелия е с главен град Пловдив. Тя остава в Османската империя." },
+              { id: "principality", model: "mapPrincipality", label: "Княжество България", shape: "box", color: "#2e8b57", pos: [-2.6, 0.2, -1], scale: [2, 0.3, 1.2], note: "Княжество България е със столица София." },
+              { id: "rumelia", model: "mapRumelia", label: "Източна Румелия", shape: "box", color: "#d4a017", pos: [-2.6, 0.2, 1], scale: [2, 0.3, 1.2], note: "Източна Румелия е с главен град Пловдив. Тя остава в Османската империя." },
               { id: "plovdiv", model: "town", label: "Пловдив", shape: "cylinder", color: "#bfb8a8", pos: [0.6, 0.6, 1], scale: [0.8, 1.2, 0.8], note: "На 6 септември 1885 г. в Пловдив е обявено Съединението." },
               { id: "slivnitsa", model: "monument", label: "Паметник при Сливница", shape: "cone", color: "#9a9a9a", pos: [2.5, 0.8, -1.2], scale: 0.8, note: "През ноември 1885 г. българската армия побеждава сръбската армия при Сливница." },
               { id: "flag", model: "flagBG", label: "Знаме на Съединението", shape: "plane", color: "#c0392b", pos: [3, 1.2, 1.4], scale: 0.9, note: "Съединението е подготвено от Българския таен централен революционен комитет." }
@@ -189,7 +189,7 @@ export default {
               { id: "tram", model: "tram", label: "Трамвай в София", shape: "capsule", color: "#c0392b", pos: [-3, 0.6, 0], scale: [0.7, 1.6, 0.7], note: "Първият трамвай в София тръгва през 1901 г." },
               { id: "lamp", model: "bulbLamp", label: "Електрическа лампа", shape: "sphere", color: "#ffe680", pos: [-1, 1.6, -1.2], scale: 0.4, note: "Електрическото осветление прави вечерите по-светли и улиците по-безопасни." },
               { id: "hat", model: "bowler", label: "Шапка по европейска мода", shape: "cylinder", color: "#2c2c2c", pos: [0.8, 0.4, 1.2], scale: [0.6, 0.5, 0.6], note: "Гражданите започват да се обличат като в Париж и Виена." },
-              { id: "theatre", place: "table", label: "Народният театър", shape: "box", color: "#e6d3a3", pos: [2.6, 0.8, -1], scale: [1.4, 1.4, 1], note: "Сградата на Народния театър в София е открита през 1907 г." },
+              { id: "theatre", model: "stage", label: "Народният театър", shape: "box", color: "#e6d3a3", pos: [2.6, 0.8, -1], scale: [1.4, 1.4, 1], note: "Сградата на Народния театър в София е открита през 1907 г." },
               { id: "costume", model: "folkCostume", label: "Народна носия", shape: "capsule", color: "#a83232", pos: [3.2, 0.6, 1.6], scale: [0.5, 1, 0.5], note: "По селата много хора още носят народни носии." }
             ]
           },
@@ -425,7 +425,7 @@ export default {
             setting: "field",
             objects: [
               { id: "flag", model: "flag", label: "Българското знаме", shape: "plane", color: "#2e8b57", pos: [-3, 1.3, 0], scale: 1, note: "Знамето е бяло, зелено и червено – отгоре надолу." },
-              { id: "coat", place: "table", label: "Гербът с лъва", shape: "box", color: "#a51c30", pos: [-0.8, 1, -1.2], scale: [0.9, 1.2, 0.2], note: "На герба има изправен златен лъв на тъмночервен щит." },
+              { id: "coat", model: "coatLion", label: "Гербът с лъва", shape: "box", color: "#a51c30", pos: [-0.8, 1, -1.2], scale: [0.9, 1.2, 0.2], note: "На герба има изправен златен лъв на тъмночервен щит." },
               { id: "anthem", model: "sheetMusic", label: "Ноти на химна", shape: "box", color: "#f2f2f2", pos: [1, 0.4, 1.3], scale: [0.9, 0.05, 0.7], note: "Химнът на България е „Мила Родино“." },
               { id: "euflag", model: "flagEU", label: "Знамето на ЕС", shape: "plane", color: "#1f3f99", pos: [2.8, 1.3, -1], scale: 1, note: "Синьо знаме с 12 златни звезди в кръг." },
               { id: "school", model: "school", label: "Училище със знаме", shape: "box", color: "#e6d3a3", pos: [3, 0.6, 1.6], scale: [1.2, 1, 0.8], note: "На празниците знамето се поставя на училищата и обществените сгради." }
