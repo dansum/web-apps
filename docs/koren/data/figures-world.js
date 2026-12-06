@@ -237,7 +237,7 @@ KOREN.registerFigures([
       '<text class="t t-s t-m" x="172" y="244">възвишена</text>' +
       '<text class="t t-s t-m" x="172" y="260">равнина</text>' +
       '<text class="t t-s t-m" x="270" y="244">котловина</text>' +
-      '<text class="t t-s t-b t-m" x="300" y="18">връх</text>' +
+      '<text class="t t-s t-b t-m" x="300" y="38">връх</text>' +
       '</svg>'
   },
   {
@@ -287,6 +287,374 @@ KOREN.registerFigures([
       '<text class="t t-s t-e" x="294" y="121">16–18 км</text>' +
       '<text class="t t-s" x="38" y="240">над полюсите</text>' +
       '<text class="t t-s t-e" x="322" y="240">над екватора</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-bg-states",
+    skills: [{ id: "society.g4.timeline", after: 0 }, { id: "history.medieval.second-kingdom", after: 2 }, { id: "history.g6.byzantine-rule", after: 0 }, { id: "society.g4.samuil", after: 1 }],
+    title: "Лента на времето: от 681 до 1878 г.",
+    alt: "Отвесна лента на времето в мащаб. Отгоре надолу: Първа българска държава от 681 до 1018 г.; византийска власт от 1018 до 1185 г.; Второ българско царство от 1185 до 1396 г.; османска власт от 1396 до 1878 г. Най-долу е Освобождението през 1878 г. Дължината на всяка част отговаря на броя години.",
+    caption: "Двете средновековни български държави и чуждата власт до Освобождението.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 372">' +
+      '<rect class="f-grn ln-thin" x="86" y="24" width="22" height="91"/>' +
+      '<text class="t t-b" x="122" y="67.5">Първа българска държава</text>' +
+      '<text class="t t-s" x="122" y="84.5">681–1018 г.</text>' +
+      '<rect class="f-line ln-thin" x="86" y="115" width="22" height="45.1"/>' +
+      '<text class="t" x="122" y="135.6">Византийска власт</text>' +
+      '<text class="t t-s" x="122" y="152.6">1018–1185 г.</text>' +
+      '<rect class="f-grn ln-thin" x="86" y="160.1" width="22" height="57"/>' +
+      '<text class="t t-b" x="122" y="186.6">Второ българско царство</text>' +
+      '<text class="t t-s" x="122" y="203.6">1185–1396 г.</text>' +
+      '<rect class="f-line ln-thin" x="86" y="217.1" width="22" height="130.1"/>' +
+      '<text class="t" x="122" y="280.2">Османска власт</text>' +
+      '<text class="t t-s" x="122" y="297.2">1396–1878 г.</text>' +
+      '<path class="ln-thin" d="M78 24H86"/>' +
+      '<text class="t t-s t-e" x="74" y="29">681</text>' +
+      '<path class="ln-thin" d="M78 115H86"/>' +
+      '<text class="t t-s t-e" x="74" y="120">1018</text>' +
+      '<path class="ln-thin" d="M78 160.1H86"/>' +
+      '<text class="t t-s t-e" x="74" y="165.1">1185</text>' +
+      '<path class="ln-thin" d="M78 217.1H86"/>' +
+      '<text class="t t-s t-e" x="74" y="222.1">1396</text>' +
+      '<path class="ln-thin" d="M78 347.2H86"/>' +
+      '<text class="t t-s t-e" x="74" y="352.2">1878</text>' +
+      '<path class="f-grn ln-thin" d="M86 347.2h22v14l-11 10l-11-10Z"/>' +
+      '<text class="t t-b" x="122" y="361.2">Освобождение – 1878 г.</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-liberation",
+    skills: [{ id: "history.revival.liberation", after: 2 }, { id: "history.g9.state-building", after: 2 }],
+    title: "От Освобождението до Независимостта",
+    alt: "Лента на времето от 1877 до 1908 г. 1877 г. – Руско-турската освободителна война, през август – боевете на Шипка. 3 март 1878 г. – Санстефанският мирен договор. 1878 г. – Берлинският договор разделя българските земи. 1879 г. – Търновската конституция, София става столица. 6 септември 1885 г. – Съединението в Пловдив и победата при Сливница. 22 септември 1908 г. – в Търново е обявена независимостта.",
+    caption: "Главните събития от 1877 до 1908 г.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 342">' +
+      '<path class="ln-grn w4" d="M14 14V304"/>' +
+      '<circle class="f-white ln" cx="14" cy="17" r="6"/>' +
+      '<text class="t t-b" x="30" y="22">1877</text>' +
+      '<text class="t t-s" x="30" y="40">Руско-турската (Освободителна) война;</text>' +
+      '<text class="t t-s" x="30" y="57">през август – боевете на Шипка</text>' +
+      '<circle class="f-white ln" cx="14" cy="79" r="6"/>' +
+      '<text class="t t-b" x="30" y="84">3 март 1878</text>' +
+      '<text class="t t-s" x="30" y="102">Санстефански мирен договор</text>' +
+      '<circle class="f-white ln" cx="14" cy="125" r="6"/>' +
+      '<text class="t t-b" x="30" y="130">1878</text>' +
+      '<text class="t t-s" x="30" y="148">Берлински договор: земите са разделени</text>' +
+      '<circle class="f-white ln" cx="14" cy="171" r="6"/>' +
+      '<text class="t t-b" x="30" y="176">1879</text>' +
+      '<text class="t t-s" x="30" y="194">Търновска конституция;</text>' +
+      '<text class="t t-s" x="30" y="211">София става столица</text>' +
+      '<circle class="f-white ln" cx="14" cy="233" r="6"/>' +
+      '<text class="t t-b" x="30" y="238">6 септември 1885</text>' +
+      '<text class="t t-s" x="30" y="256">Съединение в Пловдив;</text>' +
+      '<text class="t t-s" x="30" y="273">победа при Сливница</text>' +
+      '<circle class="f-white ln" cx="14" cy="295" r="6"/>' +
+      '<text class="t t-b" x="30" y="300">22 септември 1908</text>' +
+      '<text class="t t-s" x="30" y="318">Независимост, обявена в Търново</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-morphemes",
+    skills: [{ id: "bulgarian.g5.morphemes", after: 1 }],
+    title: "Състав на думата",
+    alt: "Таблица с четири колони: представка, корен, наставка, окончание. Първи ред – думата подводница: представка под-, корен вод, наставка -ниц-, окончание -а. Втори ред – думата рибар: няма представка, корен риб, наставка -ар, окончанието е нулево.",
+    caption: "Подводница и рибар, разделени на морфеми.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 176">' +
+      '<text class="t t-s t-b t-m t-acc" x="48" y="22">представка</text>' +
+      '<text class="t t-s t-b t-m t-grn" x="130" y="22">корен</text>' +
+      '<text class="t t-s t-b t-m t-sky" x="212" y="22">наставка</text>' +
+      '<text class="t t-s t-b t-m " x="294" y="22">окончание</text>' +
+      '<rect class="f-acc-soft ln" x="8" y="36" width="80" height="44" rx="6"/>' +
+      '<text class="t t-b t-m" x="48" y="64">под</text>' +
+      '<rect class="f-grn-soft ln" x="90" y="36" width="80" height="44" rx="6"/>' +
+      '<text class="t t-b t-m" x="130" y="64">вод</text>' +
+      '<rect class="f-sky-soft ln" x="172" y="36" width="80" height="44" rx="6"/>' +
+      '<text class="t t-b t-m" x="212" y="64">ниц</text>' +
+      '<rect class="f-bg ln" x="254" y="36" width="80" height="44" rx="6"/>' +
+      '<text class="t t-b t-m" x="294" y="64">а</text>' +
+      '<text class="t t t-m" x="48" y="128">–</text>' +
+      '<rect class="f-grn-soft ln" x="90" y="98" width="80" height="44" rx="6"/>' +
+      '<text class="t t-b t-m" x="130" y="126">риб</text>' +
+      '<rect class="f-sky-soft ln" x="172" y="98" width="80" height="44" rx="6"/>' +
+      '<text class="t t-b t-m" x="212" y="126">ар</text>' +
+      '<rect class="f-bg ln-thin ln-dash" x="254" y="98" width="80" height="44" rx="6"/>' +
+      '<text class="t t-s t-m" x="294" y="126">нулево</text>' +
+      '<text class="t t-s" x="8" y="168">под + вод + ниц + а = подводница;  риб + ар = рибар</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-sentence-parts",
+    skills: [{ id: "bulgarian.g5.secondary-parts", after: 1 }],
+    title: "Части на изречението",
+    alt: "Схема на изречението „Малкото момче чете интересна книга в стаята.“ Горе са главните части: подлогът „момче“ и сказуемото „чете“, свързани с въпроса „кой чете?“. От „момче“ води линия към определението „малкото“ (какво момче?). От „чете“ водят линии към допълнението „книга“ (чете какво?) и към обстоятелственото пояснение „в стаята“ (къде?). От „книга“ води линия към определението „интересна“ (каква книга?).",
+    caption: "„Малкото момче чете интересна книга в стаята.“ Питаме от сказуемото.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 268">' +
+      '<rect class="f-acc-soft ln" x="24" y="14" width="100" height="46" rx="6"/>' +
+      '<text class="t t-b t-m" x="74" y="36">момче</text>' +
+      '<text class="t t-s t-m" x="74" y="54">подлог</text>' +
+      '<rect class="f-acc-soft ln" x="208" y="14" width="100" height="46" rx="6"/>' +
+      '<text class="t t-b t-m" x="258" y="36">чете</text>' +
+      '<text class="t t-s t-m" x="258" y="54">сказуемо</text>' +
+      '<path class="ln-acc" d="M124 37H208"/>' +
+      '<text class="t t-s t-m t-acc" x="166" y="30">кой чете?</text>' +
+      '<rect class="f-white ln" x="4" y="112" width="100" height="46" rx="6"/>' +
+      '<text class="t t-b t-m" x="54" y="134">малкото</text>' +
+      '<text class="t t-s t-m" x="54" y="152">определение</text>' +
+      '<rect class="f-white ln" x="118" y="112" width="104" height="46" rx="6"/>' +
+      '<text class="t t-b t-m" x="170" y="134">книга</text>' +
+      '<text class="t t-s t-m" x="170" y="152">допълнение</text>' +
+      '<rect class="f-white ln" x="232" y="112" width="106" height="62" rx="6"/>' +
+      '<text class="t t-b t-m" x="285" y="134">в стаята</text>' +
+      '<text class="t t-s t-m" x="285" y="152">обстоятелствено</text>' +
+      '<text class="t t-s t-m" x="285" y="168">пояснение</text>' +
+      '<rect class="f-white ln" x="118" y="204" width="104" height="46" rx="6"/>' +
+      '<text class="t t-b t-m" x="170" y="226">интересна</text>' +
+      '<text class="t t-s t-m" x="170" y="244">определение</text>' +
+      '<path class="ln-thin" d="M66 60L58 112M246 60L184 112M276 60L285 112M170 158V204"/>' +
+      '<text class="t t-s t-acc" x="70" y="92">какво момче?</text>' +
+      '<text class="t t-s t-acc" x="196" y="84">чете</text>' +
+      '<text class="t t-s t-acc" x="196" y="100">какво?</text>' +
+      '<text class="t t-s t-acc" x="286" y="92">къде?</text>' +
+      '<text class="t t-s t-acc" x="178" y="186">каква книга?</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-plot",
+    skills: [{ id: "bulgarian.g6.plot", after: 0 }],
+    title: "Части на сюжета",
+    alt: "Линия, която показва напрежението в творбата. Отначало е равна – това е експозицията. В точката завръзка започва да се качва – започва конфликтът. Следва развитието на действието, в което линията се изкачва. Най-високата точка е кулминацията. След нея линията слиза до развръзката, където действието завършва.",
+    caption: "Експозиция, завръзка, развитие, кулминация, развръзка.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 214">' +
+      '<path class="ln w3" d="M20 176H90L250 44L330 150"/>' +
+      '<circle class="f-acc ln-thin" cx="90" cy="176" r="6"/>' +
+      '<circle class="f-acc ln-thin" cx="250" cy="44" r="6"/>' +
+      '<circle class="f-acc ln-thin" cx="330" cy="150" r="6"/>' +
+      '<text class="t t-s t-m" x="55" y="200">експозиция</text>' +
+      '<text class="t t-s t-b" x="100" y="158">завръзка</text>' +
+      '<text class="t t-s t-e" x="158" y="96">развитие на</text>' +
+      '<text class="t t-s t-e" x="158" y="112">действието</text>' +
+      '<text class="t t-s t-b t-m" x="250" y="26">кулминация</text>' +
+      '<text class="t t-s t-b t-e" x="330" y="176">развръзка</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-if-else",
+    skills: [{ id: "it.g4.conditions", after: 1 }],
+    title: "Блок-схема на „ако … то … иначе“",
+    alt: "Блок-схема. Отгоре стрелка води до ромб с условието „докосва червено?“. Ако отговорът е „да“, стрелка вляво води до блока „кажи „Ох!““. Ако е „не“, стрелка вдясно води до блока „продължи напред“. После двата пътя се събират и програмата продължава надолу. Всеки път се минава само по единия път.",
+    caption: "Условието се проверява и се изпълнява само едната част.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 262">' +
+      '<defs><marker id="w-if-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="f-navy no-stroke" d="M0 0L10 5L0 10Z"/></marker></defs>' +
+      '<path class="ln" marker-end="url(#w-if-a)" d="M170 6V30"/>' +
+      '<path class="f-acc-soft ln" d="M170 32L256 76L170 120L84 76Z"/>' +
+      '<text class="t t-s t-b t-m" x="170" y="72">докосва</text>' +
+      '<text class="t t-s t-b t-m" x="170" y="89">червено?</text>' +
+      '<path class="ln" marker-end="url(#w-if-a)" d="M84 76H60V146"/>' +
+      '<text class="t t-s t-b t-grn t-e" x="72" y="68">да</text>' +
+      '<path class="ln" marker-end="url(#w-if-a)" d="M256 76H280V146"/>' +
+      '<text class="t t-s t-b" x="268" y="68">не</text>' +
+      '<rect class="f-grn-soft ln" x="8" y="148" width="104" height="44" rx="8"/>' +
+      '<text class="t t-m" x="60" y="175">кажи „Ох!“</text>' +
+      '<rect class="f-sky-soft ln" x="208" y="148" width="124" height="44" rx="8"/>' +
+      '<text class="t t-m" x="270" y="167">продължи</text>' +
+      '<text class="t t-m" x="270" y="184">напред</text>' +
+      '<path class="ln" d="M60 192V216H280V192"/>' +
+      '<path class="ln" marker-end="url(#w-if-a)" d="M170 216V250"/>' +
+      '</svg>'
+  },
+  {
+    id: "w-binary",
+    skills: [{ id: "it.g8.binary", after: 0 }],
+    title: "Двоичното число 1011",
+    alt: "Таблица за двоичното число 1011. Отгоре са теглата на позициите отляво надясно: 8, 4, 2, 1. Под тях са цифрите 1, 0, 1, 1. Най-долу всяка цифра е умножена по теглото си: 1·8, 0·4, 1·2, 1·1. Сборът е 8 + 0 + 2 + 1 = 11.",
+    caption: "Всяка цифра се умножава по теглото на позицията си.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 214">' +
+      '<text class="t t-s t-e" x="86" y="40">тегло</text>' +
+      '<text class="t t-s t-e" x="86" y="94">цифра</text>' +
+      '<text class="t t-s t-e" x="86" y="148">стойност</text>' +
+      '<text class="t t-b t-m t-acc" x="118" y="40">8</text>' +
+      '<rect class="f-sky-soft ln" x="96" y="66" width="44" height="42" rx="6"/>' +
+      '<text class="t t-b t-m" x="118" y="94">1</text>' +
+      '<text class="t t-m" x="118" y="148">1·8</text>' +
+      '<text class="t t-b t-m t-acc" x="172" y="40">4</text>' +
+      '<rect class="f-white ln" x="150" y="66" width="44" height="42" rx="6"/>' +
+      '<text class="t t-b t-m" x="172" y="94">0</text>' +
+      '<text class="t t-m" x="172" y="148">0·4</text>' +
+      '<text class="t t-m" x="145" y="148">+</text>' +
+      '<text class="t t-b t-m t-acc" x="226" y="40">2</text>' +
+      '<rect class="f-sky-soft ln" x="204" y="66" width="44" height="42" rx="6"/>' +
+      '<text class="t t-b t-m" x="226" y="94">1</text>' +
+      '<text class="t t-m" x="226" y="148">1·2</text>' +
+      '<text class="t t-m" x="199" y="148">+</text>' +
+      '<text class="t t-b t-m t-acc" x="280" y="40">1</text>' +
+      '<rect class="f-sky-soft ln" x="258" y="66" width="44" height="42" rx="6"/>' +
+      '<text class="t t-b t-m" x="280" y="94">1</text>' +
+      '<text class="t t-m" x="280" y="148">1·1</text>' +
+      '<text class="t t-m" x="253" y="148">+</text>' +
+      '<path class="ln-thin" d="M96 124H302"/>' +
+      '<text class="t t-b t-e" x="170" y="196">1011</text>' +
+      '<text class="t t-s t-b" x="171" y="201">2</text>' +
+      '<text class="t t-b" x="184" y="196">= 8 + 0 + 2 + 1 = 11</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-network",
+    skills: [{ id: "it.g9.networks", after: 1 }],
+    title: "Локална мрежа и интернет",
+    alt: "Схема на мрежа. В пунктирна рамка, означена „LAN – локална мрежа“, три компютъра са свързани с комутатор. Комутаторът е свързан с рутер. Рутерът свързва локалната мрежа с интернет, нарисуван като облак. Към интернет е свързан сървър.",
+    caption: "Комутаторът свързва устройствата, рутерът – мрежата с интернет.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 250">' +
+      '<rect class="f-bg ln-thin ln-dash" x="6" y="22" width="206" height="184" rx="10"/>' +
+      '<text class="t t-s t-b" x="14" y="224">LAN – локална мрежа</text>' +
+      '<path class="ln-thin" d="M50 55L108 114"/>' +
+      '<path class="ln-thin" d="M50 111L108 114"/>' +
+      '<path class="ln-thin" d="M50 167L108 114"/>' +
+      '<rect class="f-white ln" x="18" y="44" width="30" height="22" rx="2"/><path class="ln" d="M33 66v6M25 72h16"/>' +
+      '<rect class="f-white ln" x="18" y="100" width="30" height="22" rx="2"/><path class="ln" d="M33 122v6M25 128h16"/>' +
+      '<rect class="f-white ln" x="18" y="156" width="30" height="22" rx="2"/><path class="ln" d="M33 178v6M25 184h16"/>' +
+      '<text class="t t-s t-m" x="36" y="38">компютри</text>' +
+      '<rect class="f-sky-soft ln" x="94" y="104" width="60" height="22" rx="4"/>' +
+      '<text class="t t-s t-m" x="124" y="146">комутатор</text>' +
+      '<path class="ln-thin" d="M154 115H178"/>' +
+      '<rect class="f-acc-soft ln" x="178" y="102" width="56" height="26" rx="4"/>' +
+      '<text class="t t-s t-m" x="206" y="146">рутер</text>' +
+      '<path class="ln-thin" d="M234 115H262"/>' +
+      '<path class="f-white ln" d="M266 132a18 18 0 0 1 4-34a24 24 0 0 1 44-6a20 20 0 0 1 30 18a16 16 0 0 1-6 22Z"/>' +
+      '<text class="t t-s t-m" x="305" y="120">интернет</text>' +
+      '<path class="ln-thin" d="M305 132V170"/>' +
+      '<rect class="f-white ln" x="286" y="170" width="38" height="50" rx="3"/><path class="ln-thin" d="M292 182h26M292 192h26M292 202h26"/>' +
+      '<text class="t t-s t-m" x="305" y="238">сървър</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-staff",
+    skills: [{ id: "music.g3.staff", after: 1 }],
+    title: "Нотите от първа октава на петолинието",
+    alt: "Петолиние със сол ключ в началото. Линиите са номерирани отдолу нагоре от 1 до 5; втората линия е отбелязана в оранжево – на нея е нотата сол. Отляво надясно са нотите: до на допълнителна линия под петолинието, ре под първата линия, ми на първата линия, фа в първото междулиние, сол на втората линия, ла във второто междулиние, си на третата линия и до от втора октава в третото междулиние.",
+    caption: "Сол ключът показва, че сол е на втората линия.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 186">' +
+      '<path class="ln-thin" d="M10 92H338"/>' +
+      '<text class="t t-s t-m" x="350" y="97">1</text>' +
+      '<path class="ln-acc" d="M10 78H338"/>' +
+      '<text class="t t-s t-m t-acc" x="350" y="83">2</text>' +
+      '<path class="ln-thin" d="M10 64H338"/>' +
+      '<text class="t t-s t-m" x="350" y="69">3</text>' +
+      '<path class="ln-thin" d="M10 50H338"/>' +
+      '<text class="t t-s t-m" x="350" y="55">4</text>' +
+      '<path class="ln-thin" d="M10 36H338"/>' +
+      '<text class="t t-s t-m" x="350" y="41">5</text>' +
+      '<g transform="translate(4 0)"><path class="ln w3" d="M32 108C32 116 44 118 44 108L40 24C39 12 52 12 50 26C48 40 24 50 24 74C24 92 54 94 56 78C57 64 36 62 37 76C38 84 46 86 48 80"/><circle class="f-navy no-stroke" cx="34" cy="106" r="4"/></g>' +
+      '<path class="ln" d="M83 106H109"/>' +
+      '<ellipse class="f-white ln" cx="96" cy="106" rx="7.5" ry="5.5" transform="rotate(-20 96 106)"/>' +
+      '<text class="t t-m" x="96" y="136">до</text>' +
+      '<ellipse class="f-white ln" cx="128" cy="99" rx="7.5" ry="5.5" transform="rotate(-20 128 99)"/>' +
+      '<text class="t t-m" x="128" y="136">ре</text>' +
+      '<ellipse class="f-white ln" cx="160" cy="92" rx="7.5" ry="5.5" transform="rotate(-20 160 92)"/>' +
+      '<text class="t t-m" x="160" y="136">ми</text>' +
+      '<ellipse class="f-white ln" cx="192" cy="85" rx="7.5" ry="5.5" transform="rotate(-20 192 85)"/>' +
+      '<text class="t t-m" x="192" y="136">фа</text>' +
+      '<ellipse class="f-white ln" cx="224" cy="78" rx="7.5" ry="5.5" transform="rotate(-20 224 78)"/>' +
+      '<text class="t t-m t-b t-acc" x="224" y="136">сол</text>' +
+      '<ellipse class="f-white ln" cx="256" cy="71" rx="7.5" ry="5.5" transform="rotate(-20 256 71)"/>' +
+      '<text class="t t-m" x="256" y="136">ла</text>' +
+      '<ellipse class="f-white ln" cx="288" cy="64" rx="7.5" ry="5.5" transform="rotate(-20 288 64)"/>' +
+      '<text class="t t-m" x="288" y="136">си</text>' +
+      '<ellipse class="f-white ln" cx="320" cy="57" rx="7.5" ry="5.5" transform="rotate(-20 320 57)"/>' +
+      '<text class="t t-m" x="320" y="136">до</text>' +
+      '<path class="ln-thin" d="M84 146V152H300V146"/>' +
+      '<text class="t t-s t-m" x="192" y="172">първа октава</text>' +
+      '<text class="t t-s t-m" x="320" y="172">втора</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-durations",
+    skills: [{ id: "music.g3.durations", after: 1 }],
+    title: "Нотни трайности",
+    alt: "Дърво на нотните трайности. Горе е една цяла нота – празно кръгче без щил, 4 времена. Тя се разделя на две половини – празни кръгчета със щил, по 2 времена. Всяка половина се разделя на две четвъртини – запълнени кръгчета със щил, по 1 време. Всяка четвъртина се разделя на две осмини – запълнени кръгчета със щил и знаменце, по половин време. Така цяла = 2 половини = 4 четвъртини = 8 осмини.",
+    caption: "Цяла = 2 половини = 4 четвъртини = 8 осмини.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 268">' +
+      '<ellipse class="f-white ln" cx="232" cy="54" rx="9" ry="5.5" transform="rotate(-20 232 54)"/>' +
+      '<text class="t t-b" x="8" y="48">цяла</text>' +
+      '<text class="t t-s" x="8" y="66">4 времена</text>' +
+      '<path class="ln-thin" d="M232 62L189 80"/>' +
+      '<path class="ln-thin" d="M232 62L289 80"/>' +
+      '<ellipse class="f-white ln" cx="182" cy="116" rx="7.5" ry="5.5" transform="rotate(-20 182 116)"/>' +
+      '<path class="ln" d="M189 114V84"/>' +
+      '<ellipse class="f-white ln" cx="282" cy="116" rx="7.5" ry="5.5" transform="rotate(-20 282 116)"/>' +
+      '<path class="ln" d="M289 114V84"/>' +
+      '<text class="t t-b" x="8" y="110">половина</text>' +
+      '<text class="t t-s" x="8" y="128">2 времена</text>' +
+      '<path class="ln-thin" d="M182 124L164 142"/>' +
+      '<path class="ln-thin" d="M182 124L214 142"/>' +
+      '<path class="ln-thin" d="M282 124L264 142"/>' +
+      '<path class="ln-thin" d="M282 124L314 142"/>' +
+      '<ellipse class="f-navy ln" cx="157" cy="178" rx="7.5" ry="5.5" transform="rotate(-20 157 178)"/>' +
+      '<path class="ln" d="M164 176V146"/>' +
+      '<ellipse class="f-navy ln" cx="207" cy="178" rx="7.5" ry="5.5" transform="rotate(-20 207 178)"/>' +
+      '<path class="ln" d="M214 176V146"/>' +
+      '<ellipse class="f-navy ln" cx="257" cy="178" rx="7.5" ry="5.5" transform="rotate(-20 257 178)"/>' +
+      '<path class="ln" d="M264 176V146"/>' +
+      '<ellipse class="f-navy ln" cx="307" cy="178" rx="7.5" ry="5.5" transform="rotate(-20 307 178)"/>' +
+      '<path class="ln" d="M314 176V146"/>' +
+      '<text class="t t-b" x="8" y="172">четвъртина</text>' +
+      '<text class="t t-s" x="8" y="190">1 време</text>' +
+      '<path class="ln-thin" d="M157 186L151.5 204"/>' +
+      '<path class="ln-thin" d="M157 186L176.5 204"/>' +
+      '<path class="ln-thin" d="M207 186L201.5 204"/>' +
+      '<path class="ln-thin" d="M207 186L226.5 204"/>' +
+      '<path class="ln-thin" d="M257 186L251.5 204"/>' +
+      '<path class="ln-thin" d="M257 186L276.5 204"/>' +
+      '<path class="ln-thin" d="M307 186L301.5 204"/>' +
+      '<path class="ln-thin" d="M307 186L326.5 204"/>' +
+      '<ellipse class="f-navy ln" cx="144.5" cy="240" rx="7.5" ry="5.5" transform="rotate(-20 144.5 240)"/>' +
+      '<path class="ln" d="M151.5 238V208"/>' +
+      '<path class="ln" d="M151.5 208c1 8 11 10 8 20"/>' +
+      '<ellipse class="f-navy ln" cx="169.5" cy="240" rx="7.5" ry="5.5" transform="rotate(-20 169.5 240)"/>' +
+      '<path class="ln" d="M176.5 238V208"/>' +
+      '<path class="ln" d="M176.5 208c1 8 11 10 8 20"/>' +
+      '<ellipse class="f-navy ln" cx="194.5" cy="240" rx="7.5" ry="5.5" transform="rotate(-20 194.5 240)"/>' +
+      '<path class="ln" d="M201.5 238V208"/>' +
+      '<path class="ln" d="M201.5 208c1 8 11 10 8 20"/>' +
+      '<ellipse class="f-navy ln" cx="219.5" cy="240" rx="7.5" ry="5.5" transform="rotate(-20 219.5 240)"/>' +
+      '<path class="ln" d="M226.5 238V208"/>' +
+      '<path class="ln" d="M226.5 208c1 8 11 10 8 20"/>' +
+      '<ellipse class="f-navy ln" cx="244.5" cy="240" rx="7.5" ry="5.5" transform="rotate(-20 244.5 240)"/>' +
+      '<path class="ln" d="M251.5 238V208"/>' +
+      '<path class="ln" d="M251.5 208c1 8 11 10 8 20"/>' +
+      '<ellipse class="f-navy ln" cx="269.5" cy="240" rx="7.5" ry="5.5" transform="rotate(-20 269.5 240)"/>' +
+      '<path class="ln" d="M276.5 238V208"/>' +
+      '<path class="ln" d="M276.5 208c1 8 11 10 8 20"/>' +
+      '<ellipse class="f-navy ln" cx="294.5" cy="240" rx="7.5" ry="5.5" transform="rotate(-20 294.5 240)"/>' +
+      '<path class="ln" d="M301.5 238V208"/>' +
+      '<path class="ln" d="M301.5 208c1 8 11 10 8 20"/>' +
+      '<ellipse class="f-navy ln" cx="319.5" cy="240" rx="7.5" ry="5.5" transform="rotate(-20 319.5 240)"/>' +
+      '<path class="ln" d="M326.5 238V208"/>' +
+      '<path class="ln" d="M326.5 208c1 8 11 10 8 20"/>' +
+      '<text class="t t-b" x="8" y="234">осмина</text>' +
+      '<text class="t t-s" x="8" y="252">половин време</text>' +
+      '</svg>'
+  },
+  {
+    id: "w-perspective",
+    skills: [{ id: "art.g6.perspective", after: 0 }],
+    title: "Линейна перспектива",
+    alt: "Рисунка на прав път, който се отдалечава към хоризонта. Двата края на пътя се събират в една точка на сливане върху линията на хоризонта. Покрай пътя има еднакви стълбове, които в далечината изглеждат все по-малки. Пунктирни линии през върховете и основите им също водят към точката на сливане.",
+    caption: "Успоредните линии сякаш се събират в точка на сливане върху хоризонта.",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 226">' +
+      '<rect class="f-sky-soft no-stroke" x="0" y="0" width="340" height="74"/>' +
+      '<rect class="f-grn-soft no-stroke" x="0" y="74" width="340" height="148"/>' +
+      '<path class="f-line ln" d="M60 222L170 74L280 222Z"/>' +
+      '<path class="ln-thin ln-dash" d="M170 222V74"/>' +
+      '<path class="ln w3" d="M306 216V106"/>' +
+      '<path class="ln w3" d="M254.3 162V93.8"/>' +
+      '<path class="ln w3" d="M221.7 128V86.2"/>' +
+      '<path class="ln w3" d="M199.9 105.2V81"/>' +
+      '<path class="ln w3" d="M186.3 91V77.8"/>' +
+      '<path class="ln-acc ln-dash w1" d="M306 106L170 74M306 216L170 74"/>' +
+      '<path class="ln-thin" d="M0 74H340"/>' +
+      '<circle class="f-acc ln-thin" cx="170" cy="74" r="5"/>' +
+      '<text class="t t-s t-b t-m" x="170" y="60">точка на сливане</text>' +
+      '<text class="t t-s" x="8" y="94">линия на хоризонта</text>' +
       '</svg>'
   }
 ]);
