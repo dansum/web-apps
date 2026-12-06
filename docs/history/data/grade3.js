@@ -17,12 +17,13 @@ export default {
         title: "Кои са нашите корени",
         quality: "low",
         scene: {
+          setting: "field",
           objects: [
-            { id: "museum", label: "Музейна витрина", shape: "box", color: "#c8d6e0", pos: [-3, 0.6, 0], scale: [1.2, 1.2, 0.8], note: "В музея пазим предмети от миналото. Те са материални източници на знания." },
-            { id: "rhyton", label: "Тракийски златен ритон", shape: "cone", color: "#d4af37", pos: [-1, 0.6, 1.5], scale: 0.7, note: "Траките са умели майстори. Те изработват съдове от злато и сребро." },
-            { id: "tomb", label: "Тракийска гробница", shape: "sphere", color: "#8f7a5a", pos: [1, 0.5, -1.5], scale: 1.1, note: "Траките погребват владетелите си в гробници под могили." },
-            { id: "plough", label: "Славянско рало", shape: "capsule", color: "#8b5a2b", pos: [2.5, 0.3, 1.5], scale: [0.4, 1.2, 0.4], note: "Славяните са земеделци. Те орат земята с рало." },
-            { id: "yurt", label: "Прабългарска юрта", shape: "cone", color: "#e0d2b4", pos: [3.3, 0.7, -1], scale: 1, note: "Древните българи са конници и скотовъдци. Някои живеят в юрти." }
+            { id: "museum", place: "ground", label: "Музейна витрина", shape: "box", color: "#c8d6e0", pos: [-3, 0.6, 0], scale: [1.2, 1.2, 0.8], note: "В музея пазим предмети от миналото. Те са материални източници на знания." },
+            { id: "rhyton", model: "goldCup", label: "Тракийски златен ритон", shape: "cone", color: "#d4af37", pos: [-1, 0.6, 1.5], scale: 0.7, note: "Траките са умели майстори. Те изработват съдове от злато и сребро." },
+            { id: "tomb", model: "mound", label: "Тракийска гробница", shape: "sphere", color: "#8f7a5a", pos: [1, 0.5, -1.5], scale: 1.1, note: "Траките погребват владетелите си в гробници под могили." },
+            { id: "plough", place: "table", label: "Славянско рало", shape: "capsule", color: "#8b5a2b", pos: [2.5, 0.3, 1.5], scale: [0.4, 1.2, 0.4], note: "Славяните са земеделци. Те орат земята с рало." },
+            { id: "yurt", model: "yurt", label: "Прабългарска юрта", shape: "cone", color: "#e0d2b4", pos: [3.3, 0.7, -1], scale: 1, note: "Древните българи са конници и скотовъдци. Някои живеят в юрти." }
           ]
         },
         steps: [
@@ -85,12 +86,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "line", label: "Линия на времето", shape: "box", color: "#4a6fa5", pos: [0, 0.1, 0], scale: [7, 0.1, 0.3], note: "Линията на времето показва събитията едно след друго – от по-старите към по-новите." },
-              { id: "thracians", label: "Траките", shape: "cone", color: "#d4af37", pos: [-3, 0.6, -1], scale: 0.6, note: "Траките живеят по нашите земи хиляди години преди създаването на България." },
-              { id: "y681", label: "681 г. – създаване на България", shape: "box", color: "#c0392b", pos: [-1, 0.5, 1], scale: 0.6, note: "681 г. е в VII век. Тогава хан Аспарух създава българската държава." },
-              { id: "y864", label: "864 г. – покръстване", shape: "cylinder", color: "#e8d9b0", pos: [1, 0.5, -1], scale: [0.4, 0.9, 0.4], note: "През IX век княз Борис I покръства българите." },
-              { id: "y1878", label: "1878 г. – Освобождение", shape: "cone", color: "#2e8b57", pos: [3, 0.6, 1], scale: 0.6, note: "1878 г. е в XIX век. Тогава България отново става свободна държава." }
+              { id: "line", place: "ground", label: "Линия на времето", shape: "box", color: "#4a6fa5", pos: [0, 0.1, 0], scale: [7, 0.1, 0.3], note: "Линията на времето показва събитията едно след друго – от по-старите към по-новите." },
+              { id: "thracians", model: "person", label: "Траките", shape: "cone", color: "#d4af37", pos: [-3, 0.6, -1], scale: 0.6, note: "Траките живеят по нашите земи хиляди години преди създаването на България." },
+              { id: "y681", place: "ground", label: "681 г. – създаване на България", shape: "box", color: "#c0392b", pos: [-1, 0.5, 1], scale: 0.6, note: "681 г. е в VII век. Тогава хан Аспарух създава българската държава." },
+              { id: "y864", place: "ground", label: "864 г. – покръстване", shape: "cylinder", color: "#e8d9b0", pos: [1, 0.5, -1], scale: [0.4, 0.9, 0.4], note: "През IX век княз Борис I покръства българите." },
+              { id: "y1878", place: "ground", label: "1878 г. – Освобождение", shape: "cone", color: "#2e8b57", pos: [3, 0.6, 1], scale: 0.6, note: "1878 г. е в XIX век. Тогава България отново става свободна държава." }
             ]
           },
           questions: [
@@ -120,12 +122,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "panagyurishte", label: "Панагюрското съкровище", shape: "cone", color: "#d4af37", pos: [-3, 0.6, 0], scale: 0.7, note: "Панагюрското съкровище е от девет златни съда. Открито е през 1949 г. край Панагюрище." },
-              { id: "kazanlak", label: "Казанлъшката гробница", shape: "sphere", color: "#8f7a5a", pos: [-0.8, 0.6, -1.5], scale: 1.1, note: "Стенописите в Казанлъшката гробница са под закрилата на ЮНЕСКО." },
-              { id: "horseman", label: "Плочка с Тракийски конник", shape: "box", color: "#bfb8a8", pos: [1.2, 0.8, 1], scale: [0.9, 1.2, 0.2], note: "Тракийският конник е герой и бог, почитан от траките. Изобразяван е на кон." },
-              { id: "field", label: "Нива с жито", shape: "plane", color: "#d9c36a", pos: [2.8, 0.05, -1], scale: 1.6, note: "Траките са земеделци и скотовъдци. Те отглеждат жито, грозде, коне и овце." },
-              { id: "helmet", label: "Тракийски шлем", shape: "sphere", color: "#b08d57", pos: [3.2, 0.5, 1.6], scale: 0.5, note: "Траките са и смели воини. Те носят шлемове и щитове." }
+              { id: "panagyurishte", model: "treasure", label: "Панагюрското съкровище", shape: "cone", color: "#d4af37", pos: [-3, 0.6, 0], scale: 0.7, note: "Панагюрското съкровище е от девет златни съда. Открито е през 1949 г. край Панагюрище." },
+              { id: "kazanlak", model: "mound", label: "Казанлъшката гробница", shape: "sphere", color: "#8f7a5a", pos: [-0.8, 0.6, -1.5], scale: 1.1, note: "Стенописите в Казанлъшката гробница са под закрилата на ЮНЕСКО." },
+              { id: "horseman", model: "stele", label: "Плочка с Тракийски конник", shape: "box", color: "#bfb8a8", pos: [1.2, 0.8, 1], scale: [0.9, 1.2, 0.2], note: "Тракийският конник е герой и бог, почитан от траките. Изобразяван е на кон." },
+              { id: "field", place: "ground", label: "Нива с жито", shape: "plane", color: "#d9c36a", pos: [2.8, 0.05, -1], scale: 1.6, note: "Траките са земеделци и скотовъдци. Те отглеждат жито, грозде, коне и овце." },
+              { id: "helmet", place: "table", label: "Тракийски шлем", shape: "sphere", color: "#b08d57", pos: [3.2, 0.5, 1.6], scale: 0.5, note: "Траките са и смели воини. Те носят шлемове и щитове." }
             ]
           },
           questions: [
@@ -154,13 +157,14 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "hut", label: "Славянска къща", shape: "box", color: "#8b5a2b", pos: [-3, 0.5, 0], scale: [1.2, 1, 1], note: "Славяните живеят в селища с малки къщи, често вкопани в земята." },
-              { id: "perun", label: "Знак на Перун", shape: "cone", color: "#f1c40f", pos: [-1, 0.7, -1.5], scale: 0.5, note: "Перун е главният бог на славяните – бог на гърма и мълнията." },
-              { id: "plough", label: "Рало", shape: "capsule", color: "#6b4423", pos: [-0.5, 0.3, 1.5], scale: [0.4, 1.2, 0.4], note: "Славяните са земеделци. Те орат земята с рало." },
-              { id: "horse", label: "Кон на древен българин", shape: "capsule", color: "#5a3e2b", pos: [1.8, 0.6, 1], scale: [0.6, 1.2, 0.6], note: "Древните българи са отлични конници и скотовъдци." },
-              { id: "tangra", label: "Знак на Тангра", shape: "ring", color: "#4a90d9", pos: [3, 1.5, -1], scale: 0.7, note: "Древните българи почитат Тангра – бога на небето." },
-              { id: "khan", label: "Шатра на хана", shape: "cone", color: "#e0d2b4", pos: [3.2, 0.7, 1.8], scale: 0.9, note: "Начело на древните българи стои хан (кан). Той е военен водач и владетел." }
+              { id: "hut", model: "house", label: "Славянска къща", shape: "box", color: "#8b5a2b", pos: [-3, 0.5, 0], scale: [1.2, 1, 1], note: "Славяните живеят в селища с малки къщи, често вкопани в земята." },
+              { id: "perun", place: "table", label: "Знак на Перун", shape: "cone", color: "#f1c40f", pos: [-1, 0.7, -1.5], scale: 0.5, note: "Перун е главният бог на славяните – бог на гърма и мълнията." },
+              { id: "plough", place: "table", label: "Рало", shape: "capsule", color: "#6b4423", pos: [-0.5, 0.3, 1.5], scale: [0.4, 1.2, 0.4], note: "Славяните са земеделци. Те орат земята с рало." },
+              { id: "horse", model: "horse", label: "Кон на древен българин", shape: "capsule", color: "#5a3e2b", pos: [1.8, 0.6, 1], scale: [0.6, 1.2, 0.6], note: "Древните българи са отлични конници и скотовъдци." },
+              { id: "tangra", place: "table", label: "Знак на Тангра", shape: "ring", color: "#4a90d9", pos: [3, 1.5, -1], scale: 0.7, note: "Древните българи почитат Тангра – бога на небето." },
+              { id: "khan", model: "yurt", label: "Шатра на хана", shape: "cone", color: "#e0d2b4", pos: [3.2, 0.7, 1.8], scale: 0.9, note: "Начело на древните българи стои хан (кан). Той е военен водач и владетел." }
             ]
           },
           questions: [
@@ -186,12 +190,13 @@ export default {
         title: "Владетели, букви и книги",
         quality: "low",
         scene: {
+          setting: "field",
           objects: [
-            { id: "madara", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [-3, 1.2, -1], scale: 1.6, note: "Мадарският конник е издълбан в скала в началото на VIII век. Той е под закрилата на ЮНЕСКО." },
-            { id: "laws", label: "Плочка със законите на Крум", shape: "box", color: "#9a9a9a", pos: [-1, 0.6, 1.2], scale: [0.8, 1.2, 0.2], note: "Хан Крум въвежда единни закони за всички жители на държавата." },
-            { id: "cross", label: "Кръст", shape: "box", color: "#d4af37", pos: [1, 0.9, -1.2], scale: [0.2, 1.4, 0.2], note: "Княз Борис I покръства българите. Християнството обединява славяни и древни българи." },
-            { id: "letters", label: "Свитък с буквите", shape: "cylinder", color: "#e8d9b0", pos: [2.5, 0.4, 1], scale: [0.3, 1.2, 0.3], note: "Учениците на Кирил и Методий пишат книги на старобългарски език." },
-            { id: "crown", label: "Корона на цар Симеон", shape: "torus", color: "#d4af37", pos: [3.2, 1.2, -1.5], scale: 0.5, note: "При цар Симеон България преживява културен възход, наречен „Златен век“." }
+            { id: "madara", model: "rider", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [-3, 1.2, -1], scale: 1.6, note: "Мадарският конник е издълбан в скала в началото на VIII век. Той е под закрилата на ЮНЕСКО." },
+            { id: "laws", model: "stele", label: "Плочка със законите на Крум", shape: "box", color: "#9a9a9a", pos: [-1, 0.6, 1.2], scale: [0.8, 1.2, 0.2], note: "Хан Крум въвежда единни закони за всички жители на държавата." },
+            { id: "cross", place: "table", label: "Кръст", shape: "box", color: "#d4af37", pos: [1, 0.9, -1.2], scale: [0.2, 1.4, 0.2], note: "Княз Борис I покръства българите. Християнството обединява славяни и древни българи." },
+            { id: "letters", model: "scroll", label: "Свитък с буквите", shape: "cylinder", color: "#e8d9b0", pos: [2.5, 0.4, 1], scale: [0.3, 1.2, 0.3], note: "Учениците на Кирил и Методий пишат книги на старобългарски език." },
+            { id: "crown", place: "table", label: "Корона на цар Симеон", shape: "torus", color: "#d4af37", pos: [3.2, 1.2, -1.5], scale: 0.5, note: "При цар Симеон България преживява културен възход, наречен „Златен век“." }
           ]
         },
         steps: [
@@ -219,12 +224,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "asparuh", label: "Знамето на хан Аспарух", shape: "plane", color: "#c0392b", pos: [-3, 1.2, 0], scale: 1, note: "Хан Аспарух води древните българи до Дунав." },
-              { id: "danube", label: "Река Дунав", shape: "plane", color: "#3a86c8", pos: [-1, 0.05, -1.5], scale: [3, 1, 0.8], note: "Древните българи преминават Дунав и се заселват на юг от реката." },
-              { id: "village", label: "Славянско селище", shape: "box", color: "#8b5a2b", pos: [1.2, 0.4, 1.2], scale: 0.8, note: "Славяните вече живеят по тези земи. Те се съюзяват с древните българи." },
-              { id: "treaty", label: "Свитък с договора", shape: "cylinder", color: "#e8d9b0", pos: [2.8, 0.4, -1], scale: [0.3, 1.1, 0.3], note: "През 681 г. Византия сключва договор с българите и признава новата държава." },
-              { id: "pliska", label: "Крепостта Плиска", shape: "box", color: "#a89f8f", pos: [3, 0.6, 1.8], scale: [1.2, 1.2, 0.8], note: "Плиска е първата столица на българската държава." }
+              { id: "asparuh", place: "table", label: "Знамето на хан Аспарух", shape: "plane", color: "#c0392b", pos: [-3, 1.2, 0], scale: 1, note: "Хан Аспарух води древните българи до Дунав." },
+              { id: "danube", place: "ground", label: "Река Дунав", shape: "plane", color: "#3a86c8", pos: [-1, 0.05, -1.5], scale: [3, 1, 0.8], note: "Древните българи преминават Дунав и се заселват на юг от реката." },
+              { id: "village", model: "house", label: "Славянско селище", shape: "box", color: "#8b5a2b", pos: [1.2, 0.4, 1.2], scale: 0.8, note: "Славяните вече живеят по тези земи. Те се съюзяват с древните българи." },
+              { id: "treaty", model: "scroll", label: "Свитък с договора", shape: "cylinder", color: "#e8d9b0", pos: [2.8, 0.4, -1], scale: [0.3, 1.1, 0.3], note: "През 681 г. Византия сключва договор с българите и признава новата държава." },
+              { id: "pliska", model: "fortGate", label: "Крепостта Плиска", shape: "box", color: "#a89f8f", pos: [3, 0.6, 1.8], scale: [1.2, 1.2, 0.8], note: "Плиска е първата столица на българската държава." }
             ]
           },
           questions: [
@@ -287,12 +293,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "glagolitic", label: "Свитък с глаголица", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Константин-Кирил създава първата славянска азбука – глаголицата." },
-              { id: "cyrillic", label: "Свитък с кирилица", shape: "cylinder", color: "#f0e2b6", pos: [-1, 0.4, -1.4], scale: [0.3, 1.2, 0.3], note: "По-късно в България се появява кирилицата. С нея пишем и днес." },
-              { id: "ohrid", label: "Училище в Охрид", shape: "box", color: "#a89f8f", pos: [1, 0.6, 1.3], scale: [1.2, 1, 0.8], note: "Климент Охридски учи хиляди ученици в Охрид." },
-              { id: "preslav", label: "Книжовен център в Преслав", shape: "box", color: "#c9b28a", pos: [2.8, 0.6, -1], scale: [1, 1, 0.8], note: "В Преслав книжовниците превеждат и пишат книги на старобългарски език." },
-              { id: "may24", label: "Венец за 24 май", shape: "torus", color: "#3fa34d", pos: [3, 0.4, 1.8], scale: 0.5, note: "На 24 май празнуваме Деня на светите братя Кирил и Методий, на българската азбука, просвета и култура." }
+              { id: "glagolitic", model: "scroll", label: "Свитък с глаголица", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Константин-Кирил създава първата славянска азбука – глаголицата." },
+              { id: "cyrillic", model: "scroll", label: "Свитък с кирилица", shape: "cylinder", color: "#f0e2b6", pos: [-1, 0.4, -1.4], scale: [0.3, 1.2, 0.3], note: "По-късно в България се появява кирилицата. С нея пишем и днес." },
+              { id: "ohrid", model: "school", label: "Училище в Охрид", shape: "box", color: "#a89f8f", pos: [1, 0.6, 1.3], scale: [1.2, 1, 0.8], note: "Климент Охридски учи хиляди ученици в Охрид." },
+              { id: "preslav", model: "scriptorium", label: "Книжовен център в Преслав", shape: "box", color: "#c9b28a", pos: [2.8, 0.6, -1], scale: [1, 1, 0.8], note: "В Преслав книжовниците превеждат и пишат книги на старобългарски език." },
+              { id: "may24", place: "table", label: "Венец за 24 май", shape: "torus", color: "#3fa34d", pos: [3, 0.4, 1.8], scale: 0.5, note: "На 24 май празнуваме Деня на светите братя Кирил и Методий, на българската азбука, просвета и култура." }
             ]
           },
           questions: [
@@ -321,12 +328,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "books", label: "Старобългарски книги", shape: "box", color: "#7a4a2a", pos: [-3, 0.3, 0], scale: [0.8, 0.3, 0.6], note: "Книгите от България стигат до сърбите и до Киевска Рус." },
-              { id: "alphabet", label: "Плоча с кирилица", shape: "box", color: "#e8d9b0", pos: [-1, 0.8, -1.4], scale: [1, 1.2, 0.2], note: "Кирилицата от България днес се използва от много народи." },
-              { id: "boyana", label: "Боянската църква", shape: "cylinder", color: "#c9a27a", pos: [1, 0.7, 1.3], scale: [0.8, 1.4, 0.8], note: "Стенописите в Боянската църква са от 1259 г. Те са под закрилата на ЮНЕСКО." },
-              { id: "madara", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [3, 1.2, -1], scale: 1.4, note: "Мадарският конник е единственият скален релеф от Средновековието в Европа от този вид." },
-              { id: "shield", label: "Щитът на хан Тервел", shape: "cylinder", color: "#b08d57", pos: [3, 0.6, 1.8], scale: [0.7, 0.1, 0.7], note: "Хан Тервел помага на Византия да спре арабите пред Константинопол." }
+              { id: "books", model: "bookStack", label: "Старобългарски книги", shape: "box", color: "#7a4a2a", pos: [-3, 0.3, 0], scale: [0.8, 0.3, 0.6], note: "Книгите от България стигат до сърбите и до Киевска Рус." },
+              { id: "alphabet", model: "stele", label: "Плоча с кирилица", shape: "box", color: "#e8d9b0", pos: [-1, 0.8, -1.4], scale: [1, 1.2, 0.2], note: "Кирилицата от България днес се използва от много народи." },
+              { id: "boyana", model: "church", label: "Боянската църква", shape: "cylinder", color: "#c9a27a", pos: [1, 0.7, 1.3], scale: [0.8, 1.4, 0.8], note: "Стенописите в Боянската църква са от 1259 г. Те са под закрилата на ЮНЕСКО." },
+              { id: "madara", model: "rider", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [3, 1.2, -1], scale: 1.4, note: "Мадарският конник е единственият скален релеф от Средновековието в Европа от този вид." },
+              { id: "shield", place: "table", label: "Щитът на хан Тервел", shape: "cylinder", color: "#b08d57", pos: [3, 0.6, 1.8], scale: [0.7, 0.1, 0.7], note: "Хан Тервел помага на Византия да спре арабите пред Константинопол." }
             ]
           },
           questions: [
@@ -351,12 +359,13 @@ export default {
         title: "Пътят към свободата",
         quality: "low",
         scene: {
+          setting: "field",
           objects: [
-            { id: "rila", label: "Рилският манастир", shape: "box", color: "#c9a27a", pos: [-3, 0.7, -1], scale: [1.4, 1.4, 1], note: "Манастирите пазят българските книги, езика и вярата." },
-            { id: "history", label: "„История славянобългарска“", shape: "cylinder", color: "#e8d9b0", pos: [-1.2, 0.4, 1.3], scale: [0.3, 1.2, 0.3], note: "Паисий Хилендарски завършва „История славянобългарска“ през 1762 г." },
-            { id: "school", label: "Светско училище", shape: "box", color: "#e6d3a3", pos: [0.8, 0.6, -1.3], scale: [1.2, 1, 0.8], note: "През 1835 г. в Габрово отваря първото българско светско училище." },
-            { id: "flag", label: "Знаме на въстаниците", shape: "plane", color: "#2e8b57", pos: [2.2, 1.4, 1.2], scale: 1, note: "През 1876 г. избухва Априлското въстание." },
-            { id: "shipka", label: "Паметникът на Шипка", shape: "box", color: "#9a9a9a", pos: [3.2, 1, -1.2], scale: [0.8, 2, 0.8], note: "Паметникът на свободата на връх Шипка пази паметта за опълченците." }
+            { id: "rila", model: "monastery", label: "Рилският манастир", shape: "box", color: "#c9a27a", pos: [-3, 0.7, -1], scale: [1.4, 1.4, 1], note: "Манастирите пазят българските книги, езика и вярата." },
+            { id: "history", model: "book", label: "„История славянобългарска“", shape: "cylinder", color: "#e8d9b0", pos: [-1.2, 0.4, 1.3], scale: [0.3, 1.2, 0.3], note: "Паисий Хилендарски завършва „История славянобългарска“ през 1762 г." },
+            { id: "school", model: "newSchool", label: "Светско училище", shape: "box", color: "#e6d3a3", pos: [0.8, 0.6, -1.3], scale: [1.2, 1, 0.8], note: "През 1835 г. в Габрово отваря първото българско светско училище." },
+            { id: "flag", place: "table", label: "Знаме на въстаниците", shape: "plane", color: "#2e8b57", pos: [2.2, 1.4, 1.2], scale: 1, note: "През 1876 г. избухва Априлското въстание." },
+            { id: "shipka", model: "monument", label: "Паметникът на Шипка", shape: "box", color: "#9a9a9a", pos: [3.2, 1, -1.2], scale: [0.8, 2, 0.8], note: "Паметникът на свободата на връх Шипка пази паметта за опълченците." }
           ]
         },
         steps: [
@@ -385,12 +394,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "monastery", label: "Манастир", shape: "box", color: "#c9a27a", pos: [-3, 0.7, 0], scale: [1.3, 1.4, 1], note: "В манастирите монасите преписват книги и пазят вярата." },
-              { id: "book", label: "Ръкописна книга", shape: "box", color: "#7a4a2a", pos: [-1, 0.3, 1.4], scale: [0.8, 0.2, 0.6], note: "Книгите на български език пазят езика и знанието за миналото." },
-              { id: "icon", label: "Икона", shape: "box", color: "#d4af37", pos: [0.6, 0.8, -1.4], scale: [0.8, 1.1, 0.1], note: "Християнската вяра обединява българите и ги различава от управляващите." },
-              { id: "costume", label: "Народна носия", shape: "capsule", color: "#c0392b", pos: [2.4, 0.7, 1], scale: [0.6, 1.2, 0.6], note: "Носиите, песните и обичаите пазят българските традиции." },
-              { id: "tax", label: "Торба с данъци", shape: "sphere", color: "#8b6f47", pos: [3, 0.4, -1.3], scale: 0.6, note: "Българите са част от раята. Те плащат по-високи данъци от мюсюлманите." }
+              { id: "monastery", model: "monastery", label: "Манастир", shape: "box", color: "#c9a27a", pos: [-3, 0.7, 0], scale: [1.3, 1.4, 1], note: "В манастирите монасите преписват книги и пазят вярата." },
+              { id: "book", model: "book", label: "Ръкописна книга", shape: "box", color: "#7a4a2a", pos: [-1, 0.3, 1.4], scale: [0.8, 0.2, 0.6], note: "Книгите на български език пазят езика и знанието за миналото." },
+              { id: "icon", place: "table", label: "Икона", shape: "box", color: "#d4af37", pos: [0.6, 0.8, -1.4], scale: [0.8, 1.1, 0.1], note: "Християнската вяра обединява българите и ги различава от управляващите." },
+              { id: "costume", place: "table", label: "Народна носия", shape: "capsule", color: "#c0392b", pos: [2.4, 0.7, 1], scale: [0.6, 1.2, 0.6], note: "Носиите, песните и обичаите пазят българските традиции." },
+              { id: "tax", place: "table", label: "Торба с данъци", shape: "sphere", color: "#8b6f47", pos: [3, 0.4, -1.3], scale: 0.6, note: "Българите са част от раята. Те плащат по-високи данъци от мюсюлманите." }
             ]
           },
           questions: [
@@ -418,12 +428,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "haiduk", label: "Пушка на хайдутин", shape: "capsule", color: "#5a3e2b", pos: [-3, 0.6, 0], scale: [0.2, 1.4, 0.2], note: "Хайдутите се крият в горите и се бият с оръжие срещу несправедливостта." },
-              { id: "forest", label: "Гора в Балкана", shape: "cone", color: "#2e7d32", pos: [-1.2, 0.9, -1.5], scale: 1.2, note: "Балканът е убежище за хайдутите." },
-              { id: "book", label: "Преписана книга", shape: "box", color: "#7a4a2a", pos: [0.8, 0.3, 1.3], scale: [0.8, 0.2, 0.6], note: "Преписването на книги е мирна съпротива. То пази езика и вярата." },
-              { id: "church", label: "Селска църква", shape: "cylinder", color: "#d9c7a7", pos: [2.5, 0.7, -1], scale: [0.8, 1.4, 0.8], note: "Запазването на вярата е мирна съпротива срещу ислямизацията." },
-              { id: "song", label: "Гусла на певеца", shape: "capsule", color: "#a0703c", pos: [3, 0.4, 1.6], scale: [0.4, 0.9, 0.4], note: "Народните песни пазят спомена за хайдутите и героите." }
+              { id: "haiduk", place: "table", label: "Пушка на хайдутин", shape: "capsule", color: "#5a3e2b", pos: [-3, 0.6, 0], scale: [0.2, 1.4, 0.2], note: "Хайдутите се крият в горите и се бият с оръжие срещу несправедливостта." },
+              { id: "forest", model: "tree", label: "Гора в Балкана", shape: "cone", color: "#2e7d32", pos: [-1.2, 0.9, -1.5], scale: 1.2, note: "Балканът е убежище за хайдутите." },
+              { id: "book", model: "book", label: "Преписана книга", shape: "box", color: "#7a4a2a", pos: [0.8, 0.3, 1.3], scale: [0.8, 0.2, 0.6], note: "Преписването на книги е мирна съпротива. То пази езика и вярата." },
+              { id: "church", model: "church", label: "Селска църква", shape: "cylinder", color: "#d9c7a7", pos: [2.5, 0.7, -1], scale: [0.8, 1.4, 0.8], note: "Запазването на вярата е мирна съпротива срещу ислямизацията." },
+              { id: "song", place: "table", label: "Гусла на певеца", shape: "capsule", color: "#a0703c", pos: [3, 0.4, 1.6], scale: [0.4, 0.9, 0.4], note: "Народните песни пазят спомена за хайдутите и героите." }
             ]
           },
           questions: [
@@ -488,12 +499,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "legion", label: "Знамето на Легията", shape: "plane", color: "#2e8b57", pos: [-3, 1.2, 0], scale: 1, note: "Раковски събира в Белград Първата българска легия (1862 г.)." },
-              { id: "committees", label: "Тефтерът на Левски", shape: "box", color: "#6b4423", pos: [-1, 0.3, 1.4], scale: [0.6, 0.2, 0.8], note: "Левски обикаля страната и създава тайни революционни комитети." },
-              { id: "radetzky", label: "Корабът „Радецки“", shape: "capsule", color: "#d9d9d9", pos: [1, 0.5, -1.4], scale: [0.6, 1.6, 0.6], note: "През 1876 г. четата на Ботев се качва на кораба „Радецки“ и стига до българския бряг." },
-              { id: "cherry", label: "Черешово топче", shape: "cylinder", color: "#8b4513", pos: [2.6, 0.4, 1.2], scale: [0.4, 1.4, 0.4], note: "През Априлското въстание някои села правят топчета от черешово дърво." },
-              { id: "newspaper", label: "Чуждестранен вестник", shape: "box", color: "#f2f2f2", pos: [3.2, 0.2, -1.2], scale: [0.9, 0.05, 0.7], note: "Вестници в Европа пишат за въстанието. Светът научава за българите." }
+              { id: "legion", place: "table", label: "Знамето на Легията", shape: "plane", color: "#2e8b57", pos: [-3, 1.2, 0], scale: 1, note: "Раковски събира в Белград Първата българска легия (1862 г.)." },
+              { id: "committees", model: "book", label: "Тефтерът на Левски", shape: "box", color: "#6b4423", pos: [-1, 0.3, 1.4], scale: [0.6, 0.2, 0.8], note: "Левски обикаля страната и създава тайни революционни комитети." },
+              { id: "radetzky", model: "ship", label: "Корабът „Радецки“", shape: "capsule", color: "#d9d9d9", pos: [1, 0.5, -1.4], scale: [0.6, 1.6, 0.6], note: "През 1876 г. четата на Ботев се качва на кораба „Радецки“ и стига до българския бряг." },
+              { id: "cherry", place: "table", label: "Черешово топче", shape: "cylinder", color: "#8b4513", pos: [2.6, 0.4, 1.2], scale: [0.4, 1.4, 0.4], note: "През Априлското въстание някои села правят топчета от черешово дърво." },
+              { id: "newspaper", place: "table", label: "Чуждестранен вестник", shape: "box", color: "#f2f2f2", pos: [3.2, 0.2, -1.2], scale: [0.9, 0.05, 0.7], note: "Вестници в Европа пишат за въстанието. Светът научава за българите." }
             ]
           },
           questions: [
@@ -522,12 +534,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "samara", label: "Самарското знаме", shape: "plane", color: "#c0392b", pos: [-3, 1.3, 0], scale: 1, note: "Самарското знаме е подарено на опълченците от град Самара в Русия." },
-              { id: "shipka", label: "Връх Шипка", shape: "cone", color: "#7d8b6a", pos: [-0.5, 1, -1.5], scale: 1.6, note: "През август 1877 г. опълченците и руските войници защитават прохода Шипка." },
-              { id: "stones", label: "Камъни и дървета", shape: "sphere", color: "#8a8a8a", pos: [1.2, 0.4, 1.3], scale: 0.6, note: "Когато свършват патроните, защитниците на Шипка хвърлят камъни и дървета." },
-              { id: "treaty", label: "Мирният договор", shape: "cylinder", color: "#e8d9b0", pos: [3, 0.4, -1], scale: [0.3, 1.1, 0.3], note: "Мирният договор от Сан Стефано е подписан на 3 март 1878 г." },
-              { id: "march3", label: "Знаме за 3 март", shape: "plane", color: "#2e8b57", pos: [3, 1.2, 1.6], scale: 0.8, note: "3 март е Националният празник на България." }
+              { id: "samara", place: "table", label: "Самарското знаме", shape: "plane", color: "#c0392b", pos: [-3, 1.3, 0], scale: 1, note: "Самарското знаме е подарено на опълченците от град Самара в Русия." },
+              { id: "shipka", place: "ground", label: "Връх Шипка", shape: "cone", color: "#7d8b6a", pos: [-0.5, 1, -1.5], scale: 1.6, note: "През август 1877 г. опълченците и руските войници защитават прохода Шипка." },
+              { id: "stones", place: "table", label: "Камъни и дървета", shape: "sphere", color: "#8a8a8a", pos: [1.2, 0.4, 1.3], scale: 0.6, note: "Когато свършват патроните, защитниците на Шипка хвърлят камъни и дървета." },
+              { id: "treaty", model: "scroll", label: "Мирният договор", shape: "cylinder", color: "#e8d9b0", pos: [3, 0.4, -1], scale: [0.3, 1.1, 0.3], note: "Мирният договор от Сан Стефано е подписан на 3 март 1878 г." },
+              { id: "march3", place: "table", label: "Знаме за 3 март", shape: "plane", color: "#2e8b57", pos: [3, 1.2, 1.6], scale: 0.8, note: "3 март е Националният празник на България." }
             ]
           },
           questions: [

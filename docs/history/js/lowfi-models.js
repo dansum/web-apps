@@ -66,7 +66,7 @@ function coin() {
 }
 function actCoin({ spin }, p) { spin.rotation.y = Math.PI * ease(seg(p, 0, 0.35)) + Math.PI * ease(seg(p, 0.7, 1)); }
 
-// ---------- амфора в поставка: изсипва зърно в паница ----------
+// ---------- амфора в поставка: изсипва зърно в паница пред себе си (не към съседите) ----------
 function amphoraOnStand() {
   const g = new THREE.Group();
   const tilt = new THREE.Group(); tilt.position.set(-0.05, 0.12, 0); g.add(tilt);
@@ -77,9 +77,9 @@ function amphoraOnStand() {
   for (let i = 0; i < 3; i++) { const an = i * 2.1; const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.21, 6), wood); l.position.set(-0.05 + Math.cos(an) * 0.1, 0.1, Math.sin(an) * 0.1); g.add(l); }
   // Глинена паница.
   const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0x9c5a2c, { side: THREE.DoubleSide }));
-  bowl.position.set(0.55, 0.11, 0); g.add(bowl);
+  bowl.position.set(-0.05, 0.11, 0.37); g.add(bowl);
   const heap = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xe3c25a));
-  heap.position.set(0.55, 0.03, 0); heap.scale.y = 0.01; g.add(heap);
+  heap.position.set(-0.05, 0.03, 0.37); heap.scale.y = 0.01; g.add(heap);
   // Зърна в полет.
   const grains = [];
   const gG = new THREE.SphereGeometry(0.012, 6, 4), gM = mat(0xe8c860);
@@ -88,14 +88,14 @@ function amphoraOnStand() {
 }
 function actAmphora({ tilt, heap, grains }, p) {
   const k = ease(seg(p, 0, 0.25)) * (1 - ease(seg(p, 0.75, 1)));
-  tilt.rotation.z = -0.9 * k;
+  tilt.rotation.x = 0.6 * k;   // накланя се напред, към паницата
   const pour = p > 0.25 && p < 0.75;
   heap.scale.y = 0.01 + 0.6 * seg(p, 0.25, 0.75) * (p < 0.98 ? 1 : 0);
   for (const s of grains) {
     s.visible = pour;
     if (!pour) continue;
     const f = (p * 6 + s.userData.ph) % 1;            // всяко зърно пада от гърлото до паницата
-    s.position.set(0.45 + 0.1 * f, 0.5 - 0.4 * f * f, (s.userData.ph - 0.5) * 0.04);
+    s.position.set(-0.05 + (s.userData.ph - 0.5) * 0.04, 0.6 - 0.46 * f * f, 0.37);
   }
 }
 
@@ -142,22 +142,244 @@ function actTrowel({ tool }, p, ctx) {
 }
 
 export const MODELS = {
-  scroll: { make: scroll, size: 1.3, act: actScroll, dur: 4 },
-  amphora: { make: amphoraOnStand, size: 1.5, act: actAmphora, dur: 3.5 },
-  coin: { make: coin, size: 0.9, act: actCoin, dur: 3.2 },
-  stele: { make: stele, size: 1.5, act: actStele, dur: 3 },
-  trowel: { make: trowel, size: 1.1, act: actTrowel, dur: 4.5 },
+  scroll: { make: scroll, size: 1.3, act: actScroll, dur: 4, place: 'table' },
+  amphora: { make: amphoraOnStand, size: 1.5, act: actAmphora, dur: 3.5, place: 'table' },
+  coin: { make: coin, size: 0.9, act: actCoin, dur: 3.2, place: 'table' },
+  stele: { make: stele, size: 1.5, act: actStele, dur: 3, place: 'table' },
+  trowel: { make: trowel, size: 1.1, act: actTrowel, dur: 4.5, place: 'table' },
+};
+
+// ---------- готови модели от преживяванията (js/exp/hist) ----------
+// Зареждат се само ако сцената ги ползва. Всеки има място (table — на масата, ground — на земята)
+// и общо действие, което показва за какво служи предметът:
+//   look  — камерата отива по-близо до сградата и се връща (разглеждаме я);
+//   turn  — предметът се завърта, за да се види от всички страни;
+//   drive — превозното средство тръгва напред и се връща (в своето място, без да стига съседите);
+//   rock  — корабът се люлее на вълните;
+//   wave  — човекът вдига ръка за поздрав; знамето се развява;
+//   light — лампата, екранът или огънят светват;
+//   open  — книгата се отваря.
+const MODS = {
+  antiquity: () => import('./exp/hist/antiquity.js'),
+  architecture: () => import('./exp/hist/architecture.js'),
+  build: () => import('./exp/hist/build.js'),
+  bulgar: () => import('./exp/hist/bulgar.js'),
+  city: () => import('./exp/hist/city.js'),
+  home: () => import('./exp/hist/home.js'),
+  industrial: () => import('./exp/hist/industrial.js'),
+  medieval: () => import('./exp/hist/medieval.js'),
+  monastery: () => import('./exp/hist/monastery.js'),
+  prehod: () => import('./exp/hist/prehod-places.js'),
+  revival: () => import('./exp/hist/revival.js'),
+  roman: () => import('./exp/hist/roman.js'),
+  ships: () => import('./exp/hist/ships.js'),
+  sofia: () => import('./exp/hist/sofia-places.js'),
+  sofia43: () => import('./exp/hist/sofia1943.js'),
+  thrace: () => import('./exp/hist/thrace.js'),
+  war: () => import('./exp/hist/war1914.js'),
+};
+// [модул, функция, аргументи, размер, място, действие, { many: брой копия, tint: цвят (злато, сребро) }]
+const T = 'table', G = 'ground';
+const LIB = {
+  // предмети на масата
+  book: ['medieval', 'book', [0x7a2f22], 0.8, T, 'open'],
+  bookStack: ['medieval', 'bookStack', [5], 0.9, T, 'turn'],
+  jug: ['medieval', 'jug', [], 0.8, T, 'turn'],
+  bowl: ['medieval', 'glazedBowl', [], 0.7, T, 'turn'],
+  cup: ['thrace', 'paintedCup', [], 0.8, T, 'turn'],
+  goldCup: ['thrace', 'paintedCup', [], 0.8, T, 'turn', { tint: 0xd4af37 }],
+  silverCup: ['thrace', 'paintedCup', [], 0.8, T, 'turn', { tint: 0xc9ccd1 }],
+  treasure: ['thrace', 'goldTable', [], 1.4, G, 'look'],   // масичка със златни съдове — стои на земята
+  coins: ['thrace', 'coins', [], 0.9, T, 'turn'],
+  keroseneLamp: ['home', 'keroseneLamp', [], 0.9, T, 'light'],
+  bulb: ['home', 'bulbLamp', [], 0.9, T, 'light'],
+  phone: ['home', 'rotaryPhone', [], 0.8, T, 'light'],
+  smartphone: ['home', 'smartphone', [], 0.7, T, 'light'],
+  radio: ['home', 'radio1960', [], 0.9, T, 'light'],
+  tv: ['home', 'tv1960', [], 1.1, T, 'light'],
+  letters: ['home', 'letterSet', [], 1.1, T, 'turn'],
+  compass: ['ships', 'compass', [], 0.7, T, 'turn'],
+  astrolabe: ['ships', 'astrolabe', [], 0.8, T, 'turn'],
+  spices: ['ships', 'spiceSack', [], 0.8, T, 'turn'],
+  crate: ['ships', 'crate', [], 0.9, T, 'turn'],
+  barrel: ['ships', 'barrel', [], 0.9, T, 'turn'],
+  ballot: ['prehod', 'ballotBox', [], 1.0, T, 'turn'],
+  constitution: ['prehod', 'constitutionStand', [], 1.2, T, 'turn'],
+  klepalo: ['monastery', 'klepalo', [], 1.0, T, 'turn'],
+  reliquary: ['monastery', 'reliquary', [], 0.9, T, 'turn'],
+  statue: ['architecture', 'statue', [], 1.3, T, 'turn'],
+  machineGun: ['war', 'machineGun', [], 1.1, T, 'turn'],
+  // хора и животни (на земята)
+  person: ['build', 'figure', [{ tunic: 0x9a5a3a }], 1.6, G, 'wave'],
+  ruler: ['build', 'figure', [{ tunic: 0x7a2a2a, cloak: 0xb0322b, hat: 0xd4af37, long: true }], 1.7, G, 'wave'],
+  cleric: ['build', 'figure', [{ tunic: 0x222222, long: true, hat: 0x222222 }], 1.7, G, 'wave'],
+  warrior: ['build', 'figure', [{ tunic: 0x6a6f55, hat: 0x8a8f99 }], 1.6, G, 'wave'],
+  worker: ['build', 'figure', [{ tunic: 0x3f5f8a, legs: 0x2f3438 }], 1.6, G, 'wave'],
+  woman: ['build', 'figure', [{ tunic: 0xb04a5a, long: true }], 1.6, G, 'wave'],
+  rider: ['bulgar', 'rider', [], 1.8, G, 'drive'],
+  horse: ['thrace', 'animal', ['horse'], 1.6, G, 'drive'],
+  cow: ['thrace', 'animal', ['cow'], 1.5, G, 'drive'],
+  sheep: ['thrace', 'animal', ['sheep'], 1.1, G, 'drive'],
+  flag: ['prehod', 'flagPole', ['bg'], 1.8, G, 'wave'],
+  flagEU: ['prehod', 'flagPole', ['eu'], 1.8, G, 'wave'],
+  flagNATO: ['prehod', 'flagPole', ['nato'], 1.8, G, 'wave'],
+  // сгради и места (на земята)
+  church: ['medieval', 'tarnovoChurch', [], 2.2, G, 'look'],
+  revivalChurch: ['revival', 'revivalChurch', [], 2.2, G, 'look'],
+  bigChurch: ['monastery', 'bigChurch', [], 2.4, G, 'look'],
+  rotunda: ['sofia', 'rotunda', [], 2.0, G, 'look'],
+  cathedral: ['sofia', 'nevsky', [], 2.4, G, 'look'],
+  basilica: ['architecture', 'basilica', [], 2.2, G, 'look'],
+  mosque: ['city', 'mosque', [], 2.4, G, 'look'],
+  minaret: ['sofia', 'minaret', [], 2.0, G, 'look'],
+  monastery: ['monastery', 'monasteryGate', [], 2.2, G, 'look'],
+  tower: ['monastery', 'defenseTower', [], 2.2, G, 'look'],
+  fortGate: ['bulgar', 'fortGate', [], 2.4, G, 'look'],
+  fortTower: ['bulgar', 'roundTower', [], 2.0, G, 'look'],
+  wall: ['architecture', 'crenellatedWall', [2.4], 2.4, G, 'look'],
+  gatehouse: ['medieval', 'gatehouse', [], 2.2, G, 'look'],
+  palace: ['medieval', 'royalPalace', [], 2.4, G, 'look'],
+  stonePalace: ['bulgar', 'stonePalace', [], 2.4, G, 'look'],
+  parliament: ['sofia', 'parliament', [], 2.4, G, 'look'],
+  stateBuilding: ['sofia', 'stateBuilding', [], 2.4, G, 'look'],                    // българска държавна сграда (със знаме)
+  govBuilding: ['sofia', 'stateBuilding', [{ flagOn: false }], 2.4, G, 'look'],    // същата, без знаме — за чужди сгради
+  monument: ['sofia', 'tsarMonument', [], 2.0, G, 'look'],
+  school: ['revival', 'cellSchool', [], 2.2, G, 'look'],
+  newSchool: ['revival', 'newSchool', [], 2.4, G, 'look'],
+  chitalishte: ['revival', 'chitalishte', [], 2.4, G, 'look'],
+  scriptorium: ['monastery', 'scriptorium', [], 2.4, G, 'look'],
+  university: ['medieval', 'lectureHall', [], 2.4, G, 'look'],
+  house: ['antiquity', 'house', [], 1.8, G, 'look'],
+  town: ['city', 'mahalaHouse', [], 2.4, G, 'look', { many: 3 }],          // три къщи една до друга
+  ancientTown: ['antiquity', 'house', [], 2.4, G, 'look', { many: 3 }],
+  revivalHouse: ['revival', 'revivalHouse', [], 2.2, G, 'look'],
+  medievalHouse: ['medieval', 'medievalHouse', [], 1.8, G, 'look'],
+  thracianHouse: ['city', 'thracianHouse', [], 2.0, G, 'look'],
+  yurt: ['bulgar', 'yurt', [], 1.8, G, 'look'],
+  dugout: ['bulgar', 'dugout', [], 1.8, G, 'look'],
+  panelBlock: ['home', 'panelBlock', [], 2.4, G, 'look'],
+  europeanHouse: ['city', 'europeanHouse', [], 2.2, G, 'look'],
+  temple: ['architecture', 'greekTemple', [], 2.4, G, 'look'],
+  paganTemple: ['bulgar', 'paganTemple', [], 2.2, G, 'look'],
+  theatre: ['architecture', 'romanTheatre', [], 2.4, G, 'look'],
+  amphitheatre: ['architecture', 'amphitheatre', [], 2.4, G, 'look'],
+  column: ['architecture', 'column', ['doric', { h: 1 }], 1.8, G, 'look'],
+  inscribedColumn: ['bulgar', 'inscribedColumn', [], 1.8, G, 'look'],
+  mound: ['roman', 'mound', [1.2, 0.6], 2.2, G, 'look'],
+  tribune: ['prehod', 'tribune', [], 2.2, G, 'look'],
+  roundTable: ['prehod', 'roundTableHall', [], 2.4, G, 'look'],
+  negTable: ['home', 'table', [], 1.8, G, 'look'],
+  stall: ['thrace', 'stall', [], 2.0, G, 'look'],
+  station: ['sofia43', 'stationHouse', ['ГАРА'], 2.4, G, 'look'],
+  factory: ['industrial', 'mill', [{ w: 6, d: 3, floors: 3, cutaway: false }], 2.4, G, 'look'],
+  chimney: ['industrial', 'chimney', [6], 2.2, G, 'look'],
+  engine: ['industrial', 'beamEngine', [], 2.0, G, 'look'],
+  waterMill: ['industrial', 'waterMill', [], 2.0, G, 'look'],
+  mine: ['industrial', 'headframe', [], 2.2, G, 'look'],
+  bridge: ['medieval', 'stoneBridge', [2.4], 2.4, G, 'look'],
+  tree: ['medieval', 'tree', [1], 1.8, G, 'look'],
+  // превозни средства (на земята)
+  ship: ['ships', 'caravel', [{ lite: true }], 2.4, G, 'rock'],
+  warship: ['war', 'warship', [], 2.4, G, 'rock'],
+  barge: ['industrial', 'barge', [], 2.2, G, 'rock'],
+  tram: ['sofia43', 'tram', [], 2.4, G, 'drive'],
+  locomotive: ['sofia43', 'locomotive', [], 2.4, G, 'drive'],
+  wagon: ['sofia43', 'wagon', [], 2.4, G, 'drive'],
+  car: ['home', 'car', [], 2.0, G, 'drive'],
+  bus: ['home', 'bus', [], 2.4, G, 'drive'],
+  bicycle: ['home', 'bicycle', [], 1.4, G, 'drive'],
+  cart: ['medieval', 'cart', [], 2.0, G, 'drive'],
+  truck: ['prehod', 'truck', [], 2.2, G, 'drive'],
+  tank: ['war', 'tank', [], 2.2, G, 'drive'],
+  plane: ['war', 'biplane', [], 2.2, G, 'drive'],
+  steamRocket: ['industrial', 'rocket', [], 2.2, G, 'drive'],   // локомотивът „Ракета“ на Стивънсън
+};
+const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6 };
+
+// Зарежда модулите за моделите в сцената (веднъж). Без това buildModel не знае моделите от LIB.
+const loaded = {};
+export const LIB_NAMES = Object.keys(LIB);
+export async function loadModels(names) {
+  const need = [...new Set(names.filter((n) => LIB[n]).map((n) => LIB[n][0]))].filter((m) => !loaded[m]);
+  await Promise.all(need.map(async (m) => { loaded[m] = await MODS[m](); }));
+}
+export function placeOf(name) { return MODELS[name]?.place || LIB[name]?.[4] || null; }
+
+function materialsIn(obj) {
+  const out = [];
+  obj.traverse((m) => { if (m.isMesh) for (const x of [].concat(m.material)) if (x && !out.includes(x)) out.push(x); });
+  return out;
+}
+function libModel(name) {
+  const [mod, fn, args, size, , kind] = LIB[name];
+  const make = loaded[mod]?.[fn];
+  if (!make) return null;
+  const { many = 1, tint = null } = LIB[name][6] || {};
+  let obj = make(...args);
+  if (many > 1) {   // селище: няколко еднакви сгради, леко разместени
+    const grp = new THREE.Group(), w = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
+    for (let i = 0; i < many; i++) {
+      const o = i ? make(...args) : obj;
+      o.position.set((i - (many - 1) / 2) * w.x * 1.15, 0, (i % 2) * w.z * 0.6);
+      o.rotation.y = (i - 1) * 0.15;
+      grp.add(o);
+    }
+    obj = grp;
+  }
+  if (obj && !obj.isObject3D) obj = obj.root || obj.group || null;   // някои връщат { root }
+  if (!obj) return null;
+  if (tint != null) obj.traverse((m) => { if (m.isMesh) m.material = new THREE.MeshStandardMaterial({ color: tint, metalness: 0.8, roughness: 0.3 }); });
+  const root = new THREE.Group(); root.add(obj);
+  const parts = { root, obj };
+  if (kind === 'open') {   // отворената книга е отделен модел; показваме я по време на действието
+    const opened = make(args[0], true); opened.visible = false; root.add(opened); parts.opened = opened;
+  }
+  if (kind === 'light') {
+    parts.mats = materialsIn(obj).filter((m) => m.emissive).map((m) => ({ m, e: m.emissive.getHex() }));
+    const bulb = new THREE.PointLight(0xffd27a, 0, 3); bulb.position.y = 0.3; root.add(bulb); parts.bulb = bulb;
+  }
+  return { root, parts, size, kind };
+}
+
+const GENERIC = {
+  look(parts, p, ctx) { ctx.look?.(p); },
+  turn({ obj }, p) { obj.rotation.y = Math.PI * 2 * ease(p); },
+  drive({ obj }, p) { obj.position.x = Math.sin(Math.PI * ease(p)) * 0.35 / (obj.parent?.scale.x || 1); },   // 0,35 м напред и назад
+  rock({ obj }, p) { obj.rotation.z = Math.sin(p * Math.PI * 4) * 0.09 * (1 - p); obj.rotation.x = Math.sin(p * Math.PI * 3) * 0.04 * (1 - p); },
+  wave({ obj }, p, ctx) {
+    const arm = obj.userData.arms?.[1];
+    if (arm) arm.rotation.z = Math.sin(Math.PI * seg(p, 0, 1)) * 2.4 + (p > 0.2 && p < 0.8 ? Math.sin(p * 40) * 0.25 : 0);
+    if (obj.userData.wave && ctx.waveFlag) ctx.waveFlag(obj, p * 6);
+    if (!arm && !obj.userData.wave) obj.rotation.y = Math.sin(Math.PI * p) * 0.6;
+  },
+  light({ mats, bulb }, p) {
+    const on = p > 0.05 && p < 0.95;
+    for (const { m, e } of mats) m.emissive.setHex(on ? 0x8a6a20 : e);
+    bulb.intensity = on ? 2.5 : 0;
+  },
+  open({ obj, opened }, p) { const on = p > 0.1 && p < 0.9; obj.visible = !on; opened.visible = on; },
 };
 
 // Връща { group, act, dur } за модела, мащабиран до size, или null, ако няма такъв модел.
 export function buildModel(name, size) {
   const def = MODELS[name];
-  if (!def) return null;
-  const { root, parts } = def.make();
+  let root, parts, act, dur, base;
+  if (def) {
+    ({ root, parts } = def.make());
+    act = def.act; dur = def.dur; base = def.size;
+  } else if (LIB[name]) {
+    const m = libModel(name);
+    if (!m) return null;
+    ({ root, parts } = m);
+    act = GENERIC[m.kind]; dur = DUR[m.kind]; base = m.size;
+  } else return null;
   const box = new THREE.Box3().setFromObject(root);
   const dims = box.getSize(new THREE.Vector3());
-  root.scale.multiplyScalar((size || def.size) / Math.max(dims.x, dims.y, dims.z, 1e-3));
+  root.scale.multiplyScalar((size || base) / Math.max(dims.x, dims.y, dims.z, 1e-3));
+  // Долната част стои на y = 0, а моделът е в средата на мястото си.
+  const b2 = new THREE.Box3().setFromObject(root), c = b2.getCenter(new THREE.Vector3());
+  root.position.x -= c.x; root.position.z -= c.z; root.position.y -= b2.min.y;
   const group = new THREE.Group();
   group.add(root);
-  return { group, dur: def.dur, act: def.act ? (p, ctx) => def.act(parts, p, ctx) : null };
+  return { group, dur, act: act ? (p, ctx) => act(parts, p, ctx) : null };
 }

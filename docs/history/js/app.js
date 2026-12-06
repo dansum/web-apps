@@ -371,7 +371,7 @@ function renderArticle(id) {
   if (!hasWebGL()) {
     view.querySelector('.lowfi').innerHTML = '<p class="warn">Този браузър не показва 3D. Текстът е по-долу.</p>';
   }
-  const lf = hasWebGL() ? mountLowfi(view.querySelector('.lowfi'), objects) : null;
+  const lf = hasWebGL() ? mountLowfi(view.querySelector('.lowfi'), objects, { setting: article.scene?.setting || null }) : null;
   if (lf) cleanup.push(() => lf.dispose());
   let k = 0;
   let bub = null;

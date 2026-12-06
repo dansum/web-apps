@@ -101,12 +101,14 @@ function dig(scene) {
 
   // Места за предметите на масата (в световни координати).
   const slots = [-2.6, -1.3, 0, 1.3, 2.6].map((x) => new THREE.Vector3(x, TABLE, 1.4));
+  const tableAt = (i) => slots[i % slots.length];
+  const groundAt = (i, k) => new THREE.Vector3(k > 1 ? 4.6 * (i % 2 ? 1 : -1) : 4.6, 0, -0.6 - 1.8 * Math.floor(i / 2));   // встрани от изкопа
   const spot = new THREE.Vector3(pit.position.x + SQ.x, pit.position.y - H + 0.32, pit.position.z + SQ.z);   // над пробния квадрат
 
   return {
     background: 0xbcd9f0,
     cam: { wide: [[0, 5.6, 7.6], [0, 0.2, -0.9]], narrow: [[0, 8.6, 10.6], [0, 0.4, -0.6]] },
-    slots, spot,
+    tableAt, groundAt, spot,
     // p от 0 до 1: пластът пръст изтънява и се открива парчето от съд; при p = 0 всичко се връща.
     dig(p) {
       const h = 0.3 * (1 - p);
@@ -117,7 +119,71 @@ function dig(scene) {
   };
 }
 
-const SETTINGS = { dig };
+// ---------- общи места: маса отпред, сгради и хора на земята отзад ----------
+// k предмета на масата се подреждат в средата ѝ през 1,4 м; k неща на земята — през 2,8 м.
+function rowAt(step, y, z) {
+  return (i, k) => new THREE.Vector3((i - (k - 1) / 2) * step * (k > 4 ? 0.92 : 1), y, z);
+}
+function fieldTable(scene, TABLE) {
+  const table = new THREE.Group(); table.position.set(0, 0, 1.6); scene.add(table);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.08, 1.5), mat(0xa77b4f)); top.position.y = TABLE - 0.04; table.add(top);
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.01, 1.3), mat(0xece4d0)); cloth.position.y = TABLE + 0.005; table.add(cloth);
+  for (const [x, z] of [[-3.5, -0.6], [-3.5, 0.6], [3.5, -0.6], [3.5, 0.6]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, TABLE - 0.08, 0.08), mat(0x7a5530)); l.position.set(x, (TABLE - 0.08) / 2, z); table.add(l); }
+}
+function outdoor(scene, { paved }) {
+  const TABLE = 0.85;
+  const live = [];
+  // Земя: трева или павета.
+  const groundM = paved
+    ? new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (x, w, h) => {
+        x.fillStyle = '#b9b1a4'; x.fillRect(0, 0, w, h);
+        x.strokeStyle = 'rgba(80,70,60,0.35)'; x.lineWidth = 2;
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) x.strokeRect(c * 16 + (r % 2) * 8, r * 16, 16, 16);
+      }, [24, 16]), roughness: 1 })
+    : new THREE.MeshStandardMaterial({ map: speckle('#8cb565', ['rgba(90,130,60,0.35)', 'rgba(150,190,110,0.35)'], 500, 3, [12, 8]), roughness: 1 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), groundM); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  // Хълмове на хоризонта.
+  const hillM = mat(paved ? 0x8fa58a : 0x7fa35e);
+  for (const [x, z, r, h] of [[-14, -18, 9, 3.2], [2, -22, 12, 4.2], [17, -17, 8, 2.8]]) {
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), hillM);
+    hl.scale.y = h / r; hl.position.set(x, 0, z); scene.add(hl);
+  }
+  if (paved) {
+    // Площад: улични лампи и пейка.
+    for (const x of [-6.2, 6.2]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 8), mat(0x3a3f44)); pole.position.set(x, 1.3, 0.4); scene.add(pole);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mat(0xfff3cf, { emissive: 0x554422 })); lamp.position.set(x, 2.65, 0.4); scene.add(lamp);
+    }
+    const bench = new THREE.Group(); bench.position.set(-5.2, 0, 2.8); scene.add(bench);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.36), mat(0x8a5a2b)); seat.position.y = 0.42; bench.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 0.05), mat(0x8a5a2b)); back.position.set(0, 0.62, -0.16); bench.add(back);
+    for (const x of [-0.5, 0.5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.3), mat(0x3a3f44)); l.position.set(x, 0.21, 0); bench.add(l); }
+  } else {
+    // Поле: пътека и няколко дървета, чиито листа трептят.
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 40), mat(0xc8b48a)); path.rotation.x = -Math.PI / 2; path.rotation.z = 0.5; path.position.set(-12, 0.005, -6); scene.add(path);
+    for (const [x, z, s] of [[-9.2, -5.6, 1.2], [9.4, -6.2, 1.4], [-10.5, 0.5, 1], [10.2, 0.8, 1.1], [3.6, -9.5, 1.3], [-4.5, -10, 1.2]]) {
+      const tr = new THREE.Group(); tr.position.set(x, 0, z); scene.add(tr);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.14 * s, 1.2 * s, 8), mat(0x6b4a2b)); trunk.position.y = 0.6 * s; tr.add(trunk);
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 * s, 1), mat(0x4f8a3a)); crown.position.y = 1.6 * s; tr.add(crown);
+      const ph = x;
+      live.push((dt, t) => { crown.rotation.z = Math.sin(t * 0.9 + ph) * 0.03; });
+    }
+  }
+  fieldTable(scene, TABLE);
+  return {
+    background: 0xbcd9f0,
+    cam: { wide: [[0, 5.8, 8.6], [0, 1.0, -1.7]], narrow: [[0, 9.2, 14.2], [0, 2.6, -2.6]] },
+    groundScale: 1.35,
+    tableMaxH: 1.1,      // високите предмети на масата не закриват сградите отзад   // сградите отзад са по-големи, за да не изглеждат като играчки
+    tableAt: rowAt(1.4, TABLE, 1.55),
+    groundAt: rowAt(3.1, 0, -3.4),
+    tick(dt, t) { for (const f of live) f(dt, t); },
+  };
+}
+const field = (scene) => outdoor(scene, { paved: false });
+const square = (scene) => outdoor(scene, { paved: true });
+
+const SETTINGS = { dig, field, square };
 
 export function buildSetting(name, scene) {
   const f = SETTINGS[name];

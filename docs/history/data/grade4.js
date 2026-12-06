@@ -17,12 +17,13 @@ export default {
         title: "Първите години на свободна България",
         quality: "low",
         scene: {
+          setting: "square",
           objects: [
-            { id: "tarnovo", label: "Сградата на Учредителното събрание", shape: "box", color: "#c9a27a", pos: [-3, 0.7, 0], scale: [1.4, 1.2, 1], note: "В Търново се събират представители от цялата страна, за да приемат Конституцията." },
-            { id: "constitution", label: "Търновската конституция", shape: "box", color: "#e8d9b0", pos: [-1, 0.4, 1.4], scale: [0.8, 0.2, 1], note: "Търновската конституция е приета на 16 април 1879 г." },
-            { id: "ballot", label: "Избирателна урна", shape: "box", color: "#4a6fa5", pos: [1, 0.5, -1.3], scale: [0.7, 0.9, 0.7], note: "Гражданите избират депутатите в Народното събрание." },
-            { id: "plovdiv", label: "Пловдив", shape: "cylinder", color: "#bfb8a8", pos: [2.6, 0.6, 1.2], scale: [0.9, 1.2, 0.9], note: "На 6 септември 1885 г. в Пловдив е обявено Съединението." },
-            { id: "slivnitsa", label: "Паметник при Сливница", shape: "cone", color: "#9a9a9a", pos: [3.3, 0.8, -1.2], scale: 0.8, note: "При Сливница българската армия защитава Съединението през 1885 г." }
+            { id: "tarnovo", model: "parliament", label: "Сградата на Учредителното събрание", shape: "box", color: "#c9a27a", pos: [-3, 0.7, 0], scale: [1.4, 1.2, 1], note: "В Търново се събират представители от цялата страна, за да приемат Конституцията." },
+            { id: "constitution", model: "constitution", label: "Търновската конституция", shape: "box", color: "#e8d9b0", pos: [-1, 0.4, 1.4], scale: [0.8, 0.2, 1], note: "Търновската конституция е приета на 16 април 1879 г." },
+            { id: "ballot", model: "ballot", label: "Избирателна урна", shape: "box", color: "#4a6fa5", pos: [1, 0.5, -1.3], scale: [0.7, 0.9, 0.7], note: "Гражданите избират депутатите в Народното събрание." },
+            { id: "plovdiv", model: "town", label: "Пловдив", shape: "cylinder", color: "#bfb8a8", pos: [2.6, 0.6, 1.2], scale: [0.9, 1.2, 0.9], note: "На 6 септември 1885 г. в Пловдив е обявено Съединението." },
+            { id: "slivnitsa", model: "monument", label: "Паметник при Сливница", shape: "cone", color: "#9a9a9a", pos: [3.3, 0.8, -1.2], scale: 0.8, note: "При Сливница българската армия защитава Съединението през 1885 г." }
           ]
         },
         steps: [
@@ -84,12 +85,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "square",
             objects: [
-              { id: "ballot", label: "Избирателна урна", shape: "box", color: "#4a6fa5", pos: [-3, 0.5, 0], scale: [0.7, 0.9, 0.7], note: "При демокрацията гражданите избират кой да ги управлява." },
-              { id: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [-0.8, 0.8, -1.4], scale: [1.6, 1.2, 1], note: "Народното събрание приема законите. В него са избраните от народа депутати." },
-              { id: "newspaper", label: "Вестник", shape: "box", color: "#f2f2f2", pos: [1, 0.15, 1.3], scale: [0.9, 0.05, 0.7], note: "Свободата на словото позволява хората да изказват мнението си." },
-              { id: "scales", label: "Везни на правосъдието", shape: "torus", color: "#d4af37", pos: [2.6, 0.8, -0.8], scale: 0.6, note: "Всички са равни пред закона – и богатият, и бедният." },
-              { id: "crown", label: "Корона", shape: "torus", color: "#b08d57", pos: [3.2, 0.4, 1.6], scale: 0.5, note: "Според Търновската конституция и князът трябва да спазва законите." }
+              { id: "ballot", model: "ballot", label: "Избирателна урна", shape: "box", color: "#4a6fa5", pos: [-3, 0.5, 0], scale: [0.7, 0.9, 0.7], note: "При демокрацията гражданите избират кой да ги управлява." },
+              { id: "parliament", model: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [-0.8, 0.8, -1.4], scale: [1.6, 1.2, 1], note: "Народното събрание приема законите. В него са избраните от народа депутати." },
+              { id: "newspaper", place: "table", label: "Вестник", shape: "box", color: "#f2f2f2", pos: [1, 0.15, 1.3], scale: [0.9, 0.05, 0.7], note: "Свободата на словото позволява хората да изказват мнението си." },
+              { id: "scales", place: "table", label: "Везни на правосъдието", shape: "torus", color: "#d4af37", pos: [2.6, 0.8, -0.8], scale: 0.6, note: "Всички са равни пред закона – и богатият, и бедният." },
+              { id: "crown", place: "table", label: "Корона", shape: "torus", color: "#b08d57", pos: [3.2, 0.4, 1.6], scale: 0.5, note: "Според Търновската конституция и князът трябва да спазва законите." }
             ]
           },
           questions: [
@@ -117,12 +119,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "square",
             objects: [
-              { id: "principality", label: "Княжество България", shape: "box", color: "#2e8b57", pos: [-2.6, 0.2, -1], scale: [2, 0.3, 1.2], note: "Княжество България е със столица София." },
-              { id: "rumelia", label: "Източна Румелия", shape: "box", color: "#d4a017", pos: [-2.6, 0.2, 1], scale: [2, 0.3, 1.2], note: "Източна Румелия е с главен град Пловдив. Тя остава в Османската империя." },
-              { id: "plovdiv", label: "Пловдив", shape: "cylinder", color: "#bfb8a8", pos: [0.6, 0.6, 1], scale: [0.8, 1.2, 0.8], note: "На 6 септември 1885 г. в Пловдив е обявено Съединението." },
-              { id: "slivnitsa", label: "Паметник при Сливница", shape: "cone", color: "#9a9a9a", pos: [2.5, 0.8, -1.2], scale: 0.8, note: "През ноември 1885 г. българската армия побеждава сръбската армия при Сливница." },
-              { id: "flag", label: "Знаме на Съединението", shape: "plane", color: "#c0392b", pos: [3, 1.2, 1.4], scale: 0.9, note: "Съединението е подготвено от Българския таен централен революционен комитет." }
+              { id: "principality", place: "ground", label: "Княжество България", shape: "box", color: "#2e8b57", pos: [-2.6, 0.2, -1], scale: [2, 0.3, 1.2], note: "Княжество България е със столица София." },
+              { id: "rumelia", place: "ground", label: "Източна Румелия", shape: "box", color: "#d4a017", pos: [-2.6, 0.2, 1], scale: [2, 0.3, 1.2], note: "Източна Румелия е с главен град Пловдив. Тя остава в Османската империя." },
+              { id: "plovdiv", model: "town", label: "Пловдив", shape: "cylinder", color: "#bfb8a8", pos: [0.6, 0.6, 1], scale: [0.8, 1.2, 0.8], note: "На 6 септември 1885 г. в Пловдив е обявено Съединението." },
+              { id: "slivnitsa", model: "monument", label: "Паметник при Сливница", shape: "cone", color: "#9a9a9a", pos: [2.5, 0.8, -1.2], scale: 0.8, note: "През ноември 1885 г. българската армия побеждава сръбската армия при Сливница." },
+              { id: "flag", place: "ground", label: "Знаме на Съединението", shape: "plane", color: "#c0392b", pos: [3, 1.2, 1.4], scale: 0.9, note: "Съединението е подготвено от Българския таен централен революционен комитет." }
             ]
           },
           questions: [
@@ -147,12 +150,13 @@ export default {
         title: "Един век промени",
         quality: "low",
         scene: {
+          setting: "square",
           objects: [
-            { id: "tram", label: "Трамвай", shape: "capsule", color: "#c0392b", pos: [-3, 0.6, 0], scale: [0.7, 1.6, 0.7], note: "През 1901 г. в София тръгва първият трамвай." },
-            { id: "church", label: "Църквата „Св. Четиридесет мъченици“", shape: "cylinder", color: "#c9a27a", pos: [-1, 0.8, -1.4], scale: [0.8, 1.6, 0.8], note: "В тази църква в Търново на 22 септември 1908 г. е обявена Независимостта." },
-            { id: "plane", label: "Самолет", shape: "capsule", color: "#8a8f99", pos: [1, 2, 1], scale: [0.4, 1.4, 0.4], note: "През Балканската война български летци летят над Одрин." },
-            { id: "letter", label: "Писмото на депутатите", shape: "box", color: "#e8d9b0", pos: [2.6, 0.3, -1.2], scale: [0.7, 0.05, 0.9], note: "През 1943 г. депутати, водени от Димитър Пешев, пишат писмо в защита на евреите." },
-            { id: "tv", label: "Телевизор", shape: "box", color: "#3b3b3b", pos: [3.2, 0.5, 1.4], scale: [0.9, 0.7, 0.6], note: "През втората половина на XX век телевизорът влиза в домовете." }
+            { id: "tram", model: "tram", label: "Трамвай", shape: "capsule", color: "#c0392b", pos: [-3, 0.6, 0], scale: [0.7, 1.6, 0.7], note: "През 1901 г. в София тръгва първият трамвай." },
+            { id: "church", model: "church", label: "Църквата „Св. Четиридесет мъченици“", shape: "cylinder", color: "#c9a27a", pos: [-1, 0.8, -1.4], scale: [0.8, 1.6, 0.8], note: "В тази църква в Търново на 22 септември 1908 г. е обявена Независимостта." },
+            { id: "plane", model: "plane", label: "Самолет", shape: "capsule", color: "#8a8f99", pos: [1, 2, 1], scale: [0.4, 1.4, 0.4], note: "През Балканската война български летци летят над Одрин." },
+            { id: "letter", model: "letters", label: "Писмото на депутатите", shape: "box", color: "#e8d9b0", pos: [2.6, 0.3, -1.2], scale: [0.7, 0.05, 0.9], note: "През 1943 г. депутати, водени от Димитър Пешев, пишат писмо в защита на евреите." },
+            { id: "tv", model: "tv", label: "Телевизор", shape: "box", color: "#3b3b3b", pos: [3.2, 0.5, 1.4], scale: [0.9, 0.7, 0.6], note: "През втората половина на XX век телевизорът влиза в домовете." }
           ]
         },
         steps: [
@@ -180,12 +184,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "tram", label: "Трамвай в София", shape: "capsule", color: "#c0392b", pos: [-3, 0.6, 0], scale: [0.7, 1.6, 0.7], note: "Първият трамвай в София тръгва през 1901 г." },
-              { id: "lamp", label: "Електрическа лампа", shape: "sphere", color: "#ffe680", pos: [-1, 1.6, -1.2], scale: 0.4, note: "Електрическото осветление прави вечерите по-светли и улиците по-безопасни." },
-              { id: "hat", label: "Шапка по европейска мода", shape: "cylinder", color: "#2c2c2c", pos: [0.8, 0.4, 1.2], scale: [0.6, 0.5, 0.6], note: "Гражданите започват да се обличат като в Париж и Виена." },
-              { id: "theatre", label: "Народният театър", shape: "box", color: "#e6d3a3", pos: [2.6, 0.8, -1], scale: [1.4, 1.4, 1], note: "Сградата на Народния театър в София е открита през 1907 г." },
-              { id: "costume", label: "Народна носия", shape: "capsule", color: "#a83232", pos: [3.2, 0.6, 1.6], scale: [0.5, 1, 0.5], note: "По селата много хора още носят народни носии." }
+              { id: "tram", model: "tram", label: "Трамвай в София", shape: "capsule", color: "#c0392b", pos: [-3, 0.6, 0], scale: [0.7, 1.6, 0.7], note: "Първият трамвай в София тръгва през 1901 г." },
+              { id: "lamp", place: "table", label: "Електрическа лампа", shape: "sphere", color: "#ffe680", pos: [-1, 1.6, -1.2], scale: 0.4, note: "Електрическото осветление прави вечерите по-светли и улиците по-безопасни." },
+              { id: "hat", place: "table", label: "Шапка по европейска мода", shape: "cylinder", color: "#2c2c2c", pos: [0.8, 0.4, 1.2], scale: [0.6, 0.5, 0.6], note: "Гражданите започват да се обличат като в Париж и Виена." },
+              { id: "theatre", place: "table", label: "Народният театър", shape: "box", color: "#e6d3a3", pos: [2.6, 0.8, -1], scale: [1.4, 1.4, 1], note: "Сградата на Народния театър в София е открита през 1907 г." },
+              { id: "costume", place: "table", label: "Народна носия", shape: "capsule", color: "#a83232", pos: [3.2, 0.6, 1.6], scale: [0.5, 1, 0.5], note: "По селата много хора още носят народни носии." }
             ]
           },
           questions: [
@@ -214,12 +219,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "church", label: "Църквата „Св. Четиридесет мъченици“", shape: "cylinder", color: "#c9a27a", pos: [-3, 0.8, 0], scale: [0.8, 1.6, 0.8], note: "В тази търновска църква на 22 септември 1908 г. е прочетен Манифестът за независимостта." },
-              { id: "manifesto", label: "Манифестът", shape: "cylinder", color: "#e8d9b0", pos: [-1, 0.4, 1.3], scale: [0.3, 1.2, 0.3], note: "Манифестът обявява, че България е независимо царство." },
-              { id: "crown", label: "Царска корона", shape: "torus", color: "#d4af37", pos: [1, 1, -1.2], scale: 0.5, note: "Княз Фердинанд приема титлата цар." },
-              { id: "chain", label: "Скъсана верига", shape: "torus", color: "#8a8f99", pos: [2.6, 0.4, 1.2], scale: 0.6, note: "Преди 1908 г. Княжество България е зависимо от Османската империя." },
-              { id: "calendar", label: "Календар – 22 септември", shape: "box", color: "#2e8b57", pos: [3.2, 0.4, -1.4], scale: [0.5, 0.6, 0.1], note: "На 22 септември празнуваме Деня на Независимостта." }
+              { id: "church", model: "church", label: "Църквата „Св. Четиридесет мъченици“", shape: "cylinder", color: "#c9a27a", pos: [-3, 0.8, 0], scale: [0.8, 1.6, 0.8], note: "В тази търновска църква на 22 септември 1908 г. е прочетен Манифестът за независимостта." },
+              { id: "manifesto", model: "scroll", label: "Манифестът", shape: "cylinder", color: "#e8d9b0", pos: [-1, 0.4, 1.3], scale: [0.3, 1.2, 0.3], note: "Манифестът обявява, че България е независимо царство." },
+              { id: "crown", place: "table", label: "Царска корона", shape: "torus", color: "#d4af37", pos: [1, 1, -1.2], scale: 0.5, note: "Княз Фердинанд приема титлата цар." },
+              { id: "chain", place: "table", label: "Скъсана верига", shape: "torus", color: "#8a8f99", pos: [2.6, 0.4, 1.2], scale: 0.6, note: "Преди 1908 г. Княжество България е зависимо от Османската империя." },
+              { id: "calendar", place: "table", label: "Календар – 22 септември", shape: "box", color: "#2e8b57", pos: [3.2, 0.4, -1.4], scale: [0.5, 0.6, 0.1], note: "На 22 септември празнуваме Деня на Независимостта." }
             ]
           },
           questions: [
@@ -248,12 +254,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "square",
             objects: [
-              { id: "edirne", label: "Крепостта Одрин", shape: "box", color: "#a89f8f", pos: [-3, 0.7, 0], scale: [1.4, 1.4, 1.2], note: "През март 1913 г. българската армия превзема силната крепост Одрин." },
-              { id: "plane", label: "Самолет на български летци", shape: "capsule", color: "#8a8f99", pos: [-0.6, 2.2, -1], scale: [0.4, 1.4, 0.4], note: "През октомври 1912 г. български летци хвърлят бомби над Одрин – сред първите в света от самолет." },
-              { id: "volunteers", label: "Знаме на доброволците", shape: "plane", color: "#c0392b", pos: [1.2, 1.2, 1.2], scale: 0.9, note: "Хиляди доброволци се записват в Македоно-одринското опълчение." },
-              { id: "letter", label: "Писмо от фронта", shape: "box", color: "#e8d9b0", pos: [2.8, 0.2, -1], scale: [0.6, 0.05, 0.8], note: "Войниците пишат на семействата си. Близките им помагат от тила." },
-              { id: "monument", label: "Паметник на загиналите", shape: "box", color: "#9a9a9a", pos: [3, 0.9, 1.6], scale: [0.6, 1.8, 0.6], note: "В много селища има паметници на загиналите в Балканските войни." }
+              { id: "edirne", model: "fortGate", label: "Крепостта Одрин", shape: "box", color: "#a89f8f", pos: [-3, 0.7, 0], scale: [1.4, 1.4, 1.2], note: "През март 1913 г. българската армия превзема силната крепост Одрин." },
+              { id: "plane", model: "plane", label: "Самолет на български летци", shape: "capsule", color: "#8a8f99", pos: [-0.6, 2.2, -1], scale: [0.4, 1.4, 0.4], note: "През октомври 1912 г. български летци хвърлят бомби над Одрин – сред първите в света от самолет." },
+              { id: "volunteers", place: "table", label: "Знаме на доброволците", shape: "plane", color: "#c0392b", pos: [1.2, 1.2, 1.2], scale: 0.9, note: "Хиляди доброволци се записват в Македоно-одринското опълчение." },
+              { id: "letter", model: "letters", label: "Писмо от фронта", shape: "box", color: "#e8d9b0", pos: [2.8, 0.2, -1], scale: [0.6, 0.05, 0.8], note: "Войниците пишат на семействата си. Близките им помагат от тила." },
+              { id: "monument", model: "monument", label: "Паметник на загиналите", shape: "box", color: "#9a9a9a", pos: [3, 0.9, 1.6], scale: [0.6, 1.8, 0.6], note: "В много селища има паметници на загиналите в Балканските войни." }
             ]
           },
           questions: [
@@ -281,12 +288,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "square",
             objects: [
-              { id: "letter", label: "Писмото на 43-мата депутати", shape: "box", color: "#e8d9b0", pos: [-3, 0.2, 0], scale: [0.7, 0.05, 0.9], note: "През март 1943 г. 43-ма депутати, водени от Димитър Пешев, подписват писмо в защита на евреите." },
-              { id: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [-0.8, 0.8, -1.4], scale: [1.6, 1.2, 1], note: "Димитър Пешев е подпредседател на Народното събрание." },
-              { id: "cross", label: "Кръстът на митрополит Стефан", shape: "box", color: "#d4af37", pos: [1, 0.9, 1.2], scale: [0.2, 1.4, 0.2], note: "Митрополитите Стефан и Кирил и Църквата се застъпват за евреите." },
-              { id: "train", label: "Празна гара", shape: "box", color: "#6b6b6b", pos: [2.8, 0.4, -1], scale: [1.4, 0.6, 0.6], note: "Около 48 000 евреи от старите предели на България не са изпратени в лагерите." },
-              { id: "candle", label: "Свещ за паметта", shape: "cylinder", color: "#f5e6c8", pos: [3, 0.5, 1.6], scale: [0.25, 0.9, 0.25], note: "Евреите от Беломорието и Вардарска Македония, тогава под българско управление, не са спасени." }
+              { id: "letter", model: "letters", label: "Писмото на 43-мата депутати", shape: "box", color: "#e8d9b0", pos: [-3, 0.2, 0], scale: [0.7, 0.05, 0.9], note: "През март 1943 г. 43-ма депутати, водени от Димитър Пешев, подписват писмо в защита на евреите." },
+              { id: "parliament", model: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [-0.8, 0.8, -1.4], scale: [1.6, 1.2, 1], note: "Димитър Пешев е подпредседател на Народното събрание." },
+              { id: "cross", place: "table", label: "Кръстът на митрополит Стефан", shape: "box", color: "#d4af37", pos: [1, 0.9, 1.2], scale: [0.2, 1.4, 0.2], note: "Митрополитите Стефан и Кирил и Църквата се застъпват за евреите." },
+              { id: "train", model: "station", label: "Празна гара", shape: "box", color: "#6b6b6b", pos: [2.8, 0.4, -1], scale: [1.4, 0.6, 0.6], note: "Около 48 000 евреи от старите предели на България не са изпратени в лагерите." },
+              { id: "candle", place: "table", label: "Свещ за паметта", shape: "cylinder", color: "#f5e6c8", pos: [3, 0.5, 1.6], scale: [0.25, 0.9, 0.25], note: "Евреите от Беломорието и Вардарска Македония, тогава под българско управление, не са спасени." }
             ]
           },
           questions: [
@@ -345,12 +353,13 @@ export default {
         title: "България днес",
         quality: "low",
         scene: {
+          setting: "square",
           objects: [
-            { id: "euflag", label: "Знамето на Европейския съюз", shape: "plane", color: "#1f3f99", pos: [-3, 1.3, 0], scale: 1, note: "Знамето на ЕС е синьо с 12 златни звезди в кръг." },
-            { id: "bgflag", label: "Българското знаме", shape: "plane", color: "#2e8b57", pos: [-1, 1.3, -1.4], scale: 1, note: "Българското знаме е бяло, зелено и червено." },
-            { id: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [1, 0.8, 1.2], scale: [1.6, 1.2, 1], note: "Народното събрание приема законите на България." },
-            { id: "nevsky", label: "Храм-паметник „Св. Александър Невски“", shape: "cylinder", color: "#d4af37", pos: [2.8, 1, -1.2], scale: [0.9, 2, 0.9], note: "Храмът в София е построен в памет на загиналите за Освобождението." },
-            { id: "vitosha", label: "Планината Витоша", shape: "cone", color: "#5d7a4a", pos: [3.2, 1, 1.8], scale: 1.4, note: "Витоша се издига точно до София." }
+            { id: "euflag", model: "flagEU", label: "Знамето на Европейския съюз", shape: "plane", color: "#1f3f99", pos: [-3, 1.3, 0], scale: 1, note: "Знамето на ЕС е синьо с 12 златни звезди в кръг." },
+            { id: "bgflag", model: "flag", label: "Българското знаме", shape: "plane", color: "#2e8b57", pos: [-1, 1.3, -1.4], scale: 1, note: "Българското знаме е бяло, зелено и червено." },
+            { id: "parliament", model: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [1, 0.8, 1.2], scale: [1.6, 1.2, 1], note: "Народното събрание приема законите на България." },
+            { id: "nevsky", model: "cathedral", label: "Храм-паметник „Св. Александър Невски“", shape: "cylinder", color: "#d4af37", pos: [2.8, 1, -1.2], scale: [0.9, 2, 0.9], note: "Храмът в София е построен в памет на загиналите за Освобождението." },
+            { id: "vitosha", place: "ground", label: "Планината Витоша", shape: "cone", color: "#5d7a4a", pos: [3.2, 1, 1.8], scale: 1.4, note: "Витоша се издига точно до София." }
           ]
         },
         steps: [
@@ -379,12 +388,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "euflag", label: "Знамето на ЕС", shape: "plane", color: "#1f3f99", pos: [-3, 1.3, 0], scale: 1, note: "Знамето на ЕС е синьо с 12 златни звезди." },
-              { id: "passport", label: "Лична карта", shape: "box", color: "#7a2e3a", pos: [-1, 0.2, 1.3], scale: [0.6, 0.05, 0.4], note: "С личната си карта българите пътуват в другите страни от ЕС." },
-              { id: "school", label: "Университет в Европа", shape: "box", color: "#e6d3a3", pos: [0.8, 0.8, -1.3], scale: [1.4, 1.2, 1], note: "Българските младежи могат да учат в университетите на другите страни от ЕС." },
-              { id: "road", label: "Нов път", shape: "plane", color: "#555555", pos: [2.6, 0.05, 1], scale: [2, 1, 0.6], note: "С европейски средства в България се строят пътища, училища и болници." },
-              { id: "calendar", label: "Календар – 1 януари 2007", shape: "box", color: "#4a6fa5", pos: [3.2, 0.4, -1.4], scale: [0.5, 0.6, 0.1], note: "България е член на Европейския съюз от 1 януари 2007 г." }
+              { id: "euflag", model: "flagEU", label: "Знамето на ЕС", shape: "plane", color: "#1f3f99", pos: [-3, 1.3, 0], scale: 1, note: "Знамето на ЕС е синьо с 12 златни звезди." },
+              { id: "passport", place: "table", label: "Лична карта", shape: "box", color: "#7a2e3a", pos: [-1, 0.2, 1.3], scale: [0.6, 0.05, 0.4], note: "С личната си карта българите пътуват в другите страни от ЕС." },
+              { id: "school", model: "govBuilding", label: "Университет в Европа", shape: "box", color: "#e6d3a3", pos: [0.8, 0.8, -1.3], scale: [1.4, 1.2, 1], note: "Българските младежи могат да учат в университетите на другите страни от ЕС." },
+              { id: "road", place: "ground", label: "Нов път", shape: "plane", color: "#555555", pos: [2.6, 0.05, 1], scale: [2, 1, 0.6], note: "С европейски средства в България се строят пътища, училища и болници." },
+              { id: "calendar", place: "table", label: "Календар – 1 януари 2007", shape: "box", color: "#4a6fa5", pos: [3.2, 0.4, -1.4], scale: [0.5, 0.6, 0.1], note: "България е член на Европейския съюз от 1 януари 2007 г." }
             ]
           },
           questions: [
@@ -412,12 +422,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "flag", label: "Българското знаме", shape: "plane", color: "#2e8b57", pos: [-3, 1.3, 0], scale: 1, note: "Знамето е бяло, зелено и червено – отгоре надолу." },
-              { id: "coat", label: "Гербът с лъва", shape: "box", color: "#a51c30", pos: [-0.8, 1, -1.2], scale: [0.9, 1.2, 0.2], note: "На герба има изправен златен лъв на тъмночервен щит." },
-              { id: "anthem", label: "Ноти на химна", shape: "box", color: "#f2f2f2", pos: [1, 0.4, 1.3], scale: [0.9, 0.05, 0.7], note: "Химнът на България е „Мила Родино“." },
-              { id: "euflag", label: "Знамето на ЕС", shape: "plane", color: "#1f3f99", pos: [2.8, 1.3, -1], scale: 1, note: "Синьо знаме с 12 златни звезди в кръг." },
-              { id: "school", label: "Училище със знаме", shape: "box", color: "#e6d3a3", pos: [3, 0.6, 1.6], scale: [1.2, 1, 0.8], note: "На празниците знамето се поставя на училищата и обществените сгради." }
+              { id: "flag", model: "flag", label: "Българското знаме", shape: "plane", color: "#2e8b57", pos: [-3, 1.3, 0], scale: 1, note: "Знамето е бяло, зелено и червено – отгоре надолу." },
+              { id: "coat", place: "table", label: "Гербът с лъва", shape: "box", color: "#a51c30", pos: [-0.8, 1, -1.2], scale: [0.9, 1.2, 0.2], note: "На герба има изправен златен лъв на тъмночервен щит." },
+              { id: "anthem", place: "table", label: "Ноти на химна", shape: "box", color: "#f2f2f2", pos: [1, 0.4, 1.3], scale: [0.9, 0.05, 0.7], note: "Химнът на България е „Мила Родино“." },
+              { id: "euflag", model: "flagEU", label: "Знамето на ЕС", shape: "plane", color: "#1f3f99", pos: [2.8, 1.3, -1], scale: 1, note: "Синьо знаме с 12 златни звезди в кръг." },
+              { id: "school", model: "school", label: "Училище със знаме", shape: "box", color: "#e6d3a3", pos: [3, 0.6, 1.6], scale: [1.2, 1, 0.8], note: "На празниците знамето се поставя на училищата и обществените сгради." }
             ]
           },
           questions: [
@@ -445,12 +456,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "square",
             objects: [
-              { id: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [-3, 0.8, 0], scale: [1.6, 1.2, 1], note: "Народното събрание приема законите. В него има 240 народни представители." },
-              { id: "government", label: "Министерският съвет", shape: "box", color: "#bfb8a8", pos: [-0.8, 0.8, -1.4], scale: [1.4, 1.4, 1], note: "Министерският съвет (правителството) управлява държавата." },
-              { id: "president", label: "Президентството", shape: "box", color: "#c9b28a", pos: [1, 0.7, 1.3], scale: [1.2, 1.2, 0.8], note: "Президентът е държавен глава. Гражданите го избират пряко." },
-              { id: "townhall", label: "Кметството", shape: "box", color: "#d9c7a7", pos: [2.8, 0.6, -1], scale: [1.1, 1, 0.8], note: "Кметът ръководи общината – град или село с околните селища." },
-              { id: "council", label: "Общинският съвет", shape: "cylinder", color: "#4a6fa5", pos: [3, 0.5, 1.6], scale: [0.8, 0.8, 0.8], note: "Общинският съвет решава местните въпроси – паркове, улици, детски градини." }
+              { id: "parliament", model: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [-3, 0.8, 0], scale: [1.6, 1.2, 1], note: "Народното събрание приема законите. В него има 240 народни представители." },
+              { id: "government", model: "stateBuilding", label: "Министерският съвет", shape: "box", color: "#bfb8a8", pos: [-0.8, 0.8, -1.4], scale: [1.4, 1.4, 1], note: "Министерският съвет (правителството) управлява държавата." },
+              { id: "president", model: "stateBuilding", label: "Президентството", shape: "box", color: "#c9b28a", pos: [1, 0.7, 1.3], scale: [1.2, 1.2, 0.8], note: "Президентът е държавен глава. Гражданите го избират пряко." },
+              { id: "townhall", model: "stateBuilding", label: "Кметството", shape: "box", color: "#d9c7a7", pos: [2.8, 0.6, -1], scale: [1.1, 1, 0.8], note: "Кметът ръководи общината – град или село с околните селища." },
+              { id: "council", model: "stateBuilding", label: "Общинският съвет", shape: "cylinder", color: "#4a6fa5", pos: [3, 0.5, 1.6], scale: [0.8, 0.8, 0.8], note: "Общинският съвет решава местните въпроси – паркове, улици, детски градини." }
             ]
           },
           questions: [
@@ -479,12 +491,13 @@ export default {
           experience: null,
           video: null,
           scene: {
+            setting: "field",
             objects: [
-              { id: "computer", label: "Първият електронен компютър на Атанасов", shape: "box", color: "#9aa5b1", pos: [-3, 0.5, 0], scale: [1, 0.8, 0.6], note: "Джон Атанасов, с баща българин, създава заедно с Клифърд Бери първия електронен цифров компютър." },
-              { id: "bar", label: "Летвата на скока на височина", shape: "box", color: "#e74c3c", pos: [-1, 1.4, -1.3], scale: [2, 0.08, 0.08], note: "Стефка Костадинова скача 2,09 м през 1987 г. Това е световен рекорд." },
-              { id: "ball", label: "Футболна топка", shape: "sphere", color: "#f2f2f2", pos: [0.8, 0.3, 1.3], scale: 0.4, note: "Христо Стоичков печели „Златната топка“ през 1994 г." },
-              { id: "rocket", label: "Ракета", shape: "cone", color: "#d9d9d9", pos: [2.6, 1, -1], scale: [0.5, 1.6, 0.5], note: "Георги Иванов е първият български космонавт. Той лети в Космоса през 1979 г. Не е в мащаб." },
-              { id: "book", label: "Книга на Елиас Канети", shape: "box", color: "#7a4a2a", pos: [3, 0.3, 1.6], scale: [0.7, 0.2, 0.9], note: "Елиас Канети е роден в Русе. Той получава Нобелова награда за литература през 1981 г." }
+              { id: "computer", place: "table", label: "Първият електронен компютър на Атанасов", shape: "box", color: "#9aa5b1", pos: [-3, 0.5, 0], scale: [1, 0.8, 0.6], note: "Джон Атанасов, с баща българин, създава заедно с Клифърд Бери първия електронен цифров компютър." },
+              { id: "bar", place: "table", label: "Летвата на скока на височина", shape: "box", color: "#e74c3c", pos: [-1, 1.4, -1.3], scale: [2, 0.08, 0.08], note: "Стефка Костадинова скача 2,09 м през 1987 г. Това е световен рекорд." },
+              { id: "ball", place: "table", label: "Футболна топка", shape: "sphere", color: "#f2f2f2", pos: [0.8, 0.3, 1.3], scale: 0.4, note: "Христо Стоичков печели „Златната топка“ през 1994 г." },
+              { id: "rocket", place: "table", label: "Ракета", shape: "cone", color: "#d9d9d9", pos: [2.6, 1, -1], scale: [0.5, 1.6, 0.5], note: "Георги Иванов е първият български космонавт. Той лети в Космоса през 1979 г. Не е в мащаб." },
+              { id: "book", model: "book", label: "Книга на Елиас Канети", shape: "box", color: "#7a4a2a", pos: [3, 0.3, 1.6], scale: [0.7, 0.2, 0.9], note: "Елиас Канети е роден в Русе. Той получава Нобелова награда за литература през 1981 г." }
             ]
           },
           questions: [
