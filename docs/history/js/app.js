@@ -305,7 +305,7 @@ async function renderSkill(id) {
     <div class="lowfi-wrap"><div class="lowfi"></div><p class="scene-hint">Върти сцената с пръст или мишка. Кликни върху обект, за да прочетеш за него.</p></div>
     <div class="practice"></div>`;
   let lf = null;
-  lf = mountLowfi(area.querySelector('.lowfi'), skill.scene?.objects || [], { onPick: (pid) => lf && lf._onPick && lf._onPick(pid) });
+  lf = mountLowfi(area.querySelector('.lowfi'), skill.scene?.objects || [], { setting: skill.scene?.setting || null, onPick: (pid) => lf && lf._onPick && lf._onPick(pid) });
   cleanup.push(() => lf.dispose());
   practiceIntro(area.querySelector('.practice'), skill, lf, nxt, course);
 }
