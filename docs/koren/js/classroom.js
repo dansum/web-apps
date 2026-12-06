@@ -12,14 +12,45 @@
   var KINDS = { practice: 1, quiz: 1, challenge: 1, review: 1, retest: 1, placement: 1, exam: 1, checkup: 1 };
 
   function E() { return K.engine; }
+  // Адрес на Google Apps Script (вариант с Google Drive): https://script.google.com/macros/s/…/exec
+  var GAS_RE = /^https:\/\/script\.google\.com\/(a\/macros\/[a-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]{20,}\/exec$/i;
   function base() {
     var c = K.config && K.config.classServer;
     if (typeof c !== "string") return "";
     c = c.trim().replace(/\/+$/, "");
-    // Само HTTPS; HTTP само за проверка на това устройство.
+    if (GAS_RE.test(c)) return c;
+    // Собствен сървър: само HTTPS; HTTP само за проверка на това устройство.
     return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(c) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(c) ? c : "";
   }
   C.enabled = function () { return !!base(); };
+  // "google" – данните са в Google Drive на ОбР; "server" – собствен сървър в ЕС.
+  C.backend = function () { var b = base(); return !b ? "" : GAS_RE.test(b) ? "google" : "server"; };
+
+  // Google Apps Script приема само прости заявки: POST с text/plain, без заглавки. Ключът отива в тялото.
+  function gasAction(method, path) {
+    if (path === "/api/classes") return { action: "createClass" };
+    if (path === "/api/join") return { action: "join" };
+    if (path === "/api/progress") return { action: method === "GET" ? "getProgress" : method === "PUT" ? "putProgress" : "deleteProgress" };
+    if (path === "/api/teacher") return { action: method === "GET" ? "teacher" : "teacherDeleteClass" };
+    var m = /^\/api\/teacher\/seat\/(\d+)$/.exec(path);
+    if (m) return { action: "teacherDeleteSeat", number: +m[1] };
+    return { action: "health" };
+  }
+  function gasApi(method, path, body, token, keepalive) {
+    var a = gasAction(method, path), payload = {};
+    Object.keys(body || {}).forEach(function (k) { payload[k] = body[k]; });
+    Object.keys(a).forEach(function (k) { payload[k] = a[k]; });
+    if (token) { if (/^T-/.test(token)) payload.key = token; else payload.token = token; }
+    var opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload),
+      cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", redirect: "follow" };
+    if (keepalive && opts.body.length < 60000) opts.keepalive = true;
+    return fetch(base(), opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        var st = j && typeof j.status === "number" ? j.status : (r.ok ? 500 : r.status);
+        return { ok: st >= 200 && st < 300, status: st, data: (j && j.data) || {} };
+      });
+    }, function () { return { ok: false, status: 0, data: { error: "Няма връзка със сървъра. Провери интернета." } }; });
+  }
 
   function lsGet(k) { try { var v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без запис */ } }
@@ -29,6 +60,7 @@
 
   function api(method, path, body, token, keepalive) {
     if (!C.enabled()) return Promise.resolve({ ok: false, status: 0, data: { error: "„Клас онлайн“ не е включен." } });
+    if (C.backend() === "google") return gasApi(method, path, body, token, keepalive);
     var headers = {};
     var opts = { method: method, headers: headers, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", mode: "cors" };
     if (body !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
