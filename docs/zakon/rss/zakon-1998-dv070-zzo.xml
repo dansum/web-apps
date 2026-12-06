@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Закон за здравното осигуряване · Законите във времето</title>
+  <link>https://dansum.github.io/web-apps/zakon/#zakon-1998-dv070-zzo/!izm</link>
+  <atom:link href="https://dansum.github.io/web-apps/zakon/rss/zakon-1998-dv070-zzo.xml" rel="self" type="application/rss+xml"/>
+  <description>Изменения на Закон за здравното осигуряване според „Държавен вестник“.</description>
+  <language>bg</language>
+  <lastBuildDate>Sun, 06 Dec 2026 01:07:53 +0000</lastBuildDate>
+  <item>
+    <title>Закон за здравното осигуряване: изменение в ДВ, бр. 106/2023</title>
+    <link>https://dansum.github.io/web-apps/zakon/#zakon-1998-dv070-zzo/!izm@106-2023</link>
+    <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#zakon-1998-dv070-zzo/!izm@106-2023</guid>
+    <pubDate>Fri, 22 Dec 2023 12:00:00 +0000</pubDate>
+    <description>Изменени в чл. 55; добавени текстове в чл. 4а; заличени думи в чл. 45. Засегнати: чл. 40, чл. 45, чл. 55. В сила от 01.01.2024. За някои части датата е друга. Изменящ акт: Закон за изменение и допълнение на Закона за данъците върху доходите на физическите лица.</description>
+  </item>
+</channel>
+</rss>

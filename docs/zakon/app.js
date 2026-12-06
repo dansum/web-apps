@@ -101,6 +101,54 @@ const curText = k => curState(k).t;
 const keysNow = () => S.at != null && A.H ? A.H.keys : A.order;
 const evName = i => { const e = A.amend[i]; return i === 0 ? `при обнародването (${e.date ? fmt(e.date) + ', ' : ''}ДВ, бр. ${e.dv})` : `след изменението ${e.date ? 'от ' + fmt(e.date) + ' ' : ''}(ДВ, бр. ${e.dv})`; };
 const evOpt = i => { const e = A.amend[i]; return (e.date ? fmt(e.date) + ' · ' : '') + (i === 0 ? 'обнародване ДВ ' : 'след ДВ ') + e.dv; };
+
+/* ---------------- entry into force (tools/zakon/inforce.py) ---------------- */
+const plus3 = d => { if (!d) return null; const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 3); return x.toISOString().slice(0, 10); };
+const F_SRC = { n: 'според бележката в днешния текст', a: 'според заключителните разпоредби на изменящия закон', k: 'изменящият закон не казва друго, затова влиза в сила 3 дни след обнародването (чл. 5, ал. 5 от Конституцията)' };
+const F_WHY = {
+  parts: 'Различни части от разпоредбата влизат в сила на различни дати.',
+  partial: 'Изменящият закон има общо правило и изключения за отделни части на своите параграфи. Програмата не може да прецени дали тази промяна е от изключенията.',
+  which: 'Параграфите на изменящия закон влизат в сила на различни дати, а не е ясно кой от тях променя разпоредбата.',
+  expr: 'Датата зависи от друго събитие, а не е записана като дата.',
+  acts: 'В този брой на „Държавен вестник“ разпоредбата е променена от няколко закона с различни дати на влизане в сила.',
+};
+const fCand = c => c.map(([d, w]) => d ? `${fmt(d)}${w ? ' (' + esc(w.replace(/\.$/, '')) + ')' : ''}` : esc(w.replace(/\.$/, ''))).join('; ');
+/* when the change of unit k at event i entered into force */
+function forceHtml(k, i) {
+  const r = A.H?.f?.[k]?.find(x => x[0] === i);
+  if (!r) return '';
+  const [, d, s, c, w] = r;
+  if (s === 'u') return `<div class="force u"><b>В сила от: не е ясно.</b> Възможни дати: ${fCand(c || [])}. ${esc(F_WHY[w] || '')}</div>`;
+  if (s === 'x') { const p = plus3(A.amend[i].date); return `<div class="force u"><b>В сила от: не е известно.</b> Изменящият акт не е в записа.${p ? ` Ако той не казва друго, датата е ${fmt(p)} (3 дни след обнародването).` : ''}</div>`; }
+  return `<div class="force"><b>В сила от ${fmt(d)}</b> <span class="cnt">· ${esc(F_SRC[s] || '')}</span></div>`;
+}
+/* the general date of a whole amendment */
+function evForceHtml(i) {
+  const f = A.H?.ef?.[i];
+  if (!f || i === 0) return '';
+  const [d, l, x] = f;
+  const exc = x ? ` За ${plural(x, 'част', 'части')} от изменящия закон датата е друга. Вижте датата при всяка разпоредба.` : '';
+  if (d && l === 'k') return `<p class="force">В сила от ${fmt(d)}: законът не определя обща дата, затова влиза в сила 3 дни след обнародването.${exc}</p>`;
+  if (d) return `<p class="force">В сила от ${fmt(d)}${l ? ' (' + esc(l.replace(/\.$/, '')) + ')' : ''}.${exc}</p>`;
+  if (l) return `<p class="force u">В сила ${esc(l.replace(/\.$/, ''))}. Точната дата не е записана в закона.${exc}</p>`;
+  const p = plus3(A.amend[i].date);
+  return `<p class="force u">Датата на влизане в сила не е известна: изменящият акт не е в записа.${p ? ` Ако той не казва друго, датата е ${fmt(p)}.` : ''}</p>`;
+}
+/* why the text of unit k at event i is not known */
+const U_WHY = {
+  noact: dv => `Изменението в ДВ, бр. ${dv} е направено с акт, който не е в записа.`,
+  rew: dv => `Изменението в ДВ, бр. ${dv} дава само новия текст („се изменя така“, отмяна или заличаване). От него старият текст не може да се изведе.`,
+  unparsed: dv => `Програмата не разчете указанието в изменението в ДВ, бр. ${dv}.`,
+  renum: dv => `Бележката за изменението в ДВ, бр. ${dv} сочи днешните номера на алинеите и точките, а по-късно номерата са сменени.`,
+  notes: dv => `Бележката в текста казва, че разпоредбата е изменена в ДВ, бр. ${dv}, но указанието не е намерено в изменящия акт.`,
+  noexpl: dv => `Указанието за изменението в ДВ, бр. ${dv} не е намерено, а текстът няма бележки, които да покажат какво е сменено.`,
+  other: dv => `Указанието за изменението в ДВ, бр. ${dv} не дава достатъчно, за да се изведе старият текст.`,
+};
+function unkWhy(k, i) {
+  if ((A.H?.confl?.[k] || []).includes(i)) return 'Двата начина на възстановяване (назад от днешния текст и напред от по-стар официален текст) дават различен текст. Затова не е показан нито един.';
+  const w = (A.H?.why?.[k] || []).find(([j]) => j > i);
+  return w ? (U_WHY[w[1]] || U_WHY.other)(A.amend[w[0]].dv) : '';
+}
 function title(k, t) {
   if (k === 'preambyl') return 'Преамбюл';
   const m = (t || '').match(/^# (.+)/); return m ? m[1].trim() : k;
@@ -310,11 +358,14 @@ function home() {
   };
   view.innerHTML = `<div class="home"><h1>Законите във времето</h1>
   <p class="lead">Как се променят Конституцията, кодексите и десет често ползвани закона: кога, с какъв акт и какво точно. Изберете акт, после член. Ще видите текста, всяка промяна по него, текста към избрана дата и сравнение между две дати.</p>
+  <p class="pick"><a class="btn" href="#teme">Какво се промени за мен: по теми</a></p>
+  <div id="fol"></div>
   <input class="search" id="hq" type="search" placeholder="Търсене по име на закон…" value="${esc(S.q)}" aria-label="Търсене по име на закон">
   <div id="hl">${grp('konstitutsiya', 'Конституция') + grp('kodeks', 'Кодекси') + grp('zakon', 'Закони')}</div>
-  <h2 class="grp">Последни изменения</h2>
+  <h2 class="grp">Последни изменения <a class="rss" href="rss/vsichki.xml" title="Емисия RSS с всички изменения">RSS</a></h2>
   <ul class="feed">${IDX.recent.slice(0, 15).map(r => `<li><span class="d">${fmt(r.date)}</span><a class="t" href="#${r.slug}/!izm">${esc(r.title)}</a><span class="x">${esc(r.sum)}${r.by ? ` <span class="d">(${esc(r.by)})</span>` : ''}</span></li>`).join('')}</ul>
   ${about()}</div>`;
+  folHome().catch(() => {});
 }
 function about() {
   return `<h2 class="grp" id="za">Как е направено</h2><div class="law" style="font-size:16px">
@@ -329,9 +380,68 @@ function consHtml() {
   const pc = (a, b) => (100 * a / Math.max(1, a + b)).toLocaleString('bg-BG', { maximumFractionDigits: 1 });
   return `<h3>Текст към дата</h3>
   <p>Записът дава днешния текст, а за някои кодекси и няколко по-стари официални текста. Текстът към всяка по-стара дата е възстановен от програма. Тя чете указанията на изменящите закони, например „думите … се заменят с …“, „създава се ал. 5“, „досегашната ал. 3 става ал. 4“. После ги прилага в обратен ред към днешния текст, а при кодексите и напред от първоначалния текст.</p>
-  <p>Където старият текст не може да се изведе, програмата не гадае. Например при отмяна или при „се изменя така“ указанието дава само новия текст. Тогава пише „текстът не е възстановен“.</p>
-  ${c ? `<p>Проверка: при ${new Set(c.list.map(x => x.slug)).size} кодекса записът пази и по-стари официални текстове. Програмата ги възстанови само от днешния текст и ги сравни с тях. От ${c.ok + c.bad} члена, възстановени изцяло, ${c.ok} съвпадат с официалния текст (${pc(c.ok, c.bad)}%). Не се броят разлики само в запетаи и интервали. Още ${c.part} члена са възстановени отчасти, а ${c.unk} не са възстановени.</p>` : ''}
-  <p>Датите са датите на обнародване в „Държавен вестник“. Някои промени влизат в сила по-късно.</p>`;
+  <p>Където старият текст не може да се изведе, програмата не гадае. Тогава пише „текстът не е възстановен“ и казва защо.</p>
+  ${c ? `<p>Проверка: при ${new Set(c.list.map(x => x.slug)).size} кодекса записът пази и по-стари официални текстове. Програмата ги възстанови само от днешния текст и ги сравни с тях. От ${c.ok + c.bad} члена, възстановени изцяло, ${c.ok} съвпадат с официалния текст (${pc(c.ok, c.bad)}%).${c.punct || c.typo ? ` В това число ${c.punct ? (c.punct === 1 ? '1 член се различава' : c.punct + ' члена се различават') + ' само в запетаи и интервали' : ''}${c.punct && c.typo ? ', а ' : ''}${c.typo ? c.typo + ' – само в печатни грешки на официалния текст, например латинска буква вместо кирилска' : ''}.` : ''} Грешни са ${c.bad}. Още ${c.part} члена са възстановени отчасти${c.bok + c.bbad ? `: в тях ${c.bok} части съвпадат, а ${c.bbad} се различават` : ''}. За ${c.unk} члена текстът не е възстановен.</p>` : ''}
+  <p><b>Защо не е 100 %.</b> Старият текст не може да се изведе, когато указанието дава само новия текст („се изменя така“, отмяна, заличаване). Не може и когато изменящият акт не е в записа: така е с повечето изменения отпреди 2003 г. Някои указания са написани необичайно и програмата не ги разчита. Малка част от грешките идват от самите официални текстове: печатни грешки и разлики в оформлението. При законите записът няма по-стари официални текстове, затова точността им не може да се измери.</p>
+  <h3>Дата на влизане в сила</h3>
+  <p>Датите в списъците са датите на обнародване в „Държавен вестник“. Кога влиза в сила всяка промяна, е показано при нея. Източниците, по ред: бележката в днешния текст („в сила от …“); заключителните разпоредби на изменящия закон, с изключенията за отделни параграфи; ако законът не казва нищо – 3 дни след обнародването (чл. 5, ал. 5 от Конституцията).</p>
+  <p>Когато датата не е ясна, сайтът го казва и дава възможните дати и причината. Например различни части на члена влизат в сила на различни дати или изменящият закон има изключения само за части от своите параграфи.</p>
+  <h3>Изменения чрез други закони</h3>
+  <p>Освен законите „за изменение и допълнение“ програмата чете и преходните и заключителните разпоредби на другите закони от същия брой, например на закона за бюджета. Ако в един брой има няколко такива закона, при изменението са показани всички.</p>`;
+}
+
+/* ---------------- following articles (kept only in this browser) ---------------- */
+const FK = 'zakon-sledya';
+const folGet = () => { try { return JSON.parse(localStorage.getItem(FK)) || {}; } catch (e) { return {}; } };
+const nCh = k => A.amend.filter(e => e.date && e.touched.includes(k)).length;  // changes known now
+const folSet = f => { try { localStorage.setItem(FK, JSON.stringify(f)); } catch (e) { toast('Браузърът не позволява да се запази.'); } };
+function followBox(k) {
+  const f = folGet(), on = !!(f[A.slug] && k in f[A.slug]);
+  if (on && f[A.slug][k] !== nCh(k)) { f[A.slug][k] = nCh(k); folSet(f); }  // seen now
+  return `<section><h3>Следене</h3><button class="btn${on ? ' on' : ''}" data-follow="${k}">${on ? 'Спри да следиш този член' : 'Следи този член'}</button>
+    <p class="cnt">${on ? 'Следите този член. ' : ''}Следените членове са на началната страница, а новите изменения по тях са отбелязани. Пази се само в този браузър. За известия ползвайте <a href="rss/${A.slug}.xml">емисията RSS</a> на акта.</p></section>`;
+}
+async function folHome() {
+  const f = folGet(), slugs = Object.keys(f).filter(s => Object.keys(f[s]).length && IDX.acts.find(a => a.slug === s));
+  if (!$('#fol') || !slugs.length) return;
+  const rows = [];
+  for (const s of slugs) {
+    const ch = await getJSON('data/ch/' + s + '.json'), a = IDX.acts.find(x => x.slug === s);
+    for (const [k, seen] of Object.entries(f[s])) {
+      const xs = ch[k] || [], last = xs[xs.length - 1], nw = xs.slice(Math.min(xs.length, +seen || 0));
+      const m = k.match(/^art-(\d+)(?:-(\d+))?$/), lab = m ? 'чл. ' + (+m[1]) + (m[2] ? LET[+m[2] - 1] : '') : k;
+      rows.push({ nw: nw.length, d: last ? last[0] : '', html: `<li${nw.length ? ' class="nw"' : ''}><a href="#${s}/${k}">${esc(actTitle(a))}, ${esc(lab)}</a>
+        <div class="cnt">${nw.length ? `<b>${plural(nw.length, 'ново изменение', 'нови изменения')}</b> от последното ви посещение · ` : ''}${last ? `последно изменение ${fmt(last[0])}, ДВ ${esc(last[1])}` : 'без изменения според бележките'}</div></li>` });
+    }
+  }
+  rows.sort((x, y) => y.nw - x.nw || (y.d > x.d ? 1 : y.d < x.d ? -1 : 0));
+  const n = rows.filter(r => r.nw).length;
+  if ($('#fol')) $('#fol').innerHTML = `<section class="fol"><h2 class="grp">Следени членове</h2>${n ? `<p class="cnt">${n === 1 ? '1 член е изменен' : n + ' члена са изменени'} след последното ви посещение. Отворете члена, за да го отбележите като видян.</p>` : ''}<ul class="hist">${rows.map(r => r.html).join('')}</ul></section>`;
+}
+
+/* ---------------- what changed for me: by topic ---------------- */
+let TEME = null;
+async function temePage(id) {
+  document.title = 'Какво се промени за мен · Законите във времето';
+  if (!TEME) { view.innerHTML = '<p class="load">Зареждане…</p>'; TEME = await getJSON('data/teme.json'); }
+  const t = TEME.find(x => x.id === id) || null;
+  const chips = TEME.map(x => `<a class="chip${t && x.id === t.id ? ' on' : ''}" href="#teme/${x.id}">${esc(x.name)}</a>`).join('');
+  const acts = t ? t.acts.map(s => { const a = IDX.acts.find(x => x.slug === s); return `<a href="#${s}">${esc(actTitle(a))}</a>`; }).join(', ') : '';
+  const items = t ? t.items.map(it => `<li><span class="d">${fmt(it.date)}</span><a class="t" href="#${it.slug}/!izm@${it.dv.replace('/', '-')}">${esc(it.title)}</a>
+    <span class="x">${esc(it.sum || 'Няма данни кои разпоредби са засегнати.')}${it.force ? ` <b>${esc(it.force)}</b>` : ''}${it.by ? ` <span class="d">(${esc(it.by)})</span>` : ''}</span></li>`).join('') : '';
+  view.innerHTML = `<div class="home"><a class="back" href="#">← Всички актове</a><h1>Какво се промени за мен</h1>
+  <p class="lead">Изберете тема. Ще видите последните изменения на законите по нея, най-новите първи. Датата отляво е датата на обнародване в „Държавен вестник“.</p>
+  <div class="chips teme">${chips}</div>
+  ${t ? `<h2 class="grp">${esc(t.name)} <a class="rss" href="rss/tema-${t.id}.xml" title="Емисия RSS за темата">RSS</a></h2><p class="cnt">${esc(t.desc)} Закони: ${acts}.</p><ul class="feed">${items}</ul>` : '<p class="cnt">Темите са подбрани ръчно и включват само актовете на сайта.</p>'}
+  ${subHtml()}</div>`;
+  scrollTo({ top: 0 });
+}
+function subHtml() {
+  return `<h2 class="grp">Абонамент</h2><div class="law" style="font-size:16px">
+  <p><b>RSS.</b> Всяка тема, всеки акт и списъкът с всички изменения имат емисия RSS. Добавете връзката в четец на новини и той ще ви показва новите изменения. Някои четци могат да ги пращат и по имейл.</p>
+  <p><b>Следене на член.</b> На страницата на всеки член има бутон „Следи този член“. Следените членове са на началната страница, а новите изменения по тях са отбелязани. Списъкът се пази само в този браузър.</p>
+  <p><b>Имейл.</b> Сайтът няма сървър и не събира адреси, затова не праща имейли сам.</p>
+  <p class="cnt">Данните се обновяват, когато сайтът се изгради отново от записа lexifina/bulgaria-law. Последно изграждане: ${fmt(IDX.built)}.</p></div>`;
 }
 
 /* ---------------- act ---------------- */
@@ -352,7 +462,7 @@ function actHead() {
   const m = A.meta, c = A.commits[A.commits.length - 1];
   const t = (tab, name) => `<a href="#${A.slug}/!${tab}" class="${S.tab === tab ? 'on' : ''}">${name}</a>`;
   return `<a class="back" href="#">← Всички актове</a><div class="act"><h1>${esc(actTitle(m))}</h1>
-  <p class="facts">${plural(A.amend.length, 'изменение', 'изменения')} в „Държавен вестник“ · ${plural(A.commits.length, 'редакция', 'редакции')} в записа · последна от ${fmt(c.date)} (${esc(c.label)}) · <a href="${GHT + A.path}" target="_blank" rel="noopener">източник</a></p>
+  <p class="facts">${plural(A.amend.length, 'изменение', 'изменения')} в „Държавен вестник“ · ${plural(A.commits.length, 'редакция', 'редакции')} в записа · последна от ${fmt(c.date)} (${esc(c.label)}) · <a href="${GHT + A.path}" target="_blank" rel="noopener">източник</a> · <a href="rss/${A.slug}.xml" title="Емисия RSS с измененията на този акт">RSS</a></p>
   ${timeline()}
   <nav class="tabs">${t('text', 'Текст')}${t('izm', 'Изменения (' + A.amend.length + ')')}${A.H ? t('sr', 'Сравни дати') : A.commits.length > 1 ? t('sr', 'Сравни редакции') : ''}${t('vr', 'Връзки')}</nav></div>`;
 }
@@ -397,6 +507,13 @@ function opHtml(o) {
   for (const [a, b] of o.p || []) t = t.replace(esc(a), `<del>${esc(a)}</del>`).replace(esc(b), `<ins>${esc(b)}</ins>`);
   return `<div class="op"><span class="k">${K[o.k] || o.k}</span>${t}</div>`;
 }
+/* the amending acts of one issue: the main one and the others that also amend this act */
+function byHtml(e, tag) {
+  if (!e.by) return '';
+  const a = x => `<a href="${GHT + x.path}" target="_blank" rel="noopener">${esc(x.title)}</a>`;
+  const t = tag.split(' ')[0];
+  return `<${tag}>${a(e.by)}${(e.also || []).length ? `<br><span class="cnt">В същия брой и:</span> ${e.also.map(a).join(', ')}` : ''}</${t}>`;
+}
 function unitHistory(k) {
   const num = artNum(k);
   const evs = A.amend.filter(e => e.touched.includes(k)).reverse();
@@ -404,7 +521,8 @@ function unitHistory(k) {
   return '<ul class="hist">' + evs.map(e => {
     const ops = (e.ops || []).filter(o => num && o.a === num);
     return `<li><span class="d">${e.date ? fmt(e.date) : ''}</span> · ДВ ${esc(e.dv)} ${e.what ? '· ' + esc(e.what) : ''}
-      ${e.by ? `<div><a href="${GHT + e.by.path}" target="_blank" rel="noopener">${esc(e.by.title)}</a></div>` : ''}
+      ${byHtml(e, 'div')}
+      ${forceHtml(k, e.i)}
       ${ops.length ? ops.slice(0, 6).map(opHtml).join('') : e.by ? '<div class="cnt">Указанията за този член не са разчетени. Вижте изменящия акт.</div>' : '<div class="cnt">Изменящият акт не е в записа (преди 2003 г. или в друг вид акт).</div>'}
       <a href="#${A.slug}/!izm" data-ev="${e.i}">Цялото изменение</a>${A.H && e.i > 0 ? ` · <a href="#${A.slug}/!sr" data-cmpat="${e.i - 1},${e.i}" data-cmpk="${k}">преди и след</a>` : ''}</li>`;
   }).join('') + '</ul>';
@@ -418,6 +536,7 @@ function unitVersions(k) {
     const prev = j ? s[j - 1][1] : 0;
     const what = t === 0 ? (j ? 'махната от текста' : 'я няма') : t === null ? 'текстът не е възстановен' : prev === 0 ? (i === 0 ? 'първоначален текст' : 'създадена') : /^\(отм\.\)$/m.test(t) && !/^\(отм\.\)$/m.test(prev || '') ? 'отменена' : 'изменена' + (t.includes(UNK) ? ' (отчасти възстановена)' : '');
     rows.push(`<li class="${S.at != null && hAt(k, S.at) === t && (j === s.length - 1 || s[j + 1][0] > S.at) && i <= S.at ? 'on' : ''}"><span class="d">${A.amend[i].date ? fmt(A.amend[i].date) : 'ДВ ' + esc(A.amend[i].dv)}</span> · ${esc(what)}
+      ${i > 0 ? forceHtml(k, i) : ''}${t === null ? `<div class="cnt">${esc(unkWhy(k, i))}</div>` : ''}
       <div>${typeof t === 'string' ? `<a href="#${A.slug}/${k}" data-at="${i}">покажи</a>` : ''}${j && typeof t === 'string' && typeof prev === 'string' ? ` · <a href="#${A.slug}/!sr" data-cmpat="${s[j - 1][0]},${i}" data-cmpk="${k}">сравни с предишната</a>` : ''}</div></li>`);
   });
   return `<section><h3>Текстът във времето</h3><p class="cnt">Всяка дата, на която текстът на разпоредбата се е променил. Възстановено от указанията на изменящите закони.</p><ul class="hist">${rows.reverse().join('')}</ul></section>`;
@@ -443,7 +562,7 @@ function textTab() {
     const later = s.find(([i, t]) => i > S.at && typeof t === 'string');
     art = `<div class="unit"><h2>${esc(label(k))}</h2>${c.st === 'abs'
       ? `<div class="note">Към ${esc(evName(S.at))} тази разпоредба я няма в текста.${later ? ` Появява се ${esc(evName(later[0]))}.` : ''}</div>`
-      : `<div class="note">Текстът към ${esc(evName(S.at))} не е възстановен. Обикновено причината е изменение, при което старият текст не може да се изведе от указанията: отмяна, „се изменя така“ или заличаване на думи. Вижте историята вдясно.</div>`}</div>`;
+      : `<div class="note">Текстът към ${esc(evName(S.at))} не е възстановен. ${esc(unkWhy(k, S.at)) || 'Старият текст не може да се изведе от указанията на изменящите закони.'} Вижте историята вдясно.</div>`}</div>`;
   } else if (!past && (!v || !v.text)) {
     const first = vs.find(x => x.text);
     art = `<h2>${esc(label(k))}</h2><div class="note">Към ${fmt(ST[S.si].date)} г. тази разпоредба я няма в текста.${first ? ` Има я в редакцията от ${fmt(A.commits[first.ci].date)} г.` : ''}</div>`;
@@ -454,7 +573,7 @@ function textTab() {
     const metaL = past ? `Текст ${esc(evName(S.at))}` : `Редакция от ${fmt(A.commits[v.ci].date)} г. · ${esc(A.commits[v.ci].label)}`;
     art = `<div class="unit"><h2>${esc(P.title)}</h2>${P.cap ? `<p class="cap">${unkify(esc(P.cap))}</p>` : ''}${P.sub ? `<p class="cap">${esc(P.sub)}</p>` : ''}
       <div class="meta"><span>${metaL}</span><span>${evs ? plural(evs, 'изменение', 'изменения') + ' според бележките' : 'Без изменения според бележките'}</span></div>
-      ${past ? `<div class="note rb">Възстановен текст. Програмата е приложила в обратен ред указанията на изменящите закони към днешния текст${A.H.anchors.length > 1 ? ' и към по-старите официални редакции' : ''}. Бележките на законодателя не са показани.${c.st === 'part' ? ' Частите с надпис „текстът не е възстановен“ не могат да се изведат от указанията.' : ''} Датата е датата на обнародване. Някои промени влизат в сила по-късно.</div>` : ''}
+      ${past ? `<div class="note rb">Възстановен текст. Програмата е приложила в обратен ред указанията на изменящите закони към днешния текст${A.H.anchors.length > 1 ? ' и към по-старите официални редакции' : ''}. Бележките на законодателя не са показани.${c.st === 'part' ? ' Частите с надпис „текстът не е възстановен“ не могат да се изведат от указанията. ' + unkWhy(k, S.at) : ''} Датите са датите на обнародване. Кога влиза в сила всяка промяна, е показано вдясно, в „Текстът във времето“.</div>${(() => { const s = A.H.u[k] || []; let j = -1; for (const [x] of s) if (x <= S.at) j = x; return j > 0 ? forceHtml(k, j) : ''; })()}` : ''}
       ${S.ev != null && A.amend[S.ev].touched.includes(k) ? `<div class="note">Тази разпоредба е изменена на ${fmt(A.amend[S.ev].date)} (ДВ ${esc(A.amend[S.ev].dv)}). ${esc(A.amend[S.ev].sum || '')}</div>` : ''}
       ${P.art.length ? chips(P.art) : ''}
       ${/Източникът не дава текста/.test(tx) ? '<div class="note">Източникът не дава текста, действащ на тази дата.</div>' : ''}
@@ -462,6 +581,7 @@ function textTab() {
   }
   const shown = past ? c.t : v && v.text;
   let side = '';
+  if (!isHead(k)) side += followBox(k);
   if (shown && !isHead(k)) side += `<section><h3>Цитиране</h3><p class="cit" id="cit">${esc(cite(k))}</p><button class="btn" data-copy="cit">Копирай</button></section>`;
   side += unitVersions(k);
   side += `<section><h3>История на разпоредбата</h3>${unitHistory(k)}</section>`;
@@ -480,7 +600,8 @@ function izmTab() {
   const found = A.amend.filter(e => e.by).length;
   return `<p class="lead">${plural(A.amend.length, 'изменение', 'изменения')}, най-новите първи. За ${found} от тях изменящият акт е намерен в записа и указанията му са разчетени. Описанията са по шаблон от тези указания.</p>
   ${shown.map(e => `<article class="am${e.i === S.ev ? ' on' : ''}" id="ev-${e.i}"><h3>${e.date ? fmt(e.date) + ' · ' : ''}ДВ, бр. ${esc(e.dv)}${e.what ? ' · ' + esc(e.what) : ''}</h3>
-    ${e.by ? `<div class="by"><a href="${GHT + e.by.path}" target="_blank" rel="noopener">${esc(e.by.title)}</a></div>` : ''}
+    ${byHtml(e, 'div class="by"')}
+    ${evForceHtml(e.i)}
     ${e.sum ? `<p class="sum">${esc(e.sum)}</p>` : '<p class="sum cnt">Няма данни кои разпоредби са засегнати.</p>'}
     ${e.touched.length ? `<div class="tch">Засегнати разпоредби: ${e.touched.slice(0, 40).map(k => `<a href="#${A.slug}/${k}" data-ev="${e.i}" data-go="${k}">${esc(label(k))}</a>`).join('')}${e.touched.length > 40 ? ' и още ' + (e.touched.length - 40) : ''}</div>` : ''}
     ${A.H && e.i > 0 ? `<p><a href="#${A.slug}/!sr" data-cmpat="${e.i - 1},${e.i}">Какво се промени в текста: преди и след</a></p>` : ''}
@@ -562,6 +683,7 @@ function renderAct(scrollTop) {
 async function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h || h === 'za') { S.slug = null; home(); if (h === 'za') $('#za')?.scrollIntoView(); return; }
+  if (h === 'teme' || h.startsWith('teme/')) { S.slug = null; await temePage(h.split('/')[1] || null); return; }
   const [slug, rest0] = h.split('/');
   const [rest, atp] = (rest0 || '').split('@');
   if (!IDX.acts.find(a => a.slug === slug)) { home(); return; }
@@ -569,7 +691,7 @@ async function route() {
     const d = await loadAct(slug);
     setupAct(d); S.slug = slug; S.key = null; S.si = ST.length - 1; S.ev = null; S.q = ''; S.a = S.b = null; S.more = 30; S.cmore = 25; S.at = null; S.cmpk = null;
   }
-  if (atp && A.H) { const i = A.c2i[atp.replace('-', '/')]; if (i != null) S.at = i; }
+  if (atp) { const i = A.c2i[atp.replace('-', '/')]; if (i != null) { if (rest === '!izm') S.ev = i; else if (A.H) S.at = i; } }
   const prevKey = S.key;
   if (rest && rest.startsWith('!')) S.tab = rest.slice(1);
   else { S.tab = 'text'; if (rest && exists(rest)) S.key = rest; }
@@ -604,6 +726,13 @@ document.addEventListener('click', e => {
     if (location.hash === '#' + A.slug + '/!izm') { e.preventDefault(); renderAct(); } return;
   }
   const vd = e.target.closest('[data-si]'); if (vd) { S.si = +vd.dataset.si; S.at = null; S.tab = 'text'; history.pushState(null, '', '#' + A.slug + (S.key ? '/' + S.key : '')); renderAct(); return; }
+  const fo = e.target.closest('[data-follow]');
+  if (fo && A) {
+    const f = folGet(), k = fo.dataset.follow; f[A.slug] = f[A.slug] || {};
+    if (k in f[A.slug]) delete f[A.slug][k]; else f[A.slug][k] = nCh(k);
+    const on = k in f[A.slug]; if (!Object.keys(f[A.slug]).length) delete f[A.slug];
+    folSet(f); toast(on ? 'Следите члена' : 'Вече не следите члена'); renderAct(); return;
+  }
   const mo = e.target.closest('[data-more]'); if (mo) { S.more += 30; renderAct(); return; }
   const cm = e.target.closest('[data-cmore]'); if (cm) { S.cmore += 25; renderAct(); return; }
   const r = e.target.closest('a.ref[data-k]');

@@ -1,0 +1,163 @@
+"""RSS feeds, topics and the change list per article, from the data of build_data.py and consolidate.py.
+
+    python tools/zakon/feeds.py docs/zakon
+
+Writes:
+- rss/vsichki.xml, rss/<act>.xml, rss/tema-<topic>.xml: the latest amendments;
+- data/teme.json: the latest amendments by topic ("Какво се промени за мен");
+- data/ch/<act>.json: {article: [[date, ДВ]]}, for the articles a visitor follows.
+"""
+import datetime
+import email.utils
+import json
+import os
+import sys
+from xml.sax.saxutils import escape
+
+SITE = 'https://dansum.github.io/web-apps/zakon/'
+LET = 'абвгдежзиклмнопрстуфхцчшщюя'
+N_FEED = 50
+
+TOPICS = [
+    ('danatsi', 'Данъци', 'ДДС, местни данъци и такси, данъчни проверки и ревизии.',
+     ['zakon-2006-dv063-zdvds', 'zakon-1997-dv117-zmdt', 'kodeks-2005-dv105-1225']),
+    ('trud', 'Труд и осигуряване', 'Трудови договори, отпуски, заплати, пенсии и обезщетения.',
+     ['kodeks-1986-dv026-kt', 'kodeks-1999-dv110-65242']),
+    ('shofirane', 'Шофиране', 'Правила за движение, книжки, глоби и наказателни точки.',
+     ['zakon-1999-dv020-zdp']),
+    ('zdrave', 'Здраве', 'Здравни вноски, права на пациента, какво плаща здравната каса.',
+     ['zakon-1998-dv070-zzo']),
+    ('imoti', 'Строителство и имоти', 'Строителни разрешения, устройство на територията, данък върху имотите.',
+     ['zakon-2001-dv001-zut', 'zakon-1997-dv117-zmdt']),
+    ('semeystvo', 'Семейство и наследство', 'Брак, развод, деца, издръжка и наследяване.',
+     ['kodeks-2009-dv047-22498', 'zakon-1949-dv022-zn']),
+    ('biznes', 'Договори и бизнес', 'Договори, търговци, фирми и застраховки.',
+     ['zakon-1950-dv275-zzd', 'zakon-1991-dv048-tz', 'kodeks-2015-dv102-15535']),
+    ('danni', 'Лични данни и информация', 'Защита на личните данни и достъп до обществена информация.',
+     ['zakon-2002-dv001-zzld', 'zakon-2000-dv055-zdoi']),
+    ('sad', 'Съд и наказания', 'Престъпления и наказания, дела пред съда, жалби срещу администрацията.',
+     ['kodeks-1968-dv026-nk', 'kodeks-2005-dv086-973', 'kodeks-2007-dv059-3951', 'kodeks-2006-dv030-1655']),
+    ('izbori', 'Избори', 'Как се гласува и как се провеждат изборите.',
+     ['kodeks-2014-dv019-82965', 'konstitutsiya']),
+]
+
+
+def label(k):
+    p = k.split('-')
+    if p[0] == 'art' and len(p) in (2, 3) and all(x.isdigit() for x in p[1:]):
+        return 'чл. ' + str(int(p[1])) + (LET[int(p[2]) - 1] if len(p) == 3 else '')
+    if p[0] == 'par' and len(p) == 2 and p[1].isdigit():
+        return '§ ' + str(int(p[1]))
+    return None
+
+
+def fmt(d):
+    return f'{d[8:10]}.{d[5:7]}.{d[:4]}'
+
+
+def force_text(ef):
+    if not ef:
+        return ''
+    d, lab, exc = ef
+    more = ' За някои части датата е друга.' if exc else ''
+    if d and lab == 'k':
+        return f'В сила от {fmt(d)} (3 дни след обнародването).{more}'
+    if d:
+        return f'В сила от {fmt(d)}.{more}'
+    if lab:
+        return f'В сила {lab}.{more}'
+    return ''
+
+
+def items_of(data, slug, title):
+    a = json.load(open(os.path.join(data, slug + '.json'), encoding='utf-8'))
+    hp = os.path.join(data, slug + '.hist.json')
+    ef = json.load(open(hp, encoding='utf-8')).get('ef', []) if os.path.exists(hp) else []
+    out, ch = [], {}
+    for i, e in enumerate(a['amend']):
+        if not e.get('date'):
+            continue
+        labs = [x for x in (label(k) for k in e.get('touched', [])) if x]
+        for k in e.get('touched', []):
+            ch.setdefault(k, []).append([e['date'], e['dv']])
+        if i == 0:
+            continue
+        out.append({'slug': slug, 'title': title, 'date': e['date'], 'dv': e['dv'], 'what': e.get('what', ''),
+                    'sum': e.get('sum', ''), 'by': (e.get('by') or {}).get('title'),
+                    'arts': labs[:12], 'more': max(0, len(labs) - 12),
+                    'force': force_text(ef[i] if i < len(ef) else None)})
+    return out, ch
+
+
+def link(it):
+    return f"{SITE}#{it['slug']}/!izm@{it['dv'].replace('/', '-')}"
+
+
+def rss(path, title, desc, page, items):
+    now = email.utils.format_datetime(datetime.datetime.now(datetime.timezone.utc))
+    xs = []
+    for it in items[:N_FEED]:
+        d = datetime.datetime.fromisoformat(it['date']).replace(hour=12, tzinfo=datetime.timezone.utc)
+        body = ' '.join(x for x in [
+            it['sum'],
+            ('Засегнати: ' + ', '.join(it['arts']) + (f' и още {it["more"]}' if it['more'] else '') + '.') if it['arts'] else '',
+            it['force'],
+            ('Изменящ акт: ' + it['by'] + '.') if it['by'] else '',
+        ] if x)
+        xs.append(f"""  <item>
+    <title>{escape(it['title'])}: изменение в ДВ, бр. {escape(it['dv'])}</title>
+    <link>{escape(link(it))}</link>
+    <guid isPermaLink="true">{escape(link(it))}</guid>
+    <pubDate>{email.utils.format_datetime(d)}</pubDate>
+    <description>{escape(body)}</description>
+  </item>""")
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>{escape(title)}</title>
+  <link>{escape(page)}</link>
+  <atom:link href="{escape(SITE + path)}" rel="self" type="application/rss+xml"/>
+  <description>{escape(desc)}</description>
+  <language>bg</language>
+  <lastBuildDate>{now}</lastBuildDate>
+{chr(10).join(xs)}
+</channel>
+</rss>
+"""
+    return xml
+
+
+def main():
+    root = sys.argv[1]
+    data = os.path.join(root, 'data')
+    idx = json.load(open(os.path.join(data, 'index.json'), encoding='utf-8'))
+    os.makedirs(os.path.join(root, 'rss'), exist_ok=True)
+    os.makedirs(os.path.join(data, 'ch'), exist_ok=True)
+    by_slug, allit = {}, []
+    for a in idx['acts']:
+        its, ch = items_of(data, a['slug'], a['title'])
+        its.sort(key=lambda x: x['date'], reverse=True)
+        by_slug[a['slug']] = its
+        allit += its
+        json.dump(ch, open(os.path.join(data, 'ch', a['slug'] + '.json'), 'w', encoding='utf-8'),
+                  ensure_ascii=False, separators=(',', ':'))
+        open(os.path.join(root, 'rss', a['slug'] + '.xml'), 'w', encoding='utf-8').write(rss(
+            f"rss/{a['slug']}.xml", f"{a['title']} · Законите във времето",
+            f"Изменения на {a['title']} според „Държавен вестник“.", f"{SITE}#{a['slug']}/!izm", its))
+    allit.sort(key=lambda x: x['date'], reverse=True)
+    open(os.path.join(root, 'rss', 'vsichki.xml'), 'w', encoding='utf-8').write(rss(
+        'rss/vsichki.xml', 'Законите във времето: всички изменения',
+        'Изменения на Конституцията, кодексите и законите на сайта според „Държавен вестник“.', SITE, allit))
+    teme = []
+    for tid, name, desc, slugs in TOPICS:
+        slugs = [s for s in slugs if s in by_slug]
+        its = sorted((x for s in slugs for x in by_slug[s]), key=lambda x: x['date'], reverse=True)
+        teme.append({'id': tid, 'name': name, 'desc': desc, 'acts': slugs, 'items': its[:20]})
+        open(os.path.join(root, 'rss', f'tema-{tid}.xml'), 'w', encoding='utf-8').write(rss(
+            f'rss/tema-{tid}.xml', f'{name} · Законите във времето', desc, f'{SITE}#teme/{tid}', its))
+    json.dump(teme, open(os.path.join(data, 'teme.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('rss:', len(idx['acts']) + 1 + len(TOPICS), 'емисии; теми:', len(teme))
+
+
+if __name__ == '__main__':
+    main()
