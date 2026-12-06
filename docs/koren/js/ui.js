@@ -3311,6 +3311,10 @@ window.KOREN = window.KOREN || {};
         if (!res.correct) showLearnMore();
         if (res.correct) {
           renderFeedback(true, res, ans, true); markChoices(); toNextButtons(true);
+          // Доклад 15, т. 12: казваме защо няма ✦.
+          var why = state.attemptNo > 1 ? "Без ✦, защото първият отговор не беше верен. Браво, че опита пак!" :
+            (!testMode && res.game && res.game.reason === "repeat" && !state.success) ? "Без ✦: тази задача вече си я виждал." : "";
+          if (why) { var wp = document.createElement("p"); wp.className = "small muted"; wp.style.margin = "8px 0 0"; wp.textContent = why; fb.appendChild(wp); }
         } else if (state.attemptNo >= 3 || testMode) {
           // В изпит и в „Тест за напредъка“ няма втори опит и подсказки: веднага верният отговор.
           renderFeedback(false, res, ans, true); markChoices(); toNextButtons(false);
@@ -4589,6 +4593,7 @@ window.KOREN = window.KOREN || {};
       (officialMax(p) > res.maxPoints ? " (целият изпит е от " + fmtPts(officialMax(p)) + " точки)" : "") +
       (g ? ' · <span class="success-delta">+' + g + " ✦</span>" : "") + "</p>" +
       (res.answered < res.total ? '<p class="small muted">Отговорени: ' + (res.answered | 0) + " от " + (res.total | 0) + ".</p>" : "") +
+      (res.game && res.game.reason === "not-tried" && !res.repeat ? '<p class="small calm">За ✦ отговори на поне половината задачи. „Не знам“ не се брои за отговор.</p>' : "") +
       (res.repeat || (session && session.repeat) ? '<p class="small calm">Вече си виждал отговорите на този изпит, затова няма ✦. Резултатът се пази.</p>' : "") +
       '<p class="small exam-partial">' + esc(examPartial(p)) + "</p>" +
       '<p class="small">' + (res.first ? "Това е първото ти решаване на този изпит." : "Най-добър резултат досега: " + (res.best | 0) + " от " + (res.total | 0) + ".") + "</p></div>";

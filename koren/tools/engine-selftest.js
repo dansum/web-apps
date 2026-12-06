@@ -142,6 +142,9 @@ while (sh.index < sh.items.length) E.submitAnswer(sh, sh.items[sh.index].exercis
 E.finishSession(sh);
 eq(E.getSkillState("math.a.one").level, 2, "5/6 без подсказка → не става Владее");
 res = answerAll(E, E.startPractice("math.a.one", 6), "right");
+eq(E.getSkillState("math.a.one").level, 2, "доклад 15: същите задачи с видени отговори → най-много Запознат");
+clock += 8 * DAY;                                         // след седмица видените отговори не пречат
+res = answerAll(E, E.startPractice("math.a.one", 6), "right");
 eq(E.getSkillState("math.a.one").level, 3, "100% → Владее");
 var stOne = E.getSkillState("math.a.one");
 eq(stOne.streak, 2, "поредица успехи = 2");
@@ -377,7 +380,7 @@ eq(E.getSkillState("math.a.one").level, 3, "просрочен преговор 
 // 8. Статистики
 var tot = E.totals();
 ok(tot.attempts > 30 && tot.correct > 0 && tot.points > 0, "totals: " + JSON.stringify(tot));
-eq(tot.activeDays, 2, "активни дни");
+eq(tot.activeDays, 3, "активни дни (и денят след седмицата за видените отговори)");
 eq(E.activity(7).length, 7, "activity(7)");
 var sm = E.subjectMastery("math");
 eq(sm.maxPoints, 400, "subjectMastery.maxPoints");

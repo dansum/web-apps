@@ -378,6 +378,7 @@ window.KOREN = window.KOREN || {};
           inferred: s.inferred === true && lv === 2,
           practicedAt: typeof s.practicedAt === "number" && isFinite(s.practicedAt) ? s.practicedAt : null
         };
+        if (Array.isArray(s.seenAns)) st.skills[id].seenAns = s.seenAns.filter(function (x) { return typeof x === "string" && x.length < 20; }).slice(-60);
         var k = st.skills[id];
         // Преход от v0.2: доказано умение без срок за препитване получава срока на стария преговор.
         if (k.level >= 3 && k.nextRetest == null) k.nextRetest = k.nextReview != null ? k.nextReview : dayStart(now() + RETEST_INTERVALS[0] * DAY);
@@ -620,6 +621,16 @@ window.KOREN = window.KOREN || {};
   }
 
   function st() { if (!state) load(); return state; }
+  // Доклад 15, т. 6: „Корен“ отворен в два раздела. Когато другият раздел запише, взимаме новия запис,
+  // за да не го презапишем със старото състояние.
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("storage", function (ev) {
+      if (!ev || !ls || ev.storageArea !== ls || ev.key !== storageKey() || ev.newValue == null) return;
+      var parsed = null;
+      try { parsed = sanitizeState(JSON.parse(ev.newValue)); } catch (e) { parsed = null; }
+      if (parsed) { state = parsed; try { emit("sync", {}); } catch (e2) { /* без слушатели */ } }
+    });
+  }
 
   function skillState(id, create) {
     var s = st().skills[id];
@@ -1106,7 +1117,7 @@ window.KOREN = window.KOREN || {};
   function addActivity(attempts, correct, ms) {
     var k = dateKey(now());
     var a = st().activity[k] = st().activity[k] || { attempts: 0, correct: 0, ms: 0 };
-    a.attempts += attempts; a.correct += correct; a.ms += Math.max(0, Math.min(ms || 0, 10 * 60 * 1000)); // най-много 10 мин. на отговор: оставена отворена задача не е учене
+    a.attempts += attempts; a.correct += correct; a.ms += Math.max(0, Math.min(ms || 0, 3 * 60 * 1000)); // най-много 3 мин. на отговор: оставена отворена задача не е учене
   }
 
   /* ------------------------------------------------------------------ */
@@ -1238,6 +1249,10 @@ window.KOREN = window.KOREN || {};
   // повторното упражнение до 24 ч дава същите задачи. Тогава без точки (нивата и препитването не се пипат).
   var REPEAT_HOURS = 24;
   var REPEAT_NOTE = "Тези задачи вече си решавал. Опитай друго умение или се върни по-късно.";
+  function isFixedSet(skillId) {
+    var sk = getSkill(skillId);
+    return !!sk && !(sk.generator && content().generators && typeof content().generators[sk.generator] === "function");
+  }
   function isRepeatOfFixedSet(skillId, n) {
     var sk = getSkill(skillId), s = skillState(skillId);
     if (!sk || !s || typeof s.practicedAt !== "number") return false;
@@ -1515,7 +1530,7 @@ window.KOREN = window.KOREN || {};
       var evx = { correct: res.correct, session: session.id, exam: session.paperId };
       if (item.skillId) evx.skillId = item.skillId;
       emit("progress", evx);
-      var gx = res.correct ? gameEvent("task-correct", { skillId: item.skillId || session.paperId, key: exKey(item.exercise), usedHint: hinted, noPoints: !!session.repeat }) : null;
+      var gx = res.correct ? gameEvent("task-correct", { skillId: item.skillId || session.paperId, key: exKey(item.exercise), usedHint: hinted, noPoints: !!session.repeat, examTask: true }) : null;
       return {
         correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
         explanation: item.exercise.explanation || "", pointsDelta: 0, done: session.index >= session.items.length,
@@ -1533,6 +1548,15 @@ window.KOREN = window.KOREN || {};
     session.index++;
 
     var s = skillState(item.skillId, true);
+    // Доклад 15, т. 3: задача, чийто верен отговор е бил показан, не доказва умението (само е запомнена).
+    // Само за умения без генератор (там задачите се повтарят). Помним видения отговор 7 дни.
+    if (session.kind !== "checkup" && isFixedSet(item.skillId)) {
+      var seenKey = shortHash(exKey(item.exercise)), dayNo = Math.floor(now() / DAY), SA = Array.isArray(s.seenAns) ? s.seenAns : (s.seenAns = []);
+      SA = s.seenAns = SA.filter(function (x) { return dayNo - (+String(x).split(":")[1] || 0) <= 7; });
+      var wasSeen = SA.some(function (x) { return String(x).split(":")[0] === seenKey; });
+      if (res.correct && wasSeen) { rec.seen = true; noPts = true; }
+      else if (!res.correct && !wasSeen) { SA.push(seenKey + ":" + dayNo); if (SA.length > 60) SA.shift(); }
+    }
     var pts = noPts ? 0 : POINTS_CORRECT;
     s.attempts++;
     if (res.correct) { s.correct++; s.points += pts; st().points += pts; }
@@ -1680,6 +1704,7 @@ window.KOREN = window.KOREN || {};
   function isEmptyAnswer(ua) {
     if (ua == null) return true;
     if (Array.isArray(ua)) return ua.length === 0;
+    if (ua === -1) return true;                              // „Не знам“ в задача с избор
     return typeof ua === "string" && !ua.trim();
   }
 
@@ -1771,7 +1796,8 @@ window.KOREN = window.KOREN || {};
       if (it.repeat) rep[it.skillId] = 1;
     });
     session.answers.forEach(function (a) {
-      if (!per[a.skillId]) { per[a.skillId] = { total: 0, good: 0, correct: 0, sure: 0, unsure: 0 }; order.push(a.skillId); }
+      if (!per[a.skillId]) { per[a.skillId] = { total: 0, good: 0, correct: 0, sure: 0, unsure: 0, seen: 0 }; order.push(a.skillId); }
+      if (a.seen && a.correct) per[a.skillId].seen++;          // запомнен отговор (вж. долу)
       per[a.skillId].total++;
       if (a.confidence === 3) per[a.skillId].sure++;
       if (a.confidence === 1) per[a.skillId].unsure++;
@@ -1824,6 +1850,9 @@ window.KOREN = window.KOREN || {};
         // Упражнение: само покачване („поне“).
         var ratio = p.good / p.total;
         var target = ratio >= 1 ? 3 : ratio >= 0.7 ? 2 : 1;
+        // Доклад 15, т. 3: повторени същите задачи или вярно на задача, чийто отговор е бил показан
+        // (в последните 7 дни) – най-много „Запознат“. „Владее“ иска нови задачи.
+        if (target > 2 && (session.noPoints || p.seen)) target = 2;
         lv = Math.max(old, target);
         if (lv > old && lv >= 2) scheduleSuccess(s);    // „Опитано“ не е успех; за ниво ≥ 3 срокът е на препитването (по-долу)
         else if (ratio >= 0.7 && old === 2 && lv === 2 && s.nextReview != null && s.nextReview <= now()) scheduleSuccess(s);
