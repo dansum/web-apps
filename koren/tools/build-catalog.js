@@ -36,6 +36,27 @@ function build() {
       if (files[s.subject].indexOf(f) < 0) files[s.subject].push(f);
     });
   });
+  // v0.6.13: картинките (data/figures-*.js) идват с предметите на уменията, към които са.
+  var bySkill = {};
+  c0().skills.forEach(function (s) { bySkill[s.id] = s; });
+  fs.readdirSync(path.join(ROOT, "data")).filter(function (f) { return /^figures-[a-z0-9-]+\.js$/.test(f); }).sort().forEach(function (f) {
+    var src = fs.readFileSync(path.join(ROOT, "data", f), "utf8");
+    hash.update(src);
+    var before = Object.keys(K.content.figureSkills || {}).length, fig = {};
+    vm.runInContext(src, ctx, { filename: f });
+    Object.keys(K.content.figures || {}).forEach(function (id) {
+      var F = K.content.figures[id];
+      if (fig[id] || F._file) return;
+      F._file = f;
+      (F.skills || []).forEach(function (x) {
+        var sid = typeof x === "string" ? x : x && x.id, sk = bySkill[sid];
+        if (!sk) throw new Error(f + ": картинката „" + id + "“ сочи непознато умение " + sid);
+        (files[sk.subject] = files[sk.subject] || []);
+        if (files[sk.subject].indexOf(f) < 0) files[sk.subject].push(f);
+      });
+    });
+  });
+  function c0() { return K.content; }
   var c = K.content;
   var skills = c.skills.map(function (s) {
     var o = {};

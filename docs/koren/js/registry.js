@@ -23,6 +23,24 @@ window.KOREN = window.KOREN || {};
     });
   };
   K.registerGenerator = function (name, fn) { K.content.generators[name] = fn; };
+  /* v0.6.13: картинки и схеми в уроците (data/figures-*.js).
+     K.registerFigures([{ id, skills: ["умение", {id: "умение", after: 1}], title, alt, caption, svg }])
+     after = след кой блок на урока (от 0); без него – след първия. svg е SVG с класовете от css/style.css (.lesson-fig). */
+  K.registerFigures = function (arr) {
+    var C = K.content, F = C.figures = C.figures || {}, M = C.figureSkills = C.figureSkills || {};
+    (arr || []).forEach(function (f) {
+      if (!f || !f.id || F[f.id] || typeof f.svg !== "string") return;
+      F[f.id] = f;
+      (f.skills || []).forEach(function (x) {
+        var sid = typeof x === "string" ? x : x && x.id, after = x && typeof x.after === "number" ? x.after : 0;
+        if (sid) (M[sid] = M[sid] || []).push({ figure: f.id, after: after });
+      });
+    });
+  };
+  K.figuresFor = function (skillId) {
+    var C = K.content, M = C.figureSkills || {}, F = C.figures || {};
+    return (M[skillId] || []).map(function (x) { var f = F[x.figure]; return f ? { fig: f, after: x.after } : null; }).filter(Boolean);
+  };
   // v0.5: клончета (data/branches.js). Списъкът и уменията им идват от ядрото: KOREN.branches(), KOREN.branch(id).
   K.registerBranch = function (b) { (K.content.branches = K.content.branches || []).push(b); };
   K.branches = function (f) { return K.engine && K.engine.branches ? K.engine.branches(f) : []; };

@@ -457,6 +457,42 @@ window.KOREN = window.KOREN || {};
     });
   }
 
+  /* v0.6.13: SVG за картинките в уроците. Файловете са наши, но пак пускаме само безопасни елементи и атрибути.
+     id-тата се префиксват, за да не се бият две картинки на една страница. Достъпност: role="img", <title>, aria-describedby. */
+  var SVG_TAGS = { svg:1, g:1, path:1, rect:1, circle:1, ellipse:1, line:1, polyline:1, polygon:1, text:1, tspan:1, defs:1, marker:1,
+    title:1, desc:1, lineargradient:1, radialgradient:1, stop:1, clippath:1, pattern:1 };
+  var SVG_ATTRS = /^(viewBox|width|height|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|d|points|transform|class|id|text-anchor|dominant-baseline|font-size|font-weight|font-style|offset|stop-opacity|opacity|fill-opacity|stroke-dasharray|marker-start|marker-end|marker-mid|markerWidth|markerHeight|refX|refY|orient|markerUnits|gradientUnits|gradientTransform|patternUnits|clip-path|dx|dy|preserveAspectRatio|role|aria-hidden|xmlns|letter-spacing)$/;
+  var figSeq = 0;
+  function safeSvg(str, fig) {
+    if (typeof DOMParser !== "function") return null;
+    var doc = safe(function () { return new DOMParser().parseFromString(String(str), "image/svg+xml"); }, null);
+    var root = doc && doc.documentElement;
+    if (!root || root.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) return null;
+    var pre = "f" + (++figSeq) + "-";
+    (function clean(el) {
+      Array.prototype.slice.call(el.children).forEach(function (c) {
+        if (!SVG_TAGS[c.nodeName.toLowerCase()]) { el.removeChild(c); return; }
+        clean(c);
+      });
+      Array.prototype.slice.call(el.attributes).forEach(function (a) {
+        if (!SVG_ATTRS.test(a.name)) { el.removeAttribute(a.name); return; }
+        if (a.name === "id") el.setAttribute("id", pre + a.value);
+        else if (/url\(#/.test(a.value)) el.setAttribute(a.name, a.value.replace(/url\(#([^)]+)\)/g, "url(#" + pre + "$1)"));
+        if (/url\((?!#)/i.test(el.getAttribute(a.name) || "")) el.removeAttribute(a.name);
+      });
+    })(root);
+    var svg = document.importNode(root, true);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("focusable", "false");
+    svg.removeAttribute("width"); svg.removeAttribute("height");
+    var t = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    t.textContent = (fig && (fig.alt || fig.title)) || "Схема";
+    Array.prototype.slice.call(svg.querySelectorAll("title")).forEach(function (o) { o.parentNode.removeChild(o); });
+    svg.insertBefore(t, svg.firstChild);
+    svg.setAttribute("aria-label", t.textContent);
+    return svg;
+  }
+
   function setTitle(t) { document.title = (t ? t + " — " : "") + "Корен | Образование без раници"; }
 
   function comingSoon(title) {
@@ -498,13 +534,14 @@ window.KOREN = window.KOREN || {};
     [/^\/about$/, function () { viewAbout(); }],
     [/^\/about\/ai$/, function () { viewAboutAI(); }],
     [/^\/about\/data$/, function () { viewAboutData(); }],
-    [/^\/search$/, function () { viewSearch(); }]
+    [/^\/search$/, function () { viewSearch(); }],
+    [/^\/week$/, function () { viewWeek(); }]
   ];
 
   var NAV_FOR = { "": "home", subjects: "subjects", map: "map", subject: "subjects", skill: "map",
     practice: "map", quiz: "map", challenge: "map", review: "home", retest: "home", placement: "subjects",
     mybook: "subjects", branches: "branches", branch: "branches", progress: "progress", mentor: "mentor", teacher: "teacher",
-    exams: "exams", exam: "exams", checkup: "checkup", album: "album", about: "about", search: "search" };
+    exams: "exams", exam: "exams", checkup: "checkup", album: "album", about: "about", search: "search", week: "progress" };
 
   // Умение и упражнение нямат свой раздел в менюто: маркираме раздела, от който е дошъл ученикът
   // (напр. „Начало“ от „План за днес“, „Клончета“, „Ментор“). Помним го и след презареждане (sessionStorage).
@@ -587,6 +624,7 @@ window.KOREN = window.KOREN || {};
     closeTutor();
     stopSpeech();
     holdToasts(false);
+    document.body.classList.remove("print-week");
     if (mapCleanup) { mapCleanup(); mapCleanup = null; }
     hideTooltip();
     var path = currentPath();
@@ -652,6 +690,7 @@ window.KOREN = window.KOREN || {};
     { t: "Тест за ниво", u: "#/placement", k: "провери какво знаеш тествай ме ниво" },
     { t: "Тест за напредъка", u: "#/checkup", k: "напредък проверка" },
     { t: "Моят напредък", u: "#/progress", k: "статистика изтегли напредъка файл пренеси" },
+    { t: "Моята седмица (за родител)", u: "#/week", k: "родител родители резюме седмица седмично отчет сподели" },
     { t: "Албум и Голяма награда", u: "#/album", k: "награда успех звезди постижения аватар среща" },
     { t: "Ментор", u: "#/mentor", k: "план за днес цели ии изкуствен интелект" },
     { t: "За учители", u: "#/teacher", k: "учител клас табло ученици внеси" },
@@ -2693,11 +2732,21 @@ window.KOREN = window.KOREN || {};
     if (prac && (sk.lesson || []).length && validGrade(sk.grade) && validGrade(sk.grade) <= 2 && canSpeak()) {
       html += '<p class="speak-row"><button type="button" class="btn btn-ghost btn-small speak-btn" data-speak-lesson>' + SPEAK_LABEL + "</button></p>";
     }
+    // v0.6.13: картинки и схеми – след блока, посочен във figures-*.js (иначе след първия).
+    var figs = prac ? safe(function () { return K.figuresFor ? K.figuresFor(id) : []; }, []) || [] : [];
+    var nBlocks = prac ? (sk.lesson || []).length : 0;
+    function figsAfter(i) {
+      return figs.filter(function (x) { return Math.min(x.after, Math.max(0, nBlocks - 1)) === i; }).map(function (x) {
+        return '<figure class="lesson-fig" data-fig="' + esc(x.fig.id) + '"><div class="fig-svg" data-figslot="' + esc(x.fig.id) + '"></div>' +
+          (x.fig.caption ? '<figcaption>' + esc(x.fig.caption) + "</figcaption>" : "") + "</figure>";
+      }).join("");
+    }
     (prac ? sk.lesson || [] : []).forEach(function (b, i) {
       var type = BLOCK_LABEL.hasOwnProperty(b.type) ? b.type : "text";
       html += '<section class="lesson-block ' + type + '">' + (BLOCK_LABEL[type] ? '<div class="block-label">' + BLOCK_LABEL[type] + "</div>" : "") +
-        '<div data-slot="b' + i + '"></div></section>';
+        '<div data-slot="b' + i + '"></div></section>' + figsAfter(i);
     });
+    if (prac && !nBlocks) html += figsAfter(0);
     if (prac) {
       if (!(sk.lesson || []).length) html += '<div class="empty">Урокът се подготвя. Можеш да започнеш направо с упражненията.</div>';
       html += '<div class="practice-actions"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(id) + '">' +
@@ -2750,6 +2799,10 @@ window.KOREN = window.KOREN || {};
     var slots = {};
     (sk.lesson || []).forEach(function (b, i) { slots["b" + i] = sanitize(b.html); });
     fill(app, slots);
+    figs.forEach(function (x) {
+      var slot = app.querySelector('[data-figslot="' + x.fig.id + '"]'), svg = safeSvg(x.fig.svg, x.fig);
+      if (slot && svg) slot.appendChild(svg); else if (slot) slot.parentNode.parentNode.removeChild(slot.parentNode);
+    });
     bindExperiences(app);
     var slb = app.querySelector("[data-speak-lesson]");
     if (slb) slb.addEventListener("click", function () {
@@ -4185,6 +4238,164 @@ window.KOREN = window.KOREN || {};
     return sec;
   }
 
+  /* ================= Моята седмица (v0.6.13): резюме за родителя ================= */
+  // Детето решава дали да го покаже: нищо не се праща само. Сравнение само със себе си – без класиране.
+  var WEEK_DAYS = ["нд", "пн", "вт", "ср", "чт", "пт", "сб"];
+  var WEEK_MONTHS = ["януари", "февруари", "март", "април", "май", "юни", "юли", "август", "септември", "октомври", "ноември", "декември"];
+  function weekDate(k, withMonth) {
+    var p = String(k).split("-"), d = +p[2], m = +p[1] - 1;
+    return withMonth === false ? String(d) : d + " " + WEEK_MONTHS[m];
+  }
+  function weekRange(w) {
+    var a = w.from.split("-"), b = w.to.split("-");
+    return (a[1] === b[1] ? weekDate(w.from, false) : weekDate(w.from)) + " – " + weekDate(w.to) + " " + b[0];
+  }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function pct(c, a) { return a ? Math.round(100 * c / a) : 0; }
+  function weekProfileName() {
+    var ps = safe(function () { return eng().profiles(); }, []) || [];
+    if (ps.length < 2) return "";
+    var cur = ps.filter(function (p) { return p.active; })[0];
+    return cur ? cur.name : "";
+  }
+  function weekText(w, note) {
+    var L = [], name = weekProfileName();
+    L.push("Корен – моята седмица" + (name ? " (" + name + ")" : "") + ", " + weekRange(w));
+    if (!w.attempts) L.push("Тази седмица нямам учене в „Корен“.");
+    else {
+      L.push("Учих " + w.activeDays + " от 7 дни, общо " + w.minutes + " мин.");
+      L.push("Реших " + plural(w.attempts, "задача", "задачи") + ", верни – " + pct(w.correct, w.attempts) + " %.");
+      if (w.subjects.length) L.push("Предмети: " + w.subjects.map(function (x) { var sj = subjectOf(x.subject); return (sj ? sj.name : x.subject) + " (" + x.attempts + ")"; }).join(", ") + ".");
+    }
+    if (w.ups.length) {
+      L.push("", "Ново ниво:");
+      w.ups.slice(0, 10).forEach(function (u) { var sk = getSkill(u.skillId); L.push("– " + (sk ? sk.title : u.skillId) + ": " + levelName(u.to)); });
+      if (w.ups.length > 10) L.push("– и още " + (w.ups.length - 10));
+    }
+    var still = weekStill(w);
+    if (still.length) {
+      L.push("", "Още се уча:");
+      still.forEach(function (x) { var sk = getSkill(x.skillId); L.push("– " + (sk ? sk.title : x.skillId)); });
+    }
+    if (w.prev.attempts || w.attempts) L.push("", "Миналата седмица: " + w.prev.activeDays + " от 7 дни, " + w.prev.minutes + " мин.");
+    if (note) L.push("", "Моята бележка: " + note);
+    L.push("", "„Корен“ на „Образование без раници“: " + location.origin + location.pathname);
+    return L.join("\n");
+  }
+  // „Още се уча“: трудните тази седмица и загубените нива (без повторения), най-много 5.
+  function weekStill(w) {
+    var seen = {}, out = [];
+    w.struggle.concat(w.drops).forEach(function (x) { if (!seen[x.skillId] && out.length < 5) { seen[x.skillId] = 1; out.push(x); } });
+    return out;
+  }
+  function viewWeek() {
+    setTitle("Моята седмица");
+    if (!api("weekSummary")) { app.innerHTML = comingSoon("Моята седмица"); return; }
+    var w = safe(function () { return eng().weekSummary(); }, null);
+    if (!w) { app.innerHTML = comingSoon("Моята седмица"); return; }
+    var name = weekProfileName(), maxMin = 1;
+    w.days.forEach(function (d) { maxMin = Math.max(maxMin, d.minutes, d.attempts ? 1 : 0); });
+    var h = '<div class="breadcrumbs"><a href="#/progress">Моят напредък</a> › Моята седмица</div>' +
+      '<h1 class="page-title" tabindex="-1">Моята седмица' + (name ? ' <span class="muted">· ' + esc(name) + "</span>" : "") + "</h1>" +
+      '<p class="lead">' + esc(weekRange(w)) + ". Резюме, което можеш да покажеш на родител. Ти решаваш дали и кога. Нищо не се праща само.</p>";
+    // Числа
+    h += '<section class="card week-card"><h2 class="h-small">Седмицата в числа</h2>';
+    if (!w.attempts) h += '<p>Тази седмица още няма учене. Започни с едно умение – стига и 10 минути на ден.</p><p><a class="btn btn-primary" href="#/">Към плана за днес</a></p>';
+    else {
+      h += '<ul class="week-stats">' +
+        '<li><b>' + w.activeDays + '</b><span>от 7 дни с учене</span></li>' +
+        '<li><b>' + w.minutes + '</b><span>минути</span></li>' +
+        '<li><b>' + w.attempts + '</b><span>' + (w.attempts === 1 ? "задача" : "задачи") + '</span></li>' +
+        '<li><b>' + pct(w.correct, w.attempts) + ' %</b><span>верни</span></li></ul>';
+    }
+    // Дни (графика с текст за екранните четци)
+    h += '<ol class="week-days" aria-label="Минути по дни">' + w.days.map(function (d) {
+      var dd = new Date(d.date + "T12:00:00"), lbl = WEEK_DAYS[dd.getDay()];
+      var ht = d.minutes ? Math.max(8, Math.round(100 * d.minutes / maxMin)) : d.attempts ? 8 : 0;
+      return '<li><span class="wd-bar"><span style="height:' + ht + '%"' + (d.attempts ? "" : ' class="wd-none"') + '></span></span>' +
+        '<span class="wd-min" aria-hidden="true">' + (d.attempts ? d.minutes : "–") + "</span>" +
+        '<span class="wd-lbl"><span aria-hidden="true">' + lbl + '</span><span class="sr-only">' + esc(weekDate(d.date)) + ": " +
+        (d.attempts ? d.minutes + " мин., " + plural(d.attempts, "задача", "задачи") : "без учене") + "</span></span></li>";
+    }).join("") + "</ol>";
+    if (w.prev.attempts || w.attempts) {
+      var dm = w.minutes - w.prev.minutes;
+      h += '<p class="small muted">Миналата седмица: ' + w.prev.activeDays + " от 7 дни, " + w.prev.minutes + " мин." +
+        (w.prev.attempts && w.attempts ? (dm > 0 ? " Тази седмица – с " + dm + " мин. повече." : dm < 0 ? " Тази седмица – с " + (-dm) + " мин. по-малко." : "") : "") + "</p>";
+    }
+    h += "</section>";
+    // Предмети
+    if (w.subjects.length) {
+      h += '<section class="card week-card"><h2 class="h-small">По предмети</h2><ul class="week-subj">' + w.subjects.map(function (x) {
+        var sj = subjectOf(x.subject);
+        return '<li><span aria-hidden="true">' + (SUBJECT_ICONS[x.subject] || "•") + "</span> " + esc(sj ? sj.name : x.subject) +
+          ': <b>' + plural(x.attempts, "задача", "задачи") + "</b>, " + plural(x.skills, "умение", "умения") + "</li>";
+      }).join("") + "</ul></section>";
+    }
+    // Ново
+    h += '<section class="card week-card"><h2 class="h-small">Ново ниво тази седмица</h2>';
+    if (w.ups.length) {
+      h += '<ul class="link-list">' + w.ups.slice(0, 12).map(function (u) {
+        return "<li>" + skillLink(u.skillId) + " " + lvlPill(u.to) + (u.inferred ? ' <span class="small muted">от теста за ниво</span>' : "") + "</li>";
+      }).join("") + "</ul>" + (w.ups.length > 12 ? '<p class="small muted">И още ' + (w.ups.length - 12) + ".</p>" : "");
+    } else h += '<p class="muted">Още няма. Упражнявай едно умение, докато вдигнеш нивото.</p>';
+    h += "</section>";
+    var still = weekStill(w);
+    if (still.length) {
+      h += '<section class="card week-card"><h2 class="h-small">Още се уча</h2><p class="small muted">Тук грешките бяха повече. Това е нормално – така се учи.</p><ul class="link-list">' +
+        still.map(function (x) { return "<li>" + skillLink(x.skillId) + "</li>"; }).join("") + "</ul></section>";
+    }
+    if (w.retestsSoon) h += '<p class="small">Следващите 7 дни: ' + plural(w.retestsSoon, "препитване", "препитвания") + ' на доказани умения.</p>';
+    // За родителя
+    var talk = w.ups.length ? getSkill(w.ups[0].skillId) : null;
+    h += '<section class="card week-card week-parent"><h2 class="h-small">За родителя</h2><ul>' +
+      (talk ? "<li>Попитайте: „Какво научи за „" + esc(talk.title) + "“? Покажи ми.“</li>" : "<li>Попитайте: „Кое беше най-интересно тази седмица?“</li>") +
+      "<li>Хвалете старанието и редовността, не само верните отговори.</li>" +
+      "<li>Не сравнявайте с други деца. „Корен“ сравнява детето само със себе си.</li>" +
+      "<li>Грешките са част от ученето. Седнете заедно над „Още се уча“.</li></ul></section>";
+    // Споделяне
+    h += '<section class="card week-card week-share"><h2 class="h-small">Сподели</h2>' +
+      '<label for="week-note">Бележка към родителя (по избор)</label>' +
+      '<textarea id="week-note" rows="2" maxlength="300" placeholder="Напр. „Дробите още ме затрудняват.“"></textarea>' +
+      '<div class="row">' + (navigator.share ? '<button type="button" class="btn btn-primary" data-wk="share">Сподели</button>' : "") +
+      '<button type="button" class="btn ' + (navigator.share ? "btn-secondary" : "btn-primary") + '" data-wk="copy">Копирай текста</button>' +
+      '<button type="button" class="btn btn-ghost" data-wk="print">Разпечатай</button></div>' +
+      '<p class="small muted" data-wk-msg role="status" aria-live="polite"></p>' +
+      '<p class="small muted">Текстът е само на това устройство, докато не го изпратиш ти. В него няма име и парола.</p></section>';
+    app.innerHTML = h;
+    var noteEl = app.querySelector("#week-note"), msg = app.querySelector("[data-wk-msg]");
+    var printNote = document.createElement("p");
+    printNote.className = "week-print-note";
+    noteEl.parentNode.insertBefore(printNote, noteEl);
+    function note() { return String(noteEl.value || "").replace(/\s+/g, " ").trim().slice(0, 300); }
+    app.querySelectorAll("[data-wk]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var kind = b.getAttribute("data-wk"), text = weekText(w, note());
+        msg.textContent = "";
+        if (kind === "share") {
+          navigator.share({ title: "Корен – моята седмица", text: text }).then(function () { msg.textContent = "Готово."; }, function () { /* отказ */ });
+        } else if (kind === "copy") {
+          var ok = function () { msg.textContent = "Текстът е копиран. Постави го в съобщение до родителя."; };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function () { fallbackCopy(text) ? ok() : (msg.textContent = "Не успях да копирам. Маркирай текста ръчно."); });
+          else if (fallbackCopy(text)) ok(); else msg.textContent = "Не успях да копирам. Маркирай текста ръчно.";
+        } else if (kind === "print") {
+          printNote.textContent = note() ? "Моята бележка: " + note() : "";
+          document.body.classList.add("print-week");
+          var done = function () { document.body.classList.remove("print-week"); window.removeEventListener("afterprint", done); };
+          window.addEventListener("afterprint", done);
+          window.print();
+        }
+      });
+    });
+    function fallbackCopy(t) {
+      var ta = document.createElement("textarea");
+      ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
+
   function viewMentor(which) {
     var v = MENTOR_VIEWS[which];
     setTitle(v[1]);
@@ -4212,6 +4423,15 @@ window.KOREN = window.KOREN || {};
     if (mh1) {
       var after = mh1.nextElementSibling && mh1.nextElementSibling.classList.contains("mn-lead") ? mh1.nextElementSibling : mh1;
       after.parentNode.insertBefore(chgPanel, after.nextSibling);
+    }
+    if (which === "progress" && api("weekSummary")) {
+      // v0.6.13: връзка към седмичното резюме, точно след заглавието и резултата от теста.
+      var wk = document.createElement("p");
+      wk.className = "week-link";
+      wk.innerHTML = '<a class="btn btn-ghost btn-small" href="#/week"><span aria-hidden="true">📅</span> Моята седмица – резюме за родител</a>';
+      var ref = chgPanel && chgPanel.parentNode === el ? chgPanel : el.querySelector("h1");
+      if (ref) { var nx = ref.nextElementSibling && ref.nextElementSibling.classList.contains("mn-lead") ? ref.nextElementSibling : ref; nx.parentNode.insertBefore(wk, nx.nextSibling); }
+      else el.insertBefore(wk, el.firstChild);
     }
     if (which === "progress" && hasProfiles()) app.appendChild(profilesCard());
     liftCaptions(el);
