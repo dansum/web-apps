@@ -111,7 +111,7 @@ export function mountLowfi(container, objects = [], { onPick, onShow, setting: s
   function finish(g) {
     g.userData.baseY = g.position.y;
     g.userData.top = g.userData.label.position.y + 0.25;
-    addHitBox(g, 0.7);
+    addHitBox(g, narrow ? 1.2 : 0.7);   // на телефон малките предмети имат по-голяма невидима зона за докосване
   }
   // Подрежда реда по истинската ширина на всеки предмет, с празно място между тях.
   // Ако не се събират (на масата — до MAXW м), всички се смаляват еднакво. Така нищо не се застъпва.

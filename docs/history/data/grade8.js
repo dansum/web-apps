@@ -510,9 +510,9 @@ export default {
             setting: "field",
             objects: [
               { id: "colonnade", model: "colonnade", label: "Колонадата на площад „Св. Петър“", shape: "torus", color: "#e0d6c2", pos: [-3, 0.5, -1], scale: [1, 1, 0.4], note: "Бернини създава величествената барокова колонада пред катедралата „Св. Петър“ в Рим." },
-              { id: "spiral", model: "twistedColumn", label: "Извита барокова колона", shape: "capsule", color: "#d4af37", pos: [-1, 1, 1.2], scale: [0.4, 1.6, 0.4], note: "Барокът обича движението, извивките, пищната украса и контраста на светлина и сянка." },
+              { id: "spiral", model: "twistedColumn", place: "table", label: "Извита барокова колона", shape: "capsule", color: "#d4af37", pos: [-1, 1, 1.2], scale: [0.4, 1.6, 0.4], note: "Барокът обича движението, извивките, пищната украса и контраста на светлина и сянка." },
               { id: "gate", model: "brandenburg", label: "Бранденбургската врата", shape: "box", color: "#e8e0d0", pos: [1.5, 0.9, -1.2], scale: [1.8, 1.6, 0.5], note: "Бранденбургската врата в Берлин е пример за класицизъм – строга симетрия и колони като в Античността." },
-              { id: "column", model: "column", label: "Права антична колона", shape: "cylinder", color: "#f5f5f5", pos: [3, 1, 1], scale: [0.4, 2, 0.4], note: "Класицизмът подражава на Древна Гърция и Рим: ред, симетрия, простота." },
+              { id: "column", model: "column", label: "Права антична колона", place: "table", shape: "cylinder", color: "#f5f5f5", pos: [3, 1, 1], scale: [0.4, 2, 0.4], note: "Класицизмът подражава на Древна Гърция и Рим: ред, симетрия, простота." },
               { id: "plovdiv", model: "revivalHouse", label: "Възрожденска къща в Пловдив", shape: "box", color: "#f3e5ab", pos: [0.5, 0.7, 3], scale: [1.4, 1.2, 1], note: "Украсата на богатите пловдивски къщи носи барокови мотиви, дошли от Европа." }
             ]
           },
