@@ -295,8 +295,8 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "glagolitic", model: "scroll", label: "Свитък с глаголица", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Константин-Кирил създава първата славянска азбука – глаголицата." },
-              { id: "cyrillic", model: "scroll", label: "Свитък с кирилица", shape: "cylinder", color: "#f0e2b6", pos: [-1, 0.4, -1.4], scale: [0.3, 1.2, 0.3], note: "По-късно в България се появява кирилицата. С нея пишем и днес." },
+              { id: "glagolitic", model: "scrollGlagolitic", label: "Свитък с глаголица", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Константин-Кирил създава първата славянска азбука – глаголицата." },
+              { id: "cyrillic", model: "scrollCyrillic", label: "Свитък с кирилица", shape: "cylinder", color: "#f0e2b6", pos: [-1, 0.4, -1.4], scale: [0.3, 1.2, 0.3], note: "По-късно в България се появява кирилицата. С нея пишем и днес." },
               { id: "ohrid", model: "school", label: "Училище в Охрид", shape: "box", color: "#a89f8f", pos: [1, 0.6, 1.3], scale: [1.2, 1, 0.8], note: "Климент Охридски учи хиляди ученици в Охрид." },
               { id: "preslav", model: "scriptorium", label: "Книжовен център в Преслав", shape: "box", color: "#c9b28a", pos: [2.8, 0.6, -1], scale: [1, 1, 0.8], note: "В Преслав книжовниците превеждат и пишат книги на старобългарски език." },
               { id: "may24", model: "wreathFlowers", label: "Венец за 24 май", shape: "torus", color: "#3fa34d", pos: [3, 0.4, 1.8], scale: 0.5, note: "На 24 май празнуваме Деня на светите братя Кирил и Методий, на българската азбука, просвета и култура." }

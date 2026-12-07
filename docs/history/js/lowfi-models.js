@@ -554,6 +554,13 @@ const LIB = {
   udhr: ['props', 'charter', ['udhr'], 1.0, T, 'self'],           // Всеобщата декларация за правата на човека (1948 г.)
   parisTreaty: ['props', 'charter', ['paris'], 1.0, T, 'self'],   // Парижкият мирен договор (1947 г.), с печатите на страните
   bookUN: ['medieval', 'book', [0x2a5a9a], 0.8, T, 'open'],      // синя книга (Уставът на ООН)
+  bookGreen: ['medieval', 'book', [0x2f5a3a], 0.8, T, 'open'],   // книга със зелена корица (за да се различава от съседна)
+  bookRed: ['medieval', 'book', [0xb02a2a], 0.7, T, 'open'],     // червена книжка (напр. дневник)
+  edictNantes: ['props', 'charter', ['nantes'], 1.0, T, 'self'],
+  hattTanzimat: ['props', 'charter', ['tanzimat'], 1.0, T, 'self'],
+  fermanExarchate: ['props', 'charter', ['ferman'], 1.0, T, 'self'],
+  nurembergLaws: ['props', 'charter', ['nuremberg'], 1.0, T, 'self'],
+  manifesto1908: ['props', 'charter', ['manifest'], 1.0, T, 'self'],
   saintsIcon: ['props', 'saintsIcon', [], 0.9, T, 'self'],        // икона на Кирил и Методий, „Съпокровители на Европа“
   // Конституции с вярно заглавие и година (constitution е само за тази от 1991 г.).
   constitution1879: ['props', 'constitutionBook', ['1879'], 1.2, T, 'self'],
@@ -582,11 +589,20 @@ const LIB = {
   twistedColumn: ['landmarks', 'twistedColumn', [], 1.8, G, 'self'],
   steamer: ['landmarks', 'steamer', [], 2.6, G, 'self'],          // речен параход с колела (напр. „Радецки“)
   priceStall: ['landmarks', 'priceStall', [], 2.0, G, 'self'],    // сергия с цени, които растат (инфлация)
+  suez: ['landmarks', 'water', ['suez'], 2.8, G, 'self'],         // прав канал в пустинята
+  bosphorus: ['landmarks', 'water', ['bosphorus'], 2.8, G, 'self'], // проток с град (купол и минаре) на брега
   ballotPaper: ['props', 'ballotPaper', [], 0.8, T, 'self'],          // (агент 2) бюлетина от референдума 1946 г.
   madaraRelief: ['props', 'madaraRelief', [], 2.4, G, 'self'],        // (агент 2) Мадарският конник — релеф в скала
   sermon: ['props', 'sermon', [], 1.0, T, 'self'],                    // (агент 2) папата проповядва пред хора (Клермон)
+  folkSinger: ['props', 'folkSinger', [], 0.9, T, 'self'],            // (агент 2) народен певец; при клик излитат знаци ♪
+  haidutCamp: ['props', 'haidutCamp', [], 2.4, G, 'self'],            // (агент 2) хайдушко леговище: пещера в скала, огън, борове
   thracianHorseman: ['props', 'thracianHorseman', [], 0.9, T, 'self'], // (агент 1) оброчна плочка с Тракийския конник
   kazanlakTomb: ['props', 'kazanlakTomb', [], 2.4, G, 'self'],         // (агент 1) Казанлъшката гробница: могила с вход и фриз
+  scrollGlagolitic: ['props', 'alphabetScroll', ['glagolitic'], 0.95, T, 'self'], // (агент 1) свитък с Ⰰ Ⰱ Ⰲ Ⰳ
+  scrollCyrillic: ['props', 'alphabetScroll', ['cyrillic'], 0.95, T, 'self'],     // (агент 1) свитък с А Б В Г
+  cuneiformTablet: ['props', 'writingTablet', ['cuneiform'], 0.6, T, 'self'],     // (агент 1) глинена плочка с клинове
+  rosettaStone: ['props', 'writingTablet', ['rosetta'], 0.85, T, 'self'],         // (агент 1) Розетският камък: три пояса писмо
+  phoenicianTablet: ['props', 'writingTablet', ['phoenician'], 0.75, T, 'self'],  // (агент 1) финикийски букви и звуците им
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

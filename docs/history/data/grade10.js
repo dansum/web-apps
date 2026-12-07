@@ -21,7 +21,7 @@ export default {
           objects: [
             { id: "varna", model: "treasure", label: "Златото от Варненския некропол", shape: "torus", color: "#d4af37", pos: [-3, 0.4, -1], scale: 0.5, note: "Във Варненския некропол е открито едно от най-старите обработени златни съкровища в света." },
             { id: "kazanlak", model: "mound", label: "Казанлъшката гробница", shape: "sphere", color: "#c8a27a", pos: [-1, 0.6, 1.2], scale: 0.9, note: "Тракийската гробница в Казанлък е в Списъка на световното наследство на ЮНЕСКО." },
-            { id: "madara", model: "rider", label: "Мадарският конник", shape: "plane", color: "#bcaaa4", pos: [1.2, 1.2, -1.5], scale: [1.4, 1, 1], note: "Скалният релеф край Мадара е от началото на VIII в. Той е в Списъка на ЮНЕСКО." },
+            { id: "madara", model: "madaraRelief", label: "Мадарският конник", shape: "plane", color: "#bcaaa4", pos: [1.2, 1.2, -1.5], scale: [1.4, 1, 1], note: "Скалният релеф край Мадара е от началото на VIII в. Той е в Списъка на ЮНЕСКО." },
             { id: "alphabet", model: "cyrillic", label: "Кирилски букви", shape: "box", color: "#e8d9b0", pos: [3, 0.3, 1], scale: [0.8, 0.5, 0.2], note: "Кирилицата е създадена в Преславската книжовна школа в края на IX в." },
             { id: "tsarevets", model: "fortGate", label: "Царевец", shape: "cylinder", color: "#9e9e9e", pos: [0.5, 0.8, 3], scale: [1, 1.6, 1], note: "Хълмът Царевец в Търново е център на столицата на Второто българско царство." }
           ]
@@ -525,8 +525,8 @@ export default {
             setting: "field",
             objects: [
               { id: "history", model: "book", label: "„История славянобългарска“", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.5, -1], scale: [0.4, 1, 0.4], note: "1762 г. – Паисий завършва „История славянобългарска“." },
-              { id: "nedelnik", model: "book", label: "„Неделник“", shape: "box", color: "#8b4a2b", pos: [-1, 0.3, 1], scale: [0.7, 0.25, 0.9], note: "„Неделник“ на Софроний Врачански (1806 г.) е първата печатна книга на съвременен български език." },
-              { id: "hatt", model: "book", label: "Указ за реформи (Танзимат)", shape: "cylinder", color: "#d7ccc8", pos: [1.2, 0.5, -1.2], scale: [0.4, 1, 0.4], note: "Реформите от 1839 и 1856 г. обещават равенство на всички поданици." },
+              { id: "nedelnik", model: "bookGreen", label: "„Неделник“", shape: "box", color: "#8b4a2b", pos: [-1, 0.3, 1], scale: [0.7, 0.25, 0.9], note: "„Неделник“ на Софроний Врачански (1806 г.) е първата печатна книга на съвременен български език." },
+              { id: "hatt", model: "hattTanzimat", label: "Указ за реформи (Танзимат)", shape: "cylinder", color: "#d7ccc8", pos: [1.2, 0.5, -1.2], scale: [0.4, 1, 0.4], note: "Реформите от 1839 и 1856 г. обещават равенство на всички поданици." },
               { id: "kotel", model: "europeanHouse", label: "Планинско селище", shape: "cone", color: "#8d6e63", pos: [3, 0.6, 1], scale: [1.2, 1.2, 1.2], note: "Котел, Копривщица, Габрово, Трявна стават богати центрове на занаяти и търговия." },
               { id: "flag", model: "flagBG", label: "Знаме на свободата", shape: "plane", color: "#2e7d32", pos: [0.5, 1, 3], scale: [1, 0.7, 1], note: "1878 г. – Освобождението слага край на Възраждането." }
             ]
@@ -564,7 +564,7 @@ export default {
               { id: "gabrovo", model: "newSchool", label: "Габровското училище", shape: "box", color: "#d8c3a5", pos: [-1, 0.6, 1.2], scale: [1.4, 1.2, 1], note: "1835 г. – първото новобългарско светско училище с взаимоучителна метода." },
               { id: "classschool", model: "school", label: "Класно училище", shape: "box", color: "#e0b973", pos: [1.2, 0.7, -1.2], scale: [1.4, 1.4, 1], note: "Класните училища имат няколко класа и дават по-високо образование. Първото е в Копривщица (1846 г.)." },
               { id: "stchurch", model: "church", label: "Българската църква в Цариград", shape: "cone", color: "#b5651d", pos: [3, 0.8, 1], scale: [0.8, 1.6, 0.8], note: "Великденската акция в българската църква „Св. Стефан“ (1860 г.) е повратна точка в църковната борба." },
-              { id: "ferman", model: "book", label: "Ферманът за Екзархията", shape: "cylinder", color: "#e8d9b0", pos: [0.5, 0.5, 3], scale: [0.4, 1, 0.4], note: "С фермана от 1870 г. е създадена Българската екзархия." }
+              { id: "ferman", model: "fermanExarchate", label: "Ферманът за Екзархията", shape: "cylinder", color: "#e8d9b0", pos: [0.5, 0.5, 3], scale: [0.4, 1, 0.4], note: "С фермана от 1870 г. е създадена Българската екзархия." }
             ]
           },
           questions: [
@@ -808,7 +808,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "manifesto", model: "book", label: "Манифестът от 1908 г.", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.5, -1], scale: [0.4, 1, 0.4], note: "На 22 септември 1908 г. в Търново е обявена независимостта на Царство България." },
+              { id: "manifesto", model: "manifesto1908", label: "Манифестът от 1908 г.", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.5, -1], scale: [0.4, 1, 0.4], note: "На 22 септември 1908 г. в Търново е обявена независимостта на Царство България." },
               { id: "union", model: "flagsBalkan", label: "Балканският съюз", shape: "torus", color: "#8d6e63", pos: [-1, 0.5, 1], scale: 0.6, note: "През 1912 г. България, Сърбия, Гърция и Черна гора създават Балкански съюз срещу Османската империя." },
               { id: "edirne", model: "fortGate", label: "Одринската крепост", shape: "cylinder", color: "#9e9e9e", pos: [1.2, 0.6, -1.2], scale: [1, 1.2, 1], note: "На 13 март 1913 г. (26 март по нов стил) българските войски превземат Одрин." },
               { id: "tutrakan", model: "town", label: "Тутракан", shape: "box", color: "#a1887f", pos: [3, 0.5, 1], scale: [1, 1, 1], note: "През 1916 г. при Тутракан българската армия побеждава румънските войски." },

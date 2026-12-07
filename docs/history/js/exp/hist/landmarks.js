@@ -165,10 +165,23 @@ export function water(kind = 'river') {
   const g = new THREE.Group();
   const wm = waterMat();
   const W = 3.2, D = kind === 'sea' ? 2.2 : 1.8;
-  at(g, box(W, 0.06, D, GRASS()), 0, 0.03, 0);
-  const geo = kind === 'lake' ? new THREE.CircleGeometry(0.9, 28) : new THREE.PlaneGeometry(W, kind === 'sea' ? D * 0.75 : kind === 'canal' ? 0.6 : 0.8);
+  // suez — прав канал в пустинята (пясък от двете страни); bosphorus — проток между два бряга с град (купол и минаре).
+  const desert = kind === 'suez';
+  at(g, box(W, 0.06, D, desert ? SAND() : GRASS()), 0, 0.03, 0);
+  const narrow = kind === 'canal' || kind === 'suez';
+  const geo = kind === 'lake' ? new THREE.CircleGeometry(0.9, 28) : new THREE.PlaneGeometry(W, kind === 'sea' ? D * 0.75 : narrow ? 0.6 : kind === 'bosphorus' ? 0.6 : 0.8);
   const surf = new THREE.Mesh(geo, wm); surf.rotation.x = -Math.PI / 2; surf.position.set(0, 0.065, kind === 'sea' ? -D * 0.12 : 0); g.add(surf);
-  if (kind === 'canal') for (const s of [-1, 1]) at(g, box(W, 0.1, 0.08, STONE()), 0, 0.08, s * 0.34);
+  if (narrow) for (const s of [-1, 1]) at(g, box(W, 0.1, 0.08, STONE()), 0, 0.08, s * 0.34);
+  if (desert) for (const [x, z] of [[-1.0, -0.65], [0.6, -0.7], [-0.3, 0.68], [1.1, 0.62]]) { const d = hill(0.35, 0.16, SAND(), x * 7 + 3, 8); d.scale.z = 0.5; at(g, d, x, 0.06, z); }
+  if (kind === 'bosphorus') {
+    for (const s of [-1, 1]) { const h = hill(0.8, 0.35, GRASS(), s + 3, 8); h.scale.set(1.7, 1, 0.5); at(g, h, s * 0.9, 0.06, s * 0.6); }
+    const town = new THREE.Group(); town.position.set(0.55, 0.06, -0.6); g.add(town);
+    const wall = col(0xe8dcc0, { rough: 0.9 });
+    at(town, box(0.5, 0.22, 0.3, wall), 0, 0.3, 0);
+    const dome = new THREE.Mesh(G('bdome', () => new THREE.SphereGeometry(0.17, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)), col(0x8a9aa8, { rough: 0.6 })); at(town, dome, 0, 0.41, 0);
+    at(town, cyl(0.03, 0.035, 0.6, wall, 8), 0.32, 0.5, 0); at(town, new THREE.Mesh(G('mcone', () => new THREE.ConeGeometry(0.04, 0.12, 8)), col(0x8a9aa8)), 0.32, 0.86, 0);
+    for (const [x, z] of [[-0.45, 0.1], [0.55, 0.12], [-0.6, -0.15]]) at(town, box(0.16, 0.16, 0.16, wall), x, 0.26, z);
+  }
   if (kind === 'strait') { for (const s of [-1, 1]) { const h = hill(0.8, 0.5, GRASS(), s + 3, 8); h.scale.set(1.5, 1, 0.6); at(g, h, s * 1.1, 0.06, s * 0.55); } }
   if (kind === 'island') { const h = hill(0.35, 0.18, GRASS(), 4, 8); h.scale.z = 0.5; at(g, h, 0.3, 0.06, 0); }
   if (kind === 'sea') { const h = hill(0.7, 0.3, col(0xd8c890, { rough: 1 }), 5, 8); h.scale.set(2.2, 1, 0.4); at(g, h, 0, 0.0, D * 0.42); }
@@ -177,7 +190,7 @@ export function water(kind = 'river') {
   const hull = lathe([[0, 0], [0.12, 0.02], [0.14, 0.1], [0, 0.1]], WOOD(), 10); hull.scale.set(1, 1, 3); boat.add(hull);
   at(boat, cyl(0.012, 0.012, 0.5, WOOD(), 5), 0, 0.33, 0); const sail = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.32), col(0xf2ead8, { side: THREE.DoubleSide })); at(boat, sail, 0, 0.36, 0.0, 0, Math.PI / 2);
   boat.rotation.y = Math.PI / 2;
-  const lane = kind === 'lake' ? null : kind === 'sea' ? -0.2 : kind === 'strait' ? 0 : kind === 'island' ? -0.28 : 0;
+  const lane = kind === 'lake' ? null : kind === 'sea' ? -0.2 : kind === 'island' ? -0.28 : 0;
   const placeBoat = (k) => {
     if (lane === null) { const a = Math.PI * 2 * k - Math.PI / 2; boat.position.set(Math.cos(a) * 0.55, 0.065, Math.sin(a) * 0.55); boat.rotation.y = -a; }
     else { boat.position.set(-1.1 + 2.2 * k, 0.065 + Math.sin(k * 30) * 0.01, lane); boat.rotation.y = Math.PI / 2; }
