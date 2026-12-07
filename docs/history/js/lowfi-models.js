@@ -623,6 +623,7 @@ const LIB = {
   flagSamara1876: ['landmarks', 'flag', ['samara1876'], 2.4, G, 'self'], // (агент 1) Самарското знаме с верните цветове
   rilaMonastery: ['landmarks', 'rilaMonastery', [], 2.6, G, 'self'],   // (агент 1) Рилският манастир: двор, църква, кула
   phalanx: ['landmarks', 'phalanx', [], 2.2, G, 'self'],               // (агент 1) македонска фаланга с дълги копия
+  rhyton: ['props', 'rhyton', [], 0.8, T, 'self'],                     // (агент 1) златен ритон с глава на елен
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

@@ -725,9 +725,16 @@ export function trojanHorse() {
 // Музейна витрина със стъкло и находки.
 export function vitrine() {
   const g = new THREE.Group();
-  at(g, box(1.2, 0.8, 0.6, col(0x5a4a3a, { rough: 0.7 })), 0, 0.4, 0);
-  const glass = new THREE.MeshStandardMaterial({ color: 0xdfeef4, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false });
+  at(g, box(1.2, 0.8, 0.6, col(0x8a6a4a, { rough: 0.7 })), 0, 0.4, 0);
+  at(g, box(1.16, 0.02, 0.56, col(0xf2eee4, { rough: 0.9 })), 0, 0.81, 0);   // светло дъно, за да личат находките
+  const glass = new THREE.MeshStandardMaterial({ color: 0xcfe6f0, transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.1, depthWrite: false });
   at(g, box(1.2, 0.6, 0.6, glass), 0, 1.1, 0);
+  // Метална рамка по ръбовете на стъклото и табелка отпред — така витрината се познава като витрина.
+  const fr = col(0x9a9ea4, { metal: 0.7, rough: 0.35 });
+  for (const x of [-0.6, 0.6]) for (const z of [-0.3, 0.3]) at(g, box(0.025, 0.6, 0.025, fr), x, 1.1, z);
+  for (const y of [0.8, 1.4]) { for (const z of [-0.3, 0.3]) at(g, box(1.22, 0.025, 0.025, fr), 0, y, z); for (const x of [-0.6, 0.6]) at(g, box(0.025, 0.025, 0.62, fr), x, y, 0); }
+  const tag = paint(128, 32, (x, w, h) => { x.fillStyle = '#f4f1e6'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2a2a'; x.font = 'bold 20px Georgia'; x.textAlign = 'center'; x.fillText('МУЗЕЙ', w / 2, 23); });
+  at(g, box(0.34, 0.09, 0.01, tag), 0, 0.6, 0.305);
   const finds = new THREE.Group(); finds.position.y = 0.8; g.add(finds);
   at(finds, lathe([[0, 0], [0.08, 0], [0.12, 0.1], [0.08, 0.25], [0.05, 0.3], [0, 0.3]], col(0xb8703f, { rough: 0.8 }), 14), -0.35, 0, 0);
   const coin = cyl(0.07, 0.07, 0.015, GOLD(), 16); at(finds, coin, 0, 0.09, 0.05, Math.PI / 2 - 0.4);

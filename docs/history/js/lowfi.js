@@ -240,7 +240,7 @@ export function mountLowfi(container, objects = [], { onPick, onShow, setting: s
       // Отблизо (статия, поглед към сграда) етикетът не расте: смалява се според разстоянието до камерата.
       const lb = g.userData.label; lb.userData.base ||= lb.scale.clone();
       const d = stage.camera.position.distanceTo(lb.getWorldPosition(_v));
-      lb.scale.copy(lb.userData.base).multiplyScalar(Math.min(1, d / 7));
+      lb.scale.copy(lb.userData.base).multiplyScalar(Math.min(1, d / (narrow ? 14 : 7)));   // на телефон обичайното разстояние е по-голямо
     }
     for (const [id, r] of running) {
       r.t += dt / r.a.dur;

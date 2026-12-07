@@ -2197,3 +2197,35 @@ export function petition() {
   g.userData.act = (p) => m.userData.redraw(draw(p < 0.95 ? ease(seg(p, 0.05, 0.85)) * 1.0001 : 0));
   return g;
 }
+
+// (агент 1) Тракийски златен ритон: извит златен рог, който завършва отпред с глава на елен (като в Панагюрското съкровище).
+// Стои на поставка. При клик ритонът се накланя, сякаш от него се налива вино, и проблясва.
+export function rhyton() {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28, emissive: 0xffd070, emissiveIntensity: 0 });
+  at(g, box(0.5, 0.05, 0.26, DARKWOOD()), 0, 0.025, 0);
+  const holder = new THREE.Group(); holder.position.set(0, 0.05, 0); g.add(holder);
+  at(holder, box(0.03, 0.18, 0.03, DARKWOOD()), -0.1, 0.09, 0);
+  const horn = new THREE.Group(); horn.position.set(0.02, 0.12, 0); holder.add(horn);
+  // Рогът: крива от широкия отвор горе вляво до тясната част долу вдясно.
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.12, 0.32, 0), new THREE.Vector3(-0.1, 0.18, 0), new THREE.Vector3(-0.02, 0.07, 0), new THREE.Vector3(0.1, 0.03, 0)]);
+  const N = 24, pts = curve.getPoints(N);
+  for (let i = 0; i < N; i++) {
+    const a = pts[i], b = pts[i + 1], r = 0.075 - 0.045 * (i / N);
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.97, r, a.distanceTo(b) * 1.15, 16, 1, i === 0), gold);
+    seg.position.copy(a).add(b).multiplyScalar(0.5); seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); horn.add(seg);
+  }
+  at(horn, tor(0.075, 0.01, gold, Math.PI * 2, 6, 24), -0.12, 0.325, 0, Math.PI / 2, 0, 0.1);   // устието
+  for (let i = 0; i < 3; i++) at(horn, tor(0.068 - i * 0.008, 0.006, gold, Math.PI * 2, 6, 20), -0.115 + i * 0.008, 0.27 - i * 0.04, 0, Math.PI / 2, 0, 0.2 + i * 0.2);   // пояси с украса
+  // Главата на елена с рога.
+  const head = new THREE.Group(); head.position.set(0.12, 0.04, 0); horn.add(head);
+  const skull = sph(0.045, gold, 12, 8); skull.scale.set(1.5, 0.9, 0.9); head.add(skull);
+  at(head, sph(0.025, gold, 10, 6), 0.07, -0.01, 0);
+  for (const z of [-0.02, 0.02]) {
+    at(head, cyl(0.006, 0.008, 0.1, gold, 5), -0.01, 0.07, z, 0, 0, -0.3);
+    at(head, cyl(0.005, 0.006, 0.05, gold, 5), 0.01, 0.1, z, 0, 0, 0.6);
+    at(head, cyl(0.004, 0.005, 0.04, gold, 5), -0.04, 0.11, z, 0, 0, -0.9);
+  }
+  g.userData.act = (p) => { const k = bump(p, 0.05, 0.95); horn.rotation.z = -0.5 * k; gold.emissiveIntensity = 0.35 * k; };
+  return g;
+}

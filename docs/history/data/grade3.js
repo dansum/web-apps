@@ -20,7 +20,7 @@ export default {
           setting: "field",
           objects: [
             { id: "museum", model: "vitrine", label: "Музейна витрина", shape: "box", color: "#c8d6e0", pos: [-3, 0.6, 0], scale: [1.2, 1.2, 0.8], note: "В музея пазим предмети от миналото. Те са материални източници на знания." },
-            { id: "rhyton", model: "goldCup", label: "Тракийски златен ритон", shape: "cone", color: "#d4af37", pos: [-1, 0.6, 1.5], scale: 0.7, note: "Траките са умели майстори. Те изработват съдове от злато и сребро." },
+            { id: "rhyton", model: "rhyton", label: "Тракийски златен ритон", shape: "cone", color: "#d4af37", pos: [-1, 0.6, 1.5], scale: 0.7, note: "Траките са умели майстори. Те изработват съдове от злато и сребро." },
             { id: "tomb", model: "kazanlakTomb", label: "Тракийска гробница", shape: "sphere", color: "#8f7a5a", pos: [1, 0.5, -1.5], scale: 1.1, note: "Траките погребват владетелите си в гробници под могили." },
             { id: "plough", model: "plough", label: "Славянско рало", shape: "capsule", color: "#8b5a2b", pos: [2.5, 0.3, 1.5], scale: [0.4, 1.2, 0.4], note: "Славяните са земеделци. Те орат земята с рало." },
             { id: "yurt", model: "yurt", label: "Прабългарска юрта", shape: "cone", color: "#e0d2b4", pos: [3.3, 0.7, -1], scale: 1, note: "Древните българи са конници и скотовъдци. Някои живеят в юрти." }
