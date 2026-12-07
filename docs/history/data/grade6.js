@@ -20,7 +20,7 @@ export default {
           setting: "field",
           objects: [
             { id: "huns", model: "rider", label: "Конник от степите", shape: "capsule", color: "#5a3e2b", pos: [-3.2, 0.6, 0], scale: [0.6, 1.2, 0.6], note: "През 375 г. хуните нахлуват в Европа и раздвижват много народи." },
-            { id: "sophia", model: "church", label: "Църквата „Св. София“", shape: "sphere", color: "#c9b28a", pos: [-1, 0.9, -1.4], scale: [1.4, 1, 1.4], note: "„Св. София“ в Константинопол е построена при император Юстиниан I." },
+            { id: "sophia", model: "hagiaSophia", label: "Църквата „Св. София“", shape: "sphere", color: "#c9b28a", pos: [-1, 0.9, -1.4], scale: [1.4, 1, 1.4], note: "„Св. София“ в Константинопол е построена при император Юстиниан I." },
             { id: "crown", model: "crownImperial", label: "Короната на Карл Велики", shape: "torus", color: "#d4af37", pos: [0.8, 0.8, 1.4], scale: 0.5, note: "През 800 г. Карл Велики е коронясан за император в Рим." },
             { id: "madara", model: "madaraRelief", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [2.6, 1.2, -1], scale: 1.4, note: "Мадарският конник е от началото на VIII век. Той е под закрилата на ЮНЕСКО." },
             { id: "book", model: "book", label: "Старобългарска книга", shape: "box", color: "#7a4a2a", pos: [3.2, 0.3, 1.6], scale: [0.8, 0.25, 0.6], note: "При Симеон в Преслав и Охрид се създават и превеждат много книги." }
@@ -124,7 +124,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "sophia", model: "church", label: "Църквата „Св. София“", shape: "sphere", color: "#c9b28a", pos: [-2.8, 1, 0], scale: [1.6, 1.1, 1.6], note: "Храмът „Св. София“ е завършен през 537 г. Куполът му е чудо на строителството." },
+              { id: "sophia", model: "hagiaSophia", label: "Църквата „Св. София“", shape: "sphere", color: "#c9b28a", pos: [-2.8, 1, 0], scale: [1.6, 1.1, 1.6], note: "Храмът „Св. София“ е завършен през 537 г. Куполът му е чудо на строителството." },
               { id: "code", model: "book", label: "Сборникът със закони на Юстиниан", shape: "box", color: "#7a2e3a", pos: [-0.6, 0.3, 1.4], scale: [0.8, 0.3, 1], note: "Юстиниан събира римските закони в един сборник. Той влияе на правото в Европа и днес." },
               { id: "mosaic", model: "mosaic", label: "Мозайка с императора", shape: "plane", color: "#d4af37", pos: [0.8, 1.2, -1.4], scale: 1.2, note: "Мозайката в Равена показва Юстиниан с ореол – знак, че властта му е от Бога." },
               { id: "walls", model: "wall", label: "Стените на Константинопол", shape: "box", color: "#a89f8f", pos: [2.6, 0.7, 1], scale: [2, 1.4, 0.4], note: "Константинопол е столицата на Византия и най-големият град в Европа." },
@@ -272,10 +272,10 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "glagolitic", model: "scroll", label: "Свитък с глаголица", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Константин-Кирил създава глаголицата за мисията във Великоморавия (863 г.)." },
+              { id: "glagolitic", model: "scrollGlagolitic", label: "Свитък с глаголица", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Константин-Кирил създава глаголицата за мисията във Великоморавия (863 г.)." },
               { id: "ohrid", model: "scriptorium", label: "Охридската книжовна школа", shape: "box", color: "#bfb8a8", pos: [-1, 0.6, -1.4], scale: [1.2, 1, 0.8], note: "В Охрид Климент обучава хиляди ученици." },
-              { id: "preslav", model: "scriptorium", label: "Преславската книжовна школа", shape: "box", color: "#c9b28a", pos: [0.8, 0.6, 1.3], scale: [1.2, 1, 0.8], note: "В Преслав работят Йоан Екзарх, Константин Преславски и Черноризец Храбър." },
-              { id: "hrabar", model: "book", label: "Съчинението „За буквите“", shape: "box", color: "#7a4a2a", pos: [2.6, 0.3, -1], scale: [0.7, 0.25, 0.9], note: "Черноризец Храбър защитава славянската писменост в съчинението „За буквите“." },
+              { id: "preslav", model: "rotunda", label: "Преславската книжовна школа", shape: "box", color: "#c9b28a", pos: [0.8, 0.6, 1.3], scale: [1.2, 1, 0.8], note: "В Преслав работят Йоан Екзарх, Константин Преславски и Черноризец Храбър." },
+              { id: "hrabar", model: "letterBook", label: "Съчинението „За буквите“", shape: "box", color: "#7a4a2a", pos: [2.6, 0.3, -1], scale: [0.7, 0.25, 0.9], note: "Черноризец Храбър защитава славянската писменост в съчинението „За буквите“." },
               { id: "rus", model: "book", label: "Книга, стигнала до Киевска Рус", shape: "box", color: "#a0522d", pos: [3.2, 0.3, 1.6], scale: [0.7, 0.25, 0.9], note: "След покръстването на Русия (988 г.) там се четат книги, писани в България." }
             ]
           },

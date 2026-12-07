@@ -2242,3 +2242,53 @@ export function rhyton() {
   g.userData.act = (p) => { const k = bump(p, 0.05, 0.95); horn.rotation.z = -0.5 * k; gold.emissiveIntensity = 0.35 * k; };
   return g;
 }
+// (агент 2) „Св. София“ в Константинопол (537 г.): квадратна сграда, огромен плосък купол на барабан с прозорци,
+// два полукупола отпред и отзад, тежки подпори. Без минаретата – те са добавени след 1453 г.
+// При клик камерата отива до храма, а прозорците под купола светват, сякаш куполът „виси“ на светлина.
+export function hagiaSophia() {
+  const g = new THREE.Group();
+  const wall = col(0xd9b08c, { rough: 0.9 }), roof = col(0x8e9aa4, { rough: 0.6 }), dark = col(0x3a2c22);
+  at(g, box(1.9, 0.6, 2.3, wall), 0, 0.3, 0);                              // основна сграда
+  at(g, box(2.4, 0.38, 1.9, wall), 0, 0.19, 0);                               // ниски странични кораби
+  for (const [x, z] of [[-0.75, -0.75], [0.75, -0.75], [-0.75, 0.75], [0.75, 0.75]]) at(g, box(0.4, 0.85, 0.4, wall), x, 0.425, z);   // подпори
+  at(g, cyl(0.62, 0.64, 0.16, wall, 28), 0, 0.68, 0);                       // барабан
+  const glow = new THREE.MeshStandardMaterial({ color: 0x3a2c22, emissive: 0xffe2a0, emissiveIntensity: 0, roughness: 0.6 });
+  for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; const w = box(0.07, 0.09, 0.02, glow); at(g, w, Math.sin(a) * 0.635, 0.69, Math.cos(a) * 0.635, 0, a, 0); }
+  const dome = new THREE.Mesh(G('hsDome', () => new THREE.SphereGeometry(0.64, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2)), roof); dome.scale.y = 0.5; at(g, dome, 0, 0.76, 0);
+  at(g, cyl(0.02, 0.03, 0.12, col(0xd4af37, { metal: 0.8, rough: 0.3 }), 8), 0, 1.14, 0);   // връх на купола
+  for (const s of [-1, 1]) {   // полукуполи отпред и отзад
+    const half = new THREE.Mesh(G('hsHalf', () => new THREE.SphereGeometry(0.5, 20, 8, 0, Math.PI, 0, Math.PI / 2)), roof);
+    half.scale.y = 0.5; g.add(half); half.position.set(0, 0.6, s * 0.6); half.rotation.y = s > 0 ? 0 : Math.PI;
+  }
+  // Храмът е обърнат с дългата страна към зрителя: така се виждат куполът и двата полукупола един до друг.
+  for (const s of [-1, 0, 1]) at(g, box(0.02, s ? 0.24 : 0.3, s ? 0.16 : 0.24, dark), -1.21, s ? 0.12 : 0.15, s * 0.5);   // врати
+  g.rotation.y = Math.PI / 2;
+  g.userData.act = (p, ctx) => { ctx?.look?.(p); glow.emissiveIntensity = 0.9 * bump(p, 0.2, 0.8); };
+  return g;
+}
+// (агент 2) „За буквите“: отворена книга на аналой; вляво заглавие „О писменехъ“, вдясно големи букви.
+// При клик буквите светват една след друга.
+export function letterBook() {
+  const g = new THREE.Group();
+  const L = ['А', 'Б', 'В', 'Г', 'Д', 'Е'];
+  const draw = (k) => (x, w, h) => {
+    x.fillStyle = '#efe3c2'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#c9b88e'; x.fillRect(w / 2 - 2, 0, 4, h);
+    x.fillStyle = '#8e1b24'; x.textAlign = 'center'; x.font = 'bold 22px Georgia, serif';
+    x.fillText('О ПИСМЕ-', w / 4, 52); x.fillText('НЕХЪ', w / 4, 80);
+    x.fillStyle = '#6a5a48'; for (let i = 0; i < 6; i++) x.fillRect(22, 104 + i * 14, w / 2 - 44 - (i * 13) % 20, 4);
+    const lit = Math.floor(k * (L.length + 1));
+    x.font = 'bold 46px Georgia, serif';
+    L.forEach((c, i) => { const cx = w * 0.62 + (i % 2) * w * 0.22, cy = 62 + Math.floor(i / 2) * 64;
+      if (i < lit) { x.fillStyle = 'rgba(255,210,90,0.8)'; x.fillRect(cx - 26, cy - 42, 52, 54); }
+      x.fillStyle = i < lit ? '#8e1b24' : '#2a2218'; x.fillText(c, cx, cy); });
+  };
+  const m = paint(256, 220, draw(0));
+  at(g, cyl(0.025, 0.035, 0.34, DARKWOOD(), 8), 0, 0.17, -0.02);              // стойка на аналоя
+  at(g, box(0.26, 0.02, 0.18, DARKWOOD()), 0, 0.01, -0.02);
+  const top = new THREE.Group(); top.position.set(0, 0.36, 0); top.rotation.x = -0.55; g.add(top);
+  at(top, box(0.48, 0.02, 0.34, col(0x5a2a1a, { rough: 0.7 })), 0, 0, 0);    // корица
+  const pages = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.32), m); pages.rotation.x = -Math.PI / 2; pages.position.y = 0.012; top.add(pages);
+  g.userData.act = (p) => m.userData.redraw(draw(p < 0.95 ? ease(seg(p, 0.05, 0.85)) * 1.0001 : 0));
+  return g;
+}
