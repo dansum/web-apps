@@ -1031,6 +1031,11 @@ export function idCard(kind = 'idcard') {
     card.position.set(0.1, 0.006, 0.06);
   }
   g.userData.act = (p) => { card.userData.y0 ??= card.position.y; card.position.y = card.userData.y0 + 0.12 * bump(p); card.rotation.z = Math.PI * 2 * ease(seg(p, 0.1, 0.9)); };
+  // Документите стоят на ниска поставка, наклонени към зрителя, за да се виждат отдалеч (както вестника).
+  const tilt = new THREE.Group(); while (g.children.length) tilt.add(g.children[0]);
+  tilt.rotation.x = 0.9; tilt.position.set(0, 0.14, 0.02); g.add(tilt);
+  at(g, box(0.4, 0.03, 0.06, WOOD()), 0, 0.015, 0.14);
+  at(g, box(0.02, 0.2, 0.02, WOOD()), 0, 0.1, -0.08, -0.5, 0, 0);
   return g;
 }
 // Златната плоча на „Вояджър“ в рамка.
@@ -2286,9 +2291,41 @@ export function letterBook() {
   const m = paint(256, 220, draw(0));
   at(g, cyl(0.025, 0.035, 0.34, DARKWOOD(), 8), 0, 0.17, -0.02);              // стойка на аналоя
   at(g, box(0.26, 0.02, 0.18, DARKWOOD()), 0, 0.01, -0.02);
-  const top = new THREE.Group(); top.position.set(0, 0.36, 0); top.rotation.x = -0.55; g.add(top);
+  const top = new THREE.Group(); top.position.set(0, 0.38, 0); top.rotation.x = 0.8; g.add(top);   // наклонена към зрителя
   at(top, box(0.48, 0.02, 0.34, col(0x5a2a1a, { rough: 0.7 })), 0, 0, 0);    // корица
   const pages = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.32), m); pages.rotation.x = -Math.PI / 2; pages.position.y = 0.012; top.add(pages);
   g.userData.act = (p) => m.userData.redraw(draw(p < 0.95 ? ease(seg(p, 0.05, 0.85)) * 1.0001 : 0));
+  return g;
+}
+// (агент 1) Писмо от фронта: плик с марка и печат, изправен на дървена стойка. При клик листът излиза от плика
+// и се вижда почеркът: „Мили мои, жив и здрав съм…“.
+export function frontLetter() {
+  const g = new THREE.Group();
+  const paper = col(0xeadfc4, { rough: 0.9 });
+  at(g, box(0.5, 0.04, 0.2, DARKWOOD()), 0, 0.02, 0);                                   // стойка
+  at(g, box(0.5, 0.06, 0.03, DARKWOOD()), 0, 0.07, 0.07);
+  const env = new THREE.Group(); env.position.set(0, 0.04, 0); env.rotation.x = -0.25; g.add(env);
+  const front = paint(256, 160, (x, w, h) => {
+    x.fillStyle = '#e3d3ad'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#b9a57a'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 0); x.lineTo(w / 2, h * 0.55); x.lineTo(w, 0); x.stroke();
+    x.fillStyle = '#b8323a'; x.fillRect(w - 52, 12, 38, 44);                              // марка
+    x.fillStyle = '#f4e6c8'; x.fillRect(w - 47, 17, 28, 34);
+    x.fillStyle = '#b8323a'; x.font = 'bold 16px Georgia, serif'; x.textAlign = 'center'; x.fillText('10', w - 33, 40);
+    x.strokeStyle = 'rgba(40,40,70,0.75)'; x.lineWidth = 3; x.beginPath(); x.arc(w - 62, 50, 22, 0, Math.PI * 2); x.stroke();   // печат
+    x.fillStyle = '#2b2f55'; x.font = 'italic 20px Georgia, serif'; x.textAlign = 'left';
+    x.fillText('До семейството', 40, 110); x.fillText('с. Горно село', 60, 136);
+  });
+  const envMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.29), front); envMesh.position.set(0, 0.17, 0.006); env.add(envMesh);
+  at(env, box(0.46, 0.29, 0.008, paper), 0, 0.17, -0.002);
+  const sheetMat = paint(200, 240, (x, w, h) => {
+    x.fillStyle = '#f6efdc'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#2b2f55'; x.font = 'italic 22px Georgia, serif'; x.fillText('Мили мои,', 18, 36);
+    x.font = 'italic 17px Georgia, serif'; x.fillText('жив и здрав съм.', 18, 66); x.fillText('Не се тревожете.', 18, 92);
+    x.strokeStyle = 'rgba(43,47,85,0.6)'; x.lineWidth = 2;
+    for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(18, 122 + i * 18); x.lineTo(w - 20 - (i * 23) % 50, 122 + i * 18); x.stroke(); }
+  });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.43), sheetMat); env.add(sheet);
+  const y0 = 0.19, y1 = 0.42; sheet.position.set(0, y0, -0.008);
+  g.userData.act = (p) => { const k = ease(bump(p, 0.05, 0.95)); sheet.position.y = y0 + (y1 - y0) * k; sheet.position.z = -0.008 + 0.03 * k; };
   return g;
 }

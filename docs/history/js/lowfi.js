@@ -192,6 +192,7 @@ export function mountLowfi(container, objects = [], { onPick, onShow, setting: s
   // Действие при клик: p от 0 до 1 за dur секунди. ctx дава пътя до изкопа, копаенето и погледа отблизо.
   const running = new Map();
   const _v = new THREE.Vector3();
+  let spotId = null;   // предметът, към който сочи стъпката на статията
   let looking = 0, lookHome = null;   // колко сгради се разглеждат отблизо и откъде тръгна камерата
   function play(id) {
     const a = acts.get(id), g = roots.get(id);
@@ -234,7 +235,8 @@ export function mountLowfi(container, objects = [], { onPick, onShow, setting: s
     for (const [id, g] of roots) {
       const m = g.userData.label?.material; if (!m) continue;
       // Когато камерата разглежда сграда отблизо, етикетите се скриват: отблизо са огромни, а името е в балончето.
-      const want = looking ? 0 : running.size && !running.has(id) ? 0.15 : 1;
+      // В статия стъпката сочи един предмет: етикетите на другите избледняват (на телефон се скриват), за да не се режат под балончето.
+      const want = looking ? 0 : running.size && !running.has(id) ? 0.15 : spotId && spotId !== id ? (narrow ? 0 : 0.25) : 1;
       m.transparent = true; m.opacity += (want - m.opacity) * Math.min(1, dt * 8);
       const lm = g.userData.leader?.material; if (lm) lm.opacity = 0.8 * m.opacity;
       // Отблизо (статия, поглед към сграда) етикетът не расте: смалява се според разстоянието до камерата.
@@ -252,6 +254,7 @@ export function mountLowfi(container, objects = [], { onPick, onShow, setting: s
 
   let open = null;
   function show(id) {
+    spotId = null;
     if (open) { open.remove(); open = null; }
     const o = objects.find((x) => x.id === id);
     const g = roots.get(id);
@@ -282,6 +285,7 @@ export function mountLowfi(container, objects = [], { onPick, onShow, setting: s
   return {
     stage,
     show,
+    spot(id) { spotId = id || null; },
     setPickMode(on) {
       pickMode = on;
       list?.classList.toggle('picking', !!on);

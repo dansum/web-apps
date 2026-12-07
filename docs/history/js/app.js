@@ -395,6 +395,7 @@ function renderArticle(id) {
     view.querySelector('.next').textContent = last ? 'Готово ✔' : 'Напред →';
     if (bub) { bub.remove(); bub = null; }
     const o = objects.find((x) => x.id === s.focus);
+    lf?.spot(o?.id);
     if (lf && o) {
       const g = lf.stage.scene.children.find((c) => c.userData.pickId === o.id);
       if (g) {
