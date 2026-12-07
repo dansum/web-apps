@@ -268,7 +268,6 @@ const LIB = {
   column: ['architecture', 'column', ['doric', { h: 1 }], 1.8, G, 'look'],
   inscribedColumn: ['bulgar', 'inscribedColumn', [], 1.8, G, 'look'],
   mound: ['roman', 'mound', [1.2, 0.6], 2.2, G, 'look'],
-  tribune: ['prehod', 'tribune', [], 2.2, G, 'look'],
   roundTable: ['prehod', 'roundTableHall', [], 2.4, G, 'look'],
   negTable: ['home', 'table', [], 1.8, G, 'look'],
   stall: ['thrace', 'stall', [], 2.0, G, 'look'],
@@ -293,7 +292,8 @@ const LIB = {
   cart: ['medieval', 'cart', [], 2.0, G, 'drive'],
   truck: ['prehod', 'truck', [], 2.2, G, 'drive'],
   tank: ['war', 'tank', [], 2.2, G, 'drive'],
-  plane: ['war', 'biplane', [], 2.2, G, 'drive'],
+  plane: ['war', 'biplane', [{ roundel: [] }], 2.2, G, 'drive'],   // без опознавателен знак (кръгът беше британски)
+  planeBG: ['war', 'biplane', [{ roundel: [] }], 2.2, G, 'drive'],   // самолет без чужд опознавателен знак (български летци, 1912 г.)
   steamRocket: ['industrial', 'rocket', [], 2.2, G, 'drive'],   // локомотивът „Ракета“ на Стивънсън
   ruinWall: ['city', 'ruinWall', [2.4, { h: 1.2, t: 0.3 }], 2.4, G, 'look'],
   cafe: ['city', 'cafeTable', [], 1.4, G, 'look'],
@@ -549,6 +549,24 @@ const LIB = {
   estates: ['props', 'estates', [], 0.9, T, 'self'],
   divan: ['props', 'divan', [], 1.0, T, 'self'],
   planChart: ['props', 'planChart', [], 0.8, T, 'self'],
+  amendment13: ['props', 'charter', ['us13'], 1.0, T, 'self'],   // 13-ата поправка: лист с печат на стойка
+  synodikon: ['props', 'charter', ['boril'], 1.0, T, 'self'],     // Синодикът на цар Борил (1211 г.)
+  udhr: ['props', 'charter', ['udhr'], 1.0, T, 'self'],           // Всеобщата декларация за правата на човека (1948 г.)
+  parisTreaty: ['props', 'charter', ['paris'], 1.0, T, 'self'],   // Парижкият мирен договор (1947 г.), с печатите на страните
+  bookUN: ['medieval', 'book', [0x2a5a9a], 0.8, T, 'open'],      // синя книга (Уставът на ООН)
+  bookGreen: ['medieval', 'book', [0x2f5a3a], 0.8, T, 'open'],   // книга със зелена корица (за да се различава от съседна)
+  bookRed: ['medieval', 'book', [0xb02a2a], 0.7, T, 'open'],     // червена книжка (напр. дневник)
+  edictNantes: ['props', 'charter', ['nantes'], 1.0, T, 'self'],
+  hattTanzimat: ['props', 'charter', ['tanzimat'], 1.0, T, 'self'],
+  fermanExarchate: ['props', 'charter', ['ferman'], 1.0, T, 'self'],
+  nurembergLaws: ['props', 'charter', ['nuremberg'], 1.0, T, 'self'],
+  manifesto1908: ['props', 'charter', ['manifest'], 1.0, T, 'self'],
+  saintsIcon: ['props', 'saintsIcon', [], 0.9, T, 'self'],        // икона на Кирил и Методий, „Съпокровители на Европа“
+  // Конституции с вярно заглавие и година (constitution е само за тази от 1991 г.).
+  constitution1879: ['props', 'constitutionBook', ['1879'], 1.2, T, 'self'],
+  constitution1947: ['props', 'constitutionBook', ['1947'], 1.2, T, 'self'],
+  constitution1971: ['props', 'constitutionBook', ['1971'], 1.2, T, 'self'],
+  constitutionUS: ['props', 'constitutionBook', ['us'], 1.2, T, 'self'],
   flagsBalkan: ['landmarks', 'flagRow', ['balkans'], 2.4, G, 'self'],
   cottonField: ['landmarks', 'field', ['cotton'], 2.6, G, 'self'],
   jerusalem: ['landmarks', 'domeCity', [], 2.6, G, 'self'],
@@ -558,6 +576,56 @@ const LIB = {
   tribune: ['landmarks', 'tribune', [], 2.4, G, 'self'],
   trench: ['landmarks', 'trench', [], 2.4, G, 'self'],
   gdanskGate: ['landmarks', 'shipyardGate', [], 2.4, G, 'self'],
+  // сгради и паметници, които трябва да се различават (бележки на тестерите)
+  inscribedGreek: ['landmarks', 'inscribed', ['greek'], 1.8, G, 'self'],          // колона с гръцки надпис (Омуртаг)
+  inscribedCyrillic: ['landmarks', 'inscribed', ['cyrillic'], 1.8, G, 'self'],    // колона с кирилски надпис (Иван Асен II, 1230 г.)
+  milestone: ['landmarks', 'inscribed', ['latin'], 1.5, G, 'self'],               // римски пътен камък с латински надпис
+  reichstag: ['landmarks', 'reichstag', [], 2.6, G, 'self'],
+  stockExchange: ['landmarks', 'finance', ['exchange'], 2.4, G, 'self'],
+  bank: ['landmarks', 'finance', ['bank'], 1.8, G, 'self'],
+  euParliament: ['landmarks', 'euBuilding', ['parliament'], 2.4, G, 'self'],
+  euCourt: ['landmarks', 'euBuilding', ['court'], 2.4, G, 'self'],
+  colonnade: ['landmarks', 'colonnade', [], 2.0, G, 'self'],
+  twistedColumn: ['landmarks', 'twistedColumn', [], 1.8, G, 'self'],
+  steamer: ['landmarks', 'steamer', [], 2.6, G, 'self'],          // речен параход с колела (напр. „Радецки“)
+  priceStall: ['landmarks', 'priceStall', [], 2.0, G, 'self'],    // сергия с цени, които растат (инфлация)
+  suez: ['landmarks', 'water', ['suez'], 2.8, G, 'self'],         // прав канал в пустинята
+  bosphorus: ['landmarks', 'water', ['bosphorus'], 2.8, G, 'self'], // проток с град (купол и минаре) на брега
+  shipkaMonument: ['landmarks', 'shipkaMonument', [], 2.4, G, 'self'],   // Паметникът на свободата на Шипка: кула с лъв
+  queue: ['landmarks', 'queue', [], 2.2, G, 'self'],                     // опашка от четирима души пред врата „ХЛЯБ“
+  westminster: ['landmarks', 'westminster', [], 2.6, G, 'self'],         // Английският парламент (стар вид, без Биг Бен) – до XIX в.
+  westminsterClock: ['landmarks', 'westminster', [{ clock: true }], 2.6, G, 'self'],   // с часовниковата кула – от 1859 г.
+  versailles: ['landmarks', 'versailles', [], 2.6, G, 'self'],           // дворецът Версай
+  ballotPaper: ['props', 'ballotPaper', [], 0.8, T, 'self'],          // (агент 2) бюлетина от референдума 1946 г.
+  madaraRelief: ['props', 'madaraRelief', [], 2.4, G, 'self'],        // (агент 2) Мадарският конник — релеф в скала
+  sermon: ['props', 'sermon', [], 1.0, T, 'self'],                    // (агент 2) папата проповядва пред хора (Клермон)
+  folkSinger: ['props', 'folkSinger', [], 0.9, T, 'self'],            // (агент 2) народен певец; при клик излитат знаци ♪
+  haidutCamp: ['props', 'haidutCamp', [], 2.4, G, 'self'],            // (агент 2) хайдушко леговище: пещера в скала, огън, борове
+  petition: ['props', 'petition', [], 1.1, T, 'self'],                // (агент 2) писмо с много подписи на стойка (43-мата депутати)
+  hagiaSophia: ['props', 'hagiaSophia', [], 2.8, G, 'self'],          // (агент 2) „Св. София“ в Константинопол, без минарета
+  letterBook: ['props', 'letterBook', [], 0.9, T, 'self'],            // (агент 2) „За буквите“: книга на аналой с големи букви
+  thracianHorseman: ['props', 'thracianHorseman', [], 0.9, T, 'self'], // (агент 1) оброчна плочка с Тракийския конник
+  kazanlakTomb: ['props', 'kazanlakTomb', [], 2.4, G, 'self'],         // (агент 1) Казанлъшката гробница: могила с вход и фриз
+  scrollGlagolitic: ['props', 'alphabetScroll', ['glagolitic'], 0.95, T, 'self'], // (агент 1) свитък с Ⰰ Ⰱ Ⰲ Ⰳ
+  scrollCyrillic: ['props', 'alphabetScroll', ['cyrillic'], 0.95, T, 'self'],     // (агент 1) свитък с А Б В Г
+  cuneiformTablet: ['props', 'writingTablet', ['cuneiform'], 0.6, T, 'self'],     // (агент 1) глинена плочка с клинове
+  rosettaStone: ['props', 'writingTablet', ['rosetta'], 0.85, T, 'self'],         // (агент 1) Розетският камък: три пояса писмо
+  phoenicianTablet: ['props', 'writingTablet', ['phoenician'], 0.75, T, 'self'],  // (агент 1) финикийски букви и звуците им
+  townHall: ['landmarks', 'townHall', [], 2.2, G, 'self'],          // (агент 1) кметство с часовник и табела „ОБЩИНА“
+  presidency: ['landmarks', 'presidency', [], 2.4, G, 'self'],      // (агент 1) президентство с гвардейци
+  councilHall: ['landmarks', 'councilHall', [], 2.0, G, 'self'],    // (агент 1) заседание на общинския съвет
+  scribeSchool: ['landmarks', 'mudbrickSchool', [], 2.2, G, 'self'], // (агент 1) училище за писари от кирпич
+  riverNile: ['landmarks', 'rivers', ['nile'], 2.6, G, 'self'],      // (агент 1) Нил с делта
+  riversMeso: ['landmarks', 'rivers', ['mesopotamia'], 2.6, G, 'self'], // (агент 1) Тигър и Ефрат с ниви между тях
+  timelineBG3: ['props', 'timeline', ['bg3'], 1.4, T, 'self'],      // (агент 1) линия на времето с 681, 864 и 1878 г.
+  twoTablets: ['props', 'twoTablets', [], 0.75, T, 'self'],         // (агент 1) скрижалите: две плочи с I–X
+  anubis: ['props', 'anubis', [], 0.9, T, 'self'],                  // (агент 1) Анубис: черен чакал върху кутия
+  memorial: ['landmarks', 'memorialObelisk', [], 2.0, G, 'self'],      // (агент 1) паметник на загиналите: обелиск с имена
+  flagSamara1876: ['landmarks', 'flag', ['samara1876'], 2.4, G, 'self'], // (агент 1) Самарското знаме с верните цветове
+  rilaMonastery: ['landmarks', 'rilaMonastery', [], 2.6, G, 'self'],   // (агент 1) Рилският манастир: двор, църква, кула
+  phalanx: ['landmarks', 'phalanx', [], 2.2, G, 'self'],               // (агент 1) македонска фаланга с дълги копия
+  rhyton: ['props', 'rhyton', [], 0.8, T, 'self'],                     // (агент 1) златен ритон с глава на елен
+  frontLetter: ['props', 'frontLetter', [], 0.9, T, 'self'],           // (агент 1) плик с марка; листът излиза при клик
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

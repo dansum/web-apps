@@ -35,7 +35,7 @@ function geometryFor(shape) {
   }
 }
 
-export function mountLowfi(container, objects = [], { onPick, setting: settingName = null } = {}) {
+export function mountLowfi(container, objects = [], { onPick, onShow, setting: settingName = null } = {}) {
   // На тесен екран (телефон) камерата е по-назад, за да се виждат всички обекти.
   const narrow = (container.clientWidth || 800) < 560;
   // Среда (scene.setting): истинско място с маса; иначе — кръгла платформа.
@@ -88,7 +88,8 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       const TALL = setting?.tableMaxH || 99;
       if (place === 'table') { const h = new THREE.Box3().setFromObject(mesh).getSize(new THREE.Vector3()).y; if (h > TALL) mesh.scale.multiplyScalar(TALL / h); }
       g.add(mesh);
-      const label = labelSprite(o.label || o.id, { size: place === 'ground' ? 0.42 : 0.3 });   // отзад е по-далеч, затова етикетът е по-голям
+      // Отзад е по-далеч, затова етикетът е по-голям. На телефон камерата е по-далеч и етикетите са още по-едри.
+      const label = labelSprite(o.label || o.id, { size: (place === 'ground' ? 0.42 : 0.3) * (narrow && place ? 1.6 : 1) });
       g.add(label);
       g.userData.label = label;
       g.userData.still = !!place;   // в среда предметите не подскачат и не се въртят сами
@@ -110,13 +111,14 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
   function finish(g) {
     g.userData.baseY = g.position.y;
     g.userData.top = g.userData.label.position.y + 0.25;
-    addHitBox(g, 0.7);
+    addHitBox(g, narrow ? 1.2 : 0.7);   // на телефон малките предмети имат по-голяма невидима зона за докосване
   }
   // Подрежда реда по истинската ширина на всеки предмет, с празно място между тях.
   // Ако не се събират (на масата — до MAXW м), всички се смаляват еднакво. Така нищо не се застъпва.
   function layoutRow(list, place) {
     if (!list.length) return;
-    const GAP = place === 'table' ? 0.35 : 0.6, MAXW = place === 'table' ? 6.6 : 17;
+    // На телефон редът отзад е по-тесен, за да не излизат крайните сгради и етикетите им от кадъра.
+    const GAP = place === 'table' ? 0.35 : 0.6, MAXW = place === 'table' ? 6.6 : narrow ? 12 : 17;
     const at = place === 'table' ? setting.tableAt(0, 1) : setting.groundAt(0, 1);
     const sizeOf = (g) => new THREE.Box3().setFromObject(g.children[0]).getSize(new THREE.Vector3());
     // На масата предметите се завъртат при клик, затова мястото им е колкото кръга, който описват.
@@ -128,6 +130,14 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       for (const g of list) g.children[0].scale.multiplyScalar(f);
       ws = list.map(widthOf);
     }
+    // Ако на реда има място, всеки предмет получава поне ширината на етикета си.
+    // Така етикетите стоят един до друг, точно над предметите, а не на етажи.
+    const ls = list.map((g) => g.userData.label.scale.x + 0.15);
+    const slots = ws.map((w, j) => Math.max(w, ls[j]));
+    // Етикетите може да излизат малко извън масата; важно е самите предмети да са на нея.
+    const S = slots.reduce((a, w) => a + w, 0) + GAP * (list.length - 1);
+    const inside = S <= MAXW || (-S / 2 + (slots[0] + ws[0]) / 2 >= -MAXW / 2 && S / 2 - (slots[slots.length - 1] + ws[ws.length - 1]) / 2 <= MAXW / 2);
+    if (inside) ws = slots;
     // Ако има място, разстоянието между предметите е по-голямо (до 1 м на масата, до 1,6 м на земята).
     const sum = ws.reduce((a, w) => a + w, 0), k = list.length;
     const gap = k > 1 ? Math.min(Math.max(GAP, (MAXW * 0.85 - sum) / (k - 1)), place === 'table' ? 1.0 : 1.6) : 0;
@@ -144,18 +154,45 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       let y = box.max.y + 0.35;
       while (placed.some(([l, r, yy]) => cx - lw / 2 < r && cx + lw / 2 > l && Math.abs(yy - (g.position.y + y)) < label.scale.y + 0.08)) y += label.scale.y + 0.12;
       label.position.y = y;
+      // Качен етикет се свързва с предмета с тънка линия, за да не изглежда, че е на съседа.
+      if (y > box.max.y + 0.4) {
+        const y0 = box.max.y + 0.04, y1 = y - label.scale.y / 2;
+        const line = new THREE.Mesh(new THREE.BoxGeometry(0.022, y1 - y0, 0.022), new THREE.MeshBasicMaterial({ color: 0x5a6b7d, transparent: true, opacity: 0.8 }));
+        line.position.set(c.x, (y0 + y1) / 2, label.position.z);
+        g.add(line); g.userData.leader = line;
+      }
       placed.push([cx - lw / 2, cx + lw / 2, g.position.y + y]);
       finish(g);
     });
   }
+  // Достъпност: под сцената има бутон за всеки предмет (работи с клавиатура и екранен четец),
+  // а текстът от балончето се прочита и в скрит ред. Платното има описание.
+  let list = null, live = null;
+  function buildList() {
+    const canvas = container.querySelector('canvas');
+    if (canvas) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `3D сцена: ${objects.map((o) => o.label || o.id).join(', ')}`); }
+    if (!container.parentElement) return;
+    list = document.createElement('div');
+    list.className = 'lowfi-list'; list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'Предметите в сцената');
+    for (const o of objects) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'lowfi-item'; b.textContent = o.label || o.id; b.dataset.id = o.id;
+      b.addEventListener('click', () => clickObject(o.id));
+      list.appendChild(b);
+    }
+    live = document.createElement('p'); live.className = 'sr-only'; live.setAttribute('aria-live', 'polite');
+    container.after(list, live);
+  }
   let disposed = false;
   const ready = loadModels(objects.map((o) => o.model).filter(Boolean))
     .catch((e) => console.error(e))
-    .then(() => { if (!disposed) build(); });
+    .then(() => { if (!disposed) { build(); buildList(); } });
   container.__ready = ready;
 
   // Действие при клик: p от 0 до 1 за dur секунди. ctx дава пътя до изкопа, копаенето и погледа отблизо.
   const running = new Map();
+  const _v = new THREE.Vector3();
+  let spotId = null;   // предметът, към който сочи стъпката на статията
   let looking = 0, lookHome = null;   // колко сгради се разглеждат отблизо и откъде тръгна камерата
   function play(id) {
     const a = acts.get(id), g = roots.get(id);
@@ -175,8 +212,10 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
         if (!back) {
           back = true;
           if (!looking++) lookHome = [stage.camera.position.toArray(), stage.controls.target.toArray()];
-          const c = new THREE.Box3().setFromObject(g.children[0]).getCenter(new THREE.Vector3());
-          stage.flyTo([c.x, c.y + 1.4, c.z + 3.6], [c.x, c.y, c.z], 0.9);
+          const bx = new THREE.Box3().setFromObject(g.children[0]), c = bx.getCenter(new THREE.Vector3());
+          const d = Math.max(3.6, bx.getSize(new THREE.Vector3()).length() * (narrow ? 1.5 : 1.1));   // цялата сграда в кадъра
+          c.y += bx.getSize(new THREE.Vector3()).y * 0.35;   // малко по-горе: над сградата е балончето
+          stage.flyTo([c.x, c.y + d * 0.4, c.z + d], [c.x, c.y, c.z], 0.9);
         } else if (p > 0.72 && back === true) {
           back = 'done';
           if (!--looking) stage.flyTo(lookHome[0], lookHome[1], 0.9);
@@ -195,8 +234,15 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
     // Докато предмет прави нещо, етикетите на другите избледняват, за да не го закриват.
     for (const [id, g] of roots) {
       const m = g.userData.label?.material; if (!m) continue;
-      const want = running.size && !running.has(id) ? 0.15 : 1;
+      // Когато камерата разглежда сграда отблизо, етикетите се скриват: отблизо са огромни, а името е в балончето.
+      // В статия стъпката сочи един предмет: етикетите на другите избледняват (на телефон се скриват), за да не се режат под балончето.
+      const want = looking ? 0 : running.size && !running.has(id) ? 0.15 : spotId && spotId !== id ? (narrow ? 0 : 0.25) : 1;
       m.transparent = true; m.opacity += (want - m.opacity) * Math.min(1, dt * 8);
+      const lm = g.userData.leader?.material; if (lm) lm.opacity = 0.8 * m.opacity;
+      // Отблизо (статия, поглед към сграда) етикетът не расте: смалява се според разстоянието до камерата.
+      const lb = g.userData.label; lb.userData.base ||= lb.scale.clone();
+      const d = stage.camera.position.distanceTo(lb.getWorldPosition(_v));
+      lb.scale.copy(lb.userData.base).multiplyScalar(Math.min(1, d / (narrow ? 14 : 7)));   // на телефон обичайното разстояние е по-голямо
     }
     for (const [id, r] of running) {
       r.t += dt / r.a.dur;
@@ -208,11 +254,14 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
 
   let open = null;
   function show(id) {
+    spotId = null;
     if (open) { open.remove(); open = null; }
     const o = objects.find((x) => x.id === id);
     const g = roots.get(id);
     if (!o || !g || !o.note) return;
     open = stage.bubble(g, `<b>${esc(o.label)}</b><br>${esc(o.note)}`, { lift: g.userData.top });
+    if (live) live.textContent = `${o.label}. ${o.note}`;
+    onShow?.(id);
   }
 
   stage.onHover((r) => {
@@ -236,8 +285,10 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
   return {
     stage,
     show,
+    spot(id) { spotId = id || null; },
     setPickMode(on) {
       pickMode = on;
+      list?.classList.toggle('picking', !!on);
       if (open) { open.remove(); open = null; }
     },
     flash(id, ok) {
@@ -250,6 +301,6 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       }
     },
     ready,
-    dispose() { disposed = true; stage.dispose(); },
+    dispose() { disposed = true; list?.remove(); live?.remove(); stage.dispose(); },
   };
 }

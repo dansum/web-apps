@@ -150,11 +150,12 @@ function outdoor(scene, { paved }) {
   }
   if (paved) {
     // Площад: улични лампи и пейка.
-    for (const x of [-6.2, 6.2]) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 8), mat(0x3a3f44)); pole.position.set(x, 1.3, 0.4); scene.add(pole);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mat(0xfff3cf, { emissive: 0x554422 })); lamp.position.set(x, 2.65, 0.4); scene.add(lamp);
+    // Лампите са отпред, встрани от масата: така не застават пред сградите отзад (и на телефон).
+    for (const x of [-4.7, 4.7]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 8), mat(0x3a3f44)); pole.position.set(x, 1.3, 3.4); scene.add(pole);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mat(0xfff3cf, { emissive: 0x554422 })); lamp.position.set(x, 2.65, 3.4); scene.add(lamp);
     }
-    const bench = new THREE.Group(); bench.position.set(-5.2, 0, 2.8); scene.add(bench);
+    const bench = new THREE.Group(); bench.position.set(-6.4, 0, 2.8); scene.add(bench);
     const seat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.36), mat(0x8a5a2b)); seat.position.y = 0.42; bench.add(seat);
     const back = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 0.05), mat(0x8a5a2b)); back.position.set(0, 0.62, -0.16); bench.add(back);
     for (const x of [-0.5, 0.5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.3), mat(0x3a3f44)); l.position.set(x, 0.21, 0); bench.add(l); }
@@ -183,7 +184,37 @@ function outdoor(scene, { paved }) {
 const field = (scene) => outdoor(scene, { paved: false });
 const square = (scene) => outdoor(scene, { paved: true });
 
-const SETTINGS = { dig, field, square };
+// ---------- мемориал: за тежки теми (геноцид, лагери, репресии) ----------
+// Тих, сив кът: каменна настилка, ниска гранитна стена отзад, тъмни кипариси. Без пейки и лампи.
+// Предметите стоят на каменен постамент, а не на маса с покривка.
+function memorial(scene) {
+  const TABLE = 0.85;
+  const groundM = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (x, w, h) => {
+    x.fillStyle = '#8f8f8c'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(50,50,50,0.35)'; x.lineWidth = 2;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) x.strokeRect(c * 32, r * 32, 32, 32);
+  }, [20, 14]), roughness: 1 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), groundM); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const granite = mat(0x55585c);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(22, 1.6, 0.5), granite); wall.position.set(0, 0.8, -7.5); scene.add(wall);
+  for (const [x, z, s] of [[-9, -6.5, 1.1], [-7.4, -6.6, 0.9], [7.6, -6.6, 1], [9.2, -6.4, 1.2], [-10.5, -1, 1], [10.4, -1.2, 1.1]]) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.45 * s, 3.2 * s, 8), mat(0x2f4a35)); c.position.set(x, 1.6 * s, z); scene.add(c);
+  }
+  const plinth = new THREE.Group(); plinth.position.set(0, 0, 1.6); scene.add(plinth);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.12, 1.5), mat(0x6b6e72)); top.position.y = TABLE - 0.06; plinth.add(top);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(7.0, TABLE - 0.12, 1.2), mat(0x5c5f63)); body.position.y = (TABLE - 0.12) / 2; plinth.add(body);
+  return {
+    background: 0xc3c7cc,
+    cam: { wide: [[0, 5.8, 8.6], [0, 1.0, -1.7]], narrow: [[0, 9.2, 14.2], [0, 2.6, -2.6]] },
+    groundScale: 1.35,
+    tableMaxH: 1.1,
+    tableAt: rowAt(1.4, TABLE, 1.55),
+    groundAt: rowAt(3.1, 0, -3.4),
+    tick() {},
+  };
+}
+
+const SETTINGS = { dig, field, square, memorial };
 
 export function buildSetting(name, scene) {
   const f = SETTINGS[name];

@@ -165,10 +165,23 @@ export function water(kind = 'river') {
   const g = new THREE.Group();
   const wm = waterMat();
   const W = 3.2, D = kind === 'sea' ? 2.2 : 1.8;
-  at(g, box(W, 0.06, D, GRASS()), 0, 0.03, 0);
-  const geo = kind === 'lake' ? new THREE.CircleGeometry(0.9, 28) : new THREE.PlaneGeometry(W, kind === 'sea' ? D * 0.75 : kind === 'canal' ? 0.6 : 0.8);
+  // suez — прав канал в пустинята (пясък от двете страни); bosphorus — проток между два бряга с град (купол и минаре).
+  const desert = kind === 'suez';
+  at(g, box(W, 0.06, D, desert ? SAND() : GRASS()), 0, 0.03, 0);
+  const narrow = kind === 'canal' || kind === 'suez';
+  const geo = kind === 'lake' ? new THREE.CircleGeometry(0.9, 28) : new THREE.PlaneGeometry(W, kind === 'sea' ? D * 0.75 : narrow ? 0.6 : kind === 'bosphorus' ? 0.6 : 0.8);
   const surf = new THREE.Mesh(geo, wm); surf.rotation.x = -Math.PI / 2; surf.position.set(0, 0.065, kind === 'sea' ? -D * 0.12 : 0); g.add(surf);
-  if (kind === 'canal') for (const s of [-1, 1]) at(g, box(W, 0.1, 0.08, STONE()), 0, 0.08, s * 0.34);
+  if (narrow) for (const s of [-1, 1]) at(g, box(W, 0.1, 0.08, STONE()), 0, 0.08, s * 0.34);
+  if (desert) for (const [x, z] of [[-1.0, -0.65], [0.6, -0.7], [-0.3, 0.68], [1.1, 0.62]]) { const d = hill(0.35, 0.16, SAND(), x * 7 + 3, 8); d.scale.z = 0.5; at(g, d, x, 0.06, z); }
+  if (kind === 'bosphorus') {
+    for (const s of [-1, 1]) { const h = hill(0.8, 0.35, GRASS(), s + 3, 8); h.scale.set(1.7, 1, 0.5); at(g, h, s * 0.9, 0.06, s * 0.6); }
+    const town = new THREE.Group(); town.position.set(0.55, 0.06, -0.6); g.add(town);
+    const wall = col(0xe8dcc0, { rough: 0.9 });
+    at(town, box(0.5, 0.22, 0.3, wall), 0, 0.3, 0);
+    const dome = new THREE.Mesh(G('bdome', () => new THREE.SphereGeometry(0.17, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)), col(0x8a9aa8, { rough: 0.6 })); at(town, dome, 0, 0.41, 0);
+    at(town, cyl(0.03, 0.035, 0.6, wall, 8), 0.32, 0.5, 0); at(town, new THREE.Mesh(G('mcone', () => new THREE.ConeGeometry(0.04, 0.12, 8)), col(0x8a9aa8)), 0.32, 0.86, 0);
+    for (const [x, z] of [[-0.45, 0.1], [0.55, 0.12], [-0.6, -0.15]]) at(town, box(0.16, 0.16, 0.16, wall), x, 0.26, z);
+  }
   if (kind === 'strait') { for (const s of [-1, 1]) { const h = hill(0.8, 0.5, GRASS(), s + 3, 8); h.scale.set(1.5, 1, 0.6); at(g, h, s * 1.1, 0.06, s * 0.55); } }
   if (kind === 'island') { const h = hill(0.35, 0.18, GRASS(), 4, 8); h.scale.z = 0.5; at(g, h, 0.3, 0.06, 0); }
   if (kind === 'sea') { const h = hill(0.7, 0.3, col(0xd8c890, { rough: 1 }), 5, 8); h.scale.set(2.2, 1, 0.4); at(g, h, 0, 0.0, D * 0.42); }
@@ -177,7 +190,7 @@ export function water(kind = 'river') {
   const hull = lathe([[0, 0], [0.12, 0.02], [0.14, 0.1], [0, 0.1]], WOOD(), 10); hull.scale.set(1, 1, 3); boat.add(hull);
   at(boat, cyl(0.012, 0.012, 0.5, WOOD(), 5), 0, 0.33, 0); const sail = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.32), col(0xf2ead8, { side: THREE.DoubleSide })); at(boat, sail, 0, 0.36, 0.0, 0, Math.PI / 2);
   boat.rotation.y = Math.PI / 2;
-  const lane = kind === 'lake' ? null : kind === 'sea' ? -0.2 : kind === 'strait' ? 0 : kind === 'island' ? -0.28 : 0;
+  const lane = kind === 'lake' ? null : kind === 'sea' ? -0.2 : kind === 'island' ? -0.28 : 0;
   const placeBoat = (k) => {
     if (lane === null) { const a = Math.PI * 2 * k - Math.PI / 2; boat.position.set(Math.cos(a) * 0.55, 0.065, Math.sin(a) * 0.55); boat.rotation.y = -a; }
     else { boat.position.set(-1.1 + 2.2 * k, 0.065 + Math.sin(k * 30) * 0.01, lane); boat.rotation.y = Math.PI / 2; }
@@ -364,8 +377,17 @@ export function brandenburg() {
   at(g, box(1.0, 0.25, 0.5, st), 0, 2.09, 0);
   const q = new THREE.Group(); q.position.set(0, 2.22, 0); g.add(q);
   const green = col(0x4a8a6a, { metal: 0.5, rough: 0.5 });
-  for (let i = 0; i < 4; i++) { const h = box(0.1, 0.18, 0.36, green); at(q, h, -0.24 + i * 0.16, 0.12, 0.05); at(q, box(0.06, 0.12, 0.1, green), -0.24 + i * 0.16, 0.25, 0.2); }
-  at(q, box(0.3, 0.15, 0.25, green), 0, 0.1, -0.2); at(q, cyl(0.04, 0.05, 0.35, green, 6), 0, 0.35, -0.2);
+  // Квадрига: четири коня един до друг (тяло, шия, глава, крака) и колесница с богинята отзад.
+  for (let i = 0; i < 4; i++) {
+    const hx = -0.27 + i * 0.18, hr = new THREE.Group(); hr.position.set(hx, 0, 0.05); hr.rotation.y = (i - 1.5) * 0.08; q.add(hr);
+    at(hr, box(0.09, 0.1, 0.26, green), 0, 0.17, 0);                       // тяло
+    at(hr, box(0.06, 0.16, 0.07, green), 0, 0.27, 0.12, 0.5);              // шия
+    at(hr, box(0.05, 0.06, 0.12, green), 0, 0.34, 0.18, 0.3);              // глава
+    for (const lz of [-0.1, 0.1]) for (const lx of [-0.03, 0.03]) at(hr, box(0.02, 0.13, 0.02, green), lx, 0.065, lz + (lz > 0 ? 0.02 * Math.sign(i - 1.5) : 0));
+  }
+  at(q, box(0.3, 0.12, 0.2, green), 0, 0.08, -0.22);                       // колесница
+  at(q, cyl(0.04, 0.06, 0.3, green, 6), 0, 0.29, -0.24); at(q, sph(0.04, green, 8, 6), 0, 0.47, -0.24);   // богинята
+  at(q, cyl(0.008, 0.008, 0.45, green, 4), 0.08, 0.42, -0.24);             // жезълът ѝ
   g.userData.act = (p, ctx) => look(ctx, p);
   return g;
 }
@@ -703,9 +725,16 @@ export function trojanHorse() {
 // Музейна витрина със стъкло и находки.
 export function vitrine() {
   const g = new THREE.Group();
-  at(g, box(1.2, 0.8, 0.6, col(0x5a4a3a, { rough: 0.7 })), 0, 0.4, 0);
-  const glass = new THREE.MeshStandardMaterial({ color: 0xdfeef4, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false });
+  at(g, box(1.2, 0.8, 0.6, col(0x8a6a4a, { rough: 0.7 })), 0, 0.4, 0);
+  at(g, box(1.16, 0.02, 0.56, col(0xf2eee4, { rough: 0.9 })), 0, 0.81, 0);   // светло дъно, за да личат находките
+  const glass = new THREE.MeshStandardMaterial({ color: 0xcfe6f0, transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.1, depthWrite: false });
   at(g, box(1.2, 0.6, 0.6, glass), 0, 1.1, 0);
+  // Метална рамка по ръбовете на стъклото и табелка отпред — така витрината се познава като витрина.
+  const fr = col(0x9a9ea4, { metal: 0.7, rough: 0.35 });
+  for (const x of [-0.6, 0.6]) for (const z of [-0.3, 0.3]) at(g, box(0.025, 0.6, 0.025, fr), x, 1.1, z);
+  for (const y of [0.8, 1.4]) { for (const z of [-0.3, 0.3]) at(g, box(1.22, 0.025, 0.025, fr), 0, y, z); for (const x of [-0.6, 0.6]) at(g, box(0.025, 0.025, 0.62, fr), x, y, 0); }
+  const tag = paint(128, 32, (x, w, h) => { x.fillStyle = '#f4f1e6'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2a2a'; x.font = 'bold 20px Georgia'; x.textAlign = 'center'; x.fillText('МУЗЕЙ', w / 2, 23); });
+  at(g, box(0.34, 0.09, 0.01, tag), 0, 0.6, 0.305);
   const finds = new THREE.Group(); finds.position.y = 0.8; g.add(finds);
   at(finds, lathe([[0, 0], [0.08, 0], [0.12, 0.1], [0.08, 0.25], [0.05, 0.3], [0, 0.3]], col(0xb8703f, { rough: 0.8 }), 14), -0.35, 0, 0);
   const coin = cyl(0.07, 0.07, 0.015, GOLD(), 16); at(finds, coin, 0, 0.09, 0.05, Math.PI / 2 - 0.4);
@@ -888,5 +917,639 @@ export function shipyardGate() {
   const cy = col(0x2a4a7a, { metal: 0.4 });
   at(crane, box(0.12, 2.2, 0.12, cy), 0, 1.1, 0); at(crane, box(1.4, 0.08, 0.08, cy), -0.4, 2.2, 0); at(crane, cyl(0.006, 0.006, 0.8, IRON(), 4), -0.95, 1.8, 0);
   g.userData.act = (p, ctx) => { look(ctx, p); const k = ease(seg(p, 0.1, 0.45)) * (1 - ease(seg(p, 0.7, 0.95))); leaves.forEach(([L, s]) => { L.rotation.y = s * 1.3 * k; }); };
+  return g;
+}
+
+// ---------- сгради и паметници, които трябва да се различават една от друга ----------
+const MARBLE = () => col(0xece6d8, { rough: 0.7 });
+const GLASS = () => col(0x7fa8c8, { rough: 0.15, metal: 0.4 });
+// Знаме на ЕС (без чужди файлове).
+function euCloth(w = 0.5, h = 0.34) {
+  const m = paint(150, 100, (x, W, H) => { x.fillStyle = '#003399'; x.fillRect(0, 0, W, H); x.fillStyle = '#ffcc00'; for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; star(x, W / 2 + Math.cos(a) * H * 0.33, H / 2 + Math.sin(a) * H * 0.33, H * 0.055); } }, { side: THREE.DoubleSide });
+  const geo = new THREE.PlaneGeometry(w, h); geo.translate(w / 2, 0, 0);
+  return new THREE.Mesh(geo, m);
+}
+// Колона с надпис, който се чете при клик (редовете светват отгоре надолу).
+// kind: greek — гръцки (Омуртаг); cyrillic — старобългарски (Иван Асен II, 1230 г.); latin — римски пътен камък.
+const SCRIPTS = {
+  greek: { text: 'ΚΑΝΑΣΥΒΙΓΙ ΩΜΟΡΤΑΓ ΙΣ ΤΟΝ ΠΑΛΕΟΝ ΟΙΚΟΝ ΑΥΤΟΥ ΜΕΝΟΝ ΕΠΗΙΣΕΝ ΥΠΕΡΦΗΜΟΝ ΟΙΚΟΝ ΙΣ ΤΟΝ ΔΑΝΟΥΒΙΝ', stone: '#e6dcc6', ink: '#5b4c38', h: 1.0 },
+  cyrillic: { text: 'ВЪ ЛѢТО ҂ЅѰЛИ ИНДИКТА Г АЗЪ ІѠАННЪ АСѢНЬ ВЪ ХРИСТА БОГА ВѢРЕНЪ ЦРЬ И САМОДРЪЖЬЦЬ БЛЪГАРОМЪ СЫНЪ СТАРААГО АСѢНЯ ЦРѢ', stone: '#ddd6c8', ink: '#4a3a2a', h: 1.0 },
+  latin: { text: 'IMP CAESARI DIVI F AVGVSTO PONT MAX TRIB POT VIAM MVNIVIT M P XII', stone: '#cfc6b4', ink: '#4a4030', h: 0.8 },
+};
+export function inscribed(kind = 'greek') {
+  const s = SCRIPTS[kind] || SCRIPTS.greek, g = new THREE.Group();
+  const words = s.text.split(' '), rows = [];
+  for (let i = 0; i < words.length; i += 2) rows.push(words.slice(i, i + 2).join(' '));
+  const draw = (k) => (x, w, h) => {
+    x.fillStyle = s.stone; x.fillRect(0, 0, w, h);
+    x.font = 'bold 26px serif'; x.textAlign = 'center';
+    const lit = Math.floor(k * (rows.length + 1));
+    rows.forEach((t, i) => {
+      const y = 34 + i * (h - 40) / rows.length;
+      for (const cx of [w * 0.25, w * 0.75]) {   // надписът се вижда отпред, както и да е завъртяна колоната
+        if (i < lit) { x.fillStyle = 'rgba(255,210,90,0.75)'; x.fillRect(cx - w * 0.24, y - 24, w * 0.48, 32); }
+        x.fillStyle = s.ink; x.fillText(t, cx, y);
+      }
+    });
+  };
+  const m = paint(512, 320, draw(0), { rough: 0.85 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, s.h, 20), m); shaft.position.y = 0.12 + s.h / 2; shaft.rotation.y = -Math.PI / 2; g.add(shaft);
+  at(g, box(0.34, 0.12, 0.34, col(0xb8b0a0, { rough: 0.9 })), 0, 0.06, 0);
+  if (kind !== 'latin') at(g, box(0.3, 0.07, 0.3, col(0xe9dcc0, { rough: 0.8 })), 0, 0.12 + s.h + 0.035, 0);
+  g.userData.act = (p) => m.userData.redraw(draw(p < 0.97 ? ease(seg(p, 0.05, 0.9)) : 0));
+  return g;
+}
+// Райхстагът в Берлин: портик с шест колони, четири ъглови кули и стъклен купол. При клик камерата го приближава.
+export function reichstag() {
+  const g = new THREE.Group();
+  const st = col(0xb8ad94, { rough: 0.9 }), dark = col(0x6a6455, { rough: 0.9 });
+  at(g, box(3.0, 0.15, 1.5, dark), 0, 0.075, 0);
+  at(g, box(2.6, 1.0, 1.2, st), 0, 0.65, -0.05);
+  for (const x of [-1.15, 1.15]) for (const z of [-0.5, 0.45]) at(g, box(0.42, 1.35, 0.42, st), x, 0.82, z);   // ъглови кули
+  for (const x of [-1.15, 1.15]) for (const z of [-0.5, 0.45]) at(g, box(0.46, 0.08, 0.46, dark), x, 1.53, z);
+  for (let i = 0; i < 6; i++) at(g, cyl(0.06, 0.07, 0.85, MARBLE(), 12), -0.55 + i * 0.22, 0.6, 0.62);   // колони на входа
+  at(g, box(1.4, 0.14, 0.3, st), 0, 1.09, 0.6);
+  const ped = shapeMesh([[-0.72, 0], [0.72, 0], [0, 0.28]], 0.28, st); ped.position.set(0, 1.16, 0.6); g.add(ped);
+  for (let i = 0; i < 4; i++) at(g, box(1.5 - i * 0.1, 0.06, 0.12, dark), 0, 0.18 + i * 0.06, 0.95 - i * 0.1);   // стъпала
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) at(g, box(0.1, 0.18, 0.02, dark), -0.9 + i * 0.36, 0.45 + r * 0.38, 0.555);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), GLASS()); dome.position.y = 1.15; g.add(dome);
+  for (let i = 0; i < 8; i++) at(g, box(0.015, 0.44, 0.015, IRON()), Math.cos(i * 0.785) * 0.3, 1.33, Math.sin(i * 0.785) * 0.3, 0, -i * 0.785, 0.7);
+  g.userData.act = (p, ctx) => look(ctx, p);
+  return g;
+}
+// Борсата и банката (1929 г.). exchange — фасада с колони и табло, на което линията пада; bank — малка банка
+// със затворена врата и табела „ЗАТВОРЕНО“, която се люлее.
+export function finance(kind = 'exchange') {
+  const g = new THREE.Group();
+  if (kind === 'exchange') {
+    const st = MARBLE();
+    at(g, box(2.4, 0.15, 1.2, col(0x9a9486)), 0, 0.075, 0);
+    at(g, box(2.2, 1.6, 0.9, col(0xd8d0bf, { rough: 0.85 })), 0, 0.95, -0.15);
+    for (let i = 0; i < 6; i++) at(g, cyl(0.07, 0.08, 1.2, st, 12), -0.85 + i * 0.34, 0.75, 0.42);
+    at(g, box(2.3, 0.18, 0.5, st), 0, 1.44, 0.3);
+    const ped = shapeMesh([[-1.15, 0], [1.15, 0], [0, 0.32]], 0.45, st); ped.position.set(0, 1.53, 0.3); g.add(ped);
+    const draw = (k) => (x, w, h) => {
+      x.fillStyle = '#1a1f24'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#f2efe6'; x.font = 'bold 26px Arial'; x.textAlign = 'center'; x.fillText('БОРСА', w / 2, 30);
+      x.strokeStyle = '#3a4a3a'; x.lineWidth = 1; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(10, 50 + i * 16); x.lineTo(w - 10, 50 + i * 16); x.stroke(); }
+      x.strokeStyle = k > 0 ? '#e0443e' : '#4ad07a'; x.lineWidth = 5; x.beginPath();
+      const pts = [[14, 100], [60, 86], [100, 70], [140, 58], [180, 50]];
+      const fall = [[200, 56], [215, 90], [230, 112], [244, 118]];
+      pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
+      fall.forEach(([a, b], i) => { if (k > (i + 1) / (fall.length + 1)) x.lineTo(a, b); });
+      x.stroke();
+    };
+    const m = paint(256, 128, draw(0));
+    at(g, new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), m), 0, 1.0, 0.31);
+    g.userData.act = (p, ctx) => { look(ctx, p); m.userData.redraw(draw(p < 0.97 ? seg(p, 0.15, 0.7) : 0)); };
+  } else {
+    const brick = col(0x9a5a40, { rough: 0.9 }), trim = col(0xe0d8c8, { rough: 0.8 });
+    at(g, box(1.5, 1.3, 1.0, brick), 0, 0.65, 0);
+    at(g, box(1.6, 0.1, 1.1, trim), 0, 1.35, 0);
+    const sign = paint(256, 64, (x, w, h) => { x.fillStyle = '#f2ead6'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2a2a'; x.font = 'bold 40px Georgia'; x.textAlign = 'center'; x.fillText('БАНКА', w / 2, 47); });
+    at(g, box(1.0, 0.25, 0.04, sign), 0, 1.12, 0.51);
+    at(g, box(0.4, 0.7, 0.04, DARKWOOD()), 0, 0.35, 0.51);
+    for (const r of [-0.4, 0.4]) at(g, box(0.5, 0.06, 0.03, WOOD()), 0, 0.45 + r * 0.3, 0.54, 0, 0, r);   // заковани дъски
+    for (const x of [-0.5, 0.5]) at(g, box(0.28, 0.32, 0.03, GLASS()), x, 0.7, 0.51);
+    const hang = new THREE.Group(); hang.position.set(0, 0.62, 0.56); g.add(hang);
+    const closed = paint(256, 96, (x, w, h) => { x.fillStyle = '#f4f1e6'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0201a'; x.font = 'bold 40px Arial'; x.textAlign = 'center'; x.fillText('ЗАТВОРЕНО', w / 2, 62); });
+    at(hang, box(0.42, 0.16, 0.015, closed), 0, -0.1, 0);
+    g.userData.act = (p, ctx) => { look(ctx, p); hang.rotation.z = Math.sin(p * Math.PI * 5) * 0.3 * bump(p, 0, 1); };
+  }
+  return g;
+}
+// Сгради на ЕС. parliament — Европейският парламент в Страсбург: стъклена кръгла кула и полукръгла зала, със знамето на ЕС;
+// court — Съдът на ЕС в Люксембург: ниска тъмна сграда и две златисти кули. При клик знамето се развява / камерата приближава.
+export function euBuilding(kind = 'parliament') {
+  const g = new THREE.Group();
+  let cloth = null;
+  if (kind === 'parliament') {
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.7, 1.9, 24, 1, true, Math.PI * 0.1, Math.PI * 1.8), col(0x8fb4d0, { rough: 0.15, metal: 0.4, side: THREE.DoubleSide }));
+    tower.position.set(0.3, 0.95, -0.2); g.add(tower);
+    for (let i = 0; i < 6; i++) at(g, tor(0.67, 0.012, IRON(), Math.PI * 1.8, 4, 24), 0.3, 0.2 + i * 0.32, -0.2, Math.PI / 2, 0, Math.PI * 0.6);
+    const hall = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.7, 24, 1, false, Math.PI / 2, Math.PI), col(0xa9c4d8, { rough: 0.2, metal: 0.3 }));
+    hall.position.set(-0.5, 0.35, 0.3); g.add(hall);
+    const pole = new THREE.Group(); pole.position.set(1.25, 0, 0.6); g.add(pole);
+    at(pole, cyl(0.02, 0.025, 1.6, IRON(), 6), 0, 0.8, 0);
+    cloth = euCloth(); cloth.position.set(0.02, 1.4, 0); pole.add(cloth);
+  } else {
+    at(g, box(2.4, 0.5, 1.0, col(0x3a3a38, { rough: 0.6 })), 0, 0.25, 0.3);
+    for (let i = 0; i < 8; i++) at(g, box(0.18, 0.2, 0.02, col(0xc9a24a, { metal: 0.5, rough: 0.4 })), -1.0 + i * 0.285, 0.28, 0.81);
+    for (const x of [-0.45, 0.45]) {
+      at(g, box(0.55, 2.0, 0.55, col(0xb8923a, { metal: 0.5, rough: 0.45 })), x, 1.0, -0.4);
+      for (let i = 0; i < 9; i++) at(g, box(0.56, 0.02, 0.56, col(0x5a4a2a)), x, 0.3 + i * 0.2, -0.4);
+    }
+    const pole = new THREE.Group(); pole.position.set(1.0, 0.5, 0.6); g.add(pole);
+    at(pole, cyl(0.015, 0.02, 1.0, IRON(), 6), 0, 0.5, 0);
+    cloth = euCloth(0.4, 0.27); cloth.position.set(0.02, 0.85, 0); pole.add(cloth);
+  }
+  g.userData.act = (p, ctx) => {
+    look(ctx, p);
+    const q = cloth.geometry.attributes.position;
+    for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin(q.getX(i) * 9 - p * 30) * q.getX(i) * 0.15 * bump(p, 0, 1));
+    q.needsUpdate = true;
+  };
+  return g;
+}
+// Колонадата на Бернини: дъга от два реда колони с покрив и статуи отгоре. При клик камерата я приближава.
+export function colonnade() {
+  const g = new THREE.Group();
+  const st = MARBLE(), R = 1.6, N = 9, arc = Math.PI * 0.7;
+  for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++) {
+    const a = -arc / 2 + (i * arc) / (N - 1), rr = R - r * 0.3;
+    at(g, cyl(0.06, 0.07, 1.1, st, 10), Math.sin(a) * rr, 0.6, -Math.cos(a) * rr + R * 0.8);
+  }
+  for (let i = 0; i < N - 1; i++) {
+    const a = -arc / 2 + ((i + 0.5) * arc) / (N - 1);
+    at(g, box(0.7, 0.14, 0.5, st), Math.sin(a) * (R - 0.15), 1.22, -Math.cos(a) * (R - 0.15) + R * 0.8, 0, -a, 0);
+    const s = new THREE.Group(); s.position.set(Math.sin(a) * (R - 0.05), 1.29, -Math.cos(a) * (R - 0.05) + R * 0.8); g.add(s);
+    at(s, cyl(0.04, 0.05, 0.18, st, 8), 0, 0.09, 0); at(s, sph(0.035, st, 8, 6), 0, 0.21, 0);   // статуя
+  }
+  at(g, box(3.1, 0.08, 1.3, col(0xb8b0a0, { rough: 0.9 })), 0, 0.04, -0.08);
+  g.userData.act = (p, ctx) => look(ctx, p);
+  return g;
+}
+// Извита (спираловидна) барокова колона с позлатен капител. При клик се завърта, за да се види извивката.
+export function twistedColumn() {
+  const g = new THREE.Group();
+  const H = 1.4, geo = new THREE.CylinderGeometry(0.09, 0.1, H, 16, 48), q = geo.attributes.position;
+  for (let i = 0; i < q.count; i++) { const y = q.getY(i), a = (y / H) * Math.PI * 6; q.setX(i, q.getX(i) + Math.cos(a) * 0.05); q.setZ(i, q.getZ(i) + Math.sin(a) * 0.05); }
+  geo.computeVertexNormals();
+  const shaft = new THREE.Mesh(geo, col(0x6a3a22, { rough: 0.5, metal: 0.2 }));
+  const part = new THREE.Group(); g.add(part);
+  shaft.position.y = 0.2 + H / 2; part.add(shaft);
+  at(part, box(0.36, 0.2, 0.36, MARBLE()), 0, 0.1, 0);
+  at(part, cyl(0.2, 0.14, 0.18, GOLD(), 12), 0, 0.2 + H + 0.09, 0);
+  at(part, box(0.4, 0.06, 0.4, GOLD()), 0, 0.2 + H + 0.21, 0);
+  g.userData.act = (p) => { part.rotation.y = Math.PI * 2 * ease(seg(p, 0.05, 0.95)); };
+  return g;
+}
+// Речен параход с колела отстрани (като „Радецки“, 1876 г.) върху ивица вода. При клик колелата се въртят,
+// от комина излиза дим и параходът тръгва малко напред и се връща.
+export function steamer() {
+  const g = new THREE.Group();
+  const wm = waterMat();
+  const river = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.3), wm); river.rotation.x = -Math.PI / 2; river.position.y = 0.02; g.add(river);
+  const s = new THREE.Group(); s.position.y = 0.02; g.add(s);
+  const hull = col(0x2a2a2a, { rough: 0.7 }), white = col(0xf2efe6, { rough: 0.8 }), red = col(0xa8322a, { rough: 0.8 });
+  at(s, box(2.0, 0.2, 0.5, hull), 0, 0.1, 0);
+  const bow = shapeMesh([[0, 0], [0.35, 0], [0, 0.2]], 0.5, hull, 0); bow.rotation.set(0, 0, 0); bow.position.set(1.0, 0, 0); s.add(bow);
+  at(s, box(2.1, 0.03, 0.56, WOOD()), 0, 0.215, 0);                       // палуба
+  at(s, box(0.9, 0.22, 0.4, white), -0.25, 0.34, 0);                      // каюта
+  for (let i = 0; i < 5; i++) at(s, box(0.08, 0.08, 0.41, col(0x2a3a4a)), -0.6 + i * 0.17, 0.36, 0);
+  at(s, cyl(0.06, 0.07, 0.75, hull, 10), 0.25, 0.6, 0); at(s, cyl(0.075, 0.075, 0.06, red, 10), 0.25, 0.95, 0);   // комин
+  at(s, cyl(0.01, 0.01, 0.9, WOOD(), 4), 0.75, 0.66, 0);                  // мачта за знамето
+  const wheels = [-1, 1].map((z) => {
+    const box_ = at(s, new THREE.Mesh(G('pbox', () => new THREE.CylinderGeometry(0.28, 0.28, 0.1, 16, 1, false, 0, Math.PI)), red), 0.25, 0.2, z * 0.31, Math.PI / 2, 0, Math.PI / 2);
+    const w = new THREE.Group(); w.position.set(0.25, 0.2, z * 0.31); s.add(w);
+    at(w, tor(0.24, 0.015, WOOD(), Math.PI * 2, 4, 16), 0, 0, 0);
+    for (let i = 0; i < 8; i++) at(w, box(0.03, 0.46, 0.07, WOOD()), 0, 0, 0, 0, 0, (i * Math.PI) / 8);
+    box_.visible = true; return w;
+  });
+  const puffs = [];
+  for (let i = 0; i < 6; i++) { const pf = sph(0.07, col(0x9a9a9a, { rough: 1 }), 8, 6); pf.visible = false; s.add(pf); puffs.push(pf); }
+  g.userData.act = (p) => {
+    const k = bump(p, 0, 1);
+    s.position.x = 0.25 * Math.sin(Math.PI * ease(p));
+    wheels.forEach((w) => { w.rotation.z = -p * Math.PI * 6; });
+    puffs.forEach((pf, i) => { const f = (p * 3 + i / puffs.length) % 1; pf.visible = p > 0.05 && p < 0.92; pf.position.set(0.25 - f * 0.4, 1.0 + f * 0.6, 0); pf.scale.setScalar(0.6 + f * 1.2); });
+    scroll(wm, -p * 0.6 * (k > 0 ? 1 : 0), 0);
+  };
+  return g;
+}
+// Пазарна сергия през прехода: хляб, буркани и щайга с плодове с табелки за цена. При клик цените растат (инфлация).
+export function priceStall() {
+  const g = new THREE.Group();
+  const w = 1.4;
+  at(g, box(w, 0.06, 0.5, WOOD()), 0, 0.5, 0);
+  for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) { at(g, box(0.05, 1.2, 0.05, WOOD()), x, 0.6, -0.22); at(g, box(0.05, 0.5, 0.05, WOOD()), x, 0.25, 0.22); }
+  const awn = paint(128, 32, (x, W, H) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f4f1e6' : '#2a7a4a'; x.fillRect((i * W) / 8, 0, W / 8 + 1, H); } });
+  at(g, box(w + 0.15, 0.03, 0.62, awn), 0, 1.22, -0.05, 0.15);
+  const loaf = col(0xc08a4a, { rough: 0.9 });
+  for (let i = 0; i < 3; i++) { const b = sph(0.07, loaf, 10, 6); b.scale.set(1.6, 0.8, 1); at(g, b, -0.5 + i * 0.05, 0.56 + i * 0.03, -0.05 + (i % 2) * 0.1); }
+  for (let i = 0; i < 3; i++) at(g, cyl(0.045, 0.045, 0.13, col(0xc0401a, { rough: 0.4 }), 10), -0.05 + i * 0.1, 0.6, 0.02);   // буркани
+  at(g, box(0.3, 0.12, 0.22, WOOD()), 0.45, 0.59, 0);
+  for (let i = 0; i < 6; i++) at(g, sph(0.045, col(i % 2 ? 0xd0302a : 0xe0b030), 8, 6), 0.35 + (i % 3) * 0.1, 0.67, -0.05 + Math.floor(i / 3) * 0.1);
+  const PR = [[5, 20, 300], [2, 9, 120], [3, 15, 200]];   // цените растат стотици пъти, както при инфлацията през 1996 – 1997 г.
+  const tags = [-0.45, 0.05, 0.45].map((x, i) => {
+    const draw = (k) => (c, W, H) => {
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.strokeStyle = '#333'; c.lineWidth = 3; c.strokeRect(2, 2, W - 4, H - 4);
+      const v = k < 0.33 ? PR[i][0] : k < 0.66 ? PR[i][1] : PR[i][2];
+      c.fillStyle = k > 0.33 ? '#c0201a' : '#1a1a1a'; c.font = 'bold 40px Arial'; c.textAlign = 'center'; c.fillText(`${v} лв.`, W / 2, 46);
+    };
+    const m = paint(128, 64, draw(0));
+    at(g, box(0.22, 0.11, 0.01, m), x, 0.78, 0.2, -0.2);
+    at(g, box(0.01, 0.2, 0.01, WOOD()), x, 0.64, 0.19);
+    return [m, draw];
+  });
+  g.userData.act = (p) => tags.forEach(([m, draw]) => m.userData.redraw(draw(p < 0.97 ? seg(p, 0.05, 0.85) : 0)));
+  return g;
+}
+// ---------- (агент 1) сгради и места за 3.–5. клас ----------
+// Малко българско знаме на прът на покрива (платното се развява при клик).
+function a1RoofFlag(g, x, y, z) {
+  at(g, cyl(0.012, 0.012, 0.5, col(0xd8d8d8, { metal: 0.5 }), 6), x, y + 0.25, z);
+  const cloth = paint(64, 40, (c, w, h) => { [['#ffffff', 0], ['#00966e', 1], ['#d62612', 2]].forEach(([f, i]) => { c.fillStyle = f; c.fillRect(0, (i * h) / 3, w, h / 3 + 1); }); }, { side: THREE.DoubleSide });
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.18), cloth); f.position.set(x + 0.15, y + 0.41, z); g.add(f);
+  return f;
+}
+// Табела с надпис (canvas) пред фасадата.
+function a1Sign(text, w, h, bg = '#f4efe2', fg = '#2a2a2a') {
+  const m = paint(256, Math.round(256 * h / w), (c, cw, ch) => { c.fillStyle = bg; c.fillRect(0, 0, cw, ch); c.fillStyle = fg; c.font = `bold ${Math.round(ch * 0.6)}px Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 2); });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+}
+
+// (агент 1) Кметство: двуетажна сграда с кула с часовник в средата, знаме и табела „ОБЩИНА“.
+// При клик стрелките на часовника се завъртат (часът минава), а знамето се развява.
+export function townHall() {
+  const g = new THREE.Group();
+  const wall = col(0xe9cf8f, { rough: 0.9 }), trim = col(0xf6efdf, { rough: 0.8 }), roof = col(0xa4432c, { rough: 0.8 }), win = col(0x2f3f52, { rough: 0.4 });
+  const W = 2.2, D = 1.0, H = 1.2;
+  at(g, box(W, H, D, wall), 0, H / 2, 0);
+  at(g, box(W + 0.08, 0.06, D + 0.08, trim), 0, H + 0.03, 0);
+  const r = new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2, 0.45, 4).rotateY(Math.PI / 4), roof); r.scale.set(W + 0.12, 1, D + 0.12); at(g, r, 0, H + 0.28, 0);   // четирискатен покрив
+  for (const y of [0.3, 0.82]) for (let i = 0; i < 6; i++) { if (y < 0.5 && (i === 2 || i === 3)) continue; at(g, box(0.18, 0.28, 0.02, win), -0.9 + i * 0.36, y + 0.02, D / 2 + 0.005); }
+  at(g, box(0.36, 0.5, 0.02, col(0x5a3a22)), 0, 0.25, D / 2 + 0.01);
+  for (const s of [-1, 1]) at(g, box(0.06, 0.6, 0.06, trim), s * 0.24, 0.3, D / 2 + 0.04);
+  at(g, box(0.6, 0.06, 0.12, trim), 0, 0.62, D / 2 + 0.04);
+  const sign = a1Sign('ОБЩИНА', 0.7, 0.14); sign.position.set(0, 0.74, D / 2 + 0.11); g.add(sign);
+  // Кулата с часовника.
+  const TW = 0.5, TH = 0.9, ty = H + 0.2;
+  at(g, box(TW, TH, TW, wall), 0, ty + TH / 2, 0);
+  at(g, box(TW + 0.06, 0.05, TW + 0.06, trim), 0, ty + TH, 0);
+  const tr = new THREE.Mesh(new THREE.ConeGeometry(TW * 0.75, 0.45, 4), roof); at(g, tr, 0, ty + TH + 0.25, 0, 0, Math.PI / 4, 0);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.17, 24), col(0xfbf8ef, { rough: 0.6 })); face.position.set(0, ty + TH * 0.55, TW / 2 + 0.006); g.add(face);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.012, 6, 24), col(0x2a2a2a)); ring.position.copy(face.position); g.add(ring);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; at(g, box(0.012, 0.03, 0.005, col(0x2a2a2a)), Math.sin(a) * 0.14, face.position.y + Math.cos(a) * 0.14, TW / 2 + 0.009, 0, 0, -a); }
+  const hand = (len, w) => { const p = new THREE.Group(); p.position.set(0, face.position.y, TW / 2 + 0.012); g.add(p); at(p, box(w, len, 0.006, col(0x1a1a1a)), 0, len / 2, 0); return p; };
+  const hh = hand(0.09, 0.018), mh = hand(0.14, 0.012);
+  hh.rotation.z = -Math.PI * 2 * (10 / 12); mh.rotation.z = 0;
+  const fl = a1RoofFlag(g, 0, ty + TH + 0.45, 0);
+  const pos = fl.geometry.attributes.position, x0 = Array.from({ length: pos.count }, (_, i) => pos.getX(i));
+  g.userData.act = (p) => {
+    const k = ease(seg(p, 0.05, 0.9));
+    mh.rotation.z = -Math.PI * 2 * k; hh.rotation.z = -Math.PI * 2 * (10 / 12 + k / 12);
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(x0[i] * 20 - p * 25) * (x0[i] + 0.15) * 0.12 * bump(p, 0, 1));
+    pos.needsUpdate = true;
+  };
+  return g;
+}
+
+// (агент 1) Президентството: бяла сграда с колони и знаме, а пред входа — двама гвардейци в бели униформи с червено.
+// При клик гвардейците отдават чест (вдигат ръка) и знамето се развява.
+export function presidency() {
+  const g = new THREE.Group();
+  const stone = col(0xefeae0, { rough: 0.85 }), dark = col(0x4a4a4a, { rough: 0.6 }), win = col(0x2f3f52, { rough: 0.4 });
+  const W = 2.8, D = 1.2, H = 1.6;
+  at(g, box(W + 0.1, 0.18, D + 0.1, col(0xc9c2b4)), 0, 0.09, 0);
+  at(g, box(W, H, D, stone), 0, 0.18 + H / 2, 0);
+  at(g, box(W + 0.1, 0.08, D + 0.1, col(0xdcd5c6)), 0, 0.18 + H + 0.04, 0);
+  for (const y of [0.55, 1.15]) for (let i = 0; i < 8; i++) { if (i === 3 || i === 4) continue; at(g, box(0.16, 0.34, 0.02, win), -1.19 + i * 0.34, y + 0.18, D / 2 + 0.005); }
+  // Портик: четири колони и фронтон над входа.
+  for (let i = 0; i < 4; i++) at(g, cyl(0.05, 0.055, 1.1, stone, 10), -0.42 + i * 0.28, 0.18 + 0.55, D / 2 + 0.22);
+  at(g, box(1.06, 0.08, 0.36, stone), 0, 0.18 + 1.14, D / 2 + 0.17);
+  const ped = shapeMesh([[-0.55, 0], [0.55, 0], [0, 0.24]], 0.3, stone, 0); ped.position.set(0, 0.18 + 1.18, D / 2 + 0.17); g.add(ped);
+  at(g, box(0.34, 0.56, 0.02, dark), 0, 0.18 + 0.28, D / 2 + 0.006);
+  const fl = a1RoofFlag(g, 0, 0.18 + H + 0.08, 0);
+  const pos = fl.geometry.attributes.position, x0 = Array.from({ length: pos.count }, (_, i) => pos.getX(i));
+  // Гвардейци: бяла униформа, червени ивици, висок черен калпак с перо.
+  const white = col(0xf4f2ea, { rough: 0.8 }), red = col(0xb3262a, { rough: 0.8 }), black = col(0x1e1e1e, { rough: 0.7 }), skin = col(0xe0b08a, { rough: 0.8 });
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const gd = new THREE.Group(); gd.position.set(s * 0.62, 0, D / 2 + 0.55); g.add(gd);
+    for (const lx of [-0.05, 0.05]) at(gd, box(0.07, 0.42, 0.08, red), lx, 0.21, 0);
+    at(gd, box(0.22, 0.36, 0.14, white), 0, 0.6, 0);
+    at(gd, box(0.23, 0.05, 0.15, red), 0, 0.45, 0);
+    at(gd, sph(0.07, skin, 10, 8), 0, 0.86, 0);
+    at(gd, cyl(0.07, 0.075, 0.16, black, 10), 0, 0.99, 0);
+    at(gd, sph(0.03, white, 8, 6), 0.03, 1.09, 0.03);
+    at(gd, box(0.05, 0.32, 0.05, white), -s * 0.135, 0.6, 0);
+    const arm = new THREE.Group(); arm.position.set(s * 0.135, 0.76, 0); gd.add(arm);
+    at(arm, box(0.05, 0.32, 0.05, white), 0, -0.16, 0);
+    arms.push([arm, s]);
+    at(gd, cyl(0.012, 0.012, 0.75, col(0x5a3a22), 6), -s * 0.19, 0.6, 0.04);   // пушка до крака
+  }
+  g.userData.act = (p) => {
+    const k = bump(p, 0.1, 0.9);
+    for (const [arm, s] of arms) arm.rotation.z = s * 2.4 * Math.min(1, k * 1.6);
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(x0[i] * 20 - p * 25) * (x0[i] + 0.15) * 0.12 * bump(p, 0, 1));
+    pos.needsUpdate = true;
+  };
+  return g;
+}
+
+// (агент 1) Заседание на общинския съвет: дълга маса, столове, табелки с имена и звънец на председателя.
+// При клик съветниците гласуват: картончетата се вдигат едно след друго.
+export function councilHall() {
+  const g = new THREE.Group();
+  const wood = WOOD(), dark = DARKWOOD(), cloth = col(0x1f5d3e, { rough: 0.9 });
+  at(g, box(2.4, 0.05, 0.7, wood), 0, 0.72, 0);
+  at(g, box(2.42, 0.4, 0.02, cloth), 0, 0.5, 0.36);   // зелено сукно отпред
+  for (const [x, z] of [[-1.1, -0.3], [1.1, -0.3], [-1.1, 0.3], [1.1, 0.3]]) at(g, box(0.06, 0.7, 0.06, dark), x, 0.35, z);
+  const cards = [];
+  for (let i = 0; i < 6; i++) {
+    const x = -1.0 + i * 0.4;
+    const ch = new THREE.Group(); ch.position.set(x, 0, -0.6); g.add(ch);
+    at(ch, box(0.3, 0.04, 0.3, dark), 0, 0.45, 0); at(ch, box(0.3, 0.45, 0.04, dark), 0, 0.68, -0.14);
+    for (const [lx, lz] of [[-0.13, -0.13], [0.13, -0.13], [-0.13, 0.13], [0.13, 0.13]]) at(ch, box(0.03, 0.45, 0.03, dark), lx, 0.225, lz);
+    at(g, box(0.22, 0.07, 0.01, col(0xf6f3ea)), x, 0.78, 0.2, -0.3, 0, 0);   // табелка с име
+    at(g, box(0.16, 0.012, 0.22, col(0xfbfbf8)), x + 0.04, 0.75, -0.05);     // листове
+    const c = new THREE.Group(); c.position.set(x - 0.08, 0.75, -0.2); g.add(c);
+    at(c, cyl(0.006, 0.006, 0.2, dark, 4), 0, 0.1, 0); at(c, box(0.1, 0.07, 0.005, col(0x2e8b57)), 0, 0.2, 0);
+    c.scale.y = 0.01; cards.push(c);
+  }
+  // Звънецът на председателя и малко знаме.
+  at(g, cyl(0.04, 0.06, 0.07, GOLD(), 12), 1.05, 0.78, 0.05); at(g, cyl(0.008, 0.008, 0.06, DARKWOOD(), 6), 1.05, 0.85, 0.05);
+  a1RoofFlag(g, -1.15, 0.75, 0.15).scale.setScalar(0.6);
+  g.userData.act = (p) => cards.forEach((c, i) => { c.scale.y = Math.max(0.01, bump(p, 0.05 + i * 0.07, 0.6 + i * 0.05)); });
+  return g;
+}
+
+// (агент 1) Училище за писари в Древния Изток: постройка от кирпич (непечени тухли) с плосък покрив,
+// греди, които стърчат от стените, стълба към покрива и пейки с глинени плочки пред входа.
+// При клик учителят чука с пръчка и учениците вдигат плочките си.
+export function mudbrickSchool() {
+  const g = new THREE.Group();
+  const brick = paint(128, 128, (x, w, h) => {
+    x.fillStyle = '#c9a874'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(120,90,50,0.35)'; x.lineWidth = 2;
+    for (let r = 0; r < 8; r++) { x.beginPath(); x.moveTo(0, r * 16); x.lineTo(w, r * 16); x.stroke(); for (let c = 0; c < 4; c++) { x.beginPath(); x.moveTo(c * 32 + (r % 2) * 16, r * 16); x.lineTo(c * 32 + (r % 2) * 16, r * 16 + 16); x.stroke(); } }
+  }, { rough: 1 });
+  brick.map.wrapS = brick.map.wrapT = THREE.RepeatWrapping; brick.map.repeat.set(3, 1.5);
+  const W = 2.2, D = 1.3, H = 1.1, beam = col(0x6b4a2b, { rough: 0.9 });
+  at(g, box(W, H, D, brick), 0, H / 2, 0);
+  at(g, box(W + 0.06, 0.08, D + 0.06, col(0xb8965f, { rough: 1 })), 0, H + 0.04, 0);   // плоският покрив
+  for (let i = 0; i < 7; i++) at(g, cyl(0.03, 0.03, 0.18, beam, 6), -0.95 + i * 0.32, H - 0.08, D / 2 + 0.06, Math.PI / 2, 0, 0);
+  at(g, box(0.36, 0.6, 0.02, col(0x3a2a1a)), -0.4, 0.3, D / 2 + 0.005);
+  for (const x of [0.35, 0.8]) at(g, box(0.16, 0.12, 0.02, col(0x3a2a1a)), x, 0.85, D / 2 + 0.005);
+  // Стълба към покрива отстрани.
+  for (const s of [0, 0.22]) at(g, box(0.03, 1.25, 0.03, beam), W / 2 + 0.12, 0.6, -0.2 + s, 0.25, 0, 0);
+  for (let i = 0; i < 5; i++) at(g, box(0.03, 0.02, 0.24, beam), W / 2 + 0.12 - i * 0.0, 0.2 + i * 0.22, -0.09 - i * 0.055);
+  // Пред входа: пейка с трима ученици (седнали фигурки) и глинени плочки в ръцете им; учителят прав с пръчка.
+  const robe = col(0xece3cc, { rough: 0.9 }), skin = col(0xb98552, { rough: 0.8 }), clay = col(0xa87447, { rough: 1 });
+  at(g, box(1.2, 0.06, 0.24, beam), 0.35, 0.22, D / 2 + 0.45);
+  const tabs = [];
+  for (let i = 0; i < 3; i++) {
+    const x = -0.05 + i * 0.4;
+    at(g, box(0.16, 0.24, 0.14, robe), x, 0.37, D / 2 + 0.45);
+    at(g, sph(0.06, skin, 10, 8), x, 0.55, D / 2 + 0.45);
+    const t = new THREE.Group(); t.position.set(x, 0.38, D / 2 + 0.56); g.add(t);
+    at(t, box(0.09, 0.12, 0.02, clay), 0, 0, 0, -0.6, 0, 0); tabs.push(t);
+  }
+  const teacher = new THREE.Group(); teacher.position.set(-0.85, 0, D / 2 + 0.55); g.add(teacher);
+  at(teacher, box(0.2, 0.62, 0.16, col(0xd8c9a0, { rough: 0.9 })), 0, 0.31, 0);
+  at(teacher, sph(0.07, skin, 10, 8), 0, 0.7, 0);
+  const stick = new THREE.Group(); stick.position.set(0.12, 0.5, 0); teacher.add(stick);
+  at(stick, cyl(0.008, 0.008, 0.4, beam, 5), 0.12, 0, 0, 0, 0, -1.2);
+  g.userData.act = (p) => {
+    stick.rotation.z = -0.4 * Math.abs(Math.sin(seg(p, 0.05, 0.4) * Math.PI * 3));
+    tabs.forEach((t, i) => { t.position.y = 0.38 + 0.18 * bump(p, 0.4 + i * 0.08, 0.85 + i * 0.03); });
+  };
+  return g;
+}
+
+// (агент 1) Реки за Древния Изток върху ивица земя:
+//   nile        — една река, която към морето се разделя на ръкави (делта), с ивица зеленина по бреговете и лодка с платно;
+//   mesopotamia — две успоредни реки (Тигър и Ефрат), а между тях — ниви и канали („Междуречие“).
+// При клик водата тече, лодката плава по реката, а каналите се пълнят.
+export function rivers(kind = 'nile') {
+  const g = new THREE.Group();
+  const sand = col(0xd9c28f, { rough: 1 }), green = col(0x7aa34e, { rough: 1 }), field = col(0xb8c25a, { rough: 1 });
+  const wm = waterMat();
+  at(g, box(2.8, 0.04, 1.8, sand), 0, 0.02, 0);
+  const strip = (pts, w, m, y = 0.045) => {   // плоска лента по точките
+    const shape = new THREE.Shape(); const L = pts.map(([x, z], i) => { const [nx, nz] = pts[Math.min(i + 1, pts.length - 1)], [px, pz] = pts[Math.max(i - 1, 0)]; const dx = nx - px, dz = nz - pz, l = Math.hypot(dx, dz) || 1; return [x - (dz / l) * w / 2, z + (dx / l) * w / 2, x + (dz / l) * w / 2, z - (dx / l) * w / 2]; });
+    shape.moveTo(L[0][0], L[0][1]); for (const q of L) shape.lineTo(q[0], q[1]); for (const q of [...L].reverse()) shape.lineTo(q[2], q[3]);
+    m.side = THREE.DoubleSide; const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), m); mesh.rotation.x = Math.PI / 2; mesh.position.y = y; g.add(mesh); return mesh;
+  };
+  let boat = null, path = null;
+  const extra = [];
+  if (kind === 'nile') {
+    const main = [[-1.3, 0.75], [-0.8, 0.55], [-0.3, 0.35], [0.2, 0.25], [0.6, 0.15]];
+    strip(main, 0.55, green, 0.044); strip(main, 0.22, wm);
+    for (const [ex, ez] of [[1.3, -0.65], [1.35, 0.1], [1.25, 0.75]]) { strip([[0.6, 0.15], [ex, ez]], 0.35, green, 0.043); strip([[0.6, 0.15], [ex, ez]], 0.1, wm, 0.046); }
+    at(g, box(0.3, 0.05, 1.8, wm), 1.3, 0.03, 0);   // морето при делтата
+    path = main;
+    for (const [x, z] of [[-1.0, 0.25], [-0.2, 0.0], [-0.6, 0.95]]) { const t = new THREE.Group(); t.position.set(x, 0.04, z); g.add(t); at(t, cyl(0.015, 0.02, 0.35, col(0x8a6440), 5), 0, 0.17, 0); for (let i = 0; i < 5; i++) at(t, box(0.18, 0.01, 0.04, green), Math.cos(i * 1.26) * 0.07, 0.35, Math.sin(i * 1.26) * 0.07, 0, -i * 1.26, -0.4); }   // палми
+  } else {
+    const tig = [[-1.3, -0.6], [-0.5, -0.5], [0.3, -0.45], [1.3, -0.25]], euf = [[-1.3, 0.6], [-0.5, 0.55], [0.3, 0.4], [1.3, 0.2]];
+    strip(tig, 0.16, wm); strip(euf, 0.16, wm);
+    for (let i = 0; i < 4; i++) at(g, box(0.38, 0.012, 0.5, field), -0.9 + i * 0.6, 0.046, 0, 0, (i % 2) * 0.08, 0);   // ниви между реките
+    for (let i = 0; i < 3; i++) { const c = box(0.04, 0.008, 0.9, wm); at(g, c, -0.6 + i * 0.6, 0.05, 0); c.scale.z = 0.01; extra.push(c); }   // канали
+    path = euf;
+  }
+  // Лодка с платно.
+  boat = new THREE.Group(); g.add(boat);
+  at(boat, box(0.24, 0.05, 0.08, col(0x8a6440)), 0, 0.075, 0);
+  at(boat, cyl(0.006, 0.006, 0.24, col(0x5a3a22), 4), 0, 0.2, 0);
+  at(boat, new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.16), col(0xf4efe2, { side: THREE.DoubleSide })), 0.02, 0.22, 0);
+  const along = (k) => { const n = path.length - 1, f = k * n, i = Math.min(n - 1, Math.floor(f)), t = f - i; return [path[i][0] + (path[i + 1][0] - path[i][0]) * t, path[i][1] + (path[i + 1][1] - path[i][1]) * t]; };
+  const put = (k) => { const [x, z] = along(k), [x2, z2] = along(Math.min(1, k + 0.02)); boat.position.set(x, 0, z); boat.rotation.y = -Math.atan2(z2 - z, x2 - x); };
+  put(0.3);
+  g.userData.act = (p) => {
+    scroll(wm, -p * 0.8, 0);
+    put(0.3 + 0.4 * Math.sin(Math.PI * ease(p)));
+    extra.forEach((c, i) => { c.scale.z = p < 0.97 ? Math.max(0.01, ease(seg(p, 0.1 + i * 0.15, 0.4 + i * 0.15))) : 1; });
+  };
+  extra.forEach((c) => { c.scale.z = 1; });
+  return g;
+}
+// (агент 3) Паметникът на свободата на връх Шипка: каменна кула на връх, със стъпала, тесни прозорци,
+// вход и бронзов лъв над входа. При клик камерата приближава, а лъвът проблясва.
+export function shipkaMonument() {
+  const g = new THREE.Group();
+  const st = col(0xb8b0a0, { rough: 0.9 }), dark = col(0x7a7468, { rough: 0.9 }), bronze = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.6, roughness: 0.4 });
+  const peak = hill(1.3, 0.45, ROCK(), 7, 9); peak.scale.set(1, 1, 0.7); g.add(peak);
+  const base = 0.4;
+  for (let i = 0; i < 3; i++) at(g, box(1.1 - i * 0.12, 0.06, 1.1 - i * 0.12, dark), 0, base + 0.03 + i * 0.06, 0);
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.42, 1.9, 4, 1), st); tower.rotation.y = Math.PI / 4; tower.position.y = base + 0.18 + 0.95; g.add(tower);
+  for (let i = 0; i < 3; i++) at(g, box(0.5 - i * 0.12, 0.1, 0.5 - i * 0.12, st), 0, base + 1.13 + 0.95 + i * 0.1, 0);   // стъпаловиден връх
+  const face = (y) => (0.42 - 0.09 * ((y - 0.18) / 1.9)) * Math.SQRT1_2;   // разстояние до стената на тази височина
+  for (const y of [0.95, 1.45]) for (const x of [-0.1, 0.1]) at(g, box(0.06, 0.28, 0.02, col(0x2a2a2a)), x, base + y, face(y) + 0.005, -0.047);
+  at(g, box(0.24, 0.36, 0.04, col(0x2a2a2a)), 0, base + 0.36, face(0.36));    // вход
+  at(g, box(0.5, 0.05, 0.22, dark), 0, base + 0.6, face(0.6) + 0.1);           // корниз, на който стои лъвът
+  const lion = new THREE.Group(); lion.position.set(0, base + 0.72, face(0.72) + 0.12); g.add(lion);
+  const lb = sph(0.13, bronze, 10, 8); lb.scale.set(1.5, 0.75, 0.6); at(lion, lb, 0, 0, 0);
+  const lh = sph(0.09, bronze, 10, 8); at(lion, lh, 0.17, 0.08, 0.02);   // глава с грива
+  at(lion, sph(0.045, bronze, 8, 6), 0.25, 0.06, 0.04);                   // муцуна
+  for (const x of [-0.12, 0.12]) at(lion, box(0.04, 0.12, 0.04, bronze), x, -0.1, 0.04);
+  at(lion, box(0.2, 0.03, 0.03, bronze), -0.25, 0.02, 0, 0, 0, 0.6);     // опашка
+  lion.rotation.y = -0.5;
+  g.userData.act = (p, ctx) => { look(ctx, p); bronze.emissive?.setHex(p > 0.2 && p < 0.8 ? 0x3a2a10 : 0x000000); };
+  return g;
+}
+// Опашка от хора (напр. за хляб през 1929 г.): четирима един зад друг пред врата с табела „ХЛЯБ“.
+// При клик опашката пристъпва напред и се връща.
+export function queue() {
+  const g = new THREE.Group();
+  const door = new THREE.Group(); door.position.set(0.9, 0, 0); g.add(door);
+  at(door, box(0.7, 1.2, 0.2, col(0x9a8a70, { rough: 0.9 })), 0, 0.6, 0);
+  at(door, box(0.3, 0.6, 0.02, DARKWOOD()), -0.05, 0.3, 0.11);
+  const sign = paint(128, 48, (x, w, h) => { x.fillStyle = '#f2ead6'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2a2a'; x.font = 'bold 32px Georgia'; x.textAlign = 'center'; x.fillText('ХЛЯБ', w / 2, 36); });
+  at(door, box(0.5, 0.18, 0.02, sign), 0, 0.95, 0.11);
+  const coats = [0x4a4a52, 0x6a5040, 0x3a4a5a, 0x5a5a48], people = [];
+  coats.forEach((c, i) => {
+    const pp = new THREE.Group(); pp.position.set(0.45 - i * 0.32, 0, 0.35); g.add(pp); people.push(pp);
+    const coat = col(c, { rough: 0.9 });
+    at(pp, cyl(0.1, 0.13, 0.62, coat, 8), 0, 0.31 + 0.25, 0);
+    for (const x of [-0.05, 0.05]) at(pp, cyl(0.035, 0.035, 0.26, col(0x2a2a2a), 6), x, 0.13, 0);
+    at(pp, sph(0.08, col(0xe0b08a), 10, 8), 0, 0.97, 0);
+    at(pp, cyl(0.09, 0.09, 0.03, col(0x2a2a2a), 10), 0, 1.04, 0); at(pp, cyl(0.06, 0.06, 0.06, col(0x2a2a2a), 10), 0, 1.07, 0);   // шапка
+    pp.userData.x0 = pp.position.x;
+  });
+  g.userData.act = (p) => people.forEach((pp, i) => { pp.position.x = pp.userData.x0 + 0.1 * bump(p, 0.05 + i * 0.05, 0.75 + i * 0.05); });
+  return g;
+}
+
+// (агент 1) Паметник на загиналите във войните: каменен обелиск на стъпала, с плоча с имена и кръст отгоре.
+// При клик пред паметника се поставя венец, а после изчезва.
+export function memorialObelisk() {
+  const g = new THREE.Group();
+  const stone = col(0xc9c3b3, { rough: 0.95 }), dark = col(0x9c9686, { rough: 0.95 });
+  for (let i = 0; i < 3; i++) at(g, box(1.1 - i * 0.2, 0.1, 1.1 - i * 0.2, dark), 0, 0.05 + i * 0.1, 0);
+  at(g, box(0.5, 0.5, 0.5, stone), 0, 0.55, 0);
+  const names = paint(128, 128, (x, w, h) => { x.fillStyle = '#5e5a50'; x.fillRect(0, 0, w, h); x.fillStyle = '#e9e3d2'; x.font = 'bold 14px serif'; x.textAlign = 'center'; x.fillText('ВЕЧНА ИМ ПАМЕТ', w / 2, 20); for (let r = 0; r < 6; r++) x.fillRect(22, 36 + r * 14, 84 - (r % 3) * 10, 4); });
+  at(g, new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.38), names), 0, 0.57, 0.252);
+  const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 1.4, 4, 1).rotateY(Math.PI / 4), stone); ob.position.y = 1.5; g.add(ob);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.1 * Math.SQRT2, 0.2, 4).rotateY(Math.PI / 4), stone); tip.position.y = 2.3; g.add(tip);
+  at(g, box(0.04, 0.24, 0.04, BRONZE()), 0, 2.5, 0); at(g, box(0.16, 0.04, 0.04, BRONZE()), 0, 2.54, 0);
+  const wreath = new THREE.Group(); wreath.position.set(0, 0.42, 0.55); g.add(wreath);
+  at(wreath, tor(0.14, 0.04, col(0x2f6b2f, { rough: 0.9 }), Math.PI * 2, 6, 16), 0, 0, 0);
+  for (const [c, y] of [[0xffffff, 0.04], [0x00966e, 0], [0xd62612, -0.04]]) at(wreath, box(0.06, 0.035, 0.01, col(c)), 0, -0.14 + y, 0.04);
+  wreath.visible = false;
+  g.userData.act = (p) => {
+    wreath.visible = p > 0.1 && p < 0.95;
+    const k = ease(seg(p, 0.1, 0.4));
+    wreath.position.y = 0.42 + 0.5 * (1 - k); wreath.rotation.x = -0.25 * k;
+  };
+  return g;
+}
+// (агент 3) Английският парламент (Уестминстър): дълга готическа сграда с остри кулички. clock: true добавя
+// часовниковата кула (Биг Бен, от 1859 г. – само за сцени от XIX в. нататък). При клик камерата приближава,
+// а стрелките на часовника (ако го има) се завъртат.
+export function westminster({ clock = false } = {}) {
+  const g = new THREE.Group();
+  const st = col(0xc8b48a, { rough: 0.85 }), roof = col(0x4a5a5a, { rough: 0.7 });
+  at(g, box(2.4, 0.8, 0.8, st), -0.2, 0.4, 0);
+  at(g, box(2.4, 0.12, 0.6, roof), -0.2, 0.86, 0);
+  for (let i = 0; i < 9; i++) { at(g, box(0.08, 0.28, 0.02, col(0x3a3a3a)), -1.25 + i * 0.26, 0.45, 0.41); at(g, new THREE.Mesh(G('spire', () => new THREE.ConeGeometry(0.05, 0.25, 4)), st), -1.3 + i * 0.27, 0.92, 0.38); }
+  if (!clock) {   // старият дворец: две ниски кули в краищата на залата
+    for (const x of [-1.35, 0.95]) { at(g, box(0.3, 1.2, 0.3, st), x, 0.6, 0.25); const c = new THREE.Mesh(G('wtop', () => new THREE.ConeGeometry(0.2, 0.3, 4)), roof); c.rotation.y = Math.PI / 4; c.position.set(x, 1.35, 0.25); g.add(c); }
+    g.userData.act = (p, ctx) => look(ctx, p);
+    return g;
+  }
+  const tw = new THREE.Group(); tw.position.set(1.25, 0, 0.1); g.add(tw);
+  at(tw, box(0.36, 2.0, 0.36, st), 0, 1.0, 0);
+  at(tw, box(0.42, 0.42, 0.42, st), 0, 2.15, 0);
+  const pyr = new THREE.Mesh(G('ctop', () => new THREE.ConeGeometry(0.3, 0.55, 4)), roof); pyr.rotation.y = Math.PI / 4; pyr.position.y = 2.63; tw.add(pyr);
+  const face = paint(64, 64, (x, w, h) => { x.fillStyle = '#f2ead6'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.strokeStyle = '#2a2a2a'; x.lineWidth = 3; x.stroke(); for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; x.fillStyle = '#2a2a2a'; x.fillRect(32 + Math.cos(a) * 24 - 2, 32 + Math.sin(a) * 24 - 2, 4, 4); } }, { transparent: true });
+  at(tw, new THREE.Mesh(new THREE.CircleGeometry(0.17, 20), face), 0, 2.15, 0.215);
+  const hands = [0.12, 0.08].map((L, i) => { const h = new THREE.Group(); h.position.set(0, 2.15, 0.225); tw.add(h); at(h, box(0.015, L, 0.01, col(0x1a1a1a)), 0, L / 2, 0); h.rotation.z = i ? -1 : 0.6; return h; });
+  g.userData.act = (p, ctx) => { look(ctx, p); hands[0].rotation.z = 0.6 - p * Math.PI * 4; hands[1].rotation.z = -1 - p * Math.PI / 3; };
+  return g;
+}
+// Дворецът Версай: дълга светла сграда с много прозорци, синкав покрив, по-висока средна част и позлатена ограда отпред.
+export function versailles() {
+  const g = new THREE.Group();
+  const st = col(0xeadfc6, { rough: 0.8 }), roof = col(0x5a6a7a, { rough: 0.6 }), gold = GOLD();
+  for (const [x, w, h] of [[-0.95, 1.0, 0.7], [0.95, 1.0, 0.7], [0, 0.9, 0.85]]) {
+    at(g, box(w, h, 0.7, st), x, h / 2, -0.2); at(g, box(w, 0.14, 0.55, roof), x, h + 0.07, -0.2);
+    for (let i = 0; i < Math.round(w / 0.16); i++) for (const y of [0.25, 0.52]) at(g, box(0.07, 0.17, 0.02, col(0x5a6a7a)), x - w / 2 + 0.1 + i * 0.16, y, 0.155);
+  }
+  for (let i = 0; i < 4; i++) at(g, box(0.05, 0.08, 0.05, gold), -0.18 + i * 0.12, 0.98, -0.2);   // позлатена украса на покрива
+  for (let i = 0; i < 21; i++) at(g, box(0.02, 0.32, 0.02, gold), -1.0 + i * 0.1, 0.16, 0.55);  // оградата
+  at(g, box(2.1, 0.03, 0.03, gold), 0, 0.3, 0.55);
+  at(g, box(2.6, 0.03, 0.9, col(0xd8c8a0, { rough: 1 })), 0, 0.015, 0.25);   // двор
+  g.userData.act = (p, ctx) => look(ctx, p);
+  return g;
+}
+
+// (агент 1) Самарското знаме с верните цветове: малиновочервено горе, бяло, синьо долу; тъмен кръст
+// със златни краища и малка икона на Богородица в средата.
+FLAGS.samara1876 = (x, w, h) => {
+  ['#a3123a', '#f4f1e6', '#2a4fa0'].forEach((c, i) => { x.fillStyle = c; x.fillRect(0, (i * h) / 3, w, h / 3 + 1); });
+  const cx = w * 0.5, cy = h * 0.5, cw = w * 0.07, ch = h * 0.76, aw = w * 0.36, ah = h * 0.1;
+  x.fillStyle = '#e0b84a'; x.fillRect(cx - cw / 2 - 3, cy - ch / 2 - 3, cw + 6, ch + 6); x.fillRect(cx - aw / 2 - 3, cy - h * 0.2 - ah / 2 - 3, aw + 6, ah + 6);
+  x.fillStyle = '#1c1c1c'; x.fillRect(cx - cw / 2, cy - ch / 2, cw, ch); x.fillRect(cx - aw / 2, cy - h * 0.2 - ah / 2, aw, ah);
+  x.fillStyle = '#e0b84a'; x.beginPath(); x.ellipse(cx, cy + h * 0.05, w * 0.07, h * 0.13, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#6a2a1a'; x.beginPath(); x.ellipse(cx, cy + h * 0.07, w * 0.04, h * 0.08, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#e8c39a'; x.beginPath(); x.arc(cx, cy - h * 0.02, h * 0.035, 0, Math.PI * 2); x.fill();
+};
+
+// (агент 1) Рилският манастир: двор, заграден от сгради с аркади на райета (червено и бяло),
+// в средата — църква с три купола и високата каменна Хрельова кула. Предната стена е ниска, за да се вижда дворът.
+// При клик камбаната на кулата се люлее, а куполите проблясват на слънцето.
+export function rilaMonastery() {
+  const g = new THREE.Group();
+  const white = col(0xefe9dc, { rough: 0.9 }), roof = col(0x5a4636, { rough: 0.85 }), stone = col(0xa39a8a, { rough: 0.95 });
+  const arches = paint(256, 64, (x, w, h) => {
+    x.fillStyle = '#efe9dc'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 8; i++) {
+      const cx = 16 + i * 32;
+      for (let k = 0; k < 7; k++) { x.fillStyle = k % 2 ? '#f4f0e6' : '#a8442e'; x.beginPath(); x.arc(cx, 34, 15, Math.PI + (k * Math.PI) / 7, Math.PI + ((k + 1) * Math.PI) / 7); x.lineTo(cx, 34); x.fill(); }
+      x.fillStyle = '#3a302a'; x.beginPath(); x.arc(cx, 34, 10, Math.PI, 0); x.fillRect(cx - 10, 34, 20, 30); x.fill();
+    }
+  });
+  arches.map.wrapS = THREE.RepeatWrapping;
+  const S = 3.0, Hb = 0.9;
+  const wing = (w, x, z, ry, h = Hb) => {
+    const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p);
+    at(p, box(w, h, 0.4, white), 0, h / 2, 0);
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(w, h * 0.55), arches.clone()); a.material.map = arches.map.clone(); a.material.map.repeat.set(w / 1.2, 1); a.material.map.needsUpdate = true; a.position.set(0, h * 0.62, 0.201); p.add(a);
+    at(p, box(w + 0.1, 0.06, 0.55, roof), 0, h + 0.03, 0.02);
+  };
+  wing(S, 0, -S / 2, 0); wing(S, -S / 2, 0, Math.PI / 2); wing(S, S / 2, 0, -Math.PI / 2);
+  for (const s of [-1, 1]) wing(S * 0.36, s * S * 0.32, S / 2, Math.PI, 0.45);   // ниска предна стена с порта в средата
+  at(g, box(S, 0.02, S, col(0xb9b2a2, { rough: 1 })), 0, 0.01, 0);   // дворът
+  // Църквата с три купола.
+  const ch = new THREE.Group(); ch.position.set(0.35, 0, 0.1); g.add(ch);
+  at(ch, box(1.0, 0.55, 0.55, white), 0, 0.275, 0);
+  const stripes = paint(128, 32, (x, w, h) => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#a8442e' : '#efe9dc'; x.fillRect(i * 8, 0, 8, h); } });
+  at(ch, new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.14), stripes), 0, 0.42, 0.276);
+  const domeM = col(0x4a5a6a, { metal: 0.5, rough: 0.35 });
+  const domes = [];
+  for (const [x, r] of [[-0.32, 0.12], [0, 0.16], [0.32, 0.12]]) {
+    at(ch, cyl(r * 0.9, r * 0.9, 0.14, white, 12), x, 0.62, 0);
+    const d = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), domeM); d.position.set(x, 0.69, 0); ch.add(d); domes.push(d);
+    at(ch, box(0.015, 0.1, 0.015, GOLD()), x, 0.69 + r + 0.05, 0);
+  }
+  // Хрельовата кула.
+  const tw = new THREE.Group(); tw.position.set(-0.75, 0, -0.3); g.add(tw);
+  at(tw, box(0.45, 1.6, 0.45, stone), 0, 0.8, 0);
+  const tr = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.3, 4).rotateY(Math.PI / 4), roof); tr.position.y = 1.75; tw.add(tr);
+  for (const y of [0.6, 1.0, 1.35]) at(tw, box(0.08, 0.14, 0.02, col(0x2c2a26)), 0, y, 0.23);
+  const bell = new THREE.Group(); bell.position.set(0, 1.55, 0.24); tw.add(bell);
+  at(bell, cyl(0.03, 0.06, 0.08, BRONZE(), 10), 0, -0.05, 0);
+  g.userData.act = (p) => {
+    bell.rotation.x = Math.sin(p * Math.PI * 6) * 0.5 * bump(p, 0, 1);
+    domeM.emissive = domeM.emissive || new THREE.Color(); domeM.emissive.setHex(0x665522); domeM.emissiveIntensity = bump(p, 0.1, 0.9);
+  };
+  return g;
+}
+
+// (агент 1) Македонска фаланга: редица войници с кръгли бронзови щитове и дълги копия (сариси).
+// При клик копията се свалят напред и фалангата прави няколко крачки, после се връща.
+export function phalanx() {
+  const g = new THREE.Group();
+  const tunic = col(0xa8322a, { rough: 0.9 }), skin = col(0xd9a77a, { rough: 0.8 }), bronze = BRONZE(), wood = WOOD();
+  const row = new THREE.Group(); g.add(row);
+  const spears = [];
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
+    const s = new THREE.Group(); s.position.set(-0.75 + i * 0.5 + r * 0.25, 0, -r * 0.45); row.add(s);
+    for (const lx of [-0.05, 0.05]) at(s, box(0.06, 0.4, 0.06, skin), lx, 0.2, 0);
+    at(s, box(0.24, 0.36, 0.16, tunic), 0, 0.58, 0);
+    at(s, sph(0.07, skin, 10, 8), 0, 0.84, 0);
+    at(s, new THREE.Mesh(G('phHelm', () => new THREE.ConeGeometry(0.085, 0.16, 10)), bronze), 0, 0.93, 0);
+    const shield = new THREE.Mesh(G('phShield', () => new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20)), bronze); at(s, shield, 0, 0.58, 0.12, Math.PI / 2, 0, 0);
+    at(s, sph(0.035, GOLD(), 8, 6), 0, 0.58, 0.14);
+    const sp = new THREE.Group(); sp.position.set(0.14, 0.7, 0.05); s.add(sp);
+    at(sp, cyl(0.014, 0.014, 2.4, wood, 6), 0, 1.0, 0);
+    at(sp, new THREE.Mesh(G('phTip', () => new THREE.ConeGeometry(0.03, 0.14, 6)), IRON()), 0, 2.25, 0);
+    sp.rotation.x = 0.15; spears.push([sp, r]);
+  }
+  g.userData.act = (p) => {
+    const k = bump(p, 0.05, 0.95);
+    for (const [sp, r] of spears) sp.rotation.x = 0.15 + (r ? 0.9 : 1.35) * Math.min(1, k * 1.8);
+    row.position.z = 0.35 * k;
+  };
   return g;
 }
