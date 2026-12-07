@@ -863,12 +863,15 @@ export function chain(kind = 'broken') {
 // Ликторски сноп: пръчки, вързани с червени ленти, и брадва.
 export function fasces() {
   const g = new THREE.Group();
-  for (const x of [-0.2, 0.2]) at(g, box(0.05, 0.06, 0.12, DARKWOOD()), x, 0.03, 0);
-  const f = new THREE.Group(); f.position.y = 0.1; g.add(f);
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; at(f, cyl(0.01, 0.01, 0.6, WOOD(), 5), 0, Math.sin(a) * 0.03, Math.cos(a) * 0.03, 0, 0, Math.PI / 2); }
-  for (const x of [-0.18, 0, 0.18]) at(f, tor(0.04, 0.008, col(0xb3221c)), x, 0, 0, 0, Math.PI / 2);
-  const head = shapeMesh([[0, 0], [0.08, -0.04], [0.1, 0.05], [0.08, 0.13], [0, 0.07]], 0.01, IRON(), 0.002); at(f, head, 0.26, 0.03, 0);
-  g.userData.act = (p) => liftTurn(f, p, 0.12);
+  // Изправен сноп от дебели пръчки, вързан с червени ремъци; отгоре отстрани стърчи острието на брадва.
+  at(g, cyl(0.12, 0.13, 0.04, DARKWOOD(), 16), 0, 0.02, 0);
+  const f = new THREE.Group(); f.position.y = 0.04; g.add(f);
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; at(f, cyl(0.017, 0.017, 0.62, WOOD(), 6), Math.sin(a) * 0.05, 0.31, Math.cos(a) * 0.05); }
+  at(f, cyl(0.016, 0.016, 0.74, DARKWOOD(), 6), 0, 0.37, 0);   // дръжката на брадвата в средата
+  for (const y of [0.1, 0.3, 0.5]) at(f, tor(0.07, 0.012, col(0xb3221c), Math.PI * 2, 6, 20), 0, y, 0, Math.PI / 2);
+  const head = shapeMesh([[0, -0.03], [0.1, -0.07], [0.15, 0.0], [0.1, 0.07], [0, 0.03]], 0.014, IRON(), 0.003);
+  at(f, head, 0.02, 0.66, 0);
+  g.userData.act = (p) => { f.rotation.y = Math.PI * 2 * ease(seg(p, 0.05, 0.95)); };
   return g;
 }
 // Перо и мастилница с лист. При клик перото се топва и пише.

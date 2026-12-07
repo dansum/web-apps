@@ -586,7 +586,7 @@ const LIB = {
   bank: ['landmarks', 'finance', ['bank'], 1.8, G, 'self'],
   euParliament: ['landmarks', 'euBuilding', ['parliament'], 2.4, G, 'self'],
   euCourt: ['landmarks', 'euBuilding', ['court'], 2.4, G, 'self'],
-  colonnade: ['landmarks', 'colonnade', [], 2.6, G, 'self'],
+  colonnade: ['landmarks', 'colonnade', [], 2.0, G, 'self'],
   twistedColumn: ['landmarks', 'twistedColumn', [], 1.8, G, 'self'],
   steamer: ['landmarks', 'steamer', [], 2.6, G, 'self'],          // речен параход с колела (напр. „Радецки“)
   priceStall: ['landmarks', 'priceStall', [], 2.0, G, 'self'],    // сергия с цени, които растат (инфлация)
@@ -621,6 +621,7 @@ const LIB = {
   memorial: ['landmarks', 'memorialObelisk', [], 2.0, G, 'self'],      // (агент 1) паметник на загиналите: обелиск с имена
   flagSamara1876: ['landmarks', 'flag', ['samara1876'], 2.4, G, 'self'], // (агент 1) Самарското знаме с верните цветове
   rilaMonastery: ['landmarks', 'rilaMonastery', [], 2.6, G, 'self'],   // (агент 1) Рилският манастир: двор, църква, кула
+  phalanx: ['landmarks', 'phalanx', [], 2.2, G, 'self'],               // (агент 1) македонска фаланга с дълги копия
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

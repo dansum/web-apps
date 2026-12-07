@@ -1518,3 +1518,31 @@ export function rilaMonastery() {
   };
   return g;
 }
+
+// (агент 1) Македонска фаланга: редица войници с кръгли бронзови щитове и дълги копия (сариси).
+// При клик копията се свалят напред и фалангата прави няколко крачки, после се връща.
+export function phalanx() {
+  const g = new THREE.Group();
+  const tunic = col(0xa8322a, { rough: 0.9 }), skin = col(0xd9a77a, { rough: 0.8 }), bronze = BRONZE(), wood = WOOD();
+  const row = new THREE.Group(); g.add(row);
+  const spears = [];
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
+    const s = new THREE.Group(); s.position.set(-0.75 + i * 0.5 + r * 0.25, 0, -r * 0.45); row.add(s);
+    for (const lx of [-0.05, 0.05]) at(s, box(0.06, 0.4, 0.06, skin), lx, 0.2, 0);
+    at(s, box(0.24, 0.36, 0.16, tunic), 0, 0.58, 0);
+    at(s, sph(0.07, skin, 10, 8), 0, 0.84, 0);
+    at(s, new THREE.Mesh(G('phHelm', () => new THREE.ConeGeometry(0.085, 0.16, 10)), bronze), 0, 0.93, 0);
+    const shield = new THREE.Mesh(G('phShield', () => new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20)), bronze); at(s, shield, 0, 0.58, 0.12, Math.PI / 2, 0, 0);
+    at(s, sph(0.035, GOLD(), 8, 6), 0, 0.58, 0.14);
+    const sp = new THREE.Group(); sp.position.set(0.14, 0.7, 0.05); s.add(sp);
+    at(sp, cyl(0.014, 0.014, 2.4, wood, 6), 0, 1.0, 0);
+    at(sp, new THREE.Mesh(G('phTip', () => new THREE.ConeGeometry(0.03, 0.14, 6)), IRON()), 0, 2.25, 0);
+    sp.rotation.x = 0.15; spears.push([sp, r]);
+  }
+  g.userData.act = (p) => {
+    const k = bump(p, 0.05, 0.95);
+    for (const [sp, r] of spears) sp.rotation.x = 0.15 + (r ? 0.9 : 1.35) * Math.min(1, k * 1.8);
+    row.position.z = 0.35 * k;
+  };
+  return g;
+}
