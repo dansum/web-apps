@@ -120,11 +120,13 @@ function sq(id) {
 }
 function monSource(course, item) {
   if (!item.mon) return '';
-  const pages = (item.mon.pages || []).length ? item.mon.pages.join(', ') : '— (предстои сверка)';
-  return `<details class="monbox"><summary>📘 По учебната програма на МОН: <b>${esc(course.source.pdf)}</b>, стр. ${esc(pages)}</summary>
+  // В заглавието е пълното име на програмата, а не името на работния файл; страницата — само ако е сверена.
+  const has = (item.mon.pages || []).length;
+  const prog = course.source.title.replace(/\s*\(МОН\)$/, '');
+  return `<details class="monbox"><summary>📘 По учебната програма на МОН: <b>${esc(prog)}</b>${has ? `, стр. ${esc(item.mon.pages.join(', '))}` : ''}</summary>
     ${item.mon.topic ? `<p><b>Тема:</b> ${esc(item.mon.topic)}</p>` : ''}
     ${item.mon.competences?.length ? `<p><b>Очаквани резултати:</b></p><ul>${item.mon.competences.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-    <p class="small">${esc(course.source.title)}. Текстът е взет от официалния файл на МОН. Номерата на страниците предстои да се сверят.</p></details>`;
+    <p class="small">Текстът е взет от официалния файл на МОН.${has ? '' : ' Номерата на страниците още не са сверени.'}</p></details>`;
 }
 function crumbs(parts) {
   return `<nav class="crumbs">${parts.map(([href, t]) => href ? `<a href="${href}">${esc(t)}</a>` : `<span>${esc(t)}</span>`).join(' › ')}</nav>`;

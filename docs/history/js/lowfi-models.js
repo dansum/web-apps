@@ -293,7 +293,7 @@ const LIB = {
   cart: ['medieval', 'cart', [], 2.0, G, 'drive'],
   truck: ['prehod', 'truck', [], 2.2, G, 'drive'],
   tank: ['war', 'tank', [], 2.2, G, 'drive'],
-  plane: ['war', 'biplane', [], 2.2, G, 'drive'],
+  plane: ['war', 'biplane', [{ roundel: [] }], 2.2, G, 'drive'],   // без опознавателен знак (кръгът беше британски)
   planeBG: ['war', 'biplane', [{ roundel: [] }], 2.2, G, 'drive'],   // самолет без чужд опознавателен знак (български летци, 1912 г.)
   steamRocket: ['industrial', 'rocket', [], 2.2, G, 'drive'],   // локомотивът „Ракета“ на Стивънсън
   ruinWall: ['city', 'ruinWall', [2.4, { h: 1.2, t: 0.3 }], 2.4, G, 'look'],
@@ -620,6 +620,7 @@ const LIB = {
   anubis: ['props', 'anubis', [], 0.9, T, 'self'],                  // (агент 1) Анубис: черен чакал върху кутия
   memorial: ['landmarks', 'memorialObelisk', [], 2.0, G, 'self'],      // (агент 1) паметник на загиналите: обелиск с имена
   flagSamara1876: ['landmarks', 'flag', ['samara1876'], 2.4, G, 'self'], // (агент 1) Самарското знаме с верните цветове
+  rilaMonastery: ['landmarks', 'rilaMonastery', [], 2.6, G, 'self'],   // (агент 1) Рилският манастир: двор, църква, кула
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

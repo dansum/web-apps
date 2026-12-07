@@ -383,7 +383,7 @@ export default {
             { id: "rila", model: "monastery", label: "Рилският манастир", shape: "box", color: "#e0c9a6", pos: [-1, 0.7, 1.2], scale: [1.4, 1.4, 1.2], note: "Манастирите пазят българската книжнина, вяра и памет." },
             { id: "abagar", model: "abagar", label: "„Абагар“", shape: "cylinder", color: "#e8d9b0", pos: [1.2, 0.5, -1.5], scale: [0.4, 1, 0.4], note: "„Абагар“ на Филип Станиславов (1651 г.) е първата печатна книга с новобългарски елементи." },
             { id: "school", model: "newSchool", label: "Габровското училище", shape: "box", color: "#d8c3a5", pos: [3, 0.6, 1], scale: [1.4, 1, 1], note: "Габровското училище (1835 г.) е първото новобългарско светско училище." },
-            { id: "samara", model: "flagSamara", label: "Самарското знаме", shape: "plane", color: "#c62828", pos: [0.5, 1.2, 3], scale: [1, 0.8, 1], note: "Самарското знаме е символ на Българското опълчение в Руско-турската война." }
+            { id: "samara", model: "flagSamara1876", label: "Самарското знаме", shape: "plane", color: "#c62828", pos: [0.5, 1.2, 3], scale: [1, 0.8, 1], note: "Самарското знаме е символ на Българското опълчение в Руско-турската война." }
           ]
         },
         steps: [
@@ -953,7 +953,7 @@ export default {
           experience: null,
           video: null,
           scene: {
-            setting: "field",
+            setting: "memorial",
             objects: [
               { id: "court", model: "stateBuilding", label: "„Народният съд“", shape: "box", color: "#757575", pos: [-3, 0.5, -1], scale: [1.2, 1, 0.8], note: "„Народният съд“ (1944 – 1945 г.) издава хиляди присъди, сред тях много смъртни, без гаранции за справедлив процес." },
               { id: "belene", model: "island", label: "Остров Белене", shape: "plane", color: "#4a90c2", pos: [-1, 0.05, 1.2], scale: [1.6, 1, 0.8], note: "Лагерът „Белене“ на остров в Дунава е сред най-известните трудововъзпитателни лагери." },

@@ -405,7 +405,7 @@ export default {
           experience: null,
           video: null,
           scene: {
-            setting: "square",
+            setting: "memorial",
             objects: [
               { id: "laws", model: "nurembergLaws", label: "Нюрнбергските расови закони", shape: "box", color: "#e8d9b0", pos: [-3, 0.25, -1], scale: [0.7, 0.2, 0.9], note: "Законите от 1935 г. лишават евреите в Германия от гражданство и права." },
               { id: "glass", model: "brokenGlass", label: "Счупено стъкло", shape: "plane", color: "#b0bec5", pos: [-1, 0.05, 1], scale: [1.2, 1, 1], note: "През нощта на 9 срещу 10 ноември 1938 г. („Кристалната нощ“) са разрушени синагоги и еврейски магазини." },

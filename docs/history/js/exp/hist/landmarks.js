@@ -1467,3 +1467,54 @@ FLAGS.samara1876 = (x, w, h) => {
   x.fillStyle = '#6a2a1a'; x.beginPath(); x.ellipse(cx, cy + h * 0.07, w * 0.04, h * 0.08, 0, 0, Math.PI * 2); x.fill();
   x.fillStyle = '#e8c39a'; x.beginPath(); x.arc(cx, cy - h * 0.02, h * 0.035, 0, Math.PI * 2); x.fill();
 };
+
+// (агент 1) Рилският манастир: двор, заграден от сгради с аркади на райета (червено и бяло),
+// в средата — църква с три купола и високата каменна Хрельова кула. Предната стена е ниска, за да се вижда дворът.
+// При клик камбаната на кулата се люлее, а куполите проблясват на слънцето.
+export function rilaMonastery() {
+  const g = new THREE.Group();
+  const white = col(0xefe9dc, { rough: 0.9 }), roof = col(0x5a4636, { rough: 0.85 }), stone = col(0xa39a8a, { rough: 0.95 });
+  const arches = paint(256, 64, (x, w, h) => {
+    x.fillStyle = '#efe9dc'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 8; i++) {
+      const cx = 16 + i * 32;
+      for (let k = 0; k < 7; k++) { x.fillStyle = k % 2 ? '#f4f0e6' : '#a8442e'; x.beginPath(); x.arc(cx, 34, 15, Math.PI + (k * Math.PI) / 7, Math.PI + ((k + 1) * Math.PI) / 7); x.lineTo(cx, 34); x.fill(); }
+      x.fillStyle = '#3a302a'; x.beginPath(); x.arc(cx, 34, 10, Math.PI, 0); x.fillRect(cx - 10, 34, 20, 30); x.fill();
+    }
+  });
+  arches.map.wrapS = THREE.RepeatWrapping;
+  const S = 3.0, Hb = 0.9;
+  const wing = (w, x, z, ry, h = Hb) => {
+    const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p);
+    at(p, box(w, h, 0.4, white), 0, h / 2, 0);
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(w, h * 0.55), arches.clone()); a.material.map = arches.map.clone(); a.material.map.repeat.set(w / 1.2, 1); a.material.map.needsUpdate = true; a.position.set(0, h * 0.62, 0.201); p.add(a);
+    at(p, box(w + 0.1, 0.06, 0.55, roof), 0, h + 0.03, 0.02);
+  };
+  wing(S, 0, -S / 2, 0); wing(S, -S / 2, 0, Math.PI / 2); wing(S, S / 2, 0, -Math.PI / 2);
+  for (const s of [-1, 1]) wing(S * 0.36, s * S * 0.32, S / 2, Math.PI, 0.45);   // ниска предна стена с порта в средата
+  at(g, box(S, 0.02, S, col(0xb9b2a2, { rough: 1 })), 0, 0.01, 0);   // дворът
+  // Църквата с три купола.
+  const ch = new THREE.Group(); ch.position.set(0.35, 0, 0.1); g.add(ch);
+  at(ch, box(1.0, 0.55, 0.55, white), 0, 0.275, 0);
+  const stripes = paint(128, 32, (x, w, h) => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#a8442e' : '#efe9dc'; x.fillRect(i * 8, 0, 8, h); } });
+  at(ch, new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.14), stripes), 0, 0.42, 0.276);
+  const domeM = col(0x4a5a6a, { metal: 0.5, rough: 0.35 });
+  const domes = [];
+  for (const [x, r] of [[-0.32, 0.12], [0, 0.16], [0.32, 0.12]]) {
+    at(ch, cyl(r * 0.9, r * 0.9, 0.14, white, 12), x, 0.62, 0);
+    const d = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), domeM); d.position.set(x, 0.69, 0); ch.add(d); domes.push(d);
+    at(ch, box(0.015, 0.1, 0.015, GOLD()), x, 0.69 + r + 0.05, 0);
+  }
+  // Хрельовата кула.
+  const tw = new THREE.Group(); tw.position.set(-0.75, 0, -0.3); g.add(tw);
+  at(tw, box(0.45, 1.6, 0.45, stone), 0, 0.8, 0);
+  const tr = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.3, 4).rotateY(Math.PI / 4), roof); tr.position.y = 1.75; tw.add(tr);
+  for (const y of [0.6, 1.0, 1.35]) at(tw, box(0.08, 0.14, 0.02, col(0x2c2a26)), 0, y, 0.23);
+  const bell = new THREE.Group(); bell.position.set(0, 1.55, 0.24); tw.add(bell);
+  at(bell, cyl(0.03, 0.06, 0.08, BRONZE(), 10), 0, -0.05, 0);
+  g.userData.act = (p) => {
+    bell.rotation.x = Math.sin(p * Math.PI * 6) * 0.5 * bump(p, 0, 1);
+    domeM.emissive = domeM.emissive || new THREE.Color(); domeM.emissive.setHex(0x665522); domeM.emissiveIntensity = bump(p, 0.1, 0.9);
+  };
+  return g;
+}
