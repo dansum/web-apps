@@ -294,6 +294,7 @@ const LIB = {
   truck: ['prehod', 'truck', [], 2.2, G, 'drive'],
   tank: ['war', 'tank', [], 2.2, G, 'drive'],
   plane: ['war', 'biplane', [], 2.2, G, 'drive'],
+  planeBG: ['war', 'biplane', [{ roundel: [] }], 2.2, G, 'drive'],   // самолет без чужд опознавателен знак (български летци, 1912 г.)
   steamRocket: ['industrial', 'rocket', [], 2.2, G, 'drive'],   // локомотивът „Ракета“ на Стивънсън
   ruinWall: ['city', 'ruinWall', [2.4, { h: 1.2, t: 0.3 }], 2.4, G, 'look'],
   cafe: ['city', 'cafeTable', [], 1.4, G, 'look'],
@@ -593,6 +594,9 @@ const LIB = {
   bosphorus: ['landmarks', 'water', ['bosphorus'], 2.8, G, 'self'], // проток с град (купол и минаре) на брега
   shipkaMonument: ['landmarks', 'shipkaMonument', [], 2.4, G, 'self'],   // Паметникът на свободата на Шипка: кула с лъв
   queue: ['landmarks', 'queue', [], 2.2, G, 'self'],                     // опашка от четирима души пред врата „ХЛЯБ“
+  westminster: ['landmarks', 'westminster', [], 2.6, G, 'self'],         // Английският парламент (стар вид, без Биг Бен) – до XIX в.
+  westminsterClock: ['landmarks', 'westminster', [{ clock: true }], 2.6, G, 'self'],   // с часовниковата кула – от 1859 г.
+  versailles: ['landmarks', 'versailles', [], 2.6, G, 'self'],           // дворецът Версай
   ballotPaper: ['props', 'ballotPaper', [], 0.8, T, 'self'],          // (агент 2) бюлетина от референдума 1946 г.
   madaraRelief: ['props', 'madaraRelief', [], 2.4, G, 'self'],        // (агент 2) Мадарският конник — релеф в скала
   sermon: ['props', 'sermon', [], 1.0, T, 'self'],                    // (агент 2) папата проповядва пред хора (Клермон)
@@ -615,6 +619,7 @@ const LIB = {
   twoTablets: ['props', 'twoTablets', [], 0.75, T, 'self'],         // (агент 1) скрижалите: две плочи с I–X
   anubis: ['props', 'anubis', [], 0.9, T, 'self'],                  // (агент 1) Анубис: черен чакал върху кутия
   memorial: ['landmarks', 'memorialObelisk', [], 2.0, G, 'self'],      // (агент 1) паметник на загиналите: обелиск с имена
+  flagSamara1876: ['landmarks', 'flag', ['samara1876'], 2.4, G, 'self'], // (агент 1) Самарското знаме с верните цветове
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

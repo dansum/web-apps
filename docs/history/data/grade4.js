@@ -19,11 +19,11 @@ export default {
         scene: {
           setting: "square",
           objects: [
-            { id: "tarnovo", model: "parliament", label: "Сградата на Учредителното събрание", shape: "box", color: "#c9a27a", pos: [-3, 0.7, 0], scale: [1.4, 1.2, 1], note: "В Търново се събират представители от цялата страна, за да приемат Конституцията." },
+            { id: "tarnovo", model: "revivalHouse", label: "Сградата на Учредителното събрание", shape: "box", color: "#c9a27a", pos: [-3, 0.7, 0], scale: [1.4, 1.2, 1], note: "В Търново се събират представители от цялата страна, за да приемат Конституцията." },
             { id: "constitution", model: "constitution", label: "Търновската конституция", shape: "box", color: "#e8d9b0", pos: [-1, 0.4, 1.4], scale: [0.8, 0.2, 1], note: "Търновската конституция е приета на 16 април 1879 г." },
             { id: "ballot", model: "ballot", label: "Избирателна урна", shape: "box", color: "#4a6fa5", pos: [1, 0.5, -1.3], scale: [0.7, 0.9, 0.7], note: "Гражданите избират депутатите в Народното събрание." },
             { id: "plovdiv", model: "town", label: "Пловдив", shape: "cylinder", color: "#bfb8a8", pos: [2.6, 0.6, 1.2], scale: [0.9, 1.2, 0.9], note: "На 6 септември 1885 г. в Пловдив е обявено Съединението." },
-            { id: "slivnitsa", model: "monument", label: "Паметник при Сливница", shape: "cone", color: "#9a9a9a", pos: [3.3, 0.8, -1.2], scale: 0.8, note: "При Сливница българската армия защитава Съединението през 1885 г." }
+            { id: "slivnitsa", model: "memorial", label: "Паметник при Сливница", shape: "cone", color: "#9a9a9a", pos: [3.3, 0.8, -1.2], scale: 0.8, note: "При Сливница българската армия защитава Съединението през 1885 г." }
           ]
         },
         steps: [
@@ -124,7 +124,7 @@ export default {
               { id: "principality", model: "mapPrincipality", label: "Княжество България", shape: "box", color: "#2e8b57", pos: [-2.6, 0.2, -1], scale: [2, 0.3, 1.2], note: "Княжество България е със столица София." },
               { id: "rumelia", model: "mapRumelia", label: "Източна Румелия", shape: "box", color: "#d4a017", pos: [-2.6, 0.2, 1], scale: [2, 0.3, 1.2], note: "Източна Румелия е с главен град Пловдив. Тя остава в Османската империя." },
               { id: "plovdiv", model: "town", label: "Пловдив", shape: "cylinder", color: "#bfb8a8", pos: [0.6, 0.6, 1], scale: [0.8, 1.2, 0.8], note: "На 6 септември 1885 г. в Пловдив е обявено Съединението." },
-              { id: "slivnitsa", model: "monument", label: "Паметник при Сливница", shape: "cone", color: "#9a9a9a", pos: [2.5, 0.8, -1.2], scale: 0.8, note: "През ноември 1885 г. българската армия побеждава сръбската армия при Сливница." },
+              { id: "slivnitsa", model: "memorial", label: "Паметник при Сливница", shape: "cone", color: "#9a9a9a", pos: [2.5, 0.8, -1.2], scale: 0.8, note: "През ноември 1885 г. българската армия побеждава сръбската армия при Сливница." },
               { id: "flag", model: "flagBG", label: "Знаме на Съединението", shape: "plane", color: "#c0392b", pos: [3, 1.2, 1.4], scale: 0.9, note: "Съединението е подготвено от Българския таен централен революционен комитет." }
             ]
           },
@@ -260,7 +260,7 @@ export default {
               { id: "plane", model: "plane", label: "Самолет на български летци", shape: "capsule", color: "#8a8f99", pos: [-0.6, 2.2, -1], scale: [0.4, 1.4, 0.4], note: "През октомври 1912 г. български летци хвърлят бомби над Одрин – сред първите в света от самолет." },
               { id: "volunteers", model: "flagBG", label: "Знаме на доброволците", shape: "plane", color: "#c0392b", pos: [1.2, 1.2, 1.2], scale: 0.9, note: "Хиляди доброволци се записват в Македоно-одринското опълчение." },
               { id: "letter", model: "letters", label: "Писмо от фронта", shape: "box", color: "#e8d9b0", pos: [2.8, 0.2, -1], scale: [0.6, 0.05, 0.8], note: "Войниците пишат на семействата си. Близките им помагат от тила." },
-              { id: "monument", model: "monument", label: "Паметник на загиналите", shape: "box", color: "#9a9a9a", pos: [3, 0.9, 1.6], scale: [0.6, 1.8, 0.6], note: "В много селища има паметници на загиналите в Балканските войни." }
+              { id: "monument", model: "memorial", label: "Паметник на загиналите", shape: "box", color: "#9a9a9a", pos: [3, 0.9, 1.6], scale: [0.6, 1.8, 0.6], note: "В много селища има паметници на загиналите в Балканските войни." }
             ]
           },
           questions: [
@@ -288,7 +288,7 @@ export default {
           experience: null,
           video: null,
           scene: {
-            setting: "square",
+            setting: "memorial",
             objects: [
               { id: "letter", model: "letters", label: "Писмото на 43-мата депутати", shape: "box", color: "#e8d9b0", pos: [-3, 0.2, 0], scale: [0.7, 0.05, 0.9], note: "През март 1943 г. 43-ма депутати, водени от Димитър Пешев, подписват писмо в защита на евреите." },
               { id: "parliament", model: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [-0.8, 0.8, -1.4], scale: [1.6, 1.2, 1], note: "Димитър Пешев е подпредседател на Народното събрание." },

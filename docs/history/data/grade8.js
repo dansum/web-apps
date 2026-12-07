@@ -23,7 +23,7 @@ export default {
             { id: "globe", model: "globe", label: "Глобус", shape: "sphere", color: "#4a90c2", pos: [-1, 0.9, 1.2], scale: 0.8, note: "Учените знаят, че Земята е кълбо, още от древността. Плаването на Магелан (1519 – 1522 г.) показва, че тя може да се обиколи по море." },
             { id: "david", model: "statue", label: "Статуя на Давид", shape: "capsule", color: "#eeeeee", pos: [1.2, 1, -1.5], scale: [0.5, 1.6, 0.5], note: "„Давид“ на Микеланджело прославя силата и красотата на човека." },
             { id: "theses", model: "scroll", label: "95-те тезиса", shape: "plane", color: "#e8d9b0", pos: [3, 1, 1], scale: [0.8, 1, 1], note: "През 1517 г. Мартин Лутер обявява своите 95 тезиса срещу продажбата на индулгенции." },
-            { id: "versailles", model: "govBuilding", label: "Дворецът Версай", shape: "box", color: "#f0d9a0", pos: [0.5, 0.5, 3], scale: [2.4, 0.8, 0.8], note: "Луи XIV превръща Версай в символ на абсолютната монархия." }
+            { id: "versailles", model: "versailles", label: "Дворецът Версай", shape: "box", color: "#f0d9a0", pos: [0.5, 0.5, 3], scale: [2.4, 0.8, 0.8], note: "Луи XIV превръща Версай в символ на абсолютната монархия." }
           ]
         },
         steps: [
@@ -201,9 +201,9 @@ export default {
             setting: "square",
             objects: [
               { id: "sun", model: "sunEmblem", label: "Слънцето – знак на Луи XIV", shape: "sphere", color: "#ffd54f", pos: [-3, 1.5, -1], scale: 0.7, note: "Луи XIV е наричан „Кралят-слънце“. Той управлява Франция повече от 70 години." },
-              { id: "versailles", model: "govBuilding", label: "Дворецът Версай", shape: "box", color: "#f0d9a0", pos: [-0.5, 0.5, -1.5], scale: [2.4, 0.8, 0.8], note: "Във Версай живеят хиляди придворни. Всеки ден на краля е тържествена церемония." },
+              { id: "versailles", model: "versailles", label: "Дворецът Версай", shape: "box", color: "#f0d9a0", pos: [-0.5, 0.5, -1.5], scale: [2.4, 0.8, 0.8], note: "Във Версай живеят хиляди придворни. Всеки ден на краля е тържествена церемония." },
               { id: "coins", model: "coins", label: "Монети в сандък", shape: "box", color: "#bfa045", pos: [-2, 0.3, 1.5], scale: [0.7, 0.5, 0.5], note: "Меркантилизмът: държавата насърчава износа и ограничава вноса, за да трупа злато." },
-              { id: "westminster", model: "govBuilding", label: "Английският парламент", shape: "box", color: "#a1887f", pos: [2, 0.7, 0], scale: [1.4, 1.4, 1], note: "След Славната революция (1688 г.) парламентът ограничава властта на краля." },
+              { id: "westminster", model: "westminster", label: "Английският парламент", shape: "box", color: "#a1887f", pos: [2, 0.7, 0], scale: [1.4, 1.4, 1], note: "След Славната революция (1688 г.) парламентът ограничава властта на краля." },
               { id: "bill", model: "scroll", label: "Бил за правата", shape: "cylinder", color: "#e8d9b0", pos: [2, 0.5, 2.5], scale: [0.4, 1, 0.4], note: "Билът за правата (1689 г.) забранява на краля да събира данъци без съгласието на парламента." }
             ]
           },

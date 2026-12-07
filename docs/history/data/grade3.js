@@ -92,7 +92,7 @@ export default {
               { id: "thracians", model: "person", label: "Траките", shape: "cone", color: "#d4af37", pos: [-3, 0.6, -1], scale: 0.6, note: "Траките живеят по нашите земи хиляди години преди създаването на България." },
               { id: "y681", model: "tug", label: "681 г. – създаване на България", shape: "box", color: "#c0392b", pos: [-1, 0.5, 1], scale: 0.6, note: "681 г. е в VII век. Тогава хан Аспарух създава българската държава." },
               { id: "y864", model: "crossGold", label: "864 г. – покръстване", shape: "cylinder", color: "#e8d9b0", pos: [1, 0.5, -1], scale: [0.4, 0.9, 0.4], note: "През IX век княз Борис I покръства българите." },
-              { id: "y1878", model: "flagSamara", label: "1878 г. – Освобождение", shape: "cone", color: "#2e8b57", pos: [3, 0.6, 1], scale: 0.6, note: "1878 г. е в XIX век. Тогава България отново става свободна държава." }
+              { id: "y1878", model: "flagSamara1876", label: "1878 г. – Освобождение", shape: "cone", color: "#2e8b57", pos: [3, 0.6, 1], scale: 0.6, note: "1878 г. е в XIX век. Тогава България отново става свободна държава." }
             ]
           },
           questions: [
@@ -365,7 +365,7 @@ export default {
             { id: "history", model: "book", label: "„История славянобългарска“", shape: "cylinder", color: "#e8d9b0", pos: [-1.2, 0.4, 1.3], scale: [0.3, 1.2, 0.3], note: "Паисий Хилендарски завършва „История славянобългарска“ през 1762 г." },
             { id: "school", model: "newSchool", label: "Светско училище", shape: "box", color: "#e6d3a3", pos: [0.8, 0.6, -1.3], scale: [1.2, 1, 0.8], note: "През 1835 г. в Габрово отваря първото българско светско училище." },
             { id: "flag", model: "flagApril", label: "Знаме на въстаниците", shape: "plane", color: "#2e8b57", pos: [2.2, 1.4, 1.2], scale: 1, note: "През 1876 г. избухва Априлското въстание." },
-            { id: "shipka", model: "monument", label: "Паметникът на Шипка", shape: "box", color: "#9a9a9a", pos: [3.2, 1, -1.2], scale: [0.8, 2, 0.8], note: "Паметникът на свободата на връх Шипка пази паметта за опълченците." }
+            { id: "shipka", model: "shipkaMonument", label: "Паметникът на Шипка", shape: "box", color: "#9a9a9a", pos: [3.2, 1, -1.2], scale: [0.8, 2, 0.8], note: "Паметникът на свободата на връх Шипка пази паметта за опълченците." }
           ]
         },
         steps: [
@@ -536,7 +536,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "samara", model: "flagSamara", label: "Самарското знаме", shape: "plane", color: "#c0392b", pos: [-3, 1.3, 0], scale: 1, note: "Самарското знаме е подарено на опълченците от град Самара в Русия." },
+              { id: "samara", model: "flagSamara1876", label: "Самарското знаме", shape: "plane", color: "#c0392b", pos: [-3, 1.3, 0], scale: 1, note: "Самарското знаме е подарено на опълченците от град Самара в Русия." },
               { id: "shipka", model: "shipkaPeak", label: "Връх Шипка", shape: "cone", color: "#7d8b6a", pos: [-0.5, 1, -1.5], scale: 1.6, note: "През август 1877 г. опълченците и руските войници защитават прохода Шипка." },
               { id: "stones", model: "tree", label: "Камъни и дървета", shape: "sphere", color: "#8a8a8a", pos: [1.2, 0.4, 1.3], scale: 0.6, note: "Когато свършват патроните, защитниците на Шипка хвърлят камъни и дървета." },
               { id: "treaty", model: "scroll", label: "Мирният договор", shape: "cylinder", color: "#e8d9b0", pos: [3, 0.4, -1], scale: [0.3, 1.1, 0.3], note: "Мирният договор от Сан Стефано е подписан на 3 март 1878 г." },

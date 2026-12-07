@@ -302,7 +302,7 @@ async function renderSkill(id) {
   // Опростено упражнение: 3D сцена + въпроси.
   if (!hasWebGL()) return noWebGL(area, skill, course);
   // Картинки към уменията още няма (папка img/ е празна), затова не се искат: иначе конзолата дава 404.
-  area.innerHTML = `<div class="lowfi-wrap"><div class="lowfi"></div><p class="scene-hint">Върти сцената с пръст или мишка. Кликни върху обект, за да прочетеш за него.</p></div>
+  area.innerHTML = `<div class="lowfi-wrap"><div class="lowfi"></div><p class="scene-hint">Върти сцената с пръст или мишка. Кликни върху предмет или върху бутона с името му, за да прочетеш за него.</p></div>
     <div class="practice"></div>`;
   let lf = null;
   lf = mountLowfi(area.querySelector('.lowfi'), skill.scene?.objects || [], { setting: skill.scene?.setting || null, onPick: (pid) => lf && lf._onPick && lf._onPick(pid) });

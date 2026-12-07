@@ -1416,3 +1416,54 @@ export function memorialObelisk() {
   };
   return g;
 }
+// (агент 3) Английският парламент (Уестминстър): дълга готическа сграда с остри кулички. clock: true добавя
+// часовниковата кула (Биг Бен, от 1859 г. – само за сцени от XIX в. нататък). При клик камерата приближава,
+// а стрелките на часовника (ако го има) се завъртат.
+export function westminster({ clock = false } = {}) {
+  const g = new THREE.Group();
+  const st = col(0xc8b48a, { rough: 0.85 }), roof = col(0x4a5a5a, { rough: 0.7 });
+  at(g, box(2.4, 0.8, 0.8, st), -0.2, 0.4, 0);
+  at(g, box(2.4, 0.12, 0.6, roof), -0.2, 0.86, 0);
+  for (let i = 0; i < 9; i++) { at(g, box(0.08, 0.28, 0.02, col(0x3a3a3a)), -1.25 + i * 0.26, 0.45, 0.41); at(g, new THREE.Mesh(G('spire', () => new THREE.ConeGeometry(0.05, 0.25, 4)), st), -1.3 + i * 0.27, 0.92, 0.38); }
+  if (!clock) {   // старият дворец: две ниски кули в краищата на залата
+    for (const x of [-1.35, 0.95]) { at(g, box(0.3, 1.2, 0.3, st), x, 0.6, 0.25); const c = new THREE.Mesh(G('wtop', () => new THREE.ConeGeometry(0.2, 0.3, 4)), roof); c.rotation.y = Math.PI / 4; c.position.set(x, 1.35, 0.25); g.add(c); }
+    g.userData.act = (p, ctx) => look(ctx, p);
+    return g;
+  }
+  const tw = new THREE.Group(); tw.position.set(1.25, 0, 0.1); g.add(tw);
+  at(tw, box(0.36, 2.0, 0.36, st), 0, 1.0, 0);
+  at(tw, box(0.42, 0.42, 0.42, st), 0, 2.15, 0);
+  const pyr = new THREE.Mesh(G('ctop', () => new THREE.ConeGeometry(0.3, 0.55, 4)), roof); pyr.rotation.y = Math.PI / 4; pyr.position.y = 2.63; tw.add(pyr);
+  const face = paint(64, 64, (x, w, h) => { x.fillStyle = '#f2ead6'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.strokeStyle = '#2a2a2a'; x.lineWidth = 3; x.stroke(); for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; x.fillStyle = '#2a2a2a'; x.fillRect(32 + Math.cos(a) * 24 - 2, 32 + Math.sin(a) * 24 - 2, 4, 4); } }, { transparent: true });
+  at(tw, new THREE.Mesh(new THREE.CircleGeometry(0.17, 20), face), 0, 2.15, 0.215);
+  const hands = [0.12, 0.08].map((L, i) => { const h = new THREE.Group(); h.position.set(0, 2.15, 0.225); tw.add(h); at(h, box(0.015, L, 0.01, col(0x1a1a1a)), 0, L / 2, 0); h.rotation.z = i ? -1 : 0.6; return h; });
+  g.userData.act = (p, ctx) => { look(ctx, p); hands[0].rotation.z = 0.6 - p * Math.PI * 4; hands[1].rotation.z = -1 - p * Math.PI / 3; };
+  return g;
+}
+// Дворецът Версай: дълга светла сграда с много прозорци, синкав покрив, по-висока средна част и позлатена ограда отпред.
+export function versailles() {
+  const g = new THREE.Group();
+  const st = col(0xeadfc6, { rough: 0.8 }), roof = col(0x5a6a7a, { rough: 0.6 }), gold = GOLD();
+  for (const [x, w, h] of [[-0.95, 1.0, 0.7], [0.95, 1.0, 0.7], [0, 0.9, 0.85]]) {
+    at(g, box(w, h, 0.7, st), x, h / 2, -0.2); at(g, box(w, 0.14, 0.55, roof), x, h + 0.07, -0.2);
+    for (let i = 0; i < Math.round(w / 0.16); i++) for (const y of [0.25, 0.52]) at(g, box(0.07, 0.17, 0.02, col(0x5a6a7a)), x - w / 2 + 0.1 + i * 0.16, y, 0.155);
+  }
+  for (let i = 0; i < 4; i++) at(g, box(0.05, 0.08, 0.05, gold), -0.18 + i * 0.12, 0.98, -0.2);   // позлатена украса на покрива
+  for (let i = 0; i < 21; i++) at(g, box(0.02, 0.32, 0.02, gold), -1.0 + i * 0.1, 0.16, 0.55);  // оградата
+  at(g, box(2.1, 0.03, 0.03, gold), 0, 0.3, 0.55);
+  at(g, box(2.6, 0.03, 0.9, col(0xd8c8a0, { rough: 1 })), 0, 0.015, 0.25);   // двор
+  g.userData.act = (p, ctx) => look(ctx, p);
+  return g;
+}
+
+// (агент 1) Самарското знаме с верните цветове: малиновочервено горе, бяло, синьо долу; тъмен кръст
+// със златни краища и малка икона на Богородица в средата.
+FLAGS.samara1876 = (x, w, h) => {
+  ['#a3123a', '#f4f1e6', '#2a4fa0'].forEach((c, i) => { x.fillStyle = c; x.fillRect(0, (i * h) / 3, w, h / 3 + 1); });
+  const cx = w * 0.5, cy = h * 0.5, cw = w * 0.07, ch = h * 0.76, aw = w * 0.36, ah = h * 0.1;
+  x.fillStyle = '#e0b84a'; x.fillRect(cx - cw / 2 - 3, cy - ch / 2 - 3, cw + 6, ch + 6); x.fillRect(cx - aw / 2 - 3, cy - h * 0.2 - ah / 2 - 3, aw + 6, ah + 6);
+  x.fillStyle = '#1c1c1c'; x.fillRect(cx - cw / 2, cy - ch / 2, cw, ch); x.fillRect(cx - aw / 2, cy - h * 0.2 - ah / 2, aw, ah);
+  x.fillStyle = '#e0b84a'; x.beginPath(); x.ellipse(cx, cy + h * 0.05, w * 0.07, h * 0.13, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#6a2a1a'; x.beginPath(); x.ellipse(cx, cy + h * 0.07, w * 0.04, h * 0.08, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#e8c39a'; x.beginPath(); x.arc(cx, cy - h * 0.02, h * 0.035, 0, Math.PI * 2); x.fill();
+};
