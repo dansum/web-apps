@@ -1,0 +1,16 @@
+import { createRequire } from 'module';
+const { chromium } = createRequire(process.env.NODE_PATH + '/x')('playwright');
+const url = process.argv[2]; const w = +process.argv[3]||1280; const name=process.argv[4]||'x';
+const b = await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+const p = await b.newPage({viewport:{width:w,height: w<500?844:800}, deviceScaleFactor:1});
+const errs=[]; p.on('console',m=>{if(['error','warning'].includes(m.type()))errs.push(m.type()+': '+m.text())}); p.on('pageerror',e=>errs.push('PAGEERR '+e.message));
+const t0=Date.now();
+await p.goto(url); await p.waitForTimeout(1500);
+const r = p.getByRole('button',{name:'Отказвам'}); if(await r.count()) await r.first().click();
+await p.waitForTimeout(3000);
+console.log('load ms', Date.now()-t0);
+await p.screenshot({path:name+'.png', fullPage:false});
+console.log('scrollW', await p.evaluate(()=>[document.documentElement.scrollWidth, innerWidth]));
+console.log((await p.evaluate(()=>document.body.innerText)).slice(0,2500));
+console.log(errs.join('\n'));
+await b.close();

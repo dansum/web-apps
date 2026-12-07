@@ -1,0 +1,12 @@
+import { createRequire } from 'module';
+const { chromium } = createRequire(process.env.NODE_PATH + '/x')('playwright');
+const b = await chromium.launch();
+const p = await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('http://localhost:8765/history/'); await p.waitForTimeout(1500);
+console.log(await p.evaluate(()=>[...document.querySelectorAll('img')].map(i=>i.src+' | '+i.alt).join('\n')));
+console.log(await p.evaluate(()=>[...document.querySelectorAll('a')].map(a=>a.textContent.trim().slice(0,40)+' -> '+a.getAttribute('href')+' '+a.target).join('\n')));
+await p.click('text=Отказвам');
+await p.goto('http://localhost:8765/history/#/s/9.2.3'); await p.waitForTimeout(4000);
+await p.screenshot({path:'s-9.2.3-1280.png', fullPage:true});
+console.log(await p.evaluate(()=>document.querySelector('main')?.innerHTML.slice(0,3000) || document.body.innerHTML.slice(0,3000)));
+await b.close();

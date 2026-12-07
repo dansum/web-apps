@@ -1,0 +1,11 @@
+import { createRequire } from 'module';
+const { chromium } = createRequire(process.env.NODE_PATH + '/x')('playwright');
+const b = await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+const p = await b.newPage({viewport:{width:1280,height:800}});
+await p.goto('http://localhost:8765/history/#/s/6.2.2'); await p.waitForTimeout(1500);
+const r = p.getByRole('button',{name:'Отказвам'}); if(await r.count()) await r.first().click();
+await p.waitForTimeout(3000);
+await p.mouse.click(560,490); await p.waitForTimeout(1200);
+await p.screenshot({path:'c1.png'});
+console.log(await p.evaluate(()=>document.querySelector('.lowfi-wrap').outerHTML.replace(/\s+/g,' ').slice(0,3000)));
+await b.close();

@@ -1,0 +1,12 @@
+import { createRequire } from 'module';
+const { chromium } = createRequire(process.env.NODE_PATH + '/x')('playwright');
+const b = await chromium.launch();
+const p = await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('http://localhost:8765/history/'); await p.waitForTimeout(1000);
+await p.click('text=Отказвам');
+await p.goto('http://localhost:8765/history/#/s/9.2.3'); await p.waitForTimeout(4000);
+console.log(await p.evaluate(()=>document.querySelector('.stage-overlay').outerHTML.slice(0,2000)));
+await p.click('text=Започни упражнението'); await p.waitForTimeout(800);
+console.log(await p.evaluate(()=>document.querySelector('.practice').outerHTML.slice(0,3000)));
+await p.screenshot({path:'s-9.2.3-ex.png'});
+await b.close();
