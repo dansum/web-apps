@@ -150,11 +150,12 @@ function outdoor(scene, { paved }) {
   }
   if (paved) {
     // Площад: улични лампи и пейка.
-    for (const x of [-6.2, 6.2]) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 8), mat(0x3a3f44)); pole.position.set(x, 1.3, 0.4); scene.add(pole);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mat(0xfff3cf, { emissive: 0x554422 })); lamp.position.set(x, 2.65, 0.4); scene.add(lamp);
+    // Лампите са отпред, встрани от масата: така не застават пред сградите отзад (и на телефон).
+    for (const x of [-4.7, 4.7]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 8), mat(0x3a3f44)); pole.position.set(x, 1.3, 3.4); scene.add(pole);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mat(0xfff3cf, { emissive: 0x554422 })); lamp.position.set(x, 2.65, 3.4); scene.add(lamp);
     }
-    const bench = new THREE.Group(); bench.position.set(-5.2, 0, 2.8); scene.add(bench);
+    const bench = new THREE.Group(); bench.position.set(-6.4, 0, 2.8); scene.add(bench);
     const seat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.36), mat(0x8a5a2b)); seat.position.y = 0.42; bench.add(seat);
     const back = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 0.05), mat(0x8a5a2b)); back.position.set(0, 0.62, -0.16); bench.add(back);
     for (const x of [-0.5, 0.5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.3), mat(0x3a3f44)); l.position.set(x, 0.21, 0); bench.add(l); }

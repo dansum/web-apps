@@ -364,8 +364,17 @@ export function brandenburg() {
   at(g, box(1.0, 0.25, 0.5, st), 0, 2.09, 0);
   const q = new THREE.Group(); q.position.set(0, 2.22, 0); g.add(q);
   const green = col(0x4a8a6a, { metal: 0.5, rough: 0.5 });
-  for (let i = 0; i < 4; i++) { const h = box(0.1, 0.18, 0.36, green); at(q, h, -0.24 + i * 0.16, 0.12, 0.05); at(q, box(0.06, 0.12, 0.1, green), -0.24 + i * 0.16, 0.25, 0.2); }
-  at(q, box(0.3, 0.15, 0.25, green), 0, 0.1, -0.2); at(q, cyl(0.04, 0.05, 0.35, green, 6), 0, 0.35, -0.2);
+  // Квадрига: четири коня един до друг (тяло, шия, глава, крака) и колесница с богинята отзад.
+  for (let i = 0; i < 4; i++) {
+    const hx = -0.27 + i * 0.18, hr = new THREE.Group(); hr.position.set(hx, 0, 0.05); hr.rotation.y = (i - 1.5) * 0.08; q.add(hr);
+    at(hr, box(0.09, 0.1, 0.26, green), 0, 0.17, 0);                       // тяло
+    at(hr, box(0.06, 0.16, 0.07, green), 0, 0.27, 0.12, 0.5);              // шия
+    at(hr, box(0.05, 0.06, 0.12, green), 0, 0.34, 0.18, 0.3);              // глава
+    for (const lz of [-0.1, 0.1]) for (const lx of [-0.03, 0.03]) at(hr, box(0.02, 0.13, 0.02, green), lx, 0.065, lz + (lz > 0 ? 0.02 * Math.sign(i - 1.5) : 0));
+  }
+  at(q, box(0.3, 0.12, 0.2, green), 0, 0.08, -0.22);                       // колесница
+  at(q, cyl(0.04, 0.06, 0.3, green, 6), 0, 0.29, -0.24); at(q, sph(0.04, green, 8, 6), 0, 0.47, -0.24);   // богинята
+  at(q, cyl(0.008, 0.008, 0.45, green, 4), 0.08, 0.42, -0.24);             // жезълът ѝ
   g.userData.act = (p, ctx) => look(ctx, p);
   return g;
 }
@@ -1053,5 +1062,66 @@ export function twistedColumn() {
   at(part, cyl(0.2, 0.14, 0.18, GOLD(), 12), 0, 0.2 + H + 0.09, 0);
   at(part, box(0.4, 0.06, 0.4, GOLD()), 0, 0.2 + H + 0.21, 0);
   g.userData.act = (p) => { part.rotation.y = Math.PI * 2 * ease(seg(p, 0.05, 0.95)); };
+  return g;
+}
+// Речен параход с колела отстрани (като „Радецки“, 1876 г.) върху ивица вода. При клик колелата се въртят,
+// от комина излиза дим и параходът тръгва малко напред и се връща.
+export function steamer() {
+  const g = new THREE.Group();
+  const wm = waterMat();
+  const river = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.3), wm); river.rotation.x = -Math.PI / 2; river.position.y = 0.02; g.add(river);
+  const s = new THREE.Group(); s.position.y = 0.02; g.add(s);
+  const hull = col(0x2a2a2a, { rough: 0.7 }), white = col(0xf2efe6, { rough: 0.8 }), red = col(0xa8322a, { rough: 0.8 });
+  at(s, box(2.0, 0.2, 0.5, hull), 0, 0.1, 0);
+  const bow = shapeMesh([[0, 0], [0.35, 0], [0, 0.2]], 0.5, hull, 0); bow.rotation.set(0, 0, 0); bow.position.set(1.0, 0, 0); s.add(bow);
+  at(s, box(2.1, 0.03, 0.56, WOOD()), 0, 0.215, 0);                       // палуба
+  at(s, box(0.9, 0.22, 0.4, white), -0.25, 0.34, 0);                      // каюта
+  for (let i = 0; i < 5; i++) at(s, box(0.08, 0.08, 0.41, col(0x2a3a4a)), -0.6 + i * 0.17, 0.36, 0);
+  at(s, cyl(0.06, 0.07, 0.75, hull, 10), 0.25, 0.6, 0); at(s, cyl(0.075, 0.075, 0.06, red, 10), 0.25, 0.95, 0);   // комин
+  at(s, cyl(0.01, 0.01, 0.9, WOOD(), 4), 0.75, 0.66, 0);                  // мачта за знамето
+  const wheels = [-1, 1].map((z) => {
+    const box_ = at(s, new THREE.Mesh(G('pbox', () => new THREE.CylinderGeometry(0.28, 0.28, 0.1, 16, 1, false, 0, Math.PI)), red), 0.25, 0.2, z * 0.31, Math.PI / 2, 0, Math.PI / 2);
+    const w = new THREE.Group(); w.position.set(0.25, 0.2, z * 0.31); s.add(w);
+    at(w, tor(0.24, 0.015, WOOD(), Math.PI * 2, 4, 16), 0, 0, 0);
+    for (let i = 0; i < 8; i++) at(w, box(0.03, 0.46, 0.07, WOOD()), 0, 0, 0, 0, 0, (i * Math.PI) / 8);
+    box_.visible = true; return w;
+  });
+  const puffs = [];
+  for (let i = 0; i < 6; i++) { const pf = sph(0.07, col(0x9a9a9a, { rough: 1 }), 8, 6); pf.visible = false; s.add(pf); puffs.push(pf); }
+  g.userData.act = (p) => {
+    const k = bump(p, 0, 1);
+    s.position.x = 0.25 * Math.sin(Math.PI * ease(p));
+    wheels.forEach((w) => { w.rotation.z = -p * Math.PI * 6; });
+    puffs.forEach((pf, i) => { const f = (p * 3 + i / puffs.length) % 1; pf.visible = p > 0.05 && p < 0.92; pf.position.set(0.25 - f * 0.4, 1.0 + f * 0.6, 0); pf.scale.setScalar(0.6 + f * 1.2); });
+    scroll(wm, -p * 0.6 * (k > 0 ? 1 : 0), 0);
+  };
+  return g;
+}
+// Пазарна сергия през прехода: хляб, буркани и щайга с плодове с табелки за цена. При клик цените растат (инфлация).
+export function priceStall() {
+  const g = new THREE.Group();
+  const w = 1.4;
+  at(g, box(w, 0.06, 0.5, WOOD()), 0, 0.5, 0);
+  for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) { at(g, box(0.05, 1.2, 0.05, WOOD()), x, 0.6, -0.22); at(g, box(0.05, 0.5, 0.05, WOOD()), x, 0.25, 0.22); }
+  const awn = paint(128, 32, (x, W, H) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f4f1e6' : '#2a7a4a'; x.fillRect((i * W) / 8, 0, W / 8 + 1, H); } });
+  at(g, box(w + 0.15, 0.03, 0.62, awn), 0, 1.22, -0.05, 0.15);
+  const loaf = col(0xc08a4a, { rough: 0.9 });
+  for (let i = 0; i < 3; i++) { const b = sph(0.07, loaf, 10, 6); b.scale.set(1.6, 0.8, 1); at(g, b, -0.5 + i * 0.05, 0.56 + i * 0.03, -0.05 + (i % 2) * 0.1); }
+  for (let i = 0; i < 3; i++) at(g, cyl(0.045, 0.045, 0.13, col(0xc0401a, { rough: 0.4 }), 10), -0.05 + i * 0.1, 0.6, 0.02);   // буркани
+  at(g, box(0.3, 0.12, 0.22, WOOD()), 0.45, 0.59, 0);
+  for (let i = 0; i < 6; i++) at(g, sph(0.045, col(i % 2 ? 0xd0302a : 0xe0b030), 8, 6), 0.35 + (i % 3) * 0.1, 0.67, -0.05 + Math.floor(i / 3) * 0.1);
+  const PR = [[5, 20, 300], [2, 9, 120], [3, 15, 200]];   // цените растат стотици пъти, както при инфлацията през 1996 – 1997 г.
+  const tags = [-0.45, 0.05, 0.45].map((x, i) => {
+    const draw = (k) => (c, W, H) => {
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.strokeStyle = '#333'; c.lineWidth = 3; c.strokeRect(2, 2, W - 4, H - 4);
+      const v = k < 0.33 ? PR[i][0] : k < 0.66 ? PR[i][1] : PR[i][2];
+      c.fillStyle = k > 0.33 ? '#c0201a' : '#1a1a1a'; c.font = 'bold 40px Arial'; c.textAlign = 'center'; c.fillText(`${v} лв.`, W / 2, 46);
+    };
+    const m = paint(128, 64, draw(0));
+    at(g, box(0.22, 0.11, 0.01, m), x, 0.78, 0.2, -0.2);
+    at(g, box(0.01, 0.2, 0.01, WOOD()), x, 0.64, 0.19);
+    return [m, draw];
+  });
+  g.userData.act = (p) => tags.forEach(([m, draw]) => m.userData.redraw(draw(p < 0.97 ? seg(p, 0.05, 0.85) : 0)));
   return g;
 }

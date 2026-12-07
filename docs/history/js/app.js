@@ -2,7 +2,7 @@
 import * as store from './store.js';
 import { ask } from './quiz.js';
 import { mountLowfi } from './lowfi.js';
-import { hasWebGL, esc, shuffle } from './kit.js';
+import { hasWebGL, esc, shuffle, THREE } from './kit.js';
 import * as voice from './voice.js';
 import * as demo from './demo.js';
 
@@ -387,8 +387,10 @@ function renderArticle(id) {
     if (lf && o) {
       const g = lf.stage.scene.children.find((c) => c.userData.pickId === o.id);
       if (g) {
-        const p = g.position;
-        lf.stage.flyTo([p.x * 0.6, p.y + 3.2, p.z + 5.2], [p.x, p.y + 0.5, p.z]);
+        // Камерата застава толкова далеч, че целият предмет и съседите му да се виждат (сградите са големи).
+        const bx = new THREE.Box3().setFromObject(g.children[0]), c = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3());
+        const d = Math.max(5.2, Math.max(sz.x, sz.y, sz.z) * 2.6);
+        lf.stage.flyTo([c.x * 0.6, c.y + d * 0.62, c.z + d], [c.x, c.y, c.z]);
         bub = lf.stage.bubble(g, `<b>${esc(o.label)}</b><br>${esc(s.text)}`, { lift: g.userData.top, cls: 'wide' });
       }
       // Докато моделите се зареждат, балонче още няма: тогава текстът е в панела.

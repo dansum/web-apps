@@ -88,7 +88,8 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       const TALL = setting?.tableMaxH || 99;
       if (place === 'table') { const h = new THREE.Box3().setFromObject(mesh).getSize(new THREE.Vector3()).y; if (h > TALL) mesh.scale.multiplyScalar(TALL / h); }
       g.add(mesh);
-      const label = labelSprite(o.label || o.id, { size: place === 'ground' ? 0.42 : 0.3 });   // отзад е по-далеч, затова етикетът е по-голям
+      // Отзад е по-далеч, затова етикетът е по-голям. На телефон камерата е по-далеч и етикетите са още по-едри.
+      const label = labelSprite(o.label || o.id, { size: (place === 'ground' ? 0.42 : 0.3) * (narrow && place ? 1.6 : 1) });
       g.add(label);
       g.userData.label = label;
       g.userData.still = !!place;   // в среда предметите не подскачат и не се въртят сами
@@ -116,7 +117,8 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
   // Ако не се събират (на масата — до MAXW м), всички се смаляват еднакво. Така нищо не се застъпва.
   function layoutRow(list, place) {
     if (!list.length) return;
-    const GAP = place === 'table' ? 0.35 : 0.6, MAXW = place === 'table' ? 6.6 : 17;
+    // На телефон редът отзад е по-тесен, за да не излизат крайните сгради и етикетите им от кадъра.
+    const GAP = place === 'table' ? 0.35 : 0.6, MAXW = place === 'table' ? 6.6 : narrow ? 12 : 17;
     const at = place === 'table' ? setting.tableAt(0, 1) : setting.groundAt(0, 1);
     const sizeOf = (g) => new THREE.Box3().setFromObject(g.children[0]).getSize(new THREE.Vector3());
     // На масата предметите се завъртат при клик, затова мястото им е колкото кръга, който описват.
@@ -186,8 +188,10 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
         if (!back) {
           back = true;
           if (!looking++) lookHome = [stage.camera.position.toArray(), stage.controls.target.toArray()];
-          const c = new THREE.Box3().setFromObject(g.children[0]).getCenter(new THREE.Vector3());
-          stage.flyTo([c.x, c.y + 1.4, c.z + 3.6], [c.x, c.y, c.z], 0.9);
+          const bx = new THREE.Box3().setFromObject(g.children[0]), c = bx.getCenter(new THREE.Vector3());
+          const d = Math.max(3.6, bx.getSize(new THREE.Vector3()).length() * (narrow ? 1.5 : 1.1));   // цялата сграда в кадъра
+          c.y += bx.getSize(new THREE.Vector3()).y * 0.35;   // малко по-горе: над сградата е балончето
+          stage.flyTo([c.x, c.y + d * 0.4, c.z + d], [c.x, c.y, c.z], 0.9);
         } else if (p > 0.72 && back === true) {
           back = 'done';
           if (!--looking) stage.flyTo(lookHome[0], lookHome[1], 0.9);
@@ -206,7 +210,8 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
     // Докато предмет прави нещо, етикетите на другите избледняват, за да не го закриват.
     for (const [id, g] of roots) {
       const m = g.userData.label?.material; if (!m) continue;
-      const want = running.size && !running.has(id) ? 0.15 : 1;
+      // Когато камерата разглежда сграда отблизо, етикетите се скриват: отблизо са огромни, а името е в балончето.
+      const want = looking ? 0 : running.size && !running.has(id) ? 0.15 : 1;
       m.transparent = true; m.opacity += (want - m.opacity) * Math.min(1, dt * 8);
       const lm = g.userData.leader?.material; if (lm) lm.opacity = 0.8 * m.opacity;
     }

@@ -580,6 +580,8 @@ const LIB = {
   euCourt: ['landmarks', 'euBuilding', ['court'], 2.4, G, 'self'],
   colonnade: ['landmarks', 'colonnade', [], 2.6, G, 'self'],
   twistedColumn: ['landmarks', 'twistedColumn', [], 1.8, G, 'self'],
+  steamer: ['landmarks', 'steamer', [], 2.6, G, 'self'],          // речен параход с колела (напр. „Радецки“)
+  priceStall: ['landmarks', 'priceStall', [], 2.0, G, 'self'],    // сергия с цени, които растат (инфлация)
   ballotPaper: ['props', 'ballotPaper', [], 0.8, T, 'self'],          // (агент 2) бюлетина от референдума 1946 г.
   madaraRelief: ['props', 'madaraRelief', [], 2.4, G, 'self'],        // (агент 2) Мадарският конник — релеф в скала
   sermon: ['props', 'sermon', [], 1.0, T, 'self'],                    // (агент 2) папата проповядва пред хора (Клермон)

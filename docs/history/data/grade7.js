@@ -337,7 +337,7 @@ export default {
           setting: "square",
           objects: [
             { id: "berlin", model: "negTable", label: "Масата на Берлинския конгрес", shape: "box", color: "#6d4c41", pos: [-3, 0.4, -1], scale: [1.6, 0.6, 1], note: "Берлинският конгрес (1878 г.) разделя българските земи на няколко части." },
-            { id: "constitution", model: "constitution", label: "Търновската конституция", shape: "box", color: "#e8d9b0", pos: [-1, 0.3, 1.2], scale: [0.7, 0.2, 0.9], note: "Приета през 1879 г. в Търново. Една от най-демократичните конституции в Европа за времето си." },
+            { id: "constitution", model: "constitution1879", label: "Търновската конституция", shape: "box", color: "#e8d9b0", pos: [-1, 0.3, 1.2], scale: [0.7, 0.2, 0.9], note: "Приета през 1879 г. в Търново. Една от най-демократичните конституции в Европа за времето си." },
             { id: "unification", model: "town", label: "Пловдив – Съединението", shape: "cylinder", color: "#c62828", pos: [1.2, 0.6, -1.2], scale: [0.6, 1.2, 0.6], note: "На 6 септември 1885 г. в Пловдив е обявено Съединението." },
             { id: "crown", model: "crown", label: "Корона на Царство България", shape: "torus", color: "#d4af37", pos: [3, 0.6, 1], scale: 0.6, note: "На 22 септември 1908 г. в Търново е обявена Независимостта." },
             { id: "helmet", model: "helmetSoldier", label: "Войнишка каска", shape: "sphere", color: "#556b2f", pos: [0.5, 0.4, 3], scale: 0.6, note: "От 1912 до 1918 г. България води три войни за национално обединение." }
@@ -411,7 +411,7 @@ export default {
               { id: "prince", model: "crown", label: "Княжеска корона", shape: "torus", color: "#d4af37", pos: [0, 1.2, -2], scale: 0.5, note: "Князът е държавен глава. Заедно с министрите той упражнява изпълнителната власт." },
               { id: "ministers", model: "stateBuilding", label: "Министерски съвет", shape: "cylinder", color: "#8d6e63", pos: [2.5, 0.4, -1], scale: [1, 0.6, 1], note: "Министрите управляват държавата и отговарят пред княза и Народното събрание." },
               { id: "court", model: "scales", label: "Везни на съда", shape: "cone", color: "#90a4ae", pos: [-1, 0.6, 2], scale: [0.6, 1.2, 0.6], note: "Съдилищата раздават правосъдие. Това е съдебната власт." },
-              { id: "book", model: "constitution", label: "Текстът на конституцията", shape: "box", color: "#e8d9b0", pos: [2, 0.25, 2], scale: [0.7, 0.2, 0.9], note: "Конституцията е приета на 16 април 1879 г. от Учредителното събрание в Търново." }
+              { id: "book", model: "constitution1879", label: "Текстът на конституцията", shape: "box", color: "#e8d9b0", pos: [2, 0.25, 2], scale: [0.7, 0.2, 0.9], note: "Конституцията е приета на 16 април 1879 г. от Учредителното събрание в Търново." }
             ]
           },
           questions: [

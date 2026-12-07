@@ -202,7 +202,7 @@ export default {
               { id: "pliska", model: "fortGate", label: "Плиска", shape: "box", color: "#a89f8f", pos: [-1, 0.6, -1.4], scale: [1.4, 1.2, 1], note: "Плиска е първата столица на българската държава." },
               { id: "madara", model: "madaraRelief", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [0.8, 1.2, 1.3], scale: 1.4, note: "Надписите около Мадарския конник споменават хан Тервел." },
               { id: "laws", model: "stele", label: "Плочка със законите на Крум", shape: "box", color: "#9a9a9a", pos: [2.6, 0.6, -1], scale: [0.8, 1.2, 0.2], note: "Крум въвежда единни закони. През 811 г. той разгромява армията на император Никифор I." },
-              { id: "column", model: "inscribedColumn", label: "Колона с надпис на Омуртаг", shape: "cylinder", color: "#9a9a9a", pos: [3.2, 0.9, 1.5], scale: [0.4, 1.8, 0.4], note: "Хан Омуртаг сключва 30-годишен мир с Византия. Мирът позволява голямо строителство." }
+              { id: "column", model: "inscribedGreek", label: "Колона с надпис на Омуртаг", shape: "cylinder", color: "#9a9a9a", pos: [3.2, 0.9, 1.5], scale: [0.4, 1.8, 0.4], note: "Хан Омуртаг сключва 30-годишен мир с Византия. Мирът позволява голямо строителство." }
             ]
           },
           questions: [
@@ -489,7 +489,7 @@ export default {
               { id: "church", model: "church", label: "Църквата „Св. Димитър“ в Търново", shape: "cylinder", color: "#c9a27a", pos: [-3, 0.7, 0], scale: [0.8, 1.4, 0.8], note: "При освещаването на тази църква през 1185 г. Асен и Петър обявяват въстание." },
               { id: "crown", model: "crownWestern", label: "Короната от папата", shape: "torus", color: "#d4af37", pos: [-1, 0.6, 1.4], scale: 0.5, note: "Калоян сключва уния с Рим и през 1204 г. получава царска корона от папата." },
               { id: "tsarevets", model: "fortGate", label: "Царевец", shape: "box", color: "#a89f8f", pos: [0.8, 0.8, -1.4], scale: [1.6, 1.4, 1.2], note: "Търновград е столицата на Асеневци." },
-              { id: "column", model: "inscribedColumn", label: "Колоната на Иван Асен II", shape: "cylinder", color: "#bfb8a8", pos: [2.6, 1, 1.2], scale: [0.4, 2, 0.4], note: "Надписът на колоната в църквата „Св. Четиридесет мъченици“ разказва за победата при Клокотница (1230 г.)." },
+              { id: "column", model: "inscribedCyrillic", label: "Колоната на Иван Асен II", shape: "cylinder", color: "#bfb8a8", pos: [2.6, 1, 1.2], scale: [0.4, 2, 0.4], note: "Надписът на колоната в църквата „Св. Четиридесет мъченици“ разказва за победата при Клокотница (1230 г.)." },
               { id: "ring", model: "ring", label: "Сватбен пръстен", shape: "torus", color: "#e6c46a", pos: [3.3, 0.4, -1.2], scale: 0.35, note: "Иван Асен II сключва бракове на децата си с владетели от съседни държави – това е дипломация." }
             ]
           },
