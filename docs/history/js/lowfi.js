@@ -128,6 +128,11 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       for (const g of list) g.children[0].scale.multiplyScalar(f);
       ws = list.map(widthOf);
     }
+    // Ако на реда има място, всеки предмет получава поне ширината на етикета си.
+    // Така етикетите стоят един до друг, точно над предметите, а не на етажи.
+    const ls = list.map((g) => g.userData.label.scale.x + 0.15);
+    const slots = ws.map((w, j) => Math.max(w, ls[j]));
+    if (slots.reduce((a, w) => a + w, 0) + GAP * (list.length - 1) <= MAXW) ws = slots;
     // Ако има място, разстоянието между предметите е по-голямо (до 1 м на масата, до 1,6 м на земята).
     const sum = ws.reduce((a, w) => a + w, 0), k = list.length;
     const gap = k > 1 ? Math.min(Math.max(GAP, (MAXW * 0.85 - sum) / (k - 1)), place === 'table' ? 1.0 : 1.6) : 0;
@@ -144,6 +149,12 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       let y = box.max.y + 0.35;
       while (placed.some(([l, r, yy]) => cx - lw / 2 < r && cx + lw / 2 > l && Math.abs(yy - (g.position.y + y)) < label.scale.y + 0.08)) y += label.scale.y + 0.12;
       label.position.y = y;
+      // Качен етикет се свързва с предмета с тънка линия, за да не изглежда, че е на съседа.
+      if (y > box.max.y + 0.4) {
+        const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(c.x, box.max.y + 0.04, c.z), new THREE.Vector3(c.x, y - label.scale.y / 2, label.position.z)]);
+        const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x5a6b7d, transparent: true, opacity: 0.8 }));
+        g.add(line); g.userData.leader = line;
+      }
       placed.push([cx - lw / 2, cx + lw / 2, g.position.y + y]);
       finish(g);
     });
@@ -197,6 +208,7 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       const m = g.userData.label?.material; if (!m) continue;
       const want = running.size && !running.has(id) ? 0.15 : 1;
       m.transparent = true; m.opacity += (want - m.opacity) * Math.min(1, dt * 8);
+      const lm = g.userData.leader?.material; if (lm) lm.opacity = 0.8 * m.opacity;
     }
     for (const [id, r] of running) {
       r.t += dt / r.a.dur;

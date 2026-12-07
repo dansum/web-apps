@@ -1536,3 +1536,36 @@ export function planChart() {
   g.userData.act = (p) => m.userData.redraw(draw(p < 0.97 ? ease(seg(p, 0.05, 0.8)) : 1));
   return g;
 }
+// (агент 3) Документ на стойка: лист с печат. При клик редовете светват един след друг, сякаш се четат,
+// а накрая печатът светва. Видове: us13 — 13-ата поправка в Конституцията на САЩ (1865 г.).
+const CHARTERS = {
+  us13: { top: 'КОНСТИТУЦИЯ НА САЩ', title: 'ПОПРАВКА XIII', year: '1865' },
+};
+export function charter(kind = 'us13') {
+  const g = new THREE.Group();
+  const c = CHARTERS[kind] || CHARTERS.us13, rows = 9;
+  const draw = (k) => (x, w, h) => {
+    x.fillStyle = '#efe3c2'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#8a6a3a'; x.lineWidth = 4; x.strokeRect(8, 8, w - 16, h - 16);
+    x.fillStyle = '#2a2218'; x.textAlign = 'center';
+    x.font = 'bold 17px Georgia, serif'; x.fillText(c.top, w / 2, 42);
+    x.font = 'bold 30px Georgia, serif'; x.fillText(c.title, w / 2, 80);
+    x.font = '18px Georgia, serif'; x.fillText(c.year, w / 2, 104);
+    const lit = Math.floor(k * (rows + 1));
+    for (let i = 0; i < rows; i++) {
+      const y = 124 + i * 18, len = w - 60 - ((i * 37) % 50);
+      if (i < lit) { x.fillStyle = 'rgba(255,210,90,0.7)'; x.fillRect(26, y - 5, len + 8, 14); }
+      x.fillStyle = i < lit ? '#5a1a10' : '#6a5a48'; x.fillRect(30, y, len, 5);
+    }
+    x.fillStyle = k >= 1 ? '#e0402a' : '#a8221a';   // восъчен печат
+    x.beginPath(); x.arc(w - 54, h - 40, 22, 0, 7); x.fill();
+    x.strokeStyle = '#6e120c'; x.lineWidth = 2; x.beginPath(); x.arc(w - 54, h - 40, 14, 0, 7); x.stroke();
+  };
+  const m = paint(256, 320, draw(0));
+  for (const s of [-1, 1]) at(g, box(0.025, 0.56, 0.025, WOOD()), s * 0.16, 0.28, -0.06, -0.12);
+  at(g, box(0.38, 0.47, 0.02, DARKWOOD()), 0, 0.33, -0.035, -0.12);
+  at(g, new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.44), m), 0, 0.33, -0.024, -0.12);
+  at(g, box(0.4, 0.03, 0.05, WOOD()), 0, 0.1, -0.005, -0.12);   // перваз, на който стои листът
+  g.userData.act = (p) => m.userData.redraw(draw(p < 0.97 ? ease(seg(p, 0.05, 0.85)) * 1.0001 : 0));
+  return g;
+}

@@ -686,7 +686,7 @@ export default {
               { id: "factory", model: "factory", label: "Фабрика на Севера", shape: "cylinder", color: "#757575", pos: [-1, 1, 1], scale: [0.5, 2, 0.5], note: "Северът е индустриален и не се нуждае от робски труд." },
               { id: "proclamation", model: "scroll", label: "Прокламацията за освобождението", shape: "cylinder", color: "#e8d9b0", pos: [1.2, 0.5, -1.2], scale: [0.4, 1, 0.4], note: "През 1863 г. президентът Ейбрахам Линкълн обявява свободата на робите в бунтовните щати." },
               { id: "gettysburg", model: "hill", label: "Хълмът при Гетисбърг", shape: "cone", color: "#6d4c41", pos: [3, 0.6, 1], scale: [1.2, 1.2, 1.2], note: "При Гетисбърг (1863 г.) армията на Севера спира настъплението на Юга." },
-              { id: "amendment", model: "chainBroken", label: "13-ата поправка", shape: "box", color: "#d7ccc8", pos: [0.5, 0.25, 3], scale: [0.7, 0.2, 0.9], note: "С 13-ата поправка в Конституцията (1865 г.) робството в САЩ е премахнато." }
+              { id: "amendment", model: "amendment13", label: "13-ата поправка", shape: "box", color: "#d7ccc8", pos: [0.5, 0.25, 3], scale: [0.7, 0.2, 0.9], note: "С 13-ата поправка в Конституцията (1865 г.) робството в целите САЩ е премахнато." }
             ]
           },
           questions: [

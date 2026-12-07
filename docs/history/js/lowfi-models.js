@@ -549,6 +549,7 @@ const LIB = {
   estates: ['props', 'estates', [], 0.9, T, 'self'],
   divan: ['props', 'divan', [], 1.0, T, 'self'],
   planChart: ['props', 'planChart', [], 0.8, T, 'self'],
+  amendment13: ['props', 'charter', ['us13'], 1.0, T, 'self'],   // 13-ата поправка: лист с печат на стойка
   flagsBalkan: ['landmarks', 'flagRow', ['balkans'], 2.4, G, 'self'],
   cottonField: ['landmarks', 'field', ['cotton'], 2.6, G, 'self'],
   jerusalem: ['landmarks', 'domeCity', [], 2.6, G, 'self'],
