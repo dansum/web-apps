@@ -136,6 +136,13 @@ function monSource(course, item) {
     ${item.mon.competences?.length ? `<p><b>Очаквани резултати:</b></p><ul>${item.mon.competences.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
     <p class="small">Текстът е взет от официалния файл на МОН.${has ? '' : ' Номерата на страниците още не са сверени.'}</p></details>`;
 }
+// Тежки и чувствителни теми: тук бележката за ИИ е голяма и видима, в началото на страницата.
+const HEAVY = new Set(['4.2.4', '7.2.8', '7.3.1', '9.1.4', '9-2-a', '9.2.3', '9.2.4', '10.3.6', '10.3.8']);
+function heavyNote(id) {
+  if (!HEAVY.has(id)) return '';
+  return `<aside class="ai-heavy" role="note"><p class="ai-heavy-title">⚠️ Тежка тема. Съдържанието е направено от изкуствен интелект (ИИ).</p>
+    <p>ИИ може да сгреши или да опрости важни неща. Сверявай фактите с учебника. Говори за тази тема с учител или родител.</p></aside>`;
+}
 function crumbs(parts) {
   return `<nav class="crumbs">${parts.map(([href, t]) => href ? `<a href="${href}">${esc(t)}</a>` : `<span>${esc(t)}</span>`).join(' › ')}</nav>`;
 }
@@ -277,6 +284,7 @@ async function renderSkill(id) {
       ${skill.novelty ? `<p class="novelty"><b>Ново за теб:</b> ${esc(skill.novelty)}</p>` : ''}
       <div class="skill-badges">${levelChip(skill.id)} ${devBadge(skill)} ${monBadges(skill)}</div>
     </header>
+    ${heavyNote(skill.id)}
     ${skill.assumption || skill.beyond ? monBadges({ mon: skill.mon, assumption: skill.assumption, beyond: skill.beyond }, { long: true }) : ''}
     ${monSource(course, skill)}
     <div class="skill-grid ${skill.quality === 'high' ? 'wide' : ''}">
@@ -373,6 +381,7 @@ function renderArticle(id) {
   view.innerHTML = `
     ${crumbs([['#/', 'Курсове'], [`#/c/${course.id}`, `${course.id}. клас`], [`#/c/${course.id}`, unit.title], [null, 'Статия']])}
     <header class="skill-head"><h1>📖 ${esc(article.title)}</h1><div>${devBadge(article)} ${monBadges(article)}</div></header>
+    ${heavyNote(article.id)}
     <div class="article-stage"><div class="lowfi tall"></div>
       <div class="article-panel"><div class="article-step"></div>
         <div class="row"><button class="btn prev">← Назад</button><span class="counter"></span><button class="btn primary next">Напред →</button></div></div></div>`;
@@ -433,6 +442,7 @@ async function renderLiveArticle({ course, unit, article }) {
   view.innerHTML = `
     ${crumbs([['#/', 'Курсове'], [`#/c/${course.id}`, `${course.id}. клас`], [`#/c/${course.id}`, unit.title], [null, 'Статия']])}
     <header class="skill-head"><h1>📖 ${esc(article.title)}</h1><div>${devBadge(article)} ${monBadges(article)}</div></header>
+    ${heavyNote(article.id)}
     <div class="ex-area"><p class="small">Зареждане на 3D статията…</p></div>`;
   const area = view.querySelector('.ex-area');
   try {

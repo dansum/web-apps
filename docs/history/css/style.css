@@ -22,6 +22,8 @@
   --warn: #7A5A00;
   --warn-bg: #FFF4CC;
   --warn-line: #F2D16B;
+  --heavy-bg: #FFF1E0;
+  --heavy-line: #C76A00;
   --lv1: #FA961E;
   --lv2: #FFC98A;
   --lv3: #28AAE1;
@@ -425,3 +427,9 @@ html.xp-full-open, html.xp-full-open body { overflow: hidden; }
 .lowfi-item:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .lowfi-list.picking .lowfi-item { border-color: var(--go); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Бележка, че съдържанието е направено с ИИ: малка на всяка страница, голяма в тежките теми. */
+.ai-note { font-size: 0.95rem; color: var(--ink); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: var(--radius); padding: 0.5em 0.8em; }
+.ai-heavy { background: var(--heavy-bg); border: 2px solid var(--heavy-line); border-left-width: 8px; border-radius: var(--radius); padding: 0.9em 1.1em; margin: 0.8em 0 1em; font-size: 1.05rem; color: var(--ink); }
+.ai-heavy p { margin: 0.3em 0; }
+.ai-heavy-title { font-size: 1.2rem; font-weight: 700; color: var(--navy); }
