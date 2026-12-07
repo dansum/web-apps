@@ -591,6 +591,8 @@ const LIB = {
   priceStall: ['landmarks', 'priceStall', [], 2.0, G, 'self'],    // сергия с цени, които растат (инфлация)
   suez: ['landmarks', 'water', ['suez'], 2.8, G, 'self'],         // прав канал в пустинята
   bosphorus: ['landmarks', 'water', ['bosphorus'], 2.8, G, 'self'], // проток с град (купол и минаре) на брега
+  shipkaMonument: ['landmarks', 'shipkaMonument', [], 2.4, G, 'self'],   // Паметникът на свободата на Шипка: кула с лъв
+  queue: ['landmarks', 'queue', [], 2.2, G, 'self'],                     // опашка от четирима души пред врата „ХЛЯБ“
   ballotPaper: ['props', 'ballotPaper', [], 0.8, T, 'self'],          // (агент 2) бюлетина от референдума 1946 г.
   madaraRelief: ['props', 'madaraRelief', [], 2.4, G, 'self'],        // (агент 2) Мадарският конник — релеф в скала
   sermon: ['props', 'sermon', [], 1.0, T, 'self'],                    // (агент 2) папата проповядва пред хора (Клермон)
@@ -603,6 +605,12 @@ const LIB = {
   cuneiformTablet: ['props', 'writingTablet', ['cuneiform'], 0.6, T, 'self'],     // (агент 1) глинена плочка с клинове
   rosettaStone: ['props', 'writingTablet', ['rosetta'], 0.85, T, 'self'],         // (агент 1) Розетският камък: три пояса писмо
   phoenicianTablet: ['props', 'writingTablet', ['phoenician'], 0.75, T, 'self'],  // (агент 1) финикийски букви и звуците им
+  townHall: ['landmarks', 'townHall', [], 2.2, G, 'self'],          // (агент 1) кметство с часовник и табела „ОБЩИНА“
+  presidency: ['landmarks', 'presidency', [], 2.4, G, 'self'],      // (агент 1) президентство с гвардейци
+  councilHall: ['landmarks', 'councilHall', [], 2.0, G, 'self'],    // (агент 1) заседание на общинския съвет
+  scribeSchool: ['landmarks', 'mudbrickSchool', [], 2.2, G, 'self'], // (агент 1) училище за писари от кирпич
+  riverNile: ['landmarks', 'rivers', ['nile'], 2.6, G, 'self'],      // (агент 1) Нил с делта
+  riversMeso: ['landmarks', 'rivers', ['mesopotamia'], 2.6, G, 'self'], // (агент 1) Тигър и Ефрат с ниви между тях
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

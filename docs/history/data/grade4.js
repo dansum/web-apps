@@ -294,7 +294,7 @@ export default {
               { id: "parliament", model: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [-0.8, 0.8, -1.4], scale: [1.6, 1.2, 1], note: "Димитър Пешев е подпредседател на Народното събрание." },
               { id: "cross", model: "crossWood", label: "Кръстът на митрополит Стефан", shape: "box", color: "#d4af37", pos: [1, 0.9, 1.2], scale: [0.2, 1.4, 0.2], note: "Митрополитите Стефан и Кирил и Църквата се застъпват за евреите." },
               { id: "train", model: "station", label: "Празна гара", shape: "box", color: "#6b6b6b", pos: [2.8, 0.4, -1], scale: [1.4, 0.6, 0.6], note: "Около 48 000 евреи от старите предели на България не са изпратени в лагерите." },
-              { id: "candle", model: "candle", label: "Свещ за паметта", shape: "cylinder", color: "#f5e6c8", pos: [3, 0.5, 1.6], scale: [0.25, 0.9, 0.25], note: "Евреите от Беломорието и Вардарска Македония, тогава под българско управление, не са спасени." }
+              { id: "candle", model: "candle", label: "Свещ за паметта", shape: "cylinder", color: "#f5e6c8", pos: [3, 0.5, 1.6], scale: [0.25, 0.9, 0.25], note: "През март 1943 г. българските власти предават на Германия над 11 000 евреи от Беломорието и Македония. Почти всички загиват в Треблинка." }
             ]
           },
           questions: [
@@ -460,9 +460,10 @@ export default {
             objects: [
               { id: "parliament", model: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [-3, 0.8, 0], scale: [1.6, 1.2, 1], note: "Народното събрание приема законите. В него има 240 народни представители." },
               { id: "government", model: "stateBuilding", label: "Министерският съвет", shape: "box", color: "#bfb8a8", pos: [-0.8, 0.8, -1.4], scale: [1.4, 1.4, 1], note: "Министерският съвет (правителството) управлява държавата." },
-              { id: "president", model: "stateBuilding", label: "Президентството", shape: "box", color: "#c9b28a", pos: [1, 0.7, 1.3], scale: [1.2, 1.2, 0.8], note: "Президентът е държавен глава. Гражданите го избират пряко." },
-              { id: "townhall", model: "stateBuilding", label: "Кметството", shape: "box", color: "#d9c7a7", pos: [2.8, 0.6, -1], scale: [1.1, 1, 0.8], note: "Кметът ръководи общината – град или село с околните селища." },
-              { id: "council", model: "stateBuilding", label: "Общинският съвет", shape: "cylinder", color: "#4a6fa5", pos: [3, 0.5, 1.6], scale: [0.8, 0.8, 0.8], note: "Общинският съвет решава местните въпроси – паркове, улици, детски градини." }
+              { id: "president", model: "presidency", label: "Президентството", shape: "box", color: "#c9b28a", pos: [1, 0.7, 1.3], scale: [1.2, 1.2, 0.8], note: "Президентът е държавен глава. Гражданите го избират пряко." },
+              { id: "townhall", model: "townHall", label: "Кметството", shape: "box", color: "#d9c7a7", pos: [2.8, 0.6, -1], scale: [1.1, 1, 0.8], note: "Кметът ръководи общината – град или село с околните селища." },
+              { id: "council", model: "councilHall", label: "Общинският съвет", shape: "cylinder", color: "#4a6fa5", pos: [3, 0.5, 1.6], scale: [0.8, 0.8, 0.8], note: "Общинският съвет решава местните въпроси – паркове, улици, детски градини." },
+              { id: "sash", model: "sash", label: "Лентата на кмета", shape: "box", color: "#d62612", note: "При тържества кметът носи лента с цветовете на знамето." }
             ]
           },
           questions: [

@@ -159,7 +159,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "hut", model: "house", label: "Славянска къща", shape: "box", color: "#8b5a2b", pos: [-3, 0.5, 0], scale: [1.2, 1, 1], note: "Славяните живеят в селища с малки къщи, често вкопани в земята." },
+              { id: "hut", model: "dugout", label: "Славянска къща", shape: "box", color: "#8b5a2b", pos: [-3, 0.5, 0], scale: [1.2, 1, 1], note: "Славяните живеят в селища с малки къщи, често вкопани в земята." },
               { id: "perun", model: "perunSign", label: "Знак на Перун", shape: "cone", color: "#f1c40f", pos: [-1, 0.7, -1.5], scale: 0.5, note: "Перун е главният бог на славяните – бог на гърма и мълнията." },
               { id: "plough", model: "plough", label: "Рало", shape: "capsule", color: "#6b4423", pos: [-0.5, 0.3, 1.5], scale: [0.4, 1.2, 0.4], note: "Славяните са земеделци. Те орат земята с рало." },
               { id: "horse", model: "horse", label: "Кон на древен българин", shape: "capsule", color: "#5a3e2b", pos: [1.8, 0.6, 1], scale: [0.6, 1.2, 0.6], note: "Древните българи са отлични конници и скотовъдци." },
@@ -297,7 +297,7 @@ export default {
             objects: [
               { id: "glagolitic", model: "scrollGlagolitic", label: "Свитък с глаголица", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Константин-Кирил създава първата славянска азбука – глаголицата." },
               { id: "cyrillic", model: "scrollCyrillic", label: "Свитък с кирилица", shape: "cylinder", color: "#f0e2b6", pos: [-1, 0.4, -1.4], scale: [0.3, 1.2, 0.3], note: "По-късно в България се появява кирилицата. С нея пишем и днес." },
-              { id: "ohrid", model: "school", label: "Училище в Охрид", shape: "box", color: "#a89f8f", pos: [1, 0.6, 1.3], scale: [1.2, 1, 0.8], note: "Климент Охридски учи хиляди ученици в Охрид." },
+              { id: "ohrid", model: "monastery", label: "Училище в Охрид", shape: "box", color: "#a89f8f", pos: [1, 0.6, 1.3], scale: [1.2, 1, 0.8], note: "Климент Охридски учи хиляди ученици в Охрид." },
               { id: "preslav", model: "scriptorium", label: "Книжовен център в Преслав", shape: "box", color: "#c9b28a", pos: [2.8, 0.6, -1], scale: [1, 1, 0.8], note: "В Преслав книжовниците превеждат и пишат книги на старобългарски език." },
               { id: "may24", model: "wreathFlowers", label: "Венец за 24 май", shape: "torus", color: "#3fa34d", pos: [3, 0.4, 1.8], scale: 0.5, note: "На 24 май празнуваме Деня на светите братя Кирил и Методий, на българската азбука, просвета и култура." }
             ]
@@ -503,7 +503,7 @@ export default {
             objects: [
               { id: "legion", model: "flagRebel", label: "Знамето на Легията", shape: "plane", color: "#2e8b57", pos: [-3, 1.2, 0], scale: 1, note: "Раковски събира в Белград Първата българска легия (1862 г.)." },
               { id: "committees", model: "book", label: "Тефтерът на Левски", shape: "box", color: "#6b4423", pos: [-1, 0.3, 1.4], scale: [0.6, 0.2, 0.8], note: "Левски обикаля страната и създава тайни революционни комитети." },
-              { id: "radetzky", model: "ship", label: "Корабът „Радецки“", shape: "capsule", color: "#d9d9d9", pos: [1, 0.5, -1.4], scale: [0.6, 1.6, 0.6], note: "През 1876 г. четата на Ботев се качва на кораба „Радецки“ и стига до българския бряг." },
+              { id: "radetzky", model: "steamer", label: "Корабът „Радецки“", shape: "capsule", color: "#d9d9d9", pos: [1, 0.5, -1.4], scale: [0.6, 1.6, 0.6], note: "През 1876 г. четата на Ботев се качва на кораба „Радецки“ и стига до българския бряг." },
               { id: "cherry", model: "cherryCannon", label: "Черешово топче", shape: "cylinder", color: "#8b4513", pos: [2.6, 0.4, 1.2], scale: [0.4, 1.4, 0.4], note: "През Априлското въстание някои села правят топчета от черешово дърво." },
               { id: "newspaper", model: "newspaperForeign", label: "Чуждестранен вестник", shape: "box", color: "#f2f2f2", pos: [3.2, 0.2, -1.2], scale: [0.9, 0.05, 0.7], note: "Вестници в Европа пишат за въстанието. Светът научава за българите." }
             ]

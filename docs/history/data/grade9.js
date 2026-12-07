@@ -202,7 +202,7 @@ export default {
             objects: [
               { id: "wallstreet", model: "stockExchange", label: "Борсата на Уолстрийт", shape: "box", color: "#d7ccc8", pos: [-3, 0.7, -1], scale: [1.4, 1.4, 1], note: "През октомври 1929 г. цените на акциите на Нюйоркската борса се сриват." },
               { id: "bank", model: "bank", label: "Затворена банка", shape: "box", color: "#9e9e9e", pos: [-1, 0.5, 1], scale: [1, 1, 0.8], note: "Хиляди банки фалират, а хората губят спестяванията си." },
-              { id: "queue", model: "person", label: "Опашка за хляб", shape: "capsule", color: "#795548", pos: [1.2, 0.5, -1], scale: [0.4, 0.8, 0.4], note: "В САЩ безработни стават милиони хора." },
+              { id: "queue", model: "queue", label: "Опашка за хляб", shape: "capsule", color: "#795548", pos: [1.2, 0.5, -1], scale: [0.4, 0.8, 0.4], note: "В САЩ безработни стават милиони хора." },
               { id: "radio", model: "radio", label: "Радиото на Рузвелт", shape: "box", color: "#6d4c41", pos: [3, 0.4, 1], scale: [0.7, 0.6, 0.5], note: "Президентът Франклин Рузвелт говори на гражданите по радиото в своите „беседи край камината“." },
               { id: "dam", model: "dam", label: "Язовирна стена", shape: "box", color: "#bdbdbd", pos: [0.5, 0.6, 3], scale: [2, 1.2, 0.4], note: "Държавата строи язовири, пътища и училища, за да даде работа на безработните." }
             ]

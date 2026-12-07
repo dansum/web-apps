@@ -202,8 +202,8 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "nile", model: "river", label: "Река Нил", shape: "plane", color: "#3a86c8", pos: [-3, 0.05, 0], scale: [0.8, 1, 3], note: "Нил разлива водите си всяка година и оставя плодородна тиня." },
-              { id: "tigris", model: "river", label: "Реките Тигър и Ефрат", shape: "plane", color: "#4fa3e0", pos: [2.5, 0.05, -1], scale: [2.5, 1, 0.6], note: "Месопотамия значи „Междуречие“ – земята между Тигър и Ефрат." },
+              { id: "nile", model: "riverNile", label: "Река Нил", shape: "plane", color: "#3a86c8", pos: [-3, 0.05, 0], scale: [0.8, 1, 3], note: "Нил разлива водите си всяка година и оставя плодородна тиня." },
+              { id: "tigris", model: "riversMeso", label: "Реките Тигър и Ефрат", shape: "plane", color: "#4fa3e0", pos: [2.5, 0.05, -1], scale: [2.5, 1, 0.6], note: "Месопотамия значи „Междуречие“ – земята между Тигър и Ефрат." },
               { id: "crown", model: "crownPharaoh", label: "Двойната корона на фараона", shape: "cone", color: "#e8e2d0", pos: [-1, 0.7, -1.3], scale: [0.5, 1, 0.5], note: "Фараонът управлява обединения Египет. Той е смятан за бог на земята." },
               { id: "stele", model: "stele", label: "Стелата със законите на Хамурапи", shape: "box", color: "#2f3b40", pos: [0.8, 1, 1.3], scale: [0.8, 2, 0.4], note: "Законите на вавилонския цар Хамурапи са издълбани върху каменна стела. Днес тя е в Лувъра." },
               { id: "ziggurat", model: "ziggurat", label: "Зикурат", shape: "box", color: "#c9a26b", pos: [3, 0.7, 1.4], scale: [1.4, 1.4, 1.4], note: "Шумерските градове-държави издигат храмове-кули – зикурати." }
@@ -278,8 +278,8 @@ export default {
               { id: "papyrus", model: "scroll", label: "Папирус с йероглифи", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.2, 0.3], note: "Египтяните пишат с йероглифи – знаци-картинки – върху папирус." },
               { id: "tablet", model: "cuneiformTablet", label: "Глинена плочка с клинопис", shape: "box", color: "#b5865a", pos: [-1, 0.3, -1.3], scale: [0.7, 0.15, 0.9], note: "В Месопотамия пишат с тръстикова пръчица върху мокра глина. Знаците приличат на клинове." },
               { id: "rosetta", model: "rosettaStone", label: "Розетският камък", shape: "box", color: "#3b3b3b", pos: [0.8, 0.8, 1.3], scale: [0.8, 1.4, 0.3], note: "Розетският камък има един текст на три писмености. С негова помощ Шамполион разчита йероглифите." },
-              { id: "phoenician", model: "phoenicianTablet", label: "Финикийска азбука", shape: "box", color: "#7a2e3a", pos: [2.6, 0.6, -1], scale: [1, 0.8, 0.1], note: "Финикийците създават буквено писмо: всеки знак отговаря на звук." },
-              { id: "school", model: "school", label: "Училище за писари", shape: "box", color: "#d9c7a7", pos: [3.2, 0.5, 1.6], scale: [1, 0.8, 0.8], note: "Децата учат години наред, за да станат писари. Грамотните хора са малко и са уважавани." }
+              { id: "phoenician", model: "phoenicianTablet", label: "Финикийска азбука", shape: "box", color: "#7a2e3a", pos: [2.6, 0.6, -1], scale: [1, 0.8, 0.1], note: "Финикийците създават буквено писмо: всеки знак отговаря на звук. Пишат отдясно наляво." },
+              { id: "school", model: "scribeSchool", label: "Училище за писари", shape: "box", color: "#d9c7a7", pos: [3.2, 0.5, 1.6], scale: [1, 0.8, 0.8], note: "Децата учат години наред, за да станат писари. Грамотните хора са малко и са уважавани." }
             ]
           },
           questions: [
