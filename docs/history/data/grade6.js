@@ -22,7 +22,7 @@ export default {
             { id: "huns", model: "rider", label: "Конник от степите", shape: "capsule", color: "#5a3e2b", pos: [-3.2, 0.6, 0], scale: [0.6, 1.2, 0.6], note: "През 375 г. хуните нахлуват в Европа и раздвижват много народи." },
             { id: "sophia", model: "church", label: "Църквата „Св. София“", shape: "sphere", color: "#c9b28a", pos: [-1, 0.9, -1.4], scale: [1.4, 1, 1.4], note: "„Св. София“ в Константинопол е построена при император Юстиниан I." },
             { id: "crown", model: "crownImperial", label: "Короната на Карл Велики", shape: "torus", color: "#d4af37", pos: [0.8, 0.8, 1.4], scale: 0.5, note: "През 800 г. Карл Велики е коронясан за император в Рим." },
-            { id: "madara", model: "rider", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [2.6, 1.2, -1], scale: 1.4, note: "Мадарският конник е от началото на VIII век. Той е под закрилата на ЮНЕСКО." },
+            { id: "madara", model: "madaraRelief", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [2.6, 1.2, -1], scale: 1.4, note: "Мадарският конник е от началото на VIII век. Той е под закрилата на ЮНЕСКО." },
             { id: "book", model: "book", label: "Старобългарска книга", shape: "box", color: "#7a4a2a", pos: [3.2, 0.3, 1.6], scale: [0.8, 0.25, 0.6], note: "При Симеон в Преслав и Охрид се създават и превеждат много книги." }
           ]
         },
@@ -200,7 +200,7 @@ export default {
             objects: [
               { id: "onglos", model: "battlefield", label: "Онгъла", shape: "plane", color: "#6f8f5a", pos: [-3.2, 0.05, 0], scale: 1.4, note: "През 680 г. Аспарух побеждава византийската армия при Онгъла, край делтата на Дунав." },
               { id: "pliska", model: "fortGate", label: "Плиска", shape: "box", color: "#a89f8f", pos: [-1, 0.6, -1.4], scale: [1.4, 1.2, 1], note: "Плиска е първата столица на българската държава." },
-              { id: "madara", model: "rider", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [0.8, 1.2, 1.3], scale: 1.4, note: "Надписите около Мадарския конник споменават хан Тервел." },
+              { id: "madara", model: "madaraRelief", label: "Мадарският конник", shape: "plane", color: "#bfb8a8", pos: [0.8, 1.2, 1.3], scale: 1.4, note: "Надписите около Мадарския конник споменават хан Тервел." },
               { id: "laws", model: "stele", label: "Плочка със законите на Крум", shape: "box", color: "#9a9a9a", pos: [2.6, 0.6, -1], scale: [0.8, 1.2, 0.2], note: "Крум въвежда единни закони. През 811 г. той разгромява армията на император Никифор I." },
               { id: "column", model: "inscribedColumn", label: "Колона с надпис на Омуртаг", shape: "cylinder", color: "#9a9a9a", pos: [3.2, 0.9, 1.5], scale: [0.4, 1.8, 0.4], note: "Хан Омуртаг сключва 30-годишен мир с Византия. Мирът позволява голямо строителство." }
             ]

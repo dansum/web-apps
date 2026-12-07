@@ -550,6 +550,8 @@ const LIB = {
   divan: ['props', 'divan', [], 1.0, T, 'self'],
   planChart: ['props', 'planChart', [], 0.8, T, 'self'],
   amendment13: ['props', 'charter', ['us13'], 1.0, T, 'self'],   // 13-ата поправка: лист с печат на стойка
+  synodikon: ['props', 'charter', ['boril'], 1.0, T, 'self'],     // Синодикът на цар Борил (1211 г.)
+  saintsIcon: ['props', 'saintsIcon', [], 0.9, T, 'self'],        // икона на Кирил и Методий, „Съпокровители на Европа“
   flagsBalkan: ['landmarks', 'flagRow', ['balkans'], 2.4, G, 'self'],
   cottonField: ['landmarks', 'field', ['cotton'], 2.6, G, 'self'],
   jerusalem: ['landmarks', 'domeCity', [], 2.6, G, 'self'],
@@ -559,6 +561,8 @@ const LIB = {
   tribune: ['landmarks', 'tribune', [], 2.4, G, 'self'],
   trench: ['landmarks', 'trench', [], 2.4, G, 'self'],
   gdanskGate: ['landmarks', 'shipyardGate', [], 2.4, G, 'self'],
+  ballotPaper: ['props', 'ballotPaper', [], 0.8, T, 'self'],          // (агент 2) бюлетина от референдума 1946 г.
+  madaraRelief: ['props', 'madaraRelief', [], 2.4, G, 'self'],        // (агент 2) Мадарският конник — релеф в скала
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

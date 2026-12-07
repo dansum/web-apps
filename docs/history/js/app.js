@@ -391,7 +391,9 @@ function renderArticle(id) {
         lf.stage.flyTo([p.x * 0.6, p.y + 3.2, p.z + 5.2], [p.x, p.y + 0.5, p.z]);
         bub = lf.stage.bubble(g, `<b>${esc(o.label)}</b><br>${esc(s.text)}`, { lift: g.userData.top, cls: 'wide' });
       }
-      panel.innerHTML = `<p class="small">Стъпка ${k + 1}: <b>${esc(o.label)}</b>. Текстът е до обекта в сцената.</p>`;
+      // Докато моделите се зареждат, балонче още няма: тогава текстът е в панела.
+      panel.innerHTML = bub ? `<p class="small">Стъпка ${k + 1}: <b>${esc(o.label)}</b>. Текстът е до обекта в сцената.</p>`
+        : `<p><b>${esc(o.label)}</b> ${esc(s.text)}</p>`;
     } else {
       panel.innerHTML = `<p>${esc(s.text)}</p>`;
     }
@@ -404,7 +406,11 @@ function renderArticle(id) {
     store.markArticle(article.id);
     location.hash = `#/c/${course.id}`;
   });
-  if (steps.length) draw();
+  if (steps.length) {
+    draw();
+    // Предметите се появяват чак след като моделите се заредят: тогава балончето на стъпката се отваря наново.
+    lf?.ready.then(() => { if (view.contains(panel)) draw(); });
+  }
 }
 
 // Статия като жива 3D сцена (js/exp/<experience>.js, договорът е в js/exp/README.md).
