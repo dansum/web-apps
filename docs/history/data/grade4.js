@@ -359,7 +359,7 @@ export default {
             { id: "bgflag", model: "flag", label: "Българското знаме", shape: "plane", color: "#2e8b57", pos: [-1, 1.3, -1.4], scale: 1, note: "Българското знаме е бяло, зелено и червено." },
             { id: "parliament", model: "parliament", label: "Народното събрание", shape: "box", color: "#e6d3a3", pos: [1, 0.8, 1.2], scale: [1.6, 1.2, 1], note: "Народното събрание приема законите на България." },
             { id: "nevsky", model: "cathedral", label: "Храм-паметник „Св. Александър Невски“", shape: "cylinder", color: "#d4af37", pos: [2.8, 1, -1.2], scale: [0.9, 2, 0.9], note: "Храмът в София е построен в памет на загиналите за Освобождението." },
-            { id: "laurel", model: "wreathLaurel", label: "Лавров венец", shape: "torus", color: "#4f8a3a", note: "Лавровият венец е знак за победа и успех – в спорта, в науката и в изкуството." }
+            { id: "laurel", model: "wreathLaurel", size: 1.4, label: "Лавров венец", shape: "torus", color: "#4f8a3a", note: "Лавровият венец е знак за победа и успех – в спорта, в науката и в изкуството." }
           ]
         },
         steps: [

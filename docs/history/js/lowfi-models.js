@@ -268,7 +268,6 @@ const LIB = {
   column: ['architecture', 'column', ['doric', { h: 1 }], 1.8, G, 'look'],
   inscribedColumn: ['bulgar', 'inscribedColumn', [], 1.8, G, 'look'],
   mound: ['roman', 'mound', [1.2, 0.6], 2.2, G, 'look'],
-  tribune: ['prehod', 'tribune', [], 2.2, G, 'look'],
   roundTable: ['prehod', 'roundTableHall', [], 2.4, G, 'look'],
   negTable: ['home', 'table', [], 1.8, G, 'look'],
   stall: ['thrace', 'stall', [], 2.0, G, 'look'],

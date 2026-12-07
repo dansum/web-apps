@@ -5,6 +5,7 @@
 import { THREE } from '../../kit.js';
 import { col } from './city.js';
 import { rider } from './bulgar.js';
+import { animal } from './thrace.js';
 
 // ---------- общи помощници ----------
 export const ease = (x) => x * x * (3 - 2 * x);
@@ -746,18 +747,30 @@ export function scales(kind = 'plain') {
 }
 // Рало (стои на земята). При клик се тегли напред по бразда.
 export function plough() {
+  // Дървено рало, теглено от два вола с ярем: ралник с железен връх, кормило (ръчка) отзад и дълъг теглич до ярема.
   const g = new THREE.Group();
   const w = WOOD();
-  at(g, box(0.9, 0.06, 0.07, w), 0.1, 0.12, 0, 0, 0, -0.08);        // основа
-  at(g, new THREE.Mesh(G('share', () => new THREE.ConeGeometry(0.05, 0.22, 4)), IRON()), -0.45, 0.08, 0, 0, 0, Math.PI / 2 + 0.3);
-  at(g, box(0.05, 0.5, 0.05, w), 0.4, 0.38, 0, 0, 0, -0.5);         // ръчка
-  at(g, box(1.1, 0.05, 0.05, w), -0.75, 0.32, 0, 0, 0, -0.18);       // ок
-  const furrow = box(1, 0.01, 0.1, col(0x5a4128, { rough: 1 })); furrow.position.set(0.1, 0.005, 0); furrow.scale.x = 0.001; g.add(furrow);
-  const parts = g.children.filter((o) => o !== furrow);
+  const rig = new THREE.Group(); g.add(rig);
+  at(rig, box(0.6, 0.06, 0.08, w), -0.1, 0.04, 0);                                   // плаз по земята
+  at(rig, new THREE.Mesh(G('share', () => new THREE.ConeGeometry(0.05, 0.2, 4)), IRON()), -0.48, 0.05, 0, 0, 0, Math.PI / 2);   // железен ралник
+  at(rig, box(0.04, 0.26, 0.04, w), -0.15, 0.17, 0);                                 // стойка
+  at(rig, box(0.05, 0.8, 0.05, w), 0.3, 0.38, 0, 0, 0, -0.5);                         // кормило
+  at(rig, box(0.04, 0.04, 0.3, w), 0.49, 0.72, 0);                                    // дръжка
+  const bx = -1.82, by = 1.02, L = Math.hypot(bx + 0.05, by - 0.15);
+  at(rig, box(L, 0.05, 0.05, w), (bx - 0.05) / 2, (by + 0.15) / 2, 0, 0, 0, -Math.atan2(by - 0.15, -(bx + 0.05)));   // теглич
+  at(rig, box(0.08, 0.07, 0.8, DARKWOOD()), bx, by + 0.04, 0);                       // ярем
+  const legs = [];
+  for (const z of [-0.3, 0.3]) {   // два вола
+    const ox = animal('cow'); ox.scale.setScalar(2); ox.rotation.y = Math.PI; ox.position.set(-1.33, 0, z); rig.add(ox);
+    legs.push(...ox.userData.legs);
+    for (const s of [-1, 1]) { const h = new THREE.Mesh(G('oxHorn', () => new THREE.ConeGeometry(0.015, 0.1, 6)), col(0xe6dcc4)); h.position.set(0.32, 0.6, s * 0.06); h.rotation.set(s * 0.9, 0, 0.3); ox.add(h); }
+  }
+  const furrow = box(1, 0.012, 0.12, col(0x5a4128, { rough: 1 })); furrow.position.set(0, 0.006, 0); furrow.scale.x = 0.001; g.add(furrow);
   g.userData.act = (p) => {
-    const d = 0.3 * Math.sin(Math.PI * ease(p));
-    parts.forEach((o) => { o.userData.x0 ??= o.position.x; o.position.x = o.userData.x0 - d; });
-    furrow.scale.x = Math.max(0.001, d * 2.5); furrow.position.x = 0.1 - d / 2;
+    const d = 0.45 * Math.sin(Math.PI * ease(p));
+    rig.position.x = -d;
+    legs.forEach((l, i) => { l.rotation.z = Math.sin(p * Math.PI * 8 + (i % 2) * Math.PI) * 0.35 * bump(p, 0, 1); });
+    furrow.scale.x = Math.max(0.001, d); furrow.position.x = 0.2 - d / 2;
   };
   return g;
 }

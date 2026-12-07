@@ -704,8 +704,8 @@ export default {
             { id: "tughra", model: "scroll", label: "Тугра на султана", shape: "plane", color: "#d4af37", pos: [-3, 1.2, 0], scale: 1, note: "Туграта е подписът-знак на султана. Неговата власт е неограничена." },
             { id: "village", model: "medievalHouse", label: "Българско село", shape: "box", color: "#8b5a2b", pos: [-1, 0.5, 1.4], scale: [1.2, 0.9, 1], note: "Повечето българи живеят в села и се занимават със земеделие и скотовъдство." },
             { id: "mosque", model: "mosque", label: "Джамия в града", shape: "cylinder", color: "#e8e2d0", pos: [0.8, 1, -1.4], scale: [0.4, 2, 0.4], note: "В градовете се строят джамии, бани и чаршии." },
-            { id: "forest", model: "tree", label: "Хайдушка гора", shape: "cone", color: "#2e7d32", pos: [2.6, 0.9, 1.2], scale: 1.2, note: "Хайдутите се крият в планините и се бият срещу насилието на властта." },
-            { id: "rila", model: "monastery", label: "Рилският манастир", shape: "box", color: "#c9a27a", pos: [3.2, 0.7, -1.3], scale: [1.4, 1.4, 1], note: "През 1469 г. мощите на св. Иван Рилски са пренесени в Рилския манастир." }
+            { id: "forest", model: "haidutCamp", label: "Хайдушко леговище", shape: "cone", color: "#2e7d32", pos: [2.6, 0.9, 1.2], scale: 1.2, note: "Хайдутите се крият в планините и се бият срещу насилието на властта." },
+            { id: "rila", model: "rilaMonastery", label: "Рилският манастир", shape: "box", color: "#c9a27a", pos: [3.2, 0.7, -1.3], scale: [1.4, 1.4, 1], note: "През 1469 г. мощите на св. Иван Рилски са пренесени в Рилския манастир." }
           ]
         },
         steps: [
