@@ -1071,9 +1071,14 @@ export function small(kind = 'pouch') {
     const b = sph(0.14, col(0xc08a4a, { rough: 0.9 }), 16, 10); b.scale.set(1.4, 0.55, 0.9); at(t, b, 0, 0.07, 0);
     for (const x of [-0.08, 0, 0.08]) at(t, box(0.012, 0.01, 0.12, col(0xe8c890)), x, 0.145, 0, 0, 0.4);
   } else if (kind === 'shell') {
-    const s = shapeMesh(Array.from({ length: 15 }, (_, i) => { const a = Math.PI * (0.1 + 0.8 * (i / 14)); return [Math.cos(a) * 0.15, Math.sin(a) * 0.15]; }).concat([[0.03, -0.03], [-0.03, -0.03]]), 0.03, col(0xf0dcc0, { rough: 0.6 }), 0.008);
-    s.rotation.x = -Math.PI / 2 + 0.35; at(t, s, 0, 0.04, 0.03); s.rotation.set(-Math.PI / 2 + 0.35, 0, 0);
-    for (let i = 0; i < 7; i++) { const a = Math.PI * (0.15 + 0.7 * (i / 6)); const r = box(0.006, 0.012, 0.14, col(0xd8b890)); at(t, r, Math.cos(a) * 0.07, 0.07, -Math.sin(a) * 0.06 + 0.03, 0, Math.PI / 2 - a, 0); }
+    // Мидата на поклонника стои изправена на поставка: ветрило с ясни ребра и две „ушички“ долу, с шнур за носене.
+    at(t, box(0.24, 0.03, 0.12, DARKWOOD()), 0, 0.015, 0);
+    const fan = new THREE.Group(); fan.position.set(0, 0.06, 0); fan.rotation.x = -0.25; t.add(fan);
+    const pts = Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (0.08 + 0.84 * (i / 16)); return [Math.cos(a) * 0.17, 0.02 + Math.sin(a) * 0.17]; });
+    at(fan, shapeMesh([[0.05, 0.0], ...pts, [-0.05, 0.0]], 0.025, col(0xf2dcb4, { rough: 0.6 }), 0.006), 0, 0, 0);
+    at(fan, shapeMesh([[-0.07, -0.03], [0.07, -0.03], [0.05, 0.03], [-0.05, 0.03]], 0.02, col(0xe6c89a, { rough: 0.6 }), 0.004), 0, 0, 0);   // ушички
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (0.12 + 0.76 * (i / 8)); const r = box(0.008, 0.16, 0.01, col(0xb8834e)); at(fan, r, Math.cos(a) * 0.09, 0.02 + Math.sin(a) * 0.09, 0.016, 0, 0, a - Math.PI / 2); }
+    at(fan, tor(0.06, 0.004, col(0x7a4a2a), Math.PI, 6, 14), 0, -0.03, 0, 0, 0, Math.PI);   // шнур
   } else if (kind === 'eggs') {
     at(t, lathe([[0, 0], [0.14, 0], [0.18, 0.08], [0.17, 0.09], [0.13, 0.01], [0, 0.01]], col(0xb8924a, { rough: 0.95 }), 16));
     [0xc0281e, 0x2a62c8, 0xe8b82a, 0x2f8a4a, 0xc0281e, 0x8a3ab8].forEach((c, i) => { const e = sph(0.045, col(c, { rough: 0.4 }), 12, 10); e.scale.y = 1.3; const a = (i / 6) * Math.PI * 2; at(t, e, Math.sin(a) * 0.08 * (i ? 1 : 0), 0.08 + (i ? 0 : 0.03), Math.cos(a) * 0.08 * (i ? 1 : 0), 0.3 * Math.cos(a), 0, 0.3 * Math.sin(a)); });
