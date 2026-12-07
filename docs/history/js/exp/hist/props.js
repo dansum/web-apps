@@ -1816,3 +1816,40 @@ export function kazanlakTomb() {
   };
   return g;
 }
+// (агент 2) Проповед на открито (призивът в Клермон, 1095 г.): папата с бяла митра на дървен подиум,
+// а пред него хора. При клик папата вдига ръка с кръст, а хората вдигат ръце един след друг.
+export function sermon() {
+  const g = new THREE.Group();
+  const skin = col(0xe2bf98, { rough: 0.7 });
+  // фигура: тяло (дреха), глава, две ръце на рамото, за да може дясната да се вдига
+  const figure = (robe, h = 0.26, hatFn = null) => {
+    const f = new THREE.Group();
+    at(f, cyl(h * 0.17, h * 0.27, h * 0.78, col(robe, { rough: 0.85 }), 12), 0, h * 0.39, 0);
+    at(f, sph(h * 0.13, skin, 12, 8), 0, h * 0.9, 0);
+    const arms = [-1, 1].map((s) => { const a = new THREE.Group(); a.position.set(s * h * 0.2, h * 0.7, 0); f.add(a); at(a, box(h * 0.08, h * 0.42, h * 0.08, col(robe, { rough: 0.85 })), 0, -h * 0.2, 0); return a; });
+    if (hatFn) hatFn(f, h);
+    f.userData.arm = arms[1];
+    return f;
+  };
+  // дървен подиум с две стъпала
+  at(g, box(0.36, 0.12, 0.26, WOOD()), 0, 0.06, -0.1);
+  at(g, box(0.36, 0.06, 0.08, DARKWOOD()), 0, 0.03, 0.07);
+  const pope = figure(0xf4f1e8, 0.34, (f, h) => {
+    at(f, cyl(h * 0.2, h * 0.21, h * 0.16, col(0xb3221c, { rough: 0.8 }), 12), 0, h * 0.7, 0);   // червена пелерина на раменете
+    const mitre = shapeMesh([[-0.045, 0], [0.045, 0], [0.05, 0.07], [0, 0.11], [-0.05, 0.07]], 0.05, col(0xf4f1e8, { rough: 0.6 }), 0.004);
+    at(f, mitre, 0, h * 1.0, 0);
+    at(f, box(0.012, 0.1, 0.008, GOLD()), 0, h * 1.0 + 0.05, 0.028);   // златна ивица на митрата
+  });
+  pope.position.set(0, 0.12, -0.12); g.add(pope);
+  const cr = new THREE.Group(); cr.position.set(0, -0.15, 0.03); pope.userData.arm.add(cr);   // кръст в ръката
+  at(cr, box(0.012, 0.12, 0.012, GOLD()), 0, -0.04, 0); at(cr, box(0.06, 0.012, 0.012, GOLD()), 0, -0.07, 0);
+  // слушатели пред подиума, с гръб към нас и леко обърнати към папата
+  const folk = [[-0.22, 0.2, 0x7a5a3a], [-0.08, 0.27, 0x5a6a7a], [0.08, 0.26, 0x8a4a3a], [0.22, 0.19, 0x6a6a4a]].map(([x, z, c], i) => {
+    const f = figure(c, 0.22 + (i % 2) * 0.02); f.position.set(x, 0, z); f.rotation.y = Math.PI - x * 1.2; g.add(f); return f;
+  });
+  g.userData.act = (p) => {
+    pope.userData.arm.rotation.x = 0; pope.userData.arm.rotation.z = 2.6 * ease(seg(p, 0.05, 0.3)) * (1 - ease(seg(p, 0.8, 0.97)));
+    folk.forEach((f, i) => { f.userData.arm.rotation.z = 2.5 * bump(p, 0.25 + i * 0.08, 0.75 + i * 0.05); });
+  };
+  return g;
+}

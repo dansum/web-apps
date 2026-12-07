@@ -133,7 +133,7 @@ export default {
               { id: "theatre", model: "theatre", label: "Античният театър в Пловдив", shape: "torus", color: "#e0d6c2", pos: [-3, 0.4, -1], scale: [1, 0.6, 1], note: "Театърът във Филипопол е построен през II в. и днес отново се използва за представления." },
               { id: "rotunda", model: "rotunda", label: "Ротондата „Св. Георги“", shape: "cylinder", color: "#bf6c2a", pos: [-1, 0.7, 1.2], scale: [0.9, 1.4, 0.9], note: "Ротондата в центъра на София (Сердика) е от IV в. Тя е от най-старите сгради в града." },
               { id: "basilica", model: "basilica", label: "Базиликата „Св. София“", shape: "box", color: "#c8a27a", pos: [1.2, 0.6, -1.2], scale: [1.6, 1.2, 0.9], note: "Базиликата „Св. София“ (VI в.) дава името на днешната столица." },
-              { id: "milestone", model: "inscribedColumn", label: "Римски пътен камък", shape: "cylinder", color: "#9e9e9e", pos: [3, 0.5, 1], scale: [0.3, 1, 0.3], note: "Римските пътища свързват провинциите. Големият път минава през Сердика и Филипопол до Константинопол." },
+              { id: "milestone", model: "milestone", label: "Римски пътен камък", shape: "cylinder", color: "#9e9e9e", pos: [3, 0.5, 1], scale: [0.3, 1, 0.3], note: "Римските пътища свързват провинциите. Големият път минава през Сердика и Филипопол до Константинопол." },
               { id: "chirho", model: "chiRho", label: "Христограма", shape: "ring", color: "#d4af37", pos: [0.5, 1, 3], scale: 0.6, note: "С Миланския едикт (313 г.) християнството е разрешено в Римската империя." }
             ]
           },
@@ -278,7 +278,7 @@ export default {
               { id: "demetrius", model: "church", label: "Църквата „Св. Димитър“", shape: "box", color: "#c8a27a", pos: [-3, 0.6, -1], scale: [1.2, 1.2, 0.9], note: "При освещаването на църквата в Търново през 1185 г. Асен и Петър обявяват въстанието." },
               { id: "tsarevets", model: "fortGate", label: "Хълмът Царевец", shape: "cylinder", color: "#9e9e9e", pos: [-0.5, 0.9, 1], scale: [1.2, 1.8, 1.2], note: "На Царевец са дворецът и Патриаршията. Около хълма са Трапезица и подградията." },
               { id: "crown", model: "crownWestern", label: "Корона от Рим", shape: "torus", color: "#d4af37", pos: [1.5, 0.8, -1.2], scale: 0.5, note: "През 1204 г. Калоян получава корона от папския пратеник. Уния с Рим." },
-              { id: "inscription", model: "inscribedColumn", label: "Колоната на Иван Асен II", shape: "cylinder", color: "#bdbdbd", pos: [3, 0.9, 1], scale: [0.4, 1.8, 0.4], note: "В надпис в църквата „Св. 40 мъченици“ Иван Асен II разказва за победата при Клокотница (1230 г.)." },
+              { id: "inscription", model: "inscribedCyrillic", label: "Колоната на Иван Асен II", shape: "cylinder", color: "#bdbdbd", pos: [3, 0.9, 1], scale: [0.4, 1.8, 0.4], note: "В надпис в църквата „Св. 40 мъченици“ Иван Асен II разказва за победата при Клокотница (1230 г.)." },
               { id: "cherven", model: "fortGate", label: "Крепостта Червен", shape: "box", color: "#8d6e63", pos: [0.5, 0.6, 3], scale: [1.2, 1.2, 1], note: "Червен край Русенски Лом е голям търговски и църковен център в Северна България." }
             ]
           },

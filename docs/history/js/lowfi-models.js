@@ -569,8 +569,20 @@ const LIB = {
   tribune: ['landmarks', 'tribune', [], 2.4, G, 'self'],
   trench: ['landmarks', 'trench', [], 2.4, G, 'self'],
   gdanskGate: ['landmarks', 'shipyardGate', [], 2.4, G, 'self'],
+  // сгради и паметници, които трябва да се различават (бележки на тестерите)
+  inscribedGreek: ['landmarks', 'inscribed', ['greek'], 1.8, G, 'self'],          // колона с гръцки надпис (Омуртаг)
+  inscribedCyrillic: ['landmarks', 'inscribed', ['cyrillic'], 1.8, G, 'self'],    // колона с кирилски надпис (Иван Асен II, 1230 г.)
+  milestone: ['landmarks', 'inscribed', ['latin'], 1.5, G, 'self'],               // римски пътен камък с латински надпис
+  reichstag: ['landmarks', 'reichstag', [], 2.6, G, 'self'],
+  stockExchange: ['landmarks', 'finance', ['exchange'], 2.4, G, 'self'],
+  bank: ['landmarks', 'finance', ['bank'], 1.8, G, 'self'],
+  euParliament: ['landmarks', 'euBuilding', ['parliament'], 2.4, G, 'self'],
+  euCourt: ['landmarks', 'euBuilding', ['court'], 2.4, G, 'self'],
+  colonnade: ['landmarks', 'colonnade', [], 2.6, G, 'self'],
+  twistedColumn: ['landmarks', 'twistedColumn', [], 1.8, G, 'self'],
   ballotPaper: ['props', 'ballotPaper', [], 0.8, T, 'self'],          // (агент 2) бюлетина от референдума 1946 г.
   madaraRelief: ['props', 'madaraRelief', [], 2.4, G, 'self'],        // (агент 2) Мадарският конник — релеф в скала
+  sermon: ['props', 'sermon', [], 1.0, T, 'self'],                    // (агент 2) папата проповядва пред хора (Клермон)
   thracianHorseman: ['props', 'thracianHorseman', [], 0.9, T, 'self'], // (агент 1) оброчна плочка с Тракийския конник
   kazanlakTomb: ['props', 'kazanlakTomb', [], 2.4, G, 'self'],         // (агент 1) Казанлъшката гробница: могила с вход и фриз
 };

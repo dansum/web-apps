@@ -449,7 +449,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "clermont", model: "tiara", label: "Призивът в Клермон", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.1, 0.3], note: "През 1095 г. в Клермон папа Урбан II призовава рицарите да тръгнат към Йерусалим." },
+              { id: "clermont", model: "sermon", label: "Призивът в Клермон", shape: "cylinder", color: "#e8d9b0", pos: [-3, 0.4, 0], scale: [0.3, 1.1, 0.3], note: "През 1095 г. в Клермон папа Урбан II призовава рицарите да тръгнат към Йерусалим." },
               { id: "shield", model: "shieldCrusader", label: "Щит с червен кръст", shape: "cylinder", color: "#f2f2f2", pos: [-1, 0.6, 1.4], scale: [0.8, 0.1, 0.8], note: "Кръстоносците пришиват кръст на дрехите си. Оттам идва името им." },
               { id: "jerusalem", model: "jerusalem", label: "Йерусалим", shape: "box", color: "#d8c08a", pos: [0.8, 0.7, -1.4], scale: [1.4, 1.2, 1], note: "През 1099 г. участниците в Първия кръстоносен поход превземат Йерусалим." },
               { id: "venice", model: "ship", label: "Венециански кораб", shape: "capsule", color: "#6b4423", pos: [2.6, 0.4, 1.2], scale: [0.5, 1.6, 0.5], note: "Италианските търговски градове, като Венеция, забогатяват от походите." },

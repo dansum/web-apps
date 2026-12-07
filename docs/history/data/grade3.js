@@ -125,7 +125,7 @@ export default {
             setting: "field",
             objects: [
               { id: "panagyurishte", model: "treasure", label: "Панагюрското съкровище", shape: "cone", color: "#d4af37", pos: [-3, 0.6, 0], scale: 0.7, note: "Панагюрското съкровище е от девет златни съда. Открито е през 1949 г. край Панагюрище." },
-              { id: "kazanlak", model: "kazanlakTomb", label: "Казанлъшката гробница", shape: "sphere", color: "#8f7a5a", pos: [-0.8, 0.6, -1.5], scale: 1.1, note: "Стенописите в Казанлъшката гробница са под закрилата на ЮНЕСКО." },
+              { id: "kazanlak", model: "kazanlakTomb", label: "Казанлъшката гробница", shape: "sphere", color: "#8f7a5a", pos: [-0.8, 0.6, -1.5], scale: 1.1, note: "В купола са изписани коне с колесница и двойка на угощение. Стенописите са под закрилата на ЮНЕСКО." },
               { id: "horseman", model: "thracianHorseman", label: "Плочка с Тракийски конник", shape: "box", color: "#bfb8a8", pos: [1.2, 0.8, 1], scale: [0.9, 1.2, 0.2], note: "Тракийският конник е герой и бог, почитан от траките. Изобразяван е на кон." },
               { id: "field", model: "wheatField", label: "Нива с жито", shape: "plane", color: "#d9c36a", pos: [2.8, 0.05, -1], scale: 1.6, note: "Траките са земеделци и скотовъдци. Те отглеждат жито, грозде, коне и овце." },
               { id: "helmet", model: "helmetThracian", label: "Тракийски шлем", shape: "sphere", color: "#b08d57", pos: [3.2, 0.5, 1.6], scale: 0.5, note: "Траките са и смели воини. Те носят шлемове и щитове." }
