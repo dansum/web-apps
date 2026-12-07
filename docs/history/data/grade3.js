@@ -21,7 +21,7 @@ export default {
           objects: [
             { id: "museum", model: "vitrine", label: "Музейна витрина", shape: "box", color: "#c8d6e0", pos: [-3, 0.6, 0], scale: [1.2, 1.2, 0.8], note: "В музея пазим предмети от миналото. Те са материални източници на знания." },
             { id: "rhyton", model: "goldCup", label: "Тракийски златен ритон", shape: "cone", color: "#d4af37", pos: [-1, 0.6, 1.5], scale: 0.7, note: "Траките са умели майстори. Те изработват съдове от злато и сребро." },
-            { id: "tomb", model: "mound", label: "Тракийска гробница", shape: "sphere", color: "#8f7a5a", pos: [1, 0.5, -1.5], scale: 1.1, note: "Траките погребват владетелите си в гробници под могили." },
+            { id: "tomb", model: "kazanlakTomb", label: "Тракийска гробница", shape: "sphere", color: "#8f7a5a", pos: [1, 0.5, -1.5], scale: 1.1, note: "Траките погребват владетелите си в гробници под могили." },
             { id: "plough", model: "plough", label: "Славянско рало", shape: "capsule", color: "#8b5a2b", pos: [2.5, 0.3, 1.5], scale: [0.4, 1.2, 0.4], note: "Славяните са земеделци. Те орат земята с рало." },
             { id: "yurt", model: "yurt", label: "Прабългарска юрта", shape: "cone", color: "#e0d2b4", pos: [3.3, 0.7, -1], scale: 1, note: "Древните българи са конници и скотовъдци. Някои живеят в юрти." }
           ]
@@ -125,8 +125,8 @@ export default {
             setting: "field",
             objects: [
               { id: "panagyurishte", model: "treasure", label: "Панагюрското съкровище", shape: "cone", color: "#d4af37", pos: [-3, 0.6, 0], scale: 0.7, note: "Панагюрското съкровище е от девет златни съда. Открито е през 1949 г. край Панагюрище." },
-              { id: "kazanlak", model: "mound", label: "Казанлъшката гробница", shape: "sphere", color: "#8f7a5a", pos: [-0.8, 0.6, -1.5], scale: 1.1, note: "Стенописите в Казанлъшката гробница са под закрилата на ЮНЕСКО." },
-              { id: "horseman", model: "stele", label: "Плочка с Тракийски конник", shape: "box", color: "#bfb8a8", pos: [1.2, 0.8, 1], scale: [0.9, 1.2, 0.2], note: "Тракийският конник е герой и бог, почитан от траките. Изобразяван е на кон." },
+              { id: "kazanlak", model: "kazanlakTomb", label: "Казанлъшката гробница", shape: "sphere", color: "#8f7a5a", pos: [-0.8, 0.6, -1.5], scale: 1.1, note: "Стенописите в Казанлъшката гробница са под закрилата на ЮНЕСКО." },
+              { id: "horseman", model: "thracianHorseman", label: "Плочка с Тракийски конник", shape: "box", color: "#bfb8a8", pos: [1.2, 0.8, 1], scale: [0.9, 1.2, 0.2], note: "Тракийският конник е герой и бог, почитан от траките. Изобразяван е на кон." },
               { id: "field", model: "wheatField", label: "Нива с жито", shape: "plane", color: "#d9c36a", pos: [2.8, 0.05, -1], scale: 1.6, note: "Траките са земеделци и скотовъдци. Те отглеждат жито, грозде, коне и овце." },
               { id: "helmet", model: "helmetThracian", label: "Тракийски шлем", shape: "sphere", color: "#b08d57", pos: [3.2, 0.5, 1.6], scale: 0.5, note: "Траките са и смели воини. Те носят шлемове и щитове." }
             ]

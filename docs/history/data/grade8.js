@@ -374,7 +374,7 @@ export default {
               { id: "declaration", model: "scroll", label: "Декларацията за независимост", shape: "cylinder", color: "#e8d9b0", pos: [-0.8, 0.5, 1], scale: [0.4, 1, 0.4], note: "Приета е на 4 юли 1776 г. Основен автор е Томас Джеферсън." },
               { id: "cannon", model: "cannon", label: "Оръдие при Йорктаун", shape: "cylinder", color: "#555b61", pos: [1.5, 0.3, -1.2], scale: [0.3, 1.4, 0.3], note: "През 1781 г. британската армия се предава при Йорктаун." },
               { id: "flag", model: "flagUS13", label: "Знаме с 13 звезди", shape: "plane", color: "#b71c1c", pos: [3, 1.2, 1], scale: [1, 0.7, 1], note: "13-те звезди и ивици отговарят на 13-те колонии." },
-              { id: "constitution", model: "constitution", label: "Конституцията на САЩ", shape: "box", color: "#d7ccc8", pos: [0.5, 0.25, 3], scale: [0.7, 0.2, 0.9], note: "Конституцията (1787 г.) създава президентска република с разделение на властите." }
+              { id: "constitution", model: "constitutionUS", label: "Конституцията на САЩ", shape: "box", color: "#d7ccc8", pos: [0.5, 0.25, 3], scale: [0.7, 0.2, 0.9], note: "Конституцията (1787 г.) създава президентска република с разделение на властите." }
             ]
           },
           questions: [

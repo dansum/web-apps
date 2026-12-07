@@ -1539,29 +1539,39 @@ export function planChart() {
 }
 // (агент 3) Документ на стойка: лист с печат. При клик редовете светват един след друг, сякаш се четат,
 // а накрая печатът светва. Видове: us13 — 13-ата поправка в Конституцията на САЩ (1865 г.).
+// band — цветна лента горе (с бели букви); seals — брой восъчни печати (0 — без печат); paper — цвят на листа.
 const CHARTERS = {
   us13: { top: 'КОНСТИТУЦИЯ НА САЩ', title: 'ПОПРАВКА XIII', year: '1865' },
   boril: { top: 'СИНОДИК', title: 'НА ЦАР БОРИЛ', year: '1211' },
+  udhr: { top: 'ОБЕДИНЕНИ НАЦИИ', title: 'ВСЕОБЩА ДЕКЛАРАЦИЯ', sub: 'ЗА ПРАВАТА НА ЧОВЕКА', year: '1948', band: '#3a7fc0', seals: 0, paper: '#fbfaf5' },
+  paris: { top: 'ПАРИЖ', title: 'МИРЕН ДОГОВОР', sub: 'С БЪЛГАРИЯ', year: '1947', seals: 4, paper: '#f4f1e8' },
 };
 export function charter(kind = 'us13') {
   const g = new THREE.Group();
-  const c = CHARTERS[kind] || CHARTERS.us13, rows = 9;
+  const c = CHARTERS[kind] || CHARTERS.us13, rows = c.sub ? 7 : 9, seals = c.seals ?? 1;
+  const fit = (x, t, max, w) => { let f = max; do { x.font = `bold ${f}px Georgia, serif`; f--; } while (x.measureText(t).width > w - 40 && f > 10); };
   const draw = (k) => (x, w, h) => {
-    x.fillStyle = '#efe3c2'; x.fillRect(0, 0, w, h);
-    x.strokeStyle = '#8a6a3a'; x.lineWidth = 4; x.strokeRect(8, 8, w - 16, h - 16);
-    x.fillStyle = '#2a2218'; x.textAlign = 'center';
-    x.font = 'bold 17px Georgia, serif'; x.fillText(c.top, w / 2, 42);
-    x.font = 'bold 30px Georgia, serif'; x.fillText(c.title, w / 2, 80);
-    x.font = '18px Georgia, serif'; x.fillText(c.year, w / 2, 104);
+    x.fillStyle = c.paper || '#efe3c2'; x.fillRect(0, 0, w, h);
+    if (c.band) { x.fillStyle = c.band; x.fillRect(8, 8, w - 16, 48); }
+    x.strokeStyle = c.band || '#8a6a3a'; x.lineWidth = 4; x.strokeRect(8, 8, w - 16, h - 16);
+    x.textAlign = 'center';
+    x.fillStyle = c.band ? '#ffffff' : '#2a2218'; fit(x, c.top, 17, w); x.fillText(c.top, w / 2, 40);
+    x.fillStyle = '#2a2218'; fit(x, c.title, 30, w); x.fillText(c.title, w / 2, 82);
+    let y1 = 104;
+    if (c.sub) { fit(x, c.sub, 18, w); x.fillText(c.sub, w / 2, y1); y1 += 20; }
+    x.font = '18px Georgia, serif'; x.fillText(c.year, w / 2, y1);
     const lit = Math.floor(k * (rows + 1));
     for (let i = 0; i < rows; i++) {
-      const y = 124 + i * 18, len = w - 60 - ((i * 37) % 50);
+      const y = y1 + 20 + i * 18, len = w - 60 - ((i * 37) % 50) - (i === rows - 1 && seals === 1 ? 90 : 0);
       if (i < lit) { x.fillStyle = 'rgba(255,210,90,0.7)'; x.fillRect(26, y - 5, len + 8, 14); }
       x.fillStyle = i < lit ? '#5a1a10' : '#6a5a48'; x.fillRect(30, y, len, 5);
     }
-    x.fillStyle = k >= 1 ? '#e0402a' : '#a8221a';   // восъчен печат
-    x.beginPath(); x.arc(w - 54, h - 40, 22, 0, 7); x.fill();
-    x.strokeStyle = '#6e120c'; x.lineWidth = 2; x.beginPath(); x.arc(w - 54, h - 40, 14, 0, 7); x.stroke();
+    for (let i = 0; i < seals; i++) {   // восъчни печати
+      const sx = seals > 1 ? 44 + i * ((w - 88) / (seals - 1)) : w - 54;
+      x.fillStyle = k >= 1 ? '#e0402a' : '#a8221a';
+      x.beginPath(); x.arc(sx, h - 40, seals > 1 ? 16 : 22, 0, 7); x.fill();
+      x.strokeStyle = '#6e120c'; x.lineWidth = 2; x.beginPath(); x.arc(sx, h - 40, seals > 1 ? 10 : 14, 0, 7); x.stroke();
+    }
   };
   const m = paint(256, 320, draw(0));
   for (const s of [-1, 1]) at(g, box(0.025, 0.56, 0.025, WOOD()), s * 0.16, 0.28, -0.06, -0.12);
@@ -1651,21 +1661,23 @@ export function madaraRelief() {
   const r = rider('bulgar');
   r.traverse((o) => { if (o.isMesh) o.material = mRider; });
   const rb = new THREE.Box3().setFromObject(r), rs = rb.getSize(new THREE.Vector3());
-  const k = 0.95 / rs.x; r.scale.set(k, k, k * 0.22);
-  r.position.set(-0.05 - (rb.min.x + rs.x / 2) * k, 0.55 - rb.min.y * k, 0.04);
+  const k = 1.2 / rs.x; r.scale.set(k, k, k * 0.22);
+  r.position.set(-0.05 - (rb.min.x + rs.x / 2) * k, 0.5 - rb.min.y * k, 0.04);
   g.add(r);
   // Лъв, прободен с копие, под предните копита.
-  const lion = new THREE.Group(); lion.position.set(0.42, 0.5, 0.05); g.add(lion);
-  const lb = sph(0.12, mLion, 10, 8); lb.scale.set(1.6, 0.6, 0.35); at(lion, lb, 0, 0, 0);
-  const lh = sph(0.075, mLion, 10, 8); lh.scale.set(1, 1, 0.4); at(lion, lh, 0.2, 0.06, 0);
-  const mane = sph(0.1, mLion, 10, 8); mane.scale.set(0.8, 1, 0.3); at(lion, mane, 0.16, 0.06, -0.01);
-  at(lion, box(0.24, 0.012, 0.012, mLion), -0.05, 0.12, 0.01, 0, 0, -0.7);   // копието
+  const lion = new THREE.Group(); lion.position.set(0.5, 0.52, 0.05); g.add(lion);
+  const lb = sph(0.15, mLion, 10, 8); lb.scale.set(1.6, 0.55, 0.35); at(lion, lb, 0, 0, 0);
+  const lh = sph(0.08, mLion, 10, 8); lh.scale.set(1, 1, 0.4); at(lion, lh, 0.27, 0.05, 0);
+  const mane = sph(0.12, mLion, 10, 8); mane.scale.set(0.8, 1, 0.3); at(lion, mane, 0.2, 0.06, -0.01);
+  for (const x of [-0.16, 0.14]) at(lion, box(0.03, 0.1, 0.015, mLion), x, -0.08, 0);
+  at(lion, box(0.16, 0.02, 0.015, mLion), -0.3, 0.03, 0, 0, 0, 0.5);   // опашка
+  at(lion, box(0.3, 0.014, 0.014, mLion), -0.02, 0.16, 0.01, 0, 0, -0.9);   // копието се забива в лъва
   // Куче, което тича след коня.
-  const dog = new THREE.Group(); dog.position.set(-0.62, 0.62, 0.05); g.add(dog);
-  const db = sph(0.09, mDog, 10, 8); db.scale.set(1.7, 0.55, 0.35); at(dog, db, 0, 0, 0);
-  const dh = sph(0.05, mDog, 10, 8); dh.scale.set(1.3, 0.9, 0.4); at(dog, dh, 0.17, 0.05, 0);
-  for (const [x, a] of [[0.09, -0.5], [-0.1, 0.5]]) at(dog, box(0.02, 0.11, 0.015, mDog), x, -0.07, 0, 0, 0, a);
-  at(dog, box(0.1, 0.015, 0.015, mDog), -0.18, 0.04, 0, 0, 0, -0.4);   // опашка
+  const dog = new THREE.Group(); dog.position.set(-0.6, 0.66, 0.05); g.add(dog);
+  const db = sph(0.12, mDog, 10, 8); db.scale.set(1.6, 0.5, 0.35); at(dog, db, 0, 0, 0);
+  const dh = sph(0.06, mDog, 10, 8); dh.scale.set(1.4, 0.9, 0.4); at(dog, dh, 0.22, 0.06, 0);
+  for (const [x, a] of [[0.12, -0.6], [0.06, -0.3], [-0.12, 0.6], [-0.06, 0.3]]) at(dog, box(0.025, 0.14, 0.015, mDog), x, -0.09, 0, 0, 0, a);
+  at(dog, box(0.13, 0.02, 0.015, mDog), -0.24, 0.05, 0, 0, 0, -0.4);   // опашка
   // Полета с надписи около релефа (гръцки букви, само за картинка).
   const text = paint(128, 128, (x, w, h) => {
     x.fillStyle = '#cbbfa6'; x.fillRect(0, 0, w, h); x.fillStyle = '#6a5c46'; x.font = 'bold 15px serif';
@@ -1676,5 +1688,131 @@ export function madaraRelief() {
   for (const x of [-0.98, 0.98]) at(g, new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.46), text), x, 0.78, 0.012);
   const order = [mRider, mLion, mDog, text];
   g.userData.act = (p) => order.forEach((m, i) => { m.emissiveIntensity = 0.55 * bump(p, 0.05 + i * 0.15, 0.45 + i * 0.15); });
+  return g;
+}
+// (агент 3) Конституция, отворена на мраморна поставка — с вярното заглавие и година за всяка епоха.
+// Кориците са в различен цвят, за да се различават една от друга. При клик редовете вдясно светват, сякаш се четат.
+const CONSTITUTIONS = {
+  1879: { lines: ['КОНСТИТУЦИЯ', 'НА БЪЛГАРСКОТО', 'КНЯЖЕСТВО'], year: '1879', cover: 0x5a3a1e },
+  1947: { lines: ['КОНСТИТУЦИЯ', 'НА НАРОДНА', 'РЕПУБЛИКА', 'БЪЛГАРИЯ'], year: '1947', cover: 0x24386a },
+  1971: { lines: ['КОНСТИТУЦИЯ', 'НА НАРОДНА', 'РЕПУБЛИКА', 'БЪЛГАРИЯ'], year: '1971', cover: 0xa01818 },
+  us: { lines: ['КОНСТИТУЦИЯ', 'НА СЪЕДИНЕНИТЕ', 'АМЕРИКАНСКИ', 'ЩАТИ'], year: '1787', cover: 0x3a4a3a },
+};
+export function constitutionBook(kind = '1879') {
+  const c = CONSTITUTIONS[kind] || CONSTITUTIONS[1879];
+  const g = new THREE.Group();
+  const marble = col(0xf2ece0, { rough: 0.6 });
+  at(g, box(0.36, 0.06, 0.3, marble), 0, 0.03, 0);
+  at(g, cyl(0.04, 0.06, 0.42, marble, 10), 0, 0.27, 0);
+  const top = new THREE.Group(); top.position.set(0, 0.52, 0); top.rotation.x = 0.75; g.add(top);   // наклонена към зрителя, за да се чете
+  at(top, box(0.5, 0.03, 0.36, col(c.cover, { rough: 0.8 })), 0, 0, 0);
+  const draw = (k) => (x, w, h) => {
+    x.fillStyle = '#f8f3e6'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#2a2218'; x.textAlign = 'center';
+    const n = c.lines.length, y0 = 180 - n * 20;
+    c.lines.forEach((t, i) => { x.font = `bold ${i ? 26 : 30}px Georgia, serif`; x.fillText(t, 128, y0 + i * 40); });
+    x.font = 'bold 52px Georgia, serif'; x.fillStyle = '#' + c.cover.toString(16).padStart(6, '0'); x.fillText(c.year, 128, y0 + n * 40 + 30);
+    const lit = Math.floor(k * 13);
+    for (let i = 0; i < 12; i++) {
+      if (i < lit) { x.fillStyle = 'rgba(255,210,90,0.75)'; x.fillRect(284, 64 + i * 20, 194 - (i % 3) * 20, 13); }
+      x.fillStyle = i < lit ? '#5a1a10' : 'rgba(40,30,20,0.55)'; x.fillRect(290, 70 + i * 20, 180 - (i % 3) * 20, 5);
+    }
+    x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(254, 0, 4, h);
+  };
+  const m = paint(512, 360, draw(0));
+  at(top, box(0.46, 0.012, 0.32, m), 0, 0.022, 0);
+  g.userData.act = (p) => m.userData.redraw(draw(p < 0.97 ? ease(seg(p, 0.05, 0.9)) : 0));
+  return g;
+}
+// (агент 1) Оброчна плочка с Тракийския конник: мраморна плочка на поставка, наклонена към зрителя.
+// В рамката е релеф: конник с развято наметало и копие, срещу него дърво, увито от змия, и малък олтар.
+// При клик фигурите светват една след друга, сякаш ги огрява слънце.
+export function thracianHorseman() {
+  const g = new THREE.Group();
+  const marble = col(0xe6dfd1, { rough: 0.85 }), field = col(0xb5a68a, { rough: 0.95 });
+  const glow = (hex) => { const m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.9 }); m.emissive = new THREE.Color(0xffd890); m.emissiveIntensity = 0; return m; };
+  const mRider = glow(0xeee7d8), mTree = glow(0xe3dccb);
+  const W = 0.9, H = 0.68;
+  const plate = new THREE.Group(); plate.position.set(0, 0.06, -0.04); plate.rotation.x = -0.12; g.add(plate);
+  at(plate, box(W, H, 0.08, marble), 0, H / 2, 0);
+  at(plate, box(W - 0.12, H - 0.2, 0.01, field), 0, H / 2 + 0.02, 0.041);
+  at(plate, box(W + 0.06, 0.05, 0.11, marble), 0, H + 0.025, 0);   // корниз отгоре
+  // Ред с надпис под релефа (гръцки букви, само за картинка).
+  const text = paint(256, 32, (x, w, h) => { x.fillStyle = '#e6dfd1'; x.fillRect(0, 0, w, h); x.fillStyle = '#7a6c56'; x.font = 'bold 15px serif'; x.textAlign = 'center'; x.fillText('ΗΡΩΙ ΕΥΧΗΝ ΑΝΕΘΗΚΕΝ', w / 2, 22); });
+  text.emissive = new THREE.Color(0xffd890); text.emissiveIntensity = 0;
+  at(plate, new THREE.Mesh(new THREE.PlaneGeometry(W - 0.16, 0.07), text), 0, 0.055, 0.041);
+  // Релефът е нарисуван като силует (както се дълбае в камък): кон в галоп, ездач, наметало, копие.
+  const S = 0.0055, ox = -0.34, oy = 0.13;
+  const sil = (pts, z = 0.05, d = 0.022) => at(plate, shapeMesh(pts.map(([x, y]) => [ox + x * S, oy + y * S]), d, mRider), 0, 0, z);
+  sil([[6, 44], [20, 47], [52, 48], [62, 54], [70, 62], [76, 68], [78, 75], [81, 68], [90, 58], [93, 52], [89, 49], [80, 53], [74, 50], [72, 42],
+    [80, 36], [88, 30], [86, 26], [78, 31], [68, 34], [60, 30], [44, 30], [38, 28], [40, 14], [44, 4], [40, 3], [35, 14], [32, 26], [22, 28],
+    [16, 22], [10, 8], [12, 3], [7, 3], [4, 10], [10, 26], [6, 34], [2, 28], [-3, 20], [-1, 19], [4, 26], [7, 36]]);   // конят
+  sil([[44, 47], [54, 47], [57, 64], [46, 64]], 0.07);                     // тялото на ездача
+  sil([[46, 48], [49, 33], [53, 33], [53, 48]], 0.075, 0.012);              // кракът
+  sil([[47, 64], [30, 71], [20, 66], [33, 59], [45, 55]], 0.06, 0.014);     // наметалото се вее назад
+  sil([[54, 62], [63, 73], [60, 75], [52, 64]], 0.075, 0.012);              // вдигнатата ръка
+  const head = sph(4.5 * S, mRider, 10, 8); head.scale.z = 0.5; at(plate, head, ox + 52 * S, oy + 70 * S, 0.07);
+  const spear = box(0.42, 0.008, 0.008, mRider); at(plate, spear, ox + 80 * S, oy + 64 * S, 0.085, 0, 0, -0.45);
+  // Дърво, увито от змия, и олтар отдясно.
+  at(plate, box(0.035, 0.32, 0.02, mTree), 0.3, 0.29, 0.05);
+  const crown = sph(0.09, mTree, 10, 8); crown.scale.set(1, 0.8, 0.25); at(plate, crown, 0.3, 0.48, 0.05);
+  const snake = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 12 }, (_, i) => new THREE.Vector3(0.3 + Math.sin(i * 1.3) * 0.035, 0.15 + i * 0.026, 0.06 + Math.cos(i * 1.3) * 0.01))), 30, 0.007, 6), mTree);
+  plate.add(snake);
+  at(plate, box(0.09, 0.08, 0.03, mTree), 0.18, 0.17, 0.05);
+  // Поставка.
+  at(g, box(W * 0.75, 0.06, 0.28, DARKWOOD()), 0, 0.03, 0);
+  const order = [mRider, mTree, text];
+  g.userData.act = (p) => order.forEach((m, i) => { m.emissiveIntensity = 0.6 * bump(p, 0.05 + i * 0.2, 0.5 + i * 0.2); });
+  return g;
+}
+// (агент 1) Казанлъшката гробница: висока тревиста могила с каменен вход (дромос) отпред.
+// При клик вратата се отваря, предната половина на могилата избледнява и се вижда куполът
+// отвътре с изписан фриз: колесница с коне и шествие към двойката в средата.
+export function kazanlakTomb() {
+  const g = new THREE.Group();
+  const R = 1, SY = 0.78;
+  const grass = new THREE.MeshStandardMaterial({ color: 0x6f9447, roughness: 1, side: THREE.DoubleSide });
+  const front = new THREE.MeshStandardMaterial({ color: 0x6f9447, roughness: 1, transparent: true, opacity: 1 });
+  const back = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 10, Math.PI, Math.PI, 0, Math.PI / 2), grass); back.scale.y = SY; g.add(back);
+  const fr = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 10, 0, Math.PI, 0, Math.PI / 2), front); fr.scale.y = SY; g.add(fr);
+  // Куполът отвътре: тухлен „кошер“ с фриз.
+  const fresco = paint(512, 256, (x, w, h) => {
+    x.fillStyle = '#d9c39a'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#9c3b26'; x.fillRect(0, 150, w, 10); x.fillRect(0, 215, w, 12);
+    // Горен пояс: коне, които теглят колесница.
+    x.fillStyle = '#5a3020';
+    for (const cx of [70, 190, 330, 450]) {
+      x.beginPath(); x.ellipse(cx, 120, 26, 11, 0, 0, Math.PI * 2); x.fill();
+      x.fillRect(cx + 18, 98, 8, 18); x.beginPath(); x.ellipse(cx + 28, 96, 9, 5, -0.5, 0, Math.PI * 2); x.fill();
+      for (const lx of [-18, -10, 12, 20]) x.fillRect(cx + lx, 128, 4, 18);
+      x.strokeStyle = '#5a3020'; x.lineWidth = 3; x.beginPath(); x.arc(cx - 46, 132, 12, 0, Math.PI * 2); x.stroke();
+      x.fillRect(cx - 58, 112, 22, 10);
+    }
+    // Долен пояс: шествие към двойката в средата.
+    for (let i = 0; i < 9; i++) {
+      const cx = 30 + i * 56, couple = i === 4;
+      x.fillStyle = couple ? '#7a2a1a' : '#6b4a30';
+      x.beginPath(); x.moveTo(cx - 10, 212); x.lineTo(cx + 10, 212); x.lineTo(cx + 5, 176); x.lineTo(cx - 5, 176); x.fill();
+      x.beginPath(); x.arc(cx, 170, 6, 0, Math.PI * 2); x.fill();
+      if (couple) { x.beginPath(); x.moveTo(cx + 12, 212); x.lineTo(cx + 30, 212); x.lineTo(cx + 25, 180); x.lineTo(cx + 17, 180); x.fill(); x.beginPath(); x.arc(cx + 21, 174, 6, 0, Math.PI * 2); x.fill(); }
+    }
+  });
+  fresco.side = THREE.BackSide; fresco.emissive = new THREE.Color(0xffffff); fresco.emissiveMap = fresco.map; fresco.emissiveIntensity = 0.3;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.6, 24, 10, Math.PI, Math.PI, 0, Math.PI / 2), fresco); dome.scale.y = 0.95; g.add(dome);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(0.6, 24), col(0x8a7350, { rough: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.005; g.add(floor);
+  // Входът: каменна рамка в склона и къс коридор с ниски стени.
+  const stone = col(0xb9ae98, { rough: 0.95 });
+  const portal = new THREE.Group(); portal.position.set(0, 0, R * 0.93); g.add(portal);
+  at(portal, box(0.08, 0.42, 0.14, stone), -0.17, 0.21, 0); at(portal, box(0.08, 0.42, 0.14, stone), 0.17, 0.21, 0);
+  at(portal, box(0.46, 0.08, 0.16, stone), 0, 0.46, 0);
+  for (const s of [-1, 1]) at(g, box(0.07, 0.3, 0.5, stone), s * 0.2, 0.15, R * 0.93 + 0.32);
+  const door = new THREE.Group(); door.position.set(-0.13, 0, 0.03); portal.add(door);
+  at(door, box(0.26, 0.4, 0.04, col(0x5e4a36, { rough: 0.9 })), 0.13, 0.2, 0);
+  g.userData.act = (p) => {
+    door.rotation.y = -1.4 * ease(seg(p, 0.02, 0.2) * (1 - seg(p, 0.85, 0.98)));
+    const o = 1 - 0.88 * bump(p, 0.12, 0.92) ** 0.5;
+    front.opacity = o; front.depthWrite = o > 0.98;
+    fresco.emissiveIntensity = 0.3 + 0.5 * bump(p, 0.25, 0.9);
+  };
   return g;
 }

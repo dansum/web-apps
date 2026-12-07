@@ -551,7 +551,15 @@ const LIB = {
   planChart: ['props', 'planChart', [], 0.8, T, 'self'],
   amendment13: ['props', 'charter', ['us13'], 1.0, T, 'self'],   // 13-ата поправка: лист с печат на стойка
   synodikon: ['props', 'charter', ['boril'], 1.0, T, 'self'],     // Синодикът на цар Борил (1211 г.)
+  udhr: ['props', 'charter', ['udhr'], 1.0, T, 'self'],           // Всеобщата декларация за правата на човека (1948 г.)
+  parisTreaty: ['props', 'charter', ['paris'], 1.0, T, 'self'],   // Парижкият мирен договор (1947 г.), с печатите на страните
+  bookUN: ['medieval', 'book', [0x2a5a9a], 0.8, T, 'open'],      // синя книга (Уставът на ООН)
   saintsIcon: ['props', 'saintsIcon', [], 0.9, T, 'self'],        // икона на Кирил и Методий, „Съпокровители на Европа“
+  // Конституции с вярно заглавие и година (constitution е само за тази от 1991 г.).
+  constitution1879: ['props', 'constitutionBook', ['1879'], 1.2, T, 'self'],
+  constitution1947: ['props', 'constitutionBook', ['1947'], 1.2, T, 'self'],
+  constitution1971: ['props', 'constitutionBook', ['1971'], 1.2, T, 'self'],
+  constitutionUS: ['props', 'constitutionBook', ['us'], 1.2, T, 'self'],
   flagsBalkan: ['landmarks', 'flagRow', ['balkans'], 2.4, G, 'self'],
   cottonField: ['landmarks', 'field', ['cotton'], 2.6, G, 'self'],
   jerusalem: ['landmarks', 'domeCity', [], 2.6, G, 'self'],
@@ -563,6 +571,8 @@ const LIB = {
   gdanskGate: ['landmarks', 'shipyardGate', [], 2.4, G, 'self'],
   ballotPaper: ['props', 'ballotPaper', [], 0.8, T, 'self'],          // (агент 2) бюлетина от референдума 1946 г.
   madaraRelief: ['props', 'madaraRelief', [], 2.4, G, 'self'],        // (агент 2) Мадарският конник — релеф в скала
+  thracianHorseman: ['props', 'thracianHorseman', [], 0.9, T, 'self'], // (агент 1) оброчна плочка с Тракийския конник
+  kazanlakTomb: ['props', 'kazanlakTomb', [], 2.4, G, 'self'],         // (агент 1) Казанлъшката гробница: могила с вход и фриз
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

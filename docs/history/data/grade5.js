@@ -348,7 +348,7 @@ export default {
             { id: "parthenon", model: "temple", label: "Партенонът", shape: "box", color: "#e8e2d0", pos: [-1, 0.8, -1.4], scale: [1.8, 1, 1], note: "Партенонът на Акропола в Атина е посветен на богинята Атина." },
             { id: "apollonia", model: "ancientTown", label: "Аполония (Созопол)", shape: "cylinder", color: "#bfb8a8", pos: [0.8, 0.5, 1.4], scale: [0.8, 1, 0.8], note: "Аполония е гръцка колония на брега на Черно море – днешният Созопол." },
             { id: "phiale", model: "goldCup", label: "Тракийска златна фиала", shape: "cylinder", color: "#d4af37", pos: [2.6, 0.3, -1], scale: [0.7, 0.15, 0.7], note: "Траките ценят изящните съдове от злато и сребро." },
-            { id: "horseman", model: "stele", label: "Плочка с Тракийския конник", shape: "box", color: "#bfb8a8", pos: [3.2, 0.8, 1.4], scale: [0.8, 1.1, 0.2], note: "Тракийският конник е почитан герой-бог в тракийските земи." }
+            { id: "horseman", model: "thracianHorseman", label: "Плочка с Тракийския конник", shape: "box", color: "#bfb8a8", pos: [3.2, 0.8, 1.4], scale: [0.8, 1.1, 0.2], note: "Тракийският конник е почитан герой-бог в тракийските земи." }
           ]
         },
         steps: [
