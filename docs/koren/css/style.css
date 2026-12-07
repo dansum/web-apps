@@ -597,6 +597,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .footer-logo { display: block; height: 40px; width: auto; }
 .footer-text { flex: 1 1 320px; }
 .site-footer .muted { color: var(--on-dark-2); }
+.site-footer .footer-ai { color: var(--on-dark-2); }
 .footer-donate { font-weight: 700; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--white); text-decoration: underline; cursor: pointer; }
 .link-btn:hover { color: var(--accent); }
@@ -671,6 +672,11 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
   display: inline-block; font-style: normal; font-weight: 700; font-size: .72rem; letter-spacing: .02em;
   padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--orange-text); border: 1px solid var(--accent);
 }
+/* v0.6.14: бележка „Направено с ИИ“ за тежки теми */
+.ai-warn { background: var(--accent-soft); border: 2px solid var(--accent); border-left-width: 8px; border-radius: 12px; padding: 14px 18px; margin: 0 0 18px; font-size: 1.05rem; }
+.ai-warn p { margin: 6px 0; }
+.ai-warn .ai-warn-title { font-size: 1.2rem; font-weight: 700; color: var(--navy); margin-top: 0; }
+.ai-warn a { color: var(--link); }
 .calm-note { background: var(--sky-soft); border-left: 4px solid var(--sky); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; font-size: .95rem; }
 .calm-card { border-left: 4px solid var(--sky); }
 

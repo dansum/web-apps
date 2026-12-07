@@ -2686,6 +2686,26 @@ window.KOREN = window.KOREN || {};
 
   /* ================= Урок ================= */
 
+  // v0.6.14: тежки теми. Тук бележката „Направено с ИИ“ е голяма и стои над урока и над задачите.
+  // "history" – масово насилие и страдание; "care" – лични теми (зависимости, тормоз, психично здраве).
+  var SENSITIVE = {
+    "history.g10.ww2": "history", "history.g10.bulgaria-ww2": "history", "history.g10.totalitarian": "history",
+    "history.g10.socialist-bulgaria": "history", "history.g8.colonial": "history",
+    "history.revival.april-uprising": "history", "society.g4.april-uprising": "history",
+    "philosophy.g8.mental-health": "care", "it.g4.help": "care", "chemistry.society.drugs": "care",
+    "nature.g4.harmful-habits": "care", "biology.g8.risk": "care"
+  };
+  function sensitiveNote(id) {
+    var kind = SENSITIVE.hasOwnProperty(id) ? SENSITIVE[id] : "";
+    if (!kind) return "";
+    var body = kind === "history"
+      ? "<p>Темата е тежка: става дума за страданието и смъртта на много хора. Изкуственият интелект може да сгреши дата, число или име. " +
+        "Провери в учебника или попитай учител.</p><p>Ако темата те натъжи, поговори с възрастен, на когото имаш доверие.</p>"
+      : "<p>Темата е лична и важна. Изкуственият интелект може да сгреши. Той не заменя разговора с родител, учител, психолог или лекар.</p>" +
+        '<p>Ако ти е тежко, обади се на Националната телефонна линия за деца: <a href="tel:116111"><b>116 111</b></a>. Безплатно е.</p>';
+    return '<aside class="ai-warn" role="note" aria-label="Направено с изкуствен интелект">' +
+      '<p class="ai-warn-title"><span aria-hidden="true">🤖</span> Урокът и задачите са направени от изкуствен интелект</p>' + body + "</aside>";
+  }
   var BLOCK_LABEL = { text: "", example: "Пример", tip: "Съвет" };
 
   function viewSkill(id) {
@@ -2712,6 +2732,7 @@ window.KOREN = window.KOREN || {};
     // T09-5: ученикът вижда, когато класът на умението още не е сверен с учебната програма.
     if (sk.grade && gradeApprox(sk)) html += '<p class="small muted grade-approx">Класът е ориентировъчен: още не е сверен с учебната програма на МОН.</p>';
     if (sk.summary && prac) html += '<p class="lead">' + esc(sk.summary) + "</p>";
+    html += sensitiveNote(id);
     // Ученикът вижда само източника. Работните бележки (напр. „клас по памет — за проверка“) са в „За учители“.
     var src = sourceText(sk.source);
 
@@ -3025,6 +3046,7 @@ window.KOREN = window.KOREN || {};
       return '<div class="practice">' +
         '<div class="breadcrumbs"><a href="' + esc(meta.back) + '">← Назад</a></div>' +
         '<h1 class="page-title" style="font-size:1.5rem">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + "</h1>" +
+        (meta.kind === "practice" ? sensitiveNote(meta.arg) : "") +
         (meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
           : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
