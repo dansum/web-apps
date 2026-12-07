@@ -602,6 +602,7 @@ const LIB = {
   sermon: ['props', 'sermon', [], 1.0, T, 'self'],                    // (агент 2) папата проповядва пред хора (Клермон)
   folkSinger: ['props', 'folkSinger', [], 0.9, T, 'self'],            // (агент 2) народен певец; при клик излитат знаци ♪
   haidutCamp: ['props', 'haidutCamp', [], 2.4, G, 'self'],            // (агент 2) хайдушко леговище: пещера в скала, огън, борове
+  petition: ['props', 'petition', [], 1.1, T, 'self'],                // (агент 2) писмо с много подписи на стойка (43-мата депутати)
   thracianHorseman: ['props', 'thracianHorseman', [], 0.9, T, 'self'], // (агент 1) оброчна плочка с Тракийския конник
   kazanlakTomb: ['props', 'kazanlakTomb', [], 2.4, G, 'self'],         // (агент 1) Казанлъшката гробница: могила с вход и фриз
   scrollGlagolitic: ['props', 'alphabetScroll', ['glagolitic'], 0.95, T, 'self'], // (агент 1) свитък с Ⰰ Ⰱ Ⰲ Ⰳ

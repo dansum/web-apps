@@ -2169,3 +2169,31 @@ export function anubis() {
   };
   return g;
 }
+// (агент 2) Писмо-протест с много подписи на стойка (писмото на 43-мата депутати, 19 март 1943 г.).
+// При клик подписите светват един след друг.
+export function petition() {
+  const g = new THREE.Group();
+  const N = 43;
+  const draw = (k) => (x, w, h) => {
+    x.fillStyle = '#f4f0e4'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#222'; x.textAlign = 'center';
+    x.font = 'bold 26px Georgia, serif'; x.fillText('ПИСМО', w / 2, 40);
+    x.font = '17px Georgia, serif'; x.fillText('19 март 1943 г.', w / 2, 64);
+    x.fillStyle = '#6a6a6a'; for (let i = 0; i < 6; i++) x.fillRect(24, 82 + i * 12, w - 48 - (i * 23) % 40, 4);
+    const lit = Math.floor(k * (N + 1));
+    x.lineWidth = 2; x.lineCap = 'round';
+    for (let i = 0; i < N; i++) {   // подписи в 4 колони
+      const cx = 22 + (i % 4) * 56, cy = 172 + Math.floor(i / 4) * 13;
+      if (i < lit) { x.fillStyle = 'rgba(255,210,90,0.8)'; x.fillRect(cx - 3, cy - 8, 50, 12); }
+      x.strokeStyle = i < lit ? '#7a1e1e' : '#1a2a6a';
+      x.beginPath(); x.moveTo(cx, cy); for (let j = 1; j <= 6; j++) x.lineTo(cx + j * 7, cy - ((i * 3 + j) % 3) * 3); x.stroke();
+    }
+  };
+  const m = paint(256, 320, draw(0));
+  for (const s of [-1, 1]) at(g, box(0.025, 0.56, 0.025, WOOD()), s * 0.16, 0.28, -0.06, -0.12);
+  at(g, box(0.38, 0.47, 0.02, DARKWOOD()), 0, 0.33, -0.035, -0.12);
+  at(g, new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.44), m), 0, 0.33, -0.024, -0.12);
+  at(g, box(0.4, 0.03, 0.05, WOOD()), 0, 0.1, -0.005, -0.12);
+  g.userData.act = (p) => m.userData.redraw(draw(p < 0.95 ? ease(seg(p, 0.05, 0.85)) * 1.0001 : 0));
+  return g;
+}
