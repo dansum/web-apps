@@ -230,7 +230,7 @@ export default {
           scene: {
             setting: "field",
             objects: [
-              { id: "samara", model: "flagSamara", label: "Самарското знаме", shape: "plane", color: "#c62828", pos: [-3, 1.2, -1], scale: [1, 0.8, 1], note: "Самарското знаме е дар от град Самара. То е връчено на опълченците в Плоещ през май 1877 г." },
+              { id: "samara", model: "flagSamara1876", label: "Самарското знаме", shape: "plane", color: "#c62828", pos: [-3, 1.2, -1], scale: [1, 0.8, 1], note: "Самарското знаме е дар от град Самара. То е връчено на опълченците в Плоещ през май 1877 г." },
               { id: "shipka", model: "shipkaPeak", label: "Връх Шипка", shape: "cone", color: "#6d4c41", pos: [-0.5, 0.9, 1], scale: [1.6, 1.8, 1.6], note: "През август 1877 г. опълченци и руски войници отбраняват прохода Шипка." },
               { id: "starazagora", model: "battlefield", label: "Битката при Стара Загора", shape: "box", color: "#90a4ae", pos: [2, 0.4, -1.2], scale: [1, 0.8, 1], note: "През юли 1877 г. при Стара Загора опълченците спасяват Самарското знаме в тежък бой." },
               { id: "pleven", model: "cannonSteel", label: "Обсадата на Плевен", shape: "cylinder", color: "#795548", pos: [3, 0.4, 1.5], scale: [0.9, 0.8, 0.9], note: "Плевен пада през ноември 1877 г. след дълга обсада." },

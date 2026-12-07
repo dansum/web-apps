@@ -191,6 +191,7 @@ export function mountLowfi(container, objects = [], { onPick, onShow, setting: s
 
   // Действие при клик: p от 0 до 1 за dur секунди. ctx дава пътя до изкопа, копаенето и погледа отблизо.
   const running = new Map();
+  const _v = new THREE.Vector3();
   let looking = 0, lookHome = null;   // колко сгради се разглеждат отблизо и откъде тръгна камерата
   function play(id) {
     const a = acts.get(id), g = roots.get(id);
@@ -236,6 +237,10 @@ export function mountLowfi(container, objects = [], { onPick, onShow, setting: s
       const want = looking ? 0 : running.size && !running.has(id) ? 0.15 : 1;
       m.transparent = true; m.opacity += (want - m.opacity) * Math.min(1, dt * 8);
       const lm = g.userData.leader?.material; if (lm) lm.opacity = 0.8 * m.opacity;
+      // Отблизо (статия, поглед към сграда) етикетът не расте: смалява се според разстоянието до камерата.
+      const lb = g.userData.label; lb.userData.base ||= lb.scale.clone();
+      const d = stage.camera.position.distanceTo(lb.getWorldPosition(_v));
+      lb.scale.copy(lb.userData.base).multiplyScalar(Math.min(1, d / 7));
     }
     for (const [id, r] of running) {
       r.t += dt / r.a.dur;
