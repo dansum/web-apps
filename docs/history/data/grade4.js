@@ -463,7 +463,7 @@ export default {
               { id: "president", model: "presidency", label: "Президентството", shape: "box", color: "#c9b28a", pos: [1, 0.7, 1.3], scale: [1.2, 1.2, 0.8], note: "Президентът е държавен глава. Гражданите го избират пряко." },
               { id: "townhall", model: "townHall", label: "Кметството", shape: "box", color: "#d9c7a7", pos: [2.8, 0.6, -1], scale: [1.1, 1, 0.8], note: "Кметът ръководи общината – град или село с околните селища." },
               { id: "council", model: "councilHall", label: "Общинският съвет", shape: "cylinder", color: "#4a6fa5", pos: [3, 0.5, 1.6], scale: [0.8, 0.8, 0.8], note: "Общинският съвет решава местните въпроси – паркове, улици, детски градини." },
-              { id: "sash", model: "sash", label: "Лентата на кмета", shape: "box", color: "#d62612", note: "При тържества кметът носи лента с цветовете на знамето." }
+              { id: "ballot", model: "ballot", size: 0.7, label: "Избирателна урна", shape: "box", color: "#c8d6e0", note: "На местните избори гражданите избират кмета и общинския съвет." }
             ]
           },
           questions: [

@@ -35,7 +35,7 @@ function geometryFor(shape) {
   }
 }
 
-export function mountLowfi(container, objects = [], { onPick, setting: settingName = null } = {}) {
+export function mountLowfi(container, objects = [], { onPick, onShow, setting: settingName = null } = {}) {
   // На тесен екран (телефон) камерата е по-назад, за да се виждат всички обекти.
   const narrow = (container.clientWidth || 800) < 560;
   // Среда (scene.setting): истинско място с маса; иначе — кръгла платформа.
@@ -134,7 +134,10 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
     // Така етикетите стоят един до друг, точно над предметите, а не на етажи.
     const ls = list.map((g) => g.userData.label.scale.x + 0.15);
     const slots = ws.map((w, j) => Math.max(w, ls[j]));
-    if (slots.reduce((a, w) => a + w, 0) + GAP * (list.length - 1) <= MAXW) ws = slots;
+    // Етикетите може да излизат малко извън масата; важно е самите предмети да са на нея.
+    const S = slots.reduce((a, w) => a + w, 0) + GAP * (list.length - 1);
+    const inside = S <= MAXW || (-S / 2 + (slots[0] + ws[0]) / 2 >= -MAXW / 2 && S / 2 - (slots[slots.length - 1] + ws[ws.length - 1]) / 2 <= MAXW / 2);
+    if (inside) ws = slots;
     // Ако има място, разстоянието между предметите е по-голямо (до 1 м на масата, до 1,6 м на земята).
     const sum = ws.reduce((a, w) => a + w, 0), k = list.length;
     const gap = k > 1 ? Math.min(Math.max(GAP, (MAXW * 0.85 - sum) / (k - 1)), place === 'table' ? 1.0 : 1.6) : 0;
@@ -153,18 +156,37 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       label.position.y = y;
       // Качен етикет се свързва с предмета с тънка линия, за да не изглежда, че е на съседа.
       if (y > box.max.y + 0.4) {
-        const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(c.x, box.max.y + 0.04, c.z), new THREE.Vector3(c.x, y - label.scale.y / 2, label.position.z)]);
-        const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x5a6b7d, transparent: true, opacity: 0.8 }));
+        const y0 = box.max.y + 0.04, y1 = y - label.scale.y / 2;
+        const line = new THREE.Mesh(new THREE.BoxGeometry(0.022, y1 - y0, 0.022), new THREE.MeshBasicMaterial({ color: 0x5a6b7d, transparent: true, opacity: 0.8 }));
+        line.position.set(c.x, (y0 + y1) / 2, label.position.z);
         g.add(line); g.userData.leader = line;
       }
       placed.push([cx - lw / 2, cx + lw / 2, g.position.y + y]);
       finish(g);
     });
   }
+  // Достъпност: под сцената има бутон за всеки предмет (работи с клавиатура и екранен четец),
+  // а текстът от балончето се прочита и в скрит ред. Платното има описание.
+  let list = null, live = null;
+  function buildList() {
+    const canvas = container.querySelector('canvas');
+    if (canvas) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `3D сцена: ${objects.map((o) => o.label || o.id).join(', ')}`); }
+    if (!container.parentElement) return;
+    list = document.createElement('div');
+    list.className = 'lowfi-list'; list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'Предметите в сцената');
+    for (const o of objects) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'lowfi-item'; b.textContent = o.label || o.id; b.dataset.id = o.id;
+      b.addEventListener('click', () => clickObject(o.id));
+      list.appendChild(b);
+    }
+    live = document.createElement('p'); live.className = 'sr-only'; live.setAttribute('aria-live', 'polite');
+    container.after(list, live);
+  }
   let disposed = false;
   const ready = loadModels(objects.map((o) => o.model).filter(Boolean))
     .catch((e) => console.error(e))
-    .then(() => { if (!disposed) build(); });
+    .then(() => { if (!disposed) { build(); buildList(); } });
   container.__ready = ready;
 
   // Действие при клик: p от 0 до 1 за dur секунди. ctx дава пътя до изкопа, копаенето и погледа отблизо.
@@ -230,6 +252,8 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
     const g = roots.get(id);
     if (!o || !g || !o.note) return;
     open = stage.bubble(g, `<b>${esc(o.label)}</b><br>${esc(o.note)}`, { lift: g.userData.top });
+    if (live) live.textContent = `${o.label}. ${o.note}`;
+    onShow?.(id);
   }
 
   stage.onHover((r) => {
@@ -255,6 +279,7 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
     show,
     setPickMode(on) {
       pickMode = on;
+      list?.classList.toggle('picking', !!on);
       if (open) { open.remove(); open = null; }
     },
     flash(id, ok) {
@@ -267,6 +292,6 @@ export function mountLowfi(container, objects = [], { onPick, setting: settingNa
       }
     },
     ready,
-    dispose() { disposed = true; stage.dispose(); },
+    dispose() { disposed = true; list?.remove(); live?.remove(); stage.dispose(); },
   };
 }

@@ -418,3 +418,10 @@ html.xp-full-open, html.xp-full-open body { overflow: hidden; }
 
 /* Връзка към версията за Google Cardboard под сцената */
 .vr-link { display: inline-block; margin-left: 6px; font-weight: 800; white-space: nowrap; }
+/* Бутони за предметите под опростената 3D сцена (достъпност: клавиатура и екранен четец) */
+.lowfi-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.lowfi-item { font: inherit; font-size: 0.85rem; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; }
+.lowfi-item:hover { border-color: var(--blue); }
+.lowfi-item:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.lowfi-list.picking .lowfi-item { border-color: var(--go); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

@@ -2099,3 +2099,70 @@ export function haidutCamp() {
   g.userData.act = (p) => set(0.6 + 0.6 * bump(p, 0.05, 0.95), p);
   return g;
 }
+// (агент 1) Линия на времето за 3. клас с трите събития от урока: 681, 864 и 1878 г. (отляво надясно, по века).
+TIMELINES.bg3 = { ends: ['VI в.', 'XX в.'], marks: [[0.12, '681'], [0.24, '864'], [0.92, '1878']] };
+
+// (агент 1) Скрижалите: две каменни плочи със заоблен връх, една до друга на поставка, с числата I–X.
+// При клик редовете светват един след друг, сякаш се четат.
+export function twoTablets() {
+  const g = new THREE.Group();
+  at(g, box(0.62, 0.05, 0.22, DARKWOOD()), 0, 0.025, 0);
+  const nums = [['I', 'II', 'III', 'IV', 'V'], ['VI', 'VII', 'VIII', 'IX', 'X']];
+  const mats = nums.map((col5) => {
+    const draw = (n) => (x, w, h) => {
+      x.fillStyle = '#c9c1ad'; x.fillRect(0, 0, w, h);
+      x.fillStyle = 'rgba(90,80,60,0.18)'; for (let i = 0; i < 40; i++) x.fillRect((i * 67) % w, (i * 41) % h, 3, 3);
+      x.font = 'bold 34px Georgia, serif'; x.textAlign = 'center';
+      col5.forEach((t, i) => { x.fillStyle = i < n ? '#7a2a10' : '#4a4232'; x.fillText(t, w / 2, 70 + i * 42); });
+    };
+    const m = paint(128, 300, draw(0)); m.userData.draw = draw; return m;
+  });
+  const stone = col(0xb8b09b, { rough: 0.95 });
+  mats.forEach((m, i) => {
+    const s = (i ? 1 : -1);
+    const W = 0.24, H = 0.42, R = W / 2;
+    const shape = new THREE.Shape(); shape.moveTo(-R, 0); shape.lineTo(R, 0); shape.lineTo(R, H - R); shape.absarc(0, H - R, R, 0, Math.PI, false); shape.lineTo(-R, 0);
+    const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false }), stone);
+    const t = new THREE.Group(); t.position.set(s * 0.135, 0.05, -0.03); t.rotation.set(-0.12, -s * 0.08, 0); g.add(t);
+    t.add(slab);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.03, H - 0.05), m); face.position.set(0, (H - 0.05) / 2 + 0.01, 0.052); t.add(face);
+  });
+  g.userData.act = (p) => {
+    const n = p < 0.95 ? Math.floor(seg(p, 0.05, 0.85) * 10) + 1 : 0;
+    mats.forEach((m, i) => m.userData.redraw(m.userData.draw(Math.max(0, Math.min(5, n - i * 5)))));
+  };
+  return g;
+}
+
+// (агент 1) Анубис: черен чакал с дълга муцуна и щръкнали уши, легнал върху черна кутия със златни ръбове
+// (както е при гробниците на фараоните). При клик чакалът вдига глава, а очите и златото проблясват.
+export function anubis() {
+  const g = new THREE.Group();
+  const black = col(0x1c1c1e, { rough: 0.45 }), gold = GOLD();
+  const glow = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3, emissive: 0xffc040, emissiveIntensity: 0 });
+  // Кутията.
+  const CW = 0.62, CH = 0.2, CD = 0.24;
+  at(g, box(CW, CH, CD, black), 0, CH / 2, 0);
+  for (const y of [0.012, CH - 0.012]) at(g, box(CW + 0.01, 0.02, CD + 0.01, gold), 0, y, 0);
+  for (let i = 0; i < 4; i++) at(g, box(0.05, CH - 0.06, 0.005, glow), -0.21 + i * 0.14, CH / 2, CD / 2 + 0.004);
+  // Чакалът: тяло, задни бедра, предни лапи напред, шия и глава с муцуна и уши.
+  const j = new THREE.Group(); j.position.y = CH; g.add(j);
+  const body = sph(0.1, black, 14, 10); body.scale.set(1.9, 0.75, 0.8); at(j, body, -0.06, 0.07, 0);
+  const hip = sph(0.075, black, 12, 8); hip.scale.set(1.2, 1, 1); at(j, hip, -0.2, 0.07, 0);
+  for (const z of [-0.045, 0.045]) at(j, box(0.17, 0.035, 0.04, black), 0.16, 0.02, z);
+  const tail = box(0.14, 0.03, 0.03, black); at(j, tail, -0.3, 0.02, 0.05, 0, 0.3, 0);
+  const neck = new THREE.Group(); neck.position.set(0.08, 0.1, 0); j.add(neck);
+  at(neck, box(0.06, 0.16, 0.07, black), 0.02, 0.07, 0, 0, 0, -0.25);
+  const head = new THREE.Group(); head.position.set(0.05, 0.17, 0); neck.add(head);
+  const skull = sph(0.05, black, 12, 8); skull.scale.set(1.1, 0.9, 0.85); head.add(skull);
+  const snout = new THREE.Mesh(G('anubisSnout', () => new THREE.ConeGeometry(0.03, 0.12, 8)), black); at(head, snout, 0.09, -0.01, 0, 0, 0, -Math.PI / 2);
+  for (const z of [-0.025, 0.025]) { const ear = new THREE.Mesh(G('anubisEar', () => new THREE.ConeGeometry(0.018, 0.09, 4)), black); at(head, ear, -0.01, 0.075, z, 0, 0, 0.12); }
+  for (const z of [-0.032, 0.032]) at(head, sph(0.008, glow, 6, 4), 0.035, 0.012, z);
+  const collar = tor(0.04, 0.008, gold, Math.PI * 2, 6, 16); at(neck, collar, 0.03, 0.1, 0, Math.PI / 2, 0, 0.25);
+  g.userData.act = (p) => {
+    const k = bump(p, 0.05, 0.95);
+    neck.rotation.z = 0.25 * k; head.rotation.y = -0.5 * k;
+    glow.emissiveIntensity = 0.8 * k;
+  };
+  return g;
+}

@@ -611,6 +611,10 @@ const LIB = {
   scribeSchool: ['landmarks', 'mudbrickSchool', [], 2.2, G, 'self'], // (агент 1) училище за писари от кирпич
   riverNile: ['landmarks', 'rivers', ['nile'], 2.6, G, 'self'],      // (агент 1) Нил с делта
   riversMeso: ['landmarks', 'rivers', ['mesopotamia'], 2.6, G, 'self'], // (агент 1) Тигър и Ефрат с ниви между тях
+  timelineBG3: ['props', 'timeline', ['bg3'], 1.4, T, 'self'],      // (агент 1) линия на времето с 681, 864 и 1878 г.
+  twoTablets: ['props', 'twoTablets', [], 0.75, T, 'self'],         // (агент 1) скрижалите: две плочи с I–X
+  anubis: ['props', 'anubis', [], 0.9, T, 'self'],                  // (агент 1) Анубис: черен чакал върху кутия
+  memorial: ['landmarks', 'memorialObelisk', [], 2.0, G, 'self'],      // (агент 1) паметник на загиналите: обелиск с имена
 };
 const DUR = { look: 3.2, turn: 2.6, drive: 2.6, rock: 3, wave: 2.4, light: 2.6, open: 2.6, self: 3.2 };
 

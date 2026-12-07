@@ -371,7 +371,8 @@ function renderArticle(id) {
   if (!hasWebGL()) {
     view.querySelector('.lowfi').innerHTML = '<p class="warn">Този браузър не показва 3D. Текстът е по-долу.</p>';
   }
-  const lf = hasWebGL() ? mountLowfi(view.querySelector('.lowfi'), objects, { setting: article.scene?.setting || null }) : null;
+  // Когато ученикът кликне предмет, балончето на стъпката се затваря, за да не излязат две едно върху друго.
+  const lf = hasWebGL() ? mountLowfi(view.querySelector('.lowfi'), objects, { setting: article.scene?.setting || null, onShow: () => { if (bub) { bub.remove(); bub = null; } } }) : null;
   if (lf) cleanup.push(() => lf.dispose());
   let k = 0;
   let bub = null;

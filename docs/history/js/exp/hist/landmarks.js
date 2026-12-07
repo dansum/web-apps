@@ -1392,3 +1392,27 @@ export function queue() {
   g.userData.act = (p) => people.forEach((pp, i) => { pp.position.x = pp.userData.x0 + 0.1 * bump(p, 0.05 + i * 0.05, 0.75 + i * 0.05); });
   return g;
 }
+
+// (агент 1) Паметник на загиналите във войните: каменен обелиск на стъпала, с плоча с имена и кръст отгоре.
+// При клик пред паметника се поставя венец, а после изчезва.
+export function memorialObelisk() {
+  const g = new THREE.Group();
+  const stone = col(0xc9c3b3, { rough: 0.95 }), dark = col(0x9c9686, { rough: 0.95 });
+  for (let i = 0; i < 3; i++) at(g, box(1.1 - i * 0.2, 0.1, 1.1 - i * 0.2, dark), 0, 0.05 + i * 0.1, 0);
+  at(g, box(0.5, 0.5, 0.5, stone), 0, 0.55, 0);
+  const names = paint(128, 128, (x, w, h) => { x.fillStyle = '#5e5a50'; x.fillRect(0, 0, w, h); x.fillStyle = '#e9e3d2'; x.font = 'bold 14px serif'; x.textAlign = 'center'; x.fillText('ВЕЧНА ИМ ПАМЕТ', w / 2, 20); for (let r = 0; r < 6; r++) x.fillRect(22, 36 + r * 14, 84 - (r % 3) * 10, 4); });
+  at(g, new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.38), names), 0, 0.57, 0.252);
+  const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 1.4, 4, 1).rotateY(Math.PI / 4), stone); ob.position.y = 1.5; g.add(ob);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.1 * Math.SQRT2, 0.2, 4).rotateY(Math.PI / 4), stone); tip.position.y = 2.3; g.add(tip);
+  at(g, box(0.04, 0.24, 0.04, BRONZE()), 0, 2.5, 0); at(g, box(0.16, 0.04, 0.04, BRONZE()), 0, 2.54, 0);
+  const wreath = new THREE.Group(); wreath.position.set(0, 0.42, 0.55); g.add(wreath);
+  at(wreath, tor(0.14, 0.04, col(0x2f6b2f, { rough: 0.9 }), Math.PI * 2, 6, 16), 0, 0, 0);
+  for (const [c, y] of [[0xffffff, 0.04], [0x00966e, 0], [0xd62612, -0.04]]) at(wreath, box(0.06, 0.035, 0.01, col(c)), 0, -0.14 + y, 0.04);
+  wreath.visible = false;
+  g.userData.act = (p) => {
+    wreath.visible = p > 0.1 && p < 0.95;
+    const k = ease(seg(p, 0.1, 0.4));
+    wreath.position.y = 0.42 + 0.5 * (1 - k); wreath.rotation.x = -0.25 * k;
+  };
+  return g;
+}
