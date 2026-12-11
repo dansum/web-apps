@@ -2,7 +2,7 @@
 import * as store from './store.js';
 import { ask } from './quiz.js';
 import { mountLowfi } from './lowfi.js';
-import { hasWebGL, esc, shuffle } from './kit.js';
+import { hasWebGL, esc, shuffle, THREE } from './kit.js';
 import * as voice from './voice.js';
 import * as demo from './demo.js';
 
@@ -118,13 +118,30 @@ function sq(id) {
   const lv = store.LEVELS[store.level(id)];
   return `<i class="sq ${lv.cls}" title="${esc(lv.name)}"></i>`;
 }
+// Дели текста на изречения (без да реже след „г.“, „в.“, „Хр.“ и др.) и връща [до 2 кратки изречения, останалото].
+function shortText(text, max = 150) {
+  const parts = text.split(/(?<!(?:^|\s)(?:г|в|вв|Хр|хил|сл|пр|св|Св|т\.е|ок)\.)(?<=[.!?…])\s+(?=[„"А-ЯA-Z0-9])/u);
+  let head = parts[0];
+  if (parts[1] && (head + ' ' + parts[1]).length <= max) head += ' ' + parts[1];
+  const used = head === parts[0] ? 1 : 2;
+  return [head, parts.slice(used).join(' ')];
+}
 function monSource(course, item) {
   if (!item.mon) return '';
-  const pages = (item.mon.pages || []).length ? item.mon.pages.join(', ') : '— (предстои сверка)';
-  return `<details class="monbox"><summary>📘 По учебната програма на МОН: <b>${esc(course.source.pdf)}</b>, стр. ${esc(pages)}</summary>
+  // В заглавието е пълното име на програмата, а не името на работния файл; страницата — само ако е сверена.
+  const has = (item.mon.pages || []).length;
+  const prog = course.source.title.replace(/\s*\(МОН\)$/, '');
+  return `<details class="monbox"><summary>📘 По учебната програма на МОН: <b>${esc(prog)}</b>${has ? `, стр. ${esc(item.mon.pages.join(', '))}` : ''}</summary>
     ${item.mon.topic ? `<p><b>Тема:</b> ${esc(item.mon.topic)}</p>` : ''}
     ${item.mon.competences?.length ? `<p><b>Очаквани резултати:</b></p><ul>${item.mon.competences.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-    <p class="small">${esc(course.source.title)}. Текстът е взет от официалния файл на МОН. Номерата на страниците предстои да се сверят.</p></details>`;
+    <p class="small">Текстът е взет от официалния файл на МОН.${has ? '' : ' Номерата на страниците още не са сверени.'}</p></details>`;
+}
+// Тежки и чувствителни теми: тук бележката за ИИ е голяма и видима, в началото на страницата.
+const HEAVY = new Set(['4.2.4', '7.2.8', '7.3.1', '9.1.4', '9-2-a', '9.2.3', '9.2.4', '10.3.6', '10.3.8']);
+function heavyNote(id) {
+  if (!HEAVY.has(id)) return '';
+  return `<aside class="ai-heavy" role="note"><p class="ai-heavy-title">⚠️ Тежка тема. Съдържанието е направено от изкуствен интелект (ИИ).</p>
+    <p>ИИ може да сгреши или да опрости важни неща. Сверявай фактите с учебника. Говори за тази тема с учител или родител.</p></aside>`;
 }
 function crumbs(parts) {
   return `<nav class="crumbs">${parts.map(([href, t]) => href ? `<a href="${href}">${esc(t)}</a>` : `<span>${esc(t)}</span>`).join(' › ')}</nav>`;
@@ -267,6 +284,7 @@ async function renderSkill(id) {
       ${skill.novelty ? `<p class="novelty"><b>Ново за теб:</b> ${esc(skill.novelty)}</p>` : ''}
       <div class="skill-badges">${levelChip(skill.id)} ${devBadge(skill)} ${monBadges(skill)}</div>
     </header>
+    ${heavyNote(skill.id)}
     ${skill.assumption || skill.beyond ? monBadges({ mon: skill.mon, assumption: skill.assumption, beyond: skill.beyond }, { long: true }) : ''}
     ${monSource(course, skill)}
     <div class="skill-grid ${skill.quality === 'high' ? 'wide' : ''}">
@@ -301,11 +319,11 @@ async function renderSkill(id) {
 
   // Опростено упражнение: 3D сцена + въпроси.
   if (!hasWebGL()) return noWebGL(area, skill, course);
-  area.innerHTML = `<figure class="picture"><img src="img/${esc(skill.id)}.svg" alt="${esc(skill.title)}" loading="lazy" onerror="this.parentElement.remove()"></figure>
-    <div class="lowfi-wrap"><div class="lowfi"></div><p class="scene-hint">Върти сцената с пръст или мишка. Кликни върху обект, за да прочетеш за него.</p></div>
+  // Картинки към уменията още няма (папка img/ е празна), затова не се искат: иначе конзолата дава 404.
+  area.innerHTML = `<div class="lowfi-wrap"><div class="lowfi"></div><p class="scene-hint">Върти сцената с пръст или мишка. Кликни върху предмет или върху бутона с името му, за да прочетеш за него.</p></div>
     <div class="practice"></div>`;
   let lf = null;
-  lf = mountLowfi(area.querySelector('.lowfi'), skill.scene?.objects || [], { onPick: (pid) => lf && lf._onPick && lf._onPick(pid) });
+  lf = mountLowfi(area.querySelector('.lowfi'), skill.scene?.objects || [], { setting: skill.scene?.setting || null, onPick: (pid) => lf && lf._onPick && lf._onPick(pid) });
   cleanup.push(() => lf.dispose());
   practiceIntro(area.querySelector('.practice'), skill, lf, nxt, course);
 }
@@ -363,6 +381,7 @@ function renderArticle(id) {
   view.innerHTML = `
     ${crumbs([['#/', 'Курсове'], [`#/c/${course.id}`, `${course.id}. клас`], [`#/c/${course.id}`, unit.title], [null, 'Статия']])}
     <header class="skill-head"><h1>📖 ${esc(article.title)}</h1><div>${devBadge(article)} ${monBadges(article)}</div></header>
+    ${heavyNote(article.id)}
     <div class="article-stage"><div class="lowfi tall"></div>
       <div class="article-panel"><div class="article-step"></div>
         <div class="row"><button class="btn prev">← Назад</button><span class="counter"></span><button class="btn primary next">Напред →</button></div></div></div>`;
@@ -371,7 +390,8 @@ function renderArticle(id) {
   if (!hasWebGL()) {
     view.querySelector('.lowfi').innerHTML = '<p class="warn">Този браузър не показва 3D. Текстът е по-долу.</p>';
   }
-  const lf = hasWebGL() ? mountLowfi(view.querySelector('.lowfi'), objects) : null;
+  // Когато ученикът кликне предмет, балончето на стъпката се затваря, за да не излязат две едно върху друго.
+  const lf = hasWebGL() ? mountLowfi(view.querySelector('.lowfi'), objects, { setting: article.scene?.setting || null, onShow: () => { if (bub) { bub.remove(); bub = null; } } }) : null;
   if (lf) cleanup.push(() => lf.dispose());
   let k = 0;
   let bub = null;
@@ -384,14 +404,20 @@ function renderArticle(id) {
     view.querySelector('.next').textContent = last ? 'Готово ✔' : 'Напред →';
     if (bub) { bub.remove(); bub = null; }
     const o = objects.find((x) => x.id === s.focus);
+    lf?.spot(o?.id);
     if (lf && o) {
       const g = lf.stage.scene.children.find((c) => c.userData.pickId === o.id);
       if (g) {
-        const p = g.position;
-        lf.stage.flyTo([p.x * 0.6, p.y + 3.2, p.z + 5.2], [p.x, p.y + 0.5, p.z]);
-        bub = lf.stage.bubble(g, `<b>${esc(o.label)}</b><br>${esc(s.text)}`, { lift: g.userData.top, cls: 'wide' });
+        // Камерата застава толкова далеч, че целият предмет и съседите му да се виждат (сградите са големи).
+        const bx = new THREE.Box3().setFromObject(g.children[0]), c = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3());
+        const d = Math.max(5.2, Math.max(sz.x, sz.y, sz.z) * 2.6) * (view.clientWidth < 560 ? 1.7 : 1);   // на телефон кадърът е тесен
+        lf.stage.flyTo([c.x * 0.6, c.y + d * 0.62, c.z + d], [c.x, c.y, c.z]);
+        // В балончето са само първите едно-две кратки изречения; целият текст е под сцената.
+        const [head, rest] = shortText(s.text);
+        bub = lf.stage.bubble(g, `<b>${esc(o.label)}</b><br>${esc(head)}${rest ? ' …' : ''}`, { lift: g.userData.top, cls: 'wide' });
       }
-      panel.innerHTML = `<p class="small">Стъпка ${k + 1}: <b>${esc(o.label)}</b>. Текстът е до обекта в сцената.</p>`;
+      // Докато моделите се зареждат, балонче още няма: тогава текстът е в панела.
+      panel.innerHTML = `<p><span class="small">Стъпка ${k + 1}:</span> <b>${esc(o.label)}</b>${/[.!?…]$/.test(o.label) ? '' : '.'} ${esc(s.text)}</p>`;
     } else {
       panel.innerHTML = `<p>${esc(s.text)}</p>`;
     }
@@ -404,7 +430,11 @@ function renderArticle(id) {
     store.markArticle(article.id);
     location.hash = `#/c/${course.id}`;
   });
-  if (steps.length) draw();
+  if (steps.length) {
+    draw();
+    // Предметите се появяват чак след като моделите се заредят: тогава балончето на стъпката се отваря наново.
+    lf?.ready.then(() => { if (view.contains(panel)) draw(); });
+  }
 }
 
 // Статия като жива 3D сцена (js/exp/<experience>.js, договорът е в js/exp/README.md).
@@ -412,6 +442,7 @@ async function renderLiveArticle({ course, unit, article }) {
   view.innerHTML = `
     ${crumbs([['#/', 'Курсове'], [`#/c/${course.id}`, `${course.id}. клас`], [`#/c/${course.id}`, unit.title], [null, 'Статия']])}
     <header class="skill-head"><h1>📖 ${esc(article.title)}</h1><div>${devBadge(article)} ${monBadges(article)}</div></header>
+    ${heavyNote(article.id)}
     <div class="ex-area"><p class="small">Зареждане на 3D статията…</p></div>`;
   const area = view.querySelector('.ex-area');
   try {
