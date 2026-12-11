@@ -597,6 +597,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .footer-logo { display: block; height: 40px; width: auto; }
 .footer-text { flex: 1 1 320px; }
 .site-footer .muted { color: var(--on-dark-2); }
+.site-footer .footer-ai { color: var(--on-dark-2); }
 .footer-donate { font-weight: 700; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--white); text-decoration: underline; cursor: pointer; }
 .link-btn:hover { color: var(--accent); }
@@ -671,6 +672,11 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
   display: inline-block; font-style: normal; font-weight: 700; font-size: .72rem; letter-spacing: .02em;
   padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--orange-text); border: 1px solid var(--accent);
 }
+/* v0.6.14: бележка „Направено с ИИ“ за тежки теми */
+.ai-warn { background: var(--accent-soft); border: 2px solid var(--accent); border-left-width: 8px; border-radius: 12px; padding: 14px 18px; margin: 0 0 18px; font-size: 1.05rem; }
+.ai-warn p { margin: 6px 0; }
+.ai-warn .ai-warn-title { font-size: 1.2rem; font-weight: 700; color: var(--navy); margin-top: 0; }
+.ai-warn a { color: var(--link); }
 .calm-note { background: var(--sky-soft); border-left: 4px solid var(--sky); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; font-size: .95rem; }
 .calm-card { border-left: 4px solid var(--sky); }
 
@@ -1070,3 +1076,77 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .search-list li:first-child { border-top: 0; }
 .search-list .lvl { margin-left: 4px; vertical-align: middle; }
 .home-search { margin: 4px 0 16px; max-width: 520px; }
+
+/* ---------- v0.6.13: Моята седмица (резюме за родителя) ---------- */
+.week-link { margin: 8px 0 16px; }
+.week-card { margin: 0 0 16px; }
+.week-stats { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.week-stats li { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.week-stats b { display: block; font-size: 1.6rem; color: var(--navy); line-height: 1.1; }
+.week-stats span { font-size: .9rem; color: var(--text-2); }
+@media (min-width: 640px) { .week-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.week-days { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.week-days li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.wd-bar { display: flex; align-items: flex-end; width: 100%; max-width: 40px; height: 72px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.wd-bar > span { display: block; width: 100%; background: var(--sky); border-radius: 6px 6px 0 0; }
+.wd-min { font-size: .85rem; color: var(--text); }
+.wd-lbl { font-size: .85rem; color: var(--text-2); }
+.week-subj { margin: 0; padding-left: 0; list-style: none; }
+.week-subj li { padding: 4px 0; }
+.week-parent ul { margin: 0; padding-left: 1.2em; }
+.week-parent li { margin: 4px 0; }
+.week-share label { display: block; font-weight: 700; margin-bottom: 4px; }
+.week-share textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; resize: vertical; }
+.week-print-note { display: none; }
+@media print {
+  body.print-week .site-header, body.print-week .site-footer, body.print-week .main-nav, body.print-week .breadcrumbs,
+  body.print-week .week-share .row, body.print-week .week-share textarea, body.print-week .week-share label,
+  body.print-week [data-wk-msg], body.print-week #d4c, body.print-week .skip-link, body.print-week .mini-bar { display: none !important; }
+  body.print-week .week-print-note { display: block; }
+  body.print-week .week-card { break-inside: avoid; box-shadow: none; border: 1px solid var(--text-2); }
+  body.print-week .wd-bar > span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ---------- v0.6.13: картинки и схеми в уроците (data/figures-*.js) ----------
+   SVG-тата ползват само тези класове (без цветове в самия SVG):
+   линии  .ln (основна) .ln-thin .ln-acc .ln-sky .ln-grn .ln-red .ln-dash; дебелина .w1 .w3 .w4 .w5; .no-stroke
+   пълнеж .f-navy .f-sky .f-sky-soft .f-grn .f-grn-soft .f-teal .f-acc .f-acc-soft .f-red-soft .f-bg .f-white .f-text .f-line
+   текст  .t (обикновен) .t-s (малък) .t-b (удебелен, тъмносин) .t-m (центриран) .t-e (подравнен вдясно) .t-acc .t-grn .t-sky */
+.lesson-fig { margin: 0 0 16px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.lesson-fig .fig-svg svg { display: block; width: 100%; max-width: 520px; height: auto; max-height: 420px; margin: 0 auto; }
+.lesson-fig figcaption { margin-top: 8px; font-size: .95rem; color: var(--text-2); text-align: center; }
+.lesson-fig svg { font-family: inherit; stroke-linecap: round; stroke-linejoin: round; }
+.lesson-fig svg [class] { vector-effect: non-scaling-stroke; }
+.lesson-fig .ln { fill: none; stroke: var(--navy); stroke-width: 2; }
+.lesson-fig .ln-thin { fill: none; stroke: var(--text-2); stroke-width: 1; }
+.lesson-fig .ln-acc { fill: none; stroke: var(--accent); stroke-width: 3; }
+.lesson-fig .ln-sky { fill: none; stroke: var(--sky); stroke-width: 2.5; }
+.lesson-fig .ln-grn { fill: none; stroke: var(--btn); stroke-width: 2.5; }
+.lesson-fig .ln-red { fill: none; stroke: var(--red); stroke-width: 2.5; }
+.lesson-fig .ln-dash { stroke-dasharray: 5 4; }
+.lesson-fig .w1 { stroke-width: 1; }
+.lesson-fig .w3 { stroke-width: 3; }
+.lesson-fig .w4 { stroke-width: 4; }
+.lesson-fig .w5 { stroke-width: 5; }
+.lesson-fig .no-stroke { stroke: none; }
+.lesson-fig .f-navy { fill: var(--navy); }
+.lesson-fig .f-sky { fill: var(--sky); }
+.lesson-fig .f-sky-soft { fill: var(--sky-soft); }
+.lesson-fig .f-grn { fill: var(--green); }
+.lesson-fig .f-grn-soft { fill: var(--green-soft); }
+.lesson-fig .f-teal { fill: var(--teal); }
+.lesson-fig .f-acc { fill: var(--accent); }
+.lesson-fig .f-acc-soft { fill: var(--accent-soft); }
+.lesson-fig .f-red-soft { fill: var(--red-soft); }
+.lesson-fig .f-bg { fill: var(--bg); }
+.lesson-fig .f-white { fill: var(--white); }
+.lesson-fig .f-text { fill: var(--text); }
+.lesson-fig .f-line { fill: var(--line); }
+.lesson-fig .t { fill: var(--text); font-size: 15px; stroke: none; }
+.lesson-fig .t-s { font-size: 13px; }
+.lesson-fig .t-b { fill: var(--navy); font-weight: 700; }
+.lesson-fig .t-m { text-anchor: middle; }
+.lesson-fig .t-e { text-anchor: end; }
+.lesson-fig .t-acc { fill: var(--orange-text); }
+.lesson-fig .t-grn { fill: var(--btn); }
+.lesson-fig .t-sky { fill: var(--lvl2-ink); }

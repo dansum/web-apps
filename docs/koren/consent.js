@@ -72,7 +72,11 @@
     window.removeEventListener('resize', pad);
     document.documentElement.style.scrollPaddingBottom = '';
     // Focus goes on to the page (the skip link), not to <body>.
-    if (hadFocus) { var f = document.querySelector('.skip-link, a[href], button'); if (f) f.focus(); }
+    // Корен: фокусът отива на заглавието, а не на „Към съдържанието“ (иначе връзката закрива логото).
+    if (hadFocus) {
+      var f = document.querySelector('main h1, main, a[href], button');
+      if (f) { if (!/^(A|BUTTON)$/.test(f.tagName) && !f.hasAttribute('tabindex')) f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); }
+    }
   }
   // Escape: close for now, without a choice. Nothing is sent; the question comes back on the next visit.
   function onKey(e) {

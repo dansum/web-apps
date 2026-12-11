@@ -142,6 +142,9 @@ while (sh.index < sh.items.length) E.submitAnswer(sh, sh.items[sh.index].exercis
 E.finishSession(sh);
 eq(E.getSkillState("math.a.one").level, 2, "5/6 без подсказка → не става Владее");
 res = answerAll(E, E.startPractice("math.a.one", 6), "right");
+eq(E.getSkillState("math.a.one").level, 2, "доклад 15: същите задачи с видени отговори → най-много Запознат");
+clock += 8 * DAY;                                         // след седмица видените отговори не пречат
+res = answerAll(E, E.startPractice("math.a.one", 6), "right");
 eq(E.getSkillState("math.a.one").level, 3, "100% → Владее");
 var stOne = E.getSkillState("math.a.one");
 eq(stOne.streak, 2, "поредица успехи = 2");
@@ -377,7 +380,7 @@ eq(E.getSkillState("math.a.one").level, 3, "просрочен преговор 
 // 8. Статистики
 var tot = E.totals();
 ok(tot.attempts > 30 && tot.correct > 0 && tot.points > 0, "totals: " + JSON.stringify(tot));
-eq(tot.activeDays, 2, "активни дни");
+eq(tot.activeDays, 3, "активни дни (и денят след седмицата за видените отговори)");
 eq(E.activity(7).length, 7, "activity(7)");
 var sm = E.subjectMastery("math");
 eq(sm.maxPoints, 400, "subjectMastery.maxPoints");
@@ -1475,6 +1478,29 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(T.scrub("уча в 119 СОУ в София").text.indexOf("119") < 0, "T10-2: училището се скрива");
   ok(T.scrub("моят профил е @ivan_2012").text.indexOf("ivan_2012") < 0, "T10-2: @профил се скрива");
   eq(T.scrub("Колко е 2 + 2?").text, "Колко е 2 + 2?", "T10-2: обикновен въпрос остава същият");
+})();
+
+// ---- v0.6.13: седмично резюме за родителя ----
+(function () {
+  console.log("v0.6.13: седмично резюме");
+  var x = makeCtx(fakeStorage(false)), E = x.E, c = Date.UTC(2026, 11, 2, 10, 0, 0);
+  E._setNow(function () { return c; });
+  E.init();
+  var w0 = E.weekSummary();
+  ok(w0.attempts === 0 && w0.ups.length === 0 && w0.days.length === 7, "празна седмица: 0 задачи, 7 дни");
+  answerAll(E, E.startPractice("math.a.one", 6), "right");
+  answerAll(E, E.startPractice("math.a.solo", 6), function (i) { return i < 2; });
+  var w = E.weekSummary();
+  ok(w.attempts === 12 && w.correct === 8 && w.activeDays === 1, "числата на седмицата: 12 задачи, 8 верни, 1 ден");
+  ok(w.ups.some(function (u) { return u.skillId === "math.a.one" && u.to >= 2; }), "новото ниво е в резюмето");
+  ok(w.struggle.some(function (u) { return u.skillId === "math.a.solo"; }), "умение с много грешки е в „Още се уча“");
+  ok(w.subjects.length === 1 && w.subjects[0].subject === "math" && w.subjects[0].attempts === 12, "по предмети");
+  ok(w.days[6].attempts === 12 && w.days[0].attempts === 0, "последният ден е днес");
+  c += 8 * DAY;
+  var w2 = E.weekSummary();
+  ok(w2.attempts === 0 && w2.ups.length === 0 && w2.prev.attempts === 12, "след седмица: старото е в „Миналата седмица“");
+  var saved = JSON.parse(E.exportProgress());
+  ok(Array.isArray(saved.ups) && saved.ups.length >= 1, "новите нива се пазят (ups)");
 })();
 
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");

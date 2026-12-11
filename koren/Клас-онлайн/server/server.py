@@ -32,7 +32,9 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-VERSION = "1.0"
+VERSION = "1.2"
+MAX_ASSIGN = 20                # домашни в клас
+MAX_ASSIGN_SKILLS = 30         # умения в домашна
 MAX_BODY = 600 * 1024          # байта на заявка
 MAX_SEATS = 40                 # ученици в клас
 MAX_SKILLS = 2500
@@ -138,6 +140,65 @@ def clean_progress(p):
     return {"version": 1, "skills": skills, "activity": act}, None
 
 
+def clean_assignments(lst):
+    """Домашни: [{id, title, due, created, skills}]. Връща (списък, грешка)."""
+    if not isinstance(lst, list):
+        return None, "Домашните трябва да са списък."
+    if len(lst) > MAX_ASSIGN:
+        return None, "Най-много %d домашни." % MAX_ASSIGN
+    out, ids = [], set()
+    for a in lst:
+        if not isinstance(a, dict):
+            return None, "Невалидна домашна."
+        aid = str(a.get("id") or "")
+        if not re.fullmatch(r"[a-z0-9]{6,16}", aid) or aid in ids:
+            return None, "Невалидна домашна."
+        ids.add(aid)
+        sk = []
+        for x in a.get("skills") if isinstance(a.get("skills"), list) else []:
+            if isinstance(x, str) and SKILL_RE.match(x) and x not in sk:
+                sk.append(x)
+        sk = sk[:MAX_ASSIGN_SKILLS]
+        if not sk:
+            return None, "Домашната няма умения."
+        title = re.sub(r"[\x00-\x1f<>\"'`\\]", " ", str(a.get("title") or "")).strip()[:60]
+        due = a.get("due") if isinstance(a.get("due"), str) and DATE_RE.match(a.get("due")) else ""
+        out.append({"id": aid, "title": title, "due": due, "created": num(a.get("created")) or now(), "skills": sk})
+    return out, None
+
+
+def merge_progress(old, cur):
+    """Доклад 16, т. 2: един номер от две устройства. Сливаме, а не заменяме (както в Code.gs)."""
+    if not isinstance(old, dict) or not isinstance(old.get("skills"), dict):
+        return cur
+    out = {"version": 1, "skills": {}, "activity": {}}
+    os_, ns = old.get("skills") or {}, cur.get("skills") or {}
+    for sid in list(os_.keys()) + [k for k in ns.keys() if k not in os_]:
+        a, b = os_.get(sid), ns.get(sid)
+        if not a or not b:
+            out["skills"][sid] = b or a
+            continue
+        newer = b if (b.get("lastPracticed") or 0) >= (a.get("lastPracticed") or 0) else a
+        o = {k: v for k, v in newer.items() if k != "history"}
+        o["attempts"] = max(a.get("attempts") or 0, b.get("attempts") or 0)
+        o["correct"] = min(o["attempts"], max(a.get("correct") or 0, b.get("correct") or 0))
+        seen, hist = set(), []
+        for h in (a.get("history") or []) + (b.get("history") or []):
+            k = (h.get("t"), bool(h.get("correct")))
+            if k not in seen:
+                seen.add(k)
+                hist.append(h)
+        hist.sort(key=lambda h: h.get("t") or 0)
+        if hist:
+            o["history"] = hist[-MAX_HISTORY:]
+        out["skills"][sid] = o
+    oa, na = old.get("activity") or {}, cur.get("activity") or {}
+    for d in sorted(set(oa) | set(na))[-MAX_DAYS:]:
+        x, y = oa.get(d) or {}, na.get(d) or {}
+        out["activity"][d] = {f: max(x.get(f) or 0, y.get(f) or 0) for f in ("attempts", "correct", "ms")}
+    return out
+
+
 class Store:
     def __init__(self, path):
         self.path = path
@@ -155,6 +216,9 @@ class Store:
             CREATE TABLE IF NOT EXISTS tokens (
               token_hash TEXT PRIMARY KEY, class_id TEXT NOT NULL, number INTEGER NOT NULL, created INTEGER NOT NULL);
             """)
+            cols = [r[1] for r in c.execute("PRAGMA table_info(classes)")]
+            if "assignments" not in cols:   # v1.1: домашни
+                c.execute("ALTER TABLE classes ADD COLUMN assignments TEXT")
 
     @contextmanager
     def conn(self):
@@ -189,7 +253,7 @@ class Store:
                     break
             cid = secrets.token_hex(12)
             exp = school_year_end(t)
-            c.execute("INSERT INTO classes VALUES (?,?,?,?,?,?,?)", (cid, code, sha(key), label, grade, t, exp))
+            c.execute("INSERT INTO classes (id, code, teacher_hash, label, grade, created, expires) VALUES (?,?,?,?,?,?,?)", (cid, code, sha(key), label, grade, t, exp))
         return {"code": code, "teacherKey": key, "label": label, "grade": grade, "expires": exp}
 
     def class_by_code(self, c, code):
@@ -239,6 +303,12 @@ class Store:
             if not s:
                 return None
             t = now()
+            old = c.execute("SELECT progress FROM seats WHERE class_id=? AND number=?", (s[0], s[1])).fetchone()
+            if old and old[0]:
+                try:
+                    prog = merge_progress(json.loads(old[0]), prog)
+                except ValueError:
+                    pass
             c.execute("UPDATE seats SET progress=?, updated=? WHERE class_id=? AND number=?",
                       (json.dumps(prog, ensure_ascii=False, separators=(",", ":")), t, s[0], s[1]))
             return t
@@ -271,8 +341,29 @@ class Store:
                 return None
             cid, code, label, grade, exp = k
             rows = c.execute("SELECT number, progress, updated FROM seats WHERE class_id=? ORDER BY number", (cid,)).fetchall()
-            return {"code": code, "label": label, "grade": grade, "expires": exp,
+            return {"code": code, "label": label, "grade": grade, "expires": exp, "assignments": self._assignments(c, cid),
                     "students": [{"number": n, "updated": u, "progress": json.loads(p) if p else None} for n, p, u in rows]}
+
+    def _assignments(self, c, cid):
+        r = c.execute("SELECT assignments FROM classes WHERE id=?", (cid,)).fetchone()
+        try:
+            a = json.loads(r[0]) if r and r[0] else []
+        except ValueError:
+            a = []
+        return a if isinstance(a, list) else []
+
+    def set_assignments(self, key, lst):
+        with self.lock, self.conn() as c:
+            k = self.class_by_teacher(c, key)
+            if not k:
+                return False
+            c.execute("UPDATE classes SET assignments=? WHERE id=?", (json.dumps(lst, ensure_ascii=False), k[0]))
+            return True
+
+    def student_assignments(self, tok):
+        with self.conn() as c:
+            s = self.seat_by_token(c, tok)
+            return None if not s else self._assignments(c, s[0])
 
     def teacher_delete_seat(self, key, number):
         with self.lock, self.conn() as c:
@@ -406,6 +497,10 @@ def make_handler(store, origins):
                 tok = self.bearer("S-")
                 r = store.get_progress(tok) if tok else None
                 return self.send(200, r) if r else self.err(401, "Не си в клас или класът е изтрит.")
+            if p == "/api/assignments":
+                tok = self.bearer("S-")
+                r = store.student_assignments(tok) if tok else None
+                return self.send(200, {"assignments": r}) if r is not None else self.err(401, "Не си в клас или класът е изтрит.")
             if p == "/api/teacher":
                 key = self.bearer("T-")
                 r = store.teacher_view(key) if key else None
@@ -448,6 +543,17 @@ def make_handler(store, origins):
             p = self.path_only()
             if not self.guard("other"):
                 return
+            if p == "/api/teacher/assignments":
+                key = self.bearer("T-")
+                if not key:
+                    return self.err(401, "Ключът на учителя не е верен.")
+                b, e = self.body()
+                if e:
+                    return self.err(400 if "JSON" in e else 413, e)
+                lst, e2 = clean_assignments(b.get("assignments"))
+                if e2:
+                    return self.err(400, e2)
+                return self.send(200, {"assignments": lst}) if store.set_assignments(key, lst) else self.err(401, "Ключът на учителя не е верен.")
             if p == "/api/progress":
                 tok = self.bearer("S-")
                 if not tok:

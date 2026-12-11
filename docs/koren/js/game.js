@@ -47,6 +47,7 @@ window.KOREN = window.KOREN || {};
     for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
     return h.toString(36);
   }
+  function pl(n, one, many) { return n + " " + (n === 1 ? one : many); }
   function R() { return (K.rewards && K.rewards.rules) || {}; }
   function catalog() { return K.rewards || { achievements: [], groups: [], avatarParts: {}, freeParts: [], avatarDefault: {}, grand: null }; }
   function rule(name, def) { var r = R(); return r[name] == null ? def : r[name]; }
@@ -127,6 +128,15 @@ window.KOREN = window.KOREN || {};
     S = obj || emptyState();
   }
   function st() { if (!S) load(); return S; }
+  // Друг раздел е записал играта: взимаме неговия запис (доклад 15, т. 6).
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("storage", function (ev) {
+      if (!ev || !ls || ev.storageArea !== ls || ev.key !== key() || ev.newValue == null) return;
+      var o = null;
+      try { o = sanitize(JSON.parse(ev.newValue)); } catch (e) { o = null; }
+      if (o) { S = o; mem = ev.newValue; }
+    });
+  }
   function save() {
     var raw = JSON.stringify(st());
     mem = raw;
@@ -163,7 +173,13 @@ window.KOREN = window.KOREN || {};
   function metaOf(id) { var c = cached("m|" + id, function () { var m = ctx().skill(id); return m ? [m] : []; }); return c[0] || null; }
 
   /* ---------------- Условия ---------------- */
-  function lv(id) { return st().levels[id] || 0; }
+  // Доклад 15, т. 5: брои се сегашното ниво (забравено умение вече не е „доказано“). Постиженията, взети веднъж, остават.
+  function lv(id) {
+    var g = st().levels[id] || 0, e = E();
+    if (!g || !e || typeof e.getSkillState !== "function") return g;
+    var cur = e.getSkillState(id);
+    return cur && typeof cur.level === "number" ? Math.min(g, cur.level) : g;
+  }
   function countAt(ids, level) { var n = 0; for (var i = 0; i < ids.length; i++) if (lv(ids[i]) >= level) n++; return n; }
   function need(len, pct) { return Math.ceil(len * (pct == null ? 100 : pct) / 100); }
   function res(ok, cur, nd, note) { return { ok: !!ok, cur: Math.min(cur, nd), need: nd, note: note || "" }; }
@@ -325,6 +341,8 @@ window.KOREN = window.KOREN || {};
         if (data.noPoints) { out.reason = "repeat"; break; }
         list.push(h); if (list.length > 300) list.shift();
         s.counts.tasks++; day().t++;
+        // Доклад 15, т. 2: задачите в изпит носят ✦ само накрая (10 + 2 за вярна), не и след всяка задача.
+        if (data.examTask) { out.reason = "exam-task"; break; }
         award(data.usedHint ? rule("taskHint", 1) : rule("task", 2), "task", out);
         break;
       }
@@ -344,8 +362,9 @@ window.KOREN = window.KOREN || {};
         var id = str(data.skillId);
         var nl = int(data.newLevel != null ? data.newLevel : data.level, 0, 4, 0), prev = s.levels[id] || 0;
         if (!id || nl <= prev) { out.reason = "known"; break; }
-        s.levels[id] = nl;
+        // Доклад 15, т. 13: ниво „по извод“ (от теста за ниво) не се брои за постижения.
         if (data.inferred) { out.reason = "inferred"; break; }
+        s.levels[id] = nl;
         markDay(); day().l++;
         var pts = 0, table = r.level || { 2: 5, 3: 10, 4: 15 };
         for (var L = prev + 1; L <= nl; L++) pts += table[L] || 0;
@@ -535,6 +554,10 @@ window.KOREN = window.KOREN || {};
     if (typeof json === "string") { try { o = JSON.parse(json); } catch (e) { return false; } }
     var clean = sanitize(o);
     if (!clean) return false;
+    // Доклад 15, т. 8: ✦ не може да е повече от възможното за решените задачи и нивата (с малък запас).
+    var maxPts = clean.counts.tasks * rule("task", 2) + Object.keys(clean.levels).length * 30 + Object.keys(clean.exams).length * 400 +
+      Object.keys(clean.exps).length * 3 + Object.keys(clean.checkups).length * 5 + 500;
+    if (clean.success > maxPts) { clean.success = maxPts; clean.suspect = true; }
     S = clean; save();
     return true;
   }
@@ -934,8 +957,8 @@ window.KOREN = window.KOREN || {};
     ]));
     var stk = info.streak;
     sum.appendChild(h("p", { text: "🔥 Поредица: " + stk.days + " " + plural(stk.days, "ден", "дни") + " учене. Най-дълга: " + stk.best + "." }));
-    sum.appendChild(h("p", { className: "kg-muted", text: "Почивните дни не прекъсват поредицата (до " + stk.rest + " в седмицата). Тази седмица остават " + stk.restLeft + "." }));
-    sum.appendChild(h("p", { text: "Тази седмица: " + info.thisWeek.tasks + " нови задачи и " + info.thisWeek.levels + " нови нива. Миналата: " + info.lastWeek.tasks + " и " + info.lastWeek.levels + "." }));
+    sum.appendChild(h("p", { className: "kg-muted", text: "Можеш да почиваш до " + stk.rest + " дни в седмицата, без да прекъснеш поредицата. Тази седмица остават " + stk.restLeft + "." }));
+    sum.appendChild(h("p", { text: "Тази седмица: " + pl(info.thisWeek.tasks, "нова задача", "нови задачи") + " и " + pl(info.thisWeek.levels, "ново ниво", "нови нива") + ". Миналата: " + info.lastWeek.tasks + " и " + info.lastWeek.levels + "." }));
     var got = list.filter(function (a) { return a.unlocked; }).length;
     sum.appendChild(h("p", { className: "kg-strong", text: "Постижения: " + got + " от " + list.length }));
     wrap.appendChild(sum);
@@ -966,7 +989,15 @@ window.KOREN = window.KOREN || {};
       sel.appendChild(o);
     });
     var capStatus = h("span", { className: "kg-muted", role: "status", "aria-live": "polite" });
-    sel.addEventListener("change", function () { var v = setDailyCap(sel.value ? +sel.value : null); capStatus.textContent = v ? "Таванът е " + v + " ✦ на ден." : "Без таван."; });
+    // Доклад 15, т. 7: таванът е за възрастни – кратка проверка, преди да се смени.
+    var capPrev = sel.value;
+    sel.addEventListener("change", function () {
+      var a = 12 + Math.floor(Math.random() * 8), b = 13 + Math.floor(Math.random() * 7);
+      var ans = typeof window.prompt === "function" ? window.prompt("За родители и учители: колко е " + a + " × " + b + "?") : null;
+      if (ans == null || +String(ans).replace(/\s/g, "") !== a * b) { sel.value = capPrev; capStatus.textContent = "Таванът не е сменен."; return; }
+      capPrev = sel.value;
+      var v = setDailyCap(sel.value ? +sel.value : null); capStatus.textContent = v ? "Таванът е " + v + " ✦ на ден." : "Без таван.";
+    });
     det.appendChild(h("p", { className: "kg-cap-row" }, [h("label", { "for": "kg-cap", text: "Таван на „Успех“ за ден: " }), sel, " ", capStatus]));
     wrap.appendChild(det);
     container.appendChild(wrap);

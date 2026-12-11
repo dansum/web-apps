@@ -53,6 +53,7 @@ window.KOREN = window.KOREN || {};
   var INTERVALS = [1, 3, 7, 16, 35];          // дни до следващия преговор според поредицата успехи (ниво „Запознат“)
   var RETEST_INTERVALS = [3, 7, 16, 35, 90];  // дни до следващото препитване на доказано умение (ниво ≥ „Владее“)
   var DROPS_MAX = 200;                         // пазим последните N загубени нива
+  var UPS_MAX = 300;                           // v0.6.13: и последните N нови нива (за седмичното резюме за родителя)
   // Тест за ниво. maxGuess: най-голям общ шанс за налучкване на задачите на умение, за да се докаже („Владее“);
   // при „Сигурен съм“ на всички задачи – sureMaxGuess. repeatHours: в този срок повторният тест дава други задачи.
   var PLACEMENT = { perSkill: 2, maxItems: 30, maxGuess: 0.1, sureMaxGuess: 0.26, repeatHours: 24, seenMax: 600 };
@@ -378,6 +379,7 @@ window.KOREN = window.KOREN || {};
           inferred: s.inferred === true && lv === 2,
           practicedAt: typeof s.practicedAt === "number" && isFinite(s.practicedAt) ? s.practicedAt : null
         };
+        if (Array.isArray(s.seenAns)) st.skills[id].seenAns = s.seenAns.filter(function (x) { return typeof x === "string" && x.length < 20; }).slice(-60);
         var k = st.skills[id];
         // Преход от v0.2: доказано умение без срок за препитване получава срока на стария преговор.
         if (k.level >= 3 && k.nextRetest == null) k.nextRetest = k.nextReview != null ? k.nextReview : dayStart(now() + RETEST_INTERVALS[0] * DAY);
@@ -390,6 +392,12 @@ window.KOREN = window.KOREN || {};
         return isObj(d) && typeof d.skillId === "string" && d.skillId.length < 120 && typeof d.t === "number" &&
           [0, 1, 2, 3, 4].indexOf(d.from) >= 0 && [0, 1, 2, 3, 4].indexOf(d.to) >= 0;
       }).slice(-DROPS_MAX).map(function (d) { return { skillId: d.skillId, t: d.t, from: d.from, to: d.to, kind: typeof d.kind === "string" ? d.kind.slice(0, 20) : "" }; });
+    }
+    if (Array.isArray(obj.ups)) {
+      st.ups = obj.ups.filter(function (d) {
+        return isObj(d) && typeof d.skillId === "string" && d.skillId.length < 120 && typeof d.t === "number" &&
+          [0, 1, 2, 3].indexOf(d.from) >= 0 && [2, 3, 4].indexOf(d.to) >= 0 && d.to > d.from;
+      }).slice(-UPS_MAX).map(function (d) { return { skillId: d.skillId, t: d.t, from: d.from, to: d.to, kind: typeof d.kind === "string" ? d.kind.slice(0, 20) : "" }; });
     }
     if (isObj(obj.paths)) {
       var P = obj.paths;
@@ -577,7 +585,8 @@ window.KOREN = window.KOREN || {};
   }
   function profileDataKeys(id) {
     var k = profileKey(STORAGE_KEY, id);
-    return [k, k + ".backup", profileKey("koren.game.v1", id)];
+    // Доклад 16, т. 1: и връзката с „Клас онлайн“ (иначе нов профил със същия номер я наследява).
+    return [k, k + ".backup", profileKey("koren.game.v1", id), "koren.class.student." + id, "koren.class.gone." + id];
   }
   // Трие профила и данните му. Последният профил не се трие (за него е „Изтрий напредъка“).
   function deleteProfile(id) {
@@ -620,6 +629,16 @@ window.KOREN = window.KOREN || {};
   }
 
   function st() { if (!state) load(); return state; }
+  // Доклад 15, т. 6: „Корен“ отворен в два раздела. Когато другият раздел запише, взимаме новия запис,
+  // за да не го презапишем със старото състояние.
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("storage", function (ev) {
+      if (!ev || !ls || ev.storageArea !== ls || ev.key !== storageKey() || ev.newValue == null) return;
+      var parsed = null;
+      try { parsed = sanitizeState(JSON.parse(ev.newValue)); } catch (e) { parsed = null; }
+      if (parsed) { state = parsed; try { emit("sync", {}); } catch (e2) { /* без слушатели */ } }
+    });
+  }
 
   function skillState(id, create) {
     var s = st().skills[id];
@@ -867,6 +886,7 @@ window.KOREN = window.KOREN || {};
   function isPracticable(id) {
     var s = getSkill(id);
     if (!s || s.planned === true) return false;
+    if (s.stub === true) return s.practicable === true;   // от каталога: задачите още не са заредени
     return (Array.isArray(s.exercises) && s.exercises.length > 0) || !!s.generator;
   }
   // Отключено е, когато всички предпоставки са поне „Запознат“.
@@ -1040,6 +1060,14 @@ window.KOREN = window.KOREN || {};
     if (d.length > DROPS_MAX) st().drops = d.slice(-DROPS_MAX);
   }
 
+  // v0.6.13: записва ново ниво („Запознат“ и нагоре). Ползва се само за седмичното резюме.
+  function logUp(id, from, to, kind) {
+    if (!(to > from) || to < 2) return;
+    var d = st().ups = st().ups || [];
+    d.push({ skillId: id, t: now(), from: from, to: to, kind: kind || "" });
+    if (d.length > UPS_MAX) st().ups = d.slice(-UPS_MAX);
+  }
+
   // Просрочено препитване с повече от 2 интервала сваля „Усвоено“ → „Владее“ (и става за препитване).
   function applyDecay() {
     var t = now(), changed = false;
@@ -1105,7 +1133,7 @@ window.KOREN = window.KOREN || {};
   function addActivity(attempts, correct, ms) {
     var k = dateKey(now());
     var a = st().activity[k] = st().activity[k] || { attempts: 0, correct: 0, ms: 0 };
-    a.attempts += attempts; a.correct += correct; a.ms += Math.max(0, Math.min(ms || 0, 10 * 60 * 1000)); // най-много 10 мин. на отговор: оставена отворена задача не е учене
+    a.attempts += attempts; a.correct += correct; a.ms += Math.max(0, Math.min(ms || 0, 3 * 60 * 1000)); // най-много 3 мин. на отговор: оставена отворена задача не е учене
   }
 
   /* ------------------------------------------------------------------ */
@@ -1237,6 +1265,10 @@ window.KOREN = window.KOREN || {};
   // повторното упражнение до 24 ч дава същите задачи. Тогава без точки (нивата и препитването не се пипат).
   var REPEAT_HOURS = 24;
   var REPEAT_NOTE = "Тези задачи вече си решавал. Опитай друго умение или се върни по-късно.";
+  function isFixedSet(skillId) {
+    var sk = getSkill(skillId);
+    return !!sk && !(sk.generator && content().generators && typeof content().generators[sk.generator] === "function");
+  }
   function isRepeatOfFixedSet(skillId, n) {
     var sk = getSkill(skillId), s = skillState(skillId);
     if (!sk || !s || typeof s.practicedAt !== "number") return false;
@@ -1514,7 +1546,7 @@ window.KOREN = window.KOREN || {};
       var evx = { correct: res.correct, session: session.id, exam: session.paperId };
       if (item.skillId) evx.skillId = item.skillId;
       emit("progress", evx);
-      var gx = res.correct ? gameEvent("task-correct", { skillId: item.skillId || session.paperId, key: exKey(item.exercise), usedHint: hinted, noPoints: !!session.repeat }) : null;
+      var gx = res.correct ? gameEvent("task-correct", { skillId: item.skillId || session.paperId, key: exKey(item.exercise), usedHint: hinted, noPoints: !!session.repeat, examTask: true }) : null;
       return {
         correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
         explanation: item.exercise.explanation || "", pointsDelta: 0, done: session.index >= session.items.length,
@@ -1532,6 +1564,15 @@ window.KOREN = window.KOREN || {};
     session.index++;
 
     var s = skillState(item.skillId, true);
+    // Доклад 15, т. 3: задача, чийто верен отговор е бил показан, не доказва умението (само е запомнена).
+    // Само за умения без генератор (там задачите се повтарят). Помним видения отговор 7 дни.
+    if (session.kind !== "checkup" && isFixedSet(item.skillId)) {
+      var seenKey = shortHash(exKey(item.exercise)), dayNo = Math.floor(now() / DAY), SA = Array.isArray(s.seenAns) ? s.seenAns : (s.seenAns = []);
+      SA = s.seenAns = SA.filter(function (x) { return dayNo - (+String(x).split(":")[1] || 0) <= 7; });
+      var wasSeen = SA.some(function (x) { return String(x).split(":")[0] === seenKey; });
+      if (res.correct && wasSeen) { rec.seen = true; noPts = true; }
+      else if (!res.correct && !wasSeen) { SA.push(seenKey + ":" + dayNo); if (SA.length > 60) SA.shift(); }
+    }
     var pts = noPts ? 0 : POINTS_CORRECT;
     s.attempts++;
     if (res.correct) { s.correct++; s.points += pts; st().points += pts; }
@@ -1679,6 +1720,7 @@ window.KOREN = window.KOREN || {};
   function isEmptyAnswer(ua) {
     if (ua == null) return true;
     if (Array.isArray(ua)) return ua.length === 0;
+    if (ua === -1) return true;                              // „Не знам“ в задача с избор
     return typeof ua === "string" && !ua.trim();
   }
 
@@ -1770,7 +1812,8 @@ window.KOREN = window.KOREN || {};
       if (it.repeat) rep[it.skillId] = 1;
     });
     session.answers.forEach(function (a) {
-      if (!per[a.skillId]) { per[a.skillId] = { total: 0, good: 0, correct: 0, sure: 0, unsure: 0 }; order.push(a.skillId); }
+      if (!per[a.skillId]) { per[a.skillId] = { total: 0, good: 0, correct: 0, sure: 0, unsure: 0, seen: 0 }; order.push(a.skillId); }
+      if (a.seen && a.correct) per[a.skillId].seen++;          // запомнен отговор (вж. долу)
       per[a.skillId].total++;
       if (a.confidence === 3) per[a.skillId].sure++;
       if (a.confidence === 1) per[a.skillId].unsure++;
@@ -1823,6 +1866,9 @@ window.KOREN = window.KOREN || {};
         // Упражнение: само покачване („поне“).
         var ratio = p.good / p.total;
         var target = ratio >= 1 ? 3 : ratio >= 0.7 ? 2 : 1;
+        // Доклад 15, т. 3: повторени същите задачи или вярно на задача, чийто отговор е бил показан
+        // (в последните 7 дни) – най-много „Запознат“. „Владее“ иска нови задачи.
+        if (target > 2 && (session.noPoints || p.seen)) target = 2;
         lv = Math.max(old, target);
         if (lv > old && lv >= 2) scheduleSuccess(s);    // „Опитано“ не е успех; за ниво ≥ 3 срокът е на препитването (по-долу)
         else if (ratio >= 0.7 && old === 2 && lv === 2 && s.nextReview != null && s.nextReview <= now()) scheduleSuccess(s);
@@ -1852,6 +1898,7 @@ window.KOREN = window.KOREN || {};
         else if (lv < old) rt.failed.push({ skillId: id, oldLevel: old, newLevel: lv });
       }
       if (lv < old) logDrop(id, old, lv, kind);
+      else logUp(id, old, lv, kind);
       award(id, s, old, lv, false);
     });
 
@@ -1874,6 +1921,7 @@ window.KOREN = window.KOREN || {};
           if (!(pid in oldLevels)) oldLevels[pid] = k.level;
           var o2 = k.level;
           k.level = 2; k.inferred = true;
+          logUp(pid, o2, 2, "inferred");
           plc.inferred.push({ skillId: pid, oldLevel: o2, newLevel: 2 });
           award(pid, k, o2, 2, true);
         });
@@ -2243,6 +2291,72 @@ window.KOREN = window.KOREN || {};
       out.push({ date: k, attempts: a ? a.attempts : 0, correct: a ? a.correct : 0, ms: ms, minutes: Math.round(ms / 60000) });
     }
     return out;
+  }
+
+  /* v0.6.13: седмично резюме за родителя. Само числа за самото дете – без сравнение с други.
+     weekSummary() → { from, to, days[7], activeDays, attempts, correct, minutes, skills, prev{…}, subjects[],
+                       ups[], drops[], struggle[], retestsSoon } */
+  function weekSummary(ref) {
+    var I = ix(), end = dayStart(ref == null ? now() : ref) + DAY, from = end - 7 * DAY, pfrom = from - 7 * DAY;
+    function sumDays(a, b) {
+      var o = { activeDays: 0, attempts: 0, correct: 0, minutes: 0 }, ms = 0;
+      for (var t = a; t < b; t += DAY) {
+        var x = st().activity[dateKey(t + DAY / 2)];
+        if (!x) continue;
+        if (x.attempts > 0) o.activeDays++;
+        o.attempts += x.attempts; o.correct += x.correct; ms += x.ms;
+      }
+      o.minutes = Math.round(ms / 60000);
+      return o;
+    }
+    var cur = sumDays(from, end), prev = sumDays(pfrom, from), days = [];
+    for (var t = from; t < end; t += DAY) {
+      var k = dateKey(t + DAY / 2), x = st().activity[k];
+      days.push({ date: k, attempts: x ? x.attempts : 0, correct: x ? x.correct : 0, minutes: x ? Math.round(x.ms / 60000) : 0 });
+    }
+    var bySubj = {}, struggle = [], skills = 0;
+    Object.keys(st().skills).forEach(function (id) {
+      var sk = I.skills[id], h = st().skills[id].history || [];
+      var w = h.filter(function (e) { return isObj(e) && e.t >= from && e.t < end && typeof e.correct === "boolean"; });
+      if (!w.length || !sk) return;
+      skills++;
+      var c = w.filter(function (e) { return e.correct; }).length;
+      var S = bySubj[sk.subject] = bySubj[sk.subject] || { subject: sk.subject, attempts: 0, correct: 0, skills: 0 };
+      S.attempts += w.length; S.correct += c; S.skills++;
+      if (w.length >= 3 && c / w.length < 0.6) struggle.push({ skillId: id, attempts: w.length, correct: c, level: st().skills[id].level | 0 });
+    });
+    var best = {};
+    (st().ups || []).forEach(function (d) {
+      if (d.t < from || d.t >= end || !I.skills[d.skillId]) return;
+      var b = best[d.skillId];
+      if (!b) best[d.skillId] = { skillId: d.skillId, from: d.from, to: d.to, t: d.t, inferred: d.kind === "inferred" };
+      else { b.to = Math.max(b.to, d.to); b.from = Math.min(b.from, d.from); b.t = Math.max(b.t, d.t); b.inferred = b.inferred && d.kind === "inferred"; }
+    });
+    var lost = {};
+    (st().drops || []).forEach(function (d) {
+      if (d.t < from || d.t >= end || !I.skills[d.skillId]) return;
+      var b = lost[d.skillId];
+      if (!b) lost[d.skillId] = { skillId: d.skillId, from: d.from, to: d.to, t: d.t };
+      else { b.from = Math.max(b.from, d.from); b.to = Math.min(b.to, d.to); }
+    });
+    // Нивото, което е и днес: ако умението е паднало след качването, показваме сегашното.
+    var ups = Object.keys(best).map(function (id) { var b = best[id]; b.to = Math.min(b.to, Math.max(st().skills[id] ? st().skills[id].level | 0 : 0, b.from)); return b; })
+      .filter(function (b) { return b.to > b.from && b.to >= 2; })
+      .sort(function (a, b) { return b.to - a.to || b.t - a.t; });
+    var soon = 0, lim = end + 7 * DAY;
+    Object.keys(st().skills).forEach(function (id) {
+      var s = st().skills[id];
+      if (I.skills[id] && s.level >= 3 && s.nextRetest != null && s.nextRetest < lim) soon++;
+    });
+    return {
+      from: dateKey(from + DAY / 2), to: dateKey(end - DAY / 2), days: days,
+      activeDays: cur.activeDays, attempts: cur.attempts, correct: cur.correct, minutes: cur.minutes, skills: skills,
+      prev: prev,
+      subjects: Object.keys(bySubj).map(function (k) { return bySubj[k]; }).sort(function (a, b) { return b.attempts - a.attempts; }),
+      ups: ups, drops: Object.keys(lost).map(function (k) { return lost[k]; }),
+      struggle: struggle.sort(function (a, b) { return a.correct / a.attempts - b.correct / b.attempts; }).slice(0, 5),
+      retestsSoon: soon
+    };
   }
 
   /* ------------------------------------------------------------------ */
@@ -3024,7 +3138,7 @@ window.KOREN = window.KOREN || {};
           s.nextReview = lv >= 2 ? dayStart(now() + INTERVALS[0] * DAY) : null;
         }
         logDrop(id, old, lv, "checkup");
-      }
+      } else if (lv > old) logUp(id, old, lv, "checkup");
       if (lv === old) return;
       if (old === 0 && lv === 1) { attempted.push(id); return; }
       changes.push({ skillId: id, oldLevel: old, newLevel: lv, pointsDelta: 0 });
@@ -3230,7 +3344,7 @@ window.KOREN = window.KOREN || {};
     switchProfile: switchProfile, deleteProfile: deleteProfile, exportProfile: exportProfile, profileKey: function (base) { return profileKey(String(base)); },
     startCheckup: startCheckup, checkupScope: checkupScope, checkupLast: checkupLast, checkupChange: checkupChange,
     validateExtras: validateExtras,
-    totals: totals, activity: activity,
+    totals: totals, activity: activity, weekSummary: weekSummary,
     guessingSignal: guessingSignal, calibration: calibration,
     storage: storage,
     on: on,
