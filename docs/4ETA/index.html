@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4ETA – чета и разбирам</title>
+<meta name="description" content="4ETA учи децата да четат с разбиране в епохата на изкуствения интелект: да проверяват отговорите на ИИ спрямо текста и да обясняват със свои думи. 20 умения и 300 упражнения.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* 4ETA: страница от учебник с маркер и преразказ от ИИ за проверка.
+   Цветовете и шрифтът Lato са от obr.education (виж CLAUDE.md). */
+@font-face{font-family:'Lato';src:url('fonts/lato-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Lato';src:url('fonts/lato-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#11161F);--ink:light-dark(#333333,#E8EAEE);--head:light-dark(#0A2A66,#9DB8F0);--soft:light-dark(#666666,#A9B0BC);--field:light-dark(#0A2A66,#0E1E40);--fieldink:#FFFFFF;--paper:light-dark(#FFFFFF,#1A212D);--line:light-dark(#E6E6E6,#2C3544);--hi:#FA961E;--hiink:#1F1F1F;--mark:light-dark(#FFE2BD,#5A3A10);--markink:light-dark(#333333,#FFE2BD);--btn:#267A34;--link:light-dark(#0B7A60,#5FD3B2);--ok:light-dark(#D9F5EC,#16443A);--bad:light-dark(#FFE0D9,#5A2418);--badink:light-dark(#B3261E,#FFB4A6);--tint:light-dark(#F7F7F7,#151B26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Lato',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+nav a,.hero a,footer a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:700}
+h2,.why h2,.skills h2,#urok h2,.cta h2{color:var(--head)}
+.prac h2{color:#fff}
+h3{font-size:19px;font-weight:700;line-height:1.25;letter-spacing:0}
+p{margin:0}
+mark{background:var(--mark);color:var(--markink);padding:0 .12em;border-radius:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:10px;border:2px solid currentColor;font:700 16px 'Lato',sans-serif;text-decoration:none;cursor:pointer;background:transparent;color:inherit}
+.btn.solid{background:var(--btn);color:#fff;border-color:var(--btn)}
+.btn:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--field);color:var(--fieldink);padding:10px max(5vw,16px)}
+nav .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
+.logo{font-weight:700;font-size:19px;text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:10px}
+.logo svg{width:28px;height:28px}
+.obr img{display:block;height:28px;width:auto}
+nav .links{display:flex;flex-wrap:wrap;gap:4px 18px}
+nav .links a{text-decoration:none;opacity:.9;padding:6px 0}
+nav .links a:hover{opacity:1;text-decoration:underline}
+/* hero */
+.hero{background:var(--field);color:var(--fieldink);padding-bottom:0}
+.hero .top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 48px;align-items:end;margin-bottom:32px}
+.hero .lead{font-size:17px;opacity:.92;max-width:34em}
+.hero .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.demo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0;background:var(--paper);color:var(--ink);border-radius:16px 16px 0 0;box-shadow:0 -1px 0 rgba(255,255,255,.2);overflow:hidden}
+.page{padding:28px clamp(18px,3vw,40px) 32px;border-right:1px solid var(--line);font-family:'Lato',system-ui,sans-serif;font-size:17px;line-height:1.7}
+.page h3{font-family:'Lato',system-ui,sans-serif;font-size:24px;margin-bottom:12px}
+.page p+p{margin-top:12px}
+.s{transition:background .3s;border-radius:3px;padding:1px 0}
+.s.ev-ok{background:var(--ok)}
+.s.ev-bad{background:var(--mark);color:var(--markink)}
+.tag{font:700 13px 'Lato',sans-serif;color:var(--soft);margin-bottom:10px;display:block}
+.side{padding:28px clamp(18px,3vw,36px) 32px;background:var(--tint);display:flex;flex-direction:column;gap:14px}
+.bot{display:flex;align-items:center;gap:10px;font-weight:700}
+.bot svg{width:34px;height:34px;flex:none}
+.task{font-size:15px;color:var(--soft)}
+.ai{display:flex;flex-direction:column;gap:8px}
+.ai button{text-align:left;font:16px/1.45 'Lato',sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:44px;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.ai button:hover{border-color:var(--head)}
+.ai button .n{font-weight:700;color:var(--soft)}
+.ai button.right{background:var(--ok);border-color:transparent}
+.ai button.wrong{background:var(--bad);border-color:var(--badink)}
+.fb{min-height:4.6em;font-size:15px;border-left:4px solid var(--hi);padding:4px 0 4px 12px}
+.fb strong{display:block}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--paper);border:1px solid var(--line)}
+.steps span.on{background:var(--head);color:var(--paper);border-color:var(--head)}
+.own{display:none;flex-direction:column;gap:8px}
+.own.show{display:flex}
+.own label{font-weight:700}
+textarea{font:16px/1.5 'Lato',sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical;min-height:96px;width:100%}
+.keys{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.keys span{padding:3px 9px;border-radius:99px;border:1px dashed var(--soft);color:var(--soft)}
+.keys span.got{border-style:solid;background:var(--ok);color:var(--ink);border-color:transparent}
+.note{font-size:13px;color:var(--soft)}
+/* why */
+.why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px 64px;align-items:start}
+.why .big{font-size:19px;line-height:1.5}
+.why .big+.big{margin-top:14px}
+.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.compare>div{padding:20px 22px}
+.compare>div:first-child{background:var(--tint)}
+.compare h3{margin-bottom:10px}
+.compare ul{margin:0;padding-left:1.1em}
+.compare li+li{margin-top:6px}
+/* skills */
+.skills{background:var(--tint)}
+.skills h2{margin-bottom:28px;max-width:20em}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 36px}
+.sk{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px}
+.sk svg{grid-row:span 3;width:52px;height:52px}
+.sk p{color:var(--soft);font-size:15px}
+.sk .ex{color:var(--ink);font-family:'Lato',system-ui,sans-serif;font-size:15px;font-style:italic}
+/* route */
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:32px;position:relative}
+.route::before{content:"";position:absolute;left:12.5%;right:12.5%;top:27px;height:4px;background:var(--head);border-radius:2px}
+.st{text-align:center;padding:0 10px;position:relative}
+.st .dot{width:58px;height:58px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:var(--paper);border:4px solid var(--head);font:700 22px 'Lato',sans-serif;color:var(--head)}
+.st:last-child .dot{background:var(--hi);color:var(--hiink);border-color:var(--hi)}
+.st p{font-size:15px;color:var(--soft);margin-top:6px}
+.st .min{display:block;font-size:13px;margin-top:6px;white-space:nowrap;color:var(--ink);font-weight:700}
+/* who */
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin-bottom:8px}
+.card p{color:var(--soft);font-size:15px}
+.levels{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+.levels b{font-weight:700}
+.levels span{padding:6px 14px;border-radius:99px;border:1.5px solid var(--head);font-weight:700;white-space:nowrap}
+.levels span.soon{border-style:dashed;opacity:.7;font-weight:400}
+/* practice */
+.prac{background:var(--field);color:var(--fieldink)}
+.prac .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px 32px;margin-bottom:26px}
+.prac .hd p{max-width:36em;opacity:.92;margin-top:10px}
+.prac .hd .btn{color:#fff}
+.xw{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+#xl{display:flex;flex-direction:column;gap:4px;max-height:700px;overflow-y:auto;padding:2px}
+#xl button{display:grid;grid-template-columns:2em minmax(0,1fr) auto;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:15px/1.3 'Lato',sans-serif;text-align:left;cursor:pointer}
+#xl button:hover{background:rgba(255,255,255,.16)}
+#xl button.on{background:var(--hi);color:var(--hiink)}
+#xl .num{font-weight:700;opacity:.75}
+#xl .pc{font-size:13px;white-space:nowrap;opacity:.8;font-variant-numeric:tabular-nums}
+.xp{background:var(--paper);color:var(--ink);border-radius:16px;padding:clamp(18px,3vw,32px);display:flex;flex-direction:column;gap:14px}
+.xp .sd{color:var(--soft);margin-top:6px}
+.xp h3{font-size:24px}
+#xt{display:flex;flex-wrap:wrap;gap:6px}
+#xt button{min-height:40px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:700 14px 'Lato',sans-serif;cursor:pointer}
+#xt button[aria-selected=true]{background:var(--head);border-color:var(--head);color:var(--paper)}
+#xi{font-size:15px;color:var(--soft)}
+#xtext{font-family:'Lato',system-ui,sans-serif;font-size:17px;line-height:1.65;white-space:pre-line;background:var(--tint);border-left:4px solid var(--hi);padding:14px 18px;border-radius:0 10px 10px 0}
+#xq{font-weight:700;font-size:17px}
+#xo{display:flex;flex-direction:column;gap:8px}
+#xo button{text-align:left;font:16px/1.45 'Lato',sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:44px;cursor:pointer;display:grid;grid-template-columns:1.4em minmax(0,1fr);gap:8px}
+#xo button:hover:not(:disabled){border-color:var(--head)}
+#xo button .l{font-weight:700;color:var(--soft)}
+#xo button.right{background:var(--ok);border-color:transparent}
+#xo button.wrong{background:var(--bad);border-color:var(--badink)}
+#xo button:disabled{cursor:default}
+#xf{min-height:3em;font-size:15px;border-left:4px solid var(--hi);padding:4px 0 4px 12px}
+#xf strong{display:block}
+.xft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.xft .note{font-size:14px}
+.xft .btn{color:var(--head);border-color:var(--head)}
+/* cta */
+.cta{background:var(--tint);color:var(--ink);border-top:4px solid var(--hi)}
+.cta .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:center}
+.cta p{margin-top:10px;font-size:17px}
+form{display:flex;flex-wrap:wrap;gap:10px}
+form input{flex:1 1 220px;font:16px 'Lato',sans-serif;min-height:48px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+form .btn{background:var(--btn);color:#fff;border-color:var(--btn);min-height:48px}
+#thanks{flex-basis:100%;font-size:15px;min-height:1.5em}
+footer{background:var(--field);color:#fff;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
+footer a{text-decoration:underline}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.why{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.xw{grid-template-columns:minmax(0,1fr)}#xl{flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:6px;scroll-snap-type:x proximity}#xl button{flex:none;max-width:240px;scroll-snap-align:start}.hero .top,.cta .wrap{grid-template-columns:minmax(0,1fr)}.demo{grid-template-columns:minmax(0,1fr)}.page{border-right:0;border-bottom:1px solid var(--line)}.who{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){nav{position:static}.obr img{height:24px}.grid,.compare{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:minmax(0,1fr);gap:22px}.route::before{left:27px;right:auto;top:20px;bottom:20px;width:4px;height:auto}.st{text-align:left;display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 16px;padding:0}.st .dot{grid-row:span 3;margin:0}nav .links{gap:2px 14px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.s{transition:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7c5-2 9-1 13 2v19c-4-3-8-4-13-2z" fill="#fff"/><path d="M29 7c-5-2-9-1-13 2v19c4-3 8-4 13-2z" fill="#FA961E"/></svg>4ETA</a>
+  <a class="obr" href="https://obr.education/" target="_blank" rel="noopener"><img src="media/obr-logo-light.svg" alt="Образование без раници" width="112" height="28"></a>
+  <div class="links"><a href="#opitai">Опитай</a><a href="#zashto">Защо сега</a><a href="#umenia">Умения</a><a href="#uprazhnenia">Упражнения</a><a href="#urok">Урокът</a><a href="#pilot">Пилот</a></div>
+</div></nav>
+
+<header class="band hero" id="top"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Изкуственият интелект преразказва за секунда. Да прецениш дали е прав, е умение.</h1>
+    </div>
+    <div>
+      <p class="lead">4ETA учи децата да четат внимателно, да проверяват отговорите на ИИ спрямо текста и да обясняват със свои думи. Опитайте сами по-долу.</p>
+      <div class="acts"><a class="btn solid" href="#opitai">Опитай задачата</a><a class="btn" href="#pilot">Включи класа си</a></div>
+    </div>
+  </div>
+
+  <div class="demo" id="opitai">
+    <article class="page">
+      <span class="tag">Текст · 4.–5. клас · примерна задача</span>
+      <h3>Защо листата пожълтяват?</h3>
+      <p><span class="s" id="t1">През лятото листата са зелени заради хлорофила – вещество, с което растението прави храна от слънчевата светлина.</span> <span class="s" id="t2">Хлорофилът е толкова много, че скрива другите цветове в листа.</span></p>
+      <p><span class="s" id="t3">Наесен дните стават по-къси и по-хладни. Дървото спира да прави нов хлорофил, а старият постепенно се разпада.</span> <span class="s" id="t4">Тогава се показват жълтите и оранжевите пигменти. Те са били в листото през цялото лято, просто не сме ги виждали.</span></p>
+      <p><span class="s" id="t5">Червеният цвят е различен. При клена и някои други дървета червените вещества се образуват едва наесен, когато в листото остане повече захар.</span></p>
+    </article>
+    <aside class="side">
+      <div class="steps" id="steps"><span class="on">1. Прочети</span><span>2. Провери ИИ</span><span>3. Обясни</span></div>
+      <div class="bot"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="7" width="28" height="22" rx="8" fill="var(--head)"/><circle cx="12" cy="18" r="3" fill="#FA961E"/><circle cx="22" cy="18" r="3" fill="#FA961E"/><rect x="15" y="2" width="4" height="6" rx="2" fill="var(--head)"/></svg>Преразказ от чатбот</div>
+      <p class="task">В едно от трите изречения чатботът греши. Кое е то? Натисни го.</p>
+      <div class="ai" id="ai"></div>
+      <div class="fb" id="fb" aria-live="polite">Прочети текста вляво, после сравни всяко изречение на чатбота с него.</div>
+      <div class="own" id="own">
+        <label for="mine">Сега ти: защо листата пожълтяват? Обясни с едно-две изречения.</label>
+        <textarea id="mine" placeholder="Листата пожълтяват, защото…"></textarea>
+        <div class="keys" id="keys"></div>
+        <p class="note" id="cnt">0 думи</p>
+      </div>
+    </aside>
+  </div>
+</div></header>
+
+<section class="band" id="zashto"><div class="wrap why">
+  <div>
+    <h2>Защо четенето с разбиране е по-важно, а не по-маловажно</h2>
+  </div>
+  <div>
+    <p class="big">Ученик с телефон може да получи резюме на всеки текст. Но резюмето звучи уверено дори когато е грешно. Който не е прочел сам, не може да забележи грешката.</p>
+    <p class="big">Затова не учим децата да се състезават с ИИ, а да го <mark>проверяват</mark>: да се връщат в текста, да търсят доказателство и да казват нещата със свои думи.</p>
+    <div class="compare" style="margin-top:24px">
+      <div><h3>ИИ го прави бързо</h3><ul><li>преразказва и съкращава</li><li>отговаря на въпроси по текста</li><li>пише гладко и уверено</li></ul></div>
+      <div><h3>Човекът трябва да може</h3><ul><li>да провери дали е вярно</li><li>да посочи къде в текста пише</li><li>да зададе по-добрия въпрос</li><li>да реши на кое да вярва</li></ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band skills" id="umenia"><div class="wrap">
+  <h2>Шест основни умения</h2>
+  <div class="grid" id="sk"></div>
+</div></section>
+
+<section class="band prac" id="uprazhnenia"><div class="wrap">
+  <div class="hd">
+    <div>
+      <h2>Още 20 умения за упражнения</h2>
+      <p>Всяко умение има три вида упражнения с по пет примера. Примерът и редът на отговорите се избират случайно, така че задачата е различна всеки път.</p>
+    </div>
+    <button class="btn" type="button" id="xr">Случайна задача</button>
+  </div>
+  <div class="xw">
+    <div id="xl" role="list" aria-label="Умения"></div>
+    <div class="xp" aria-live="polite">
+      <div><h3 id="xh"></h3><p class="sd" id="xd"></p></div>
+      <div id="xt" role="tablist" aria-label="Вид упражнение"></div>
+      <p id="xi"></p>
+      <div id="xtext"></div>
+      <p id="xq"></p>
+      <div id="xo"></div>
+      <div id="xf"></div>
+      <div class="xft"><span class="note" id="xn"></span><button class="btn" type="button" id="xm">Друг пример</button></div>
+    </div>
+  </div>
+  <p class="note" style="color:#fff;opacity:.8;margin-top:16px">Примерни задачи за 3.–7. клас. Напредъкът се пази само в този браузър.</p>
+</div></section>
+
+<section class="band" id="urok"><div class="wrap">
+  <h2>Един урок, четири стъпки</h2>
+  <div class="route" id="route"></div>
+</div></section>
+
+<section class="band" style="background:var(--tint)"><div class="wrap">
+  <h2>За кого е</h2>
+  <div class="who">
+    <div class="card"><h3>Ученици</h3><p>Кратки текстове по всички предмети, задачи с проверка на ИИ и обратна връзка веднага. Без оценки в демото.</p></div>
+    <div class="card"><h3>Учители</h3><p>Готови 20-минутни уроци за час или домашна работа. Виждате кое умение затруднява класа.</p></div>
+    <div class="card"><h3>Родители</h3><p>Една задача на седмица у дома и идеи как да питате детето за прочетеното, вместо „Хареса ли ти?“.</p></div>
+  </div>
+  <div class="levels"><b>Нива:</b><span>2.–4. клас</span><span>5.–7. клас</span><span class="soon">8.–12. клас, скоро</span></div>
+</div></section>
+
+<section class="band cta" id="pilot"><div class="wrap">
+  <div>
+    <h2>Искате да опитате с вашия клас?</h2>
+    <p>Търсим учители за пилотна година. Оставете имейл и ще ви пишем, когато отворим.</p>
+  </div>
+  <form id="f">
+    <input id="em" type="email" required placeholder="vashiyat@imeil.bg" aria-label="Имейл">
+    <button class="btn" type="submit">Запиши ме</button>
+    <p id="thanks" aria-live="polite"></p>
+  </form>
+</div></section>
+
+<footer class="band" style="padding-block:28px"><div class="wrap">
+  <a href="https://obr.education/" target="_blank" rel="noopener"><img src="media/obr-logo-light.svg" alt="Образование без раници" width="128" height="32" style="display:block;height:32px;width:auto"></a>
+  <span><b>4ETA</b> · демо версия · Част от <a href="../">ДЧ</a> · <a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Подкрепи „Образование без раници“</a></span>
+  <span>Текстовете и задачите са примерни.</span>
+</div></footer>
+
+<script src="d1.js"></script><script src="d2.js"></script><script src="d3.js"></script><script src="d4.js"></script>
+<script>
+{
+const AI=[
+  {t:"Листата са зелени, защото в тях има много хлорофил.",ok:true,ev:"t1",msg:"Вярно. Това пише още в първото изречение на текста."},
+  {t:"Наесен дървото започва да произвежда жълти пигменти и затова листата пожълтяват.",ok:false,ev:"t4",msg:"Точно тук е грешката. Текстът казва, че жълтите пигменти са били в листото цялото лято. Те само се показват, когато хлорофилът изчезне."},
+  {t:"Червеният цвят при някои дървета се появява от вещества, които се образуват наесен.",ok:true,ev:"t5",msg:"Вярно. Последният абзац казва същото."}
+];
+const KEYS=[["хлорофил","хлорофил"],["разпада","разпада|изчезва|намалява|спира"],["жълти пигменти","жълт|пигмент"],["били са там","били|винаги|цялото лято|скрити|скрива"]];
+const SK=[
+  ["Главната мисъл","Какво иска да каже авторът, с едно изречение.","„Текстът е за това, че…“","M10 40h32M10 30h24M10 20h32M10 10h18"],
+  ["Доказателство в текста","Всеки отговор се подкрепя с място от текста.","„Пише го във втория абзац.“","M12 8h22l8 8v28H12zM34 8v8h8M20 28l5 5 9-11"],
+  ["Факт или мнение","Кое може да се провери и кое е нечия преценка.","„Кленът е червен“ / „Кленът е най-красив“","M8 26h14M30 26h14M15 18v16M37 18v16M26 8v36"],
+  ["Проверка на ИИ","Сравняваш отговора на машината с източника.","„Чатботът казва… но текстът казва…“","M10 14h32v20H24l-8 8v-8h-6zM20 24l4 4 8-8"],
+  ["Добър въпрос","Питаш така, че отговорът да те научи на нещо.","„Защо се случва?“, не само „Какво?“","M18 18a8 8 0 1 1 10 8c-2 1-2 3-2 5M26 40v1"],
+  ["Със свои думи","Обясняваш на друг, без да преписваш.","„Мисля, че е така, защото…“","M10 38l4-12 20-20 8 8-20 20zM30 10l8 8"]
+];
+const ROUTE=[["Прочети","Кратък текст, прочетен сам и без помощ.","5 мин"],["Отбележи","Маркираш главната мисъл и непознатите думи.","4 мин"],["Сравни с ИИ","Откриваш грешката в преразказа на чатбота.","6 мин"],["Обясни","Казваш го със свои думи на съученик.","5 мин"]];
+
+const $=id=>document.getElementById(id);
+$("sk").innerHTML=SK.map(s=>`<div class="sk"><svg viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="var(--hi)"/><path d="${s[3]}" fill="none" stroke="#1F1F1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>${s[0]}</h3><p>${s[1]}</p><p class="ex">${s[2]}</p></div>`).join("");
+$("route").innerHTML=ROUTE.map((r,i)=>`<div class="st"><div class="dot">${i+1}</div><h3>${r[0]}</h3><p>${r[1]}</p><span class="min">${r[2]}</span></div>`).join("");
+$("keys").innerHTML=KEYS.map(k=>`<span data-k="${k[1]}">${k[0]}</span>`).join("");
+
+const ai=$("ai"),fb=$("fb"),steps=[...$("steps").children];
+ai.innerHTML=AI.map((a,i)=>`<button type="button" data-i="${i}"><span class="n">${i+1}</span><span>${a.t}</span></button>`).join("");
+const setStep=n=>steps.forEach((s,i)=>s.classList.toggle("on",i===n));
+let found=false;
+ai.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const a=AI[+b.dataset.i];
+  document.querySelectorAll(".s").forEach(s=>s.classList.remove("ev-ok","ev-bad"));
+  $(a.ev).classList.add(a.ok?"ev-ok":"ev-bad");
+  b.classList.add(a.ok?"right":"wrong");
+  fb.innerHTML=`<strong>${a.ok?"Не е това изречение.":"Намери я!"}</strong>${a.msg}`;
+  if(window.innerWidth<720)$(a.ev).scrollIntoView({block:"center"});
+  if(!a.ok&&!found){found=true;setStep(2);$("own").classList.add("show")}else if(!found)setStep(1);
+});
+$("mine").addEventListener("input",e=>{
+  const v=e.target.value.toLowerCase(),w=v.trim()?v.trim().split(/\s+/).length:0;
+  $("cnt").textContent=w+(w===1?" дума":" думи")+" · отбелязаните идеи светват, когато ги споменеш";
+  document.querySelectorAll("#keys span").forEach(s=>s.classList.toggle("got",new RegExp(s.dataset.k).test(v)));
+});
+/* упражнения */
+const SKL=window.SKILLS||[];
+let cur=0,tab=0,ex=0,opts=[],solved=false,prog={};
+try{prog=JSON.parse(localStorage.getItem("chr-prog")||"{}")||{}}catch(e){prog={}}
+const save=()=>{try{localStorage.setItem("chr-prog",JSON.stringify(prog))}catch(e){}};
+const done=i=>Object.keys(prog).filter(k=>k.split("-")[0]==String(i)).length;
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const drawList=()=>{$("xl").innerHTML=SKL.map((s,i)=>`<button type="button" role="listitem" data-i="${i}" class="${i===cur?"on":""}"><span class="num">${i+1}</span><span>${s.n}</span><span class="pc">${done(i)}/15</span></button>`).join("")};
+const pickEx=()=>{const n=SKL[cur].t[tab].ex.length;let c=[...Array(n).keys()].filter(i=>i!==ex&&!prog[`${cur}-${tab}-${i}`]);if(!c.length)c=[...Array(n).keys()].filter(i=>i!==ex);ex=c.length?c[rnd(c.length)]:0};
+const show=()=>{
+  if(!SKL.length)return;
+  const s=SKL[cur],t=s.t[tab],e=t.ex[ex];
+  $("xh").textContent=`${cur+1}. ${s.n}`;$("xd").textContent=s.d;
+  $("xt").innerHTML=s.t.map((x,i)=>`<button type="button" role="tab" aria-selected="${i===tab}" data-t="${i}">${x.n}</button>`).join("");
+  $("xi").textContent=t.h;
+  $("xtext").textContent=e[0];$("xtext").hidden=!e[0];
+  $("xq").textContent=e[1];
+  opts=shuffle(e[2].map((o,i)=>({o,ok:i===0})));
+  $("xo").innerHTML=opts.map((o,i)=>`<button type="button" data-o="${i}"><span class="l">${"АБВ"[i]}</span><span>${o.o}</span></button>`).join("");
+  $("xf").textContent="Избери отговор.";solved=false;
+  const n=t.ex.length,d=t.ex.filter((_,i)=>prog[`${cur}-${tab}-${i}`]).length;
+  $("xn").textContent=`Пример ${ex+1} от ${n} · решени ${d} от ${n}`;
+};
+const open=(i,t)=>{cur=i;tab=t;ex=-1;pickEx();drawList();show()};
+$("xl").addEventListener("click",e=>{const b=e.target.closest("button");if(b)open(+b.dataset.i,0)});
+$("xt").addEventListener("click",e=>{const b=e.target.closest("button");if(b){tab=+b.dataset.t;ex=-1;pickEx();show()}});
+$("xo").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||solved)return;
+  const o=opts[+b.dataset.o],e2=SKL[cur].t[tab].ex[ex];
+  if(o.ok){solved=true;b.classList.add("right");[...$("xo").children].forEach(x=>x.disabled=true);
+    $("xf").innerHTML="<strong>Вярно!</strong>";$("xf").append(e2[3]);
+    prog[`${cur}-${tab}-${ex}`]=1;save();drawList();
+    const n=SKL[cur].t[tab].ex.length,d=SKL[cur].t[tab].ex.filter((_,i)=>prog[`${cur}-${tab}-${i}`]).length;
+    $("xn").textContent=`Пример ${ex+1} от ${n} · решени ${d} от ${n}`;}
+  else{b.classList.add("wrong");b.disabled=true;$("xf").innerHTML="<strong>Не е този отговор.</strong>Върни се към текста и опитай отново.";}
+});
+$("xm").addEventListener("click",()=>{pickEx();show()});
+$("xr").addEventListener("click",()=>{open(rnd(SKL.length),rnd(3));$("xl").querySelector(".on")?.scrollIntoView({block:"nearest",inline:"nearest"})});
+if(SKL.length)open(rnd(SKL.length),0);
+$("f").addEventListener("submit",e=>{e.preventDefault();$("thanks").textContent="Благодарим! Това е демо, затова нищо не е изпратено.";});
+}
+</script>
+<script src="consent.js" defer></script>
+</body>
+</html>
