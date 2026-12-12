@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отгоре – дървета над покривите на училищата</title>
+<meta name="description" content="Концептуално демо: от снимки отгоре намираме дървета, чиито клони стигат над покривите на училища и детски градини, и дървета, които са изчезнали.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:'Lato';src:url('fonts/lato-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Lato';src:url('fonts/lato-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{
+  --navy:#0A2A66;--accent:#FA961E;--teal:#14BF96;--green:#3CB44B;--blue:#28AAE1;
+  --text:#333333;--text-2:#666666;--bg:#F7F7F7;--card:#FFFFFF;--line:#E6E6E6;
+  --link:#0B7A60;--btn:#267A34;--orange-text:#C76A00;--on-navy:#FFFFFF;--on-navy-2:#C9D4E8;
+  --risk-high:#B3261E;--risk-mid:#FA961E;--risk-near:#28AAE1;--gone:#B3261E;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:'Lato',system-ui,sans-serif;color:var(--text);background:var(--bg);line-height:1.5;font-size:16px}
+a{color:var(--link)}
+header.top{background:var(--navy);color:var(--on-navy)}
+.top-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand img{height:34px;display:block}
+.top a.donate{color:var(--on-navy);border:1px solid var(--on-navy-2);border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.hero{background:var(--navy);color:var(--on-navy);padding:8px 16px 56px}
+.hero-in{max-width:1100px;margin:0 auto}
+.hero h1{margin:6px 0 6px;font-size:34px;line-height:1.15}
+.hero p{margin:0;color:var(--on-navy-2);max-width:680px}
+.badge{display:inline-block;background:var(--accent);color:var(--navy);font-weight:700;font-size:13px;border-radius:999px;padding:3px 10px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h2{color:var(--navy);font-size:22px;margin:28px 0 10px}
+.qs{display:grid;gap:8px;margin-top:-30px}
+.q{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:12px 14px;font:inherit;color:var(--text);cursor:pointer}
+.q b{display:block;color:var(--navy)}
+.q span.n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--bg);color:var(--navy);display:grid;place-items:center;font-weight:700}
+.q[aria-pressed="true"]{border-color:var(--btn)}
+.q[aria-pressed="true"] span.n{background:var(--btn);color:var(--on-navy)}
+.q small{color:var(--text-2)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-top:16px;overflow:hidden}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--card);color:var(--text);padding:6px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--btn);color:var(--on-navy);font-weight:700}
+.wind{display:flex;align-items:center;gap:8px;font-size:14px;flex:1 1 220px}
+.wind input{flex:1;accent-color:var(--btn)}
+.wind output{font-weight:700;min-width:70px}
+.lbl{font-size:14px;color:var(--text-2)}
+.stage{display:grid;grid-template-columns:1fr}
+.mapbox{position:relative;align-self:start}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+.stamp{position:absolute;left:8px;top:8px;background:rgba(10,42,102,.85);color:var(--on-navy);font-size:12px;border-radius:6px;padding:3px 8px;pointer-events:none}
+.side{padding:14px;border-top:1px solid var(--line)}
+.side h3{margin:0 0 4px;color:var(--navy);font-size:18px}
+.side p{margin:6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--text-2);padding:10px 14px;border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.l-high{background:var(--risk-high)}.l-mid{background:var(--risk-mid)}.l-near{background:var(--risk-near)}.l-ok{background:var(--green)}
+.l-gone{border:2px dashed var(--gone);background:transparent}
+.l-roof{background:var(--accent);border-radius:2px!important}
+.pill{display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;color:var(--on-navy)}
+.p-high{background:var(--risk-high)}.p-mid{background:var(--orange-text)}.p-near{background:var(--link)}.p-ok{background:var(--btn)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px;margin:8px 0}
+.facts dt{color:var(--text-2)}.facts dd{margin:0;font-weight:700}
+.reco{background:var(--bg);border-left:4px solid var(--accent);padding:8px 10px;border-radius:6px;font-size:15px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}
+.summary div{background:var(--bg);border-radius:8px;padding:8px;text-align:center}
+.summary b{display:block;font-size:24px;color:var(--navy)}
+.summary small{color:var(--text-2);font-size:12px;line-height:1.2;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--text-2);font-weight:700;font-size:13px}
+td .pill{font-size:12px;padding:2px 8px}
+td button{font:inherit;font-size:13px;border:1px solid var(--btn);color:var(--btn);background:var(--card);border-radius:999px;padding:3px 10px;cursor:pointer}
+.steps{display:grid;gap:10px;counter-reset:s;padding:0;list-style:none}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 12px 52px;position:relative}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:var(--on-navy);display:grid;place-items:center;font-weight:700;font-size:14px}
+.steps b{color:var(--navy)}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius);padding:12px 14px}
+.note ul{margin:6px 0 0;padding-left:20px}
+.who{display:grid;gap:10px}
+.who div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.who b{color:var(--navy);display:block}
+footer{background:var(--card);border-top:1px solid var(--line);margin-top:36px}
+.foot-in{max-width:1100px;margin:0 auto;padding:20px 16px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;font-size:14px;color:var(--text-2)}
+.foot-in img{height:40px;display:block}
+.btn{display:inline-block;background:var(--btn);color:var(--on-navy);border-radius:999px;padding:9px 18px;text-decoration:none;font-weight:700}
+@media (min-width:760px){
+  .hero h1{font-size:44px}
+  .qs{grid-template-columns:repeat(3,1fr)}
+  .stage{grid-template-columns:1fr 340px}
+  .side{border-top:0;border-left:1px solid var(--line);max-height:640px;overflow:auto}
+  .who{grid-template-columns:repeat(3,1fr)}
+  .steps{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="https://obr.education/" target="_blank" rel="noopener"><img src="obr-logo-light.svg" alt="Образование без раници"></a>
+  <a class="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a>
+</div></header>
+
+<section class="hero"><div class="hero-in">
+  <span class="badge">Концептуално демо · примерни данни</span>
+  <h1>Отгоре</h1>
+  <p>Гледаме града от въздуха и търсим дървета, чиито клони стигат над покривите на училища и детски градини. Виждаме и къде е имало дърво, а вече няма.</p>
+</div></section>
+
+<main>
+  <div class="qs" role="group" aria-label="Въпрос">
+    <button class="q" data-mode="risk" aria-pressed="true"><span class="n">1</span><span><b>Може ли дърво да удари покрива на училището?</b><small>Клони над покрива и при вятър</small></span></button>
+    <button class="q" data-mode="gone" aria-pressed="false"><span class="n">2</span><span><b>Кои дървета изчезнаха?</b><small>И имаше ли разрешение за това</small></span></button>
+    <button class="q" data-mode="plan" aria-pressed="false"><span class="n">3</span><span><b>Къде да отидат първо екипите?</b><small>Списък по спешност за огледи</small></span></button>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar">
+      <span class="lbl" id="yl">Снимка от</span>
+      <span class="seg" role="group" aria-labelledby="yl">
+        <button data-year="2019" aria-pressed="false">2019</button>
+        <button data-year="2025" aria-pressed="true">2025</button>
+      </span>
+      <label class="wind" id="windbox"><span>Вятър</span>
+        <input type="range" id="wind" min="0" max="120" step="10" value="60">
+        <output id="windout">60 км/ч</output></label>
+    </div>
+    <div class="stage">
+      <div class="mapbox">
+        <canvas id="map" width="800" height="560" aria-label="Изглед отгоре на примерен квартал. Докосни дърво, за да видиш подробности."></canvas>
+        <div class="stamp" id="stamp">Примерен квартал · 2025</div>
+      </div>
+      <div class="side" id="side" aria-live="polite"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <h2>Как би работило с истински данни</h2>
+  <ol class="steps">
+    <li><b>Снимки отгоре.</b> Ортофото карти на София от различни години. Отворени набори има при <a href="https://sofiaplan.bg/" target="_blank" rel="noopener">Софияплан</a>. Нови сателитни снимки се търсят например с <a href="https://www.watched.earth/" target="_blank" rel="noopener">watched.earth</a>.</li>
+    <li><b>Покриви.</b> Очертания на училищата и детските градини от кадастъра или от OpenStreetMap, с височина на сградата.</li>
+    <li><b>Дървета.</b> Модел за компютърно зрение открива короните и казва дали са широколистни или иглолистни. Софияплан е правил такъв опит през 2021 г. Видове и размери може да добавим от гражданската карта „ЕдноДърво“.</li>
+    <li><b>Разрешения.</b> Изчезналите дървета сравняваме с регистрите на районните администрации за отсичане и кастрене.</li>
+  </ol>
+
+  <h2>За кого е</h2>
+  <div class="who">
+    <div><b>Столична община и районите</b>Карта за огледи, подрязване и превантивна грижа за дърветата.</div>
+    <div><b>Училища, детски градини, етажни собствености</b>Ясен отговор за собствения двор и покрив.</div>
+    <div><b>Граждани и фирми за озеленяване</b>Къде дърво е отсечено без нужда и къде има нужда от грижа.</div>
+  </div>
+
+  <h2>Какво не е истинско</h2>
+  <div class="note">
+    Това е проба, а не готов продукт. Целта е да видим дали отговорите са полезни.
+    <ul>
+      <li>Кварталът, сградите, дърветата и разрешенията са измислени.</li>
+      <li>„Снимката“ е нарисувана с код, а не заснета.</li>
+      <li>Рискът е смятан по просто правило: колко клонът стига над покрива, колко се люлее при вятър и колко е високо дървото. Не е оценка на специалист.</li>
+    </ul>
+  </div>
+</main>
+
+<footer><div class="foot-in">
+  <a href="https://obr.education/" target="_blank" rel="noopener"><img src="obr-logo.svg" alt="Образование без раници"></a>
+  <span>Идея от екипа на ОбР · <a href="../">Всички проекти</a></span>
+  <a class="btn" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Подкрепи ОбР</a>
+</div></footer>
+
+<script>
+(function () {
+  'use strict';
+  var css = getComputedStyle(document.documentElement);
+  function v(n) { return css.getPropertyValue(n).trim(); }
+  var C = { high: v('--risk-high'), mid: v('--risk-mid'), near: v('--risk-near'), ok: v('--green'),
+    gone: v('--gone'), roof: v('--accent'), navy: v('--navy'), white: v('--on-navy') };
+  // Цветове на „снимката“ (рисунка, не интерфейс)
+  var P = { grass19: '#6f8a4a', grass25: '#7a8f52', road: '#8d8f93', walk: '#b9b5aa', roof: '#9a948c',
+    roofSchool: '#b5643c', ridge: 'rgba(0,0,0,.18)', shadow: 'rgba(0,0,0,.28)',
+    broad: ['#4f7d34', '#2f5a22'], conifer: ['#2d5a3a', '#183a26'] };
+
+  /* ---------- Примерни данни (измислени) ---------- */
+  // Мащаб: метри. Изгледът е 200 × 140 м.
+  var W = 200, H = 140;
+  var SITES = [
+    { id: 'u', name: 'Училище „Примерно“', kind: 'училище', x: 20, y: 22, w: 62, h: 26, hgt: 14, weight: 1.5 },
+    { id: 'g', name: 'Детска градина „Звездица“', kind: 'детска градина', x: 120, y: 82, w: 44, h: 22, hgt: 7, weight: 1.6 },
+    { id: 'b', name: 'Блок с вътрешен двор', kind: 'етажна собственост', x: 112, y: 14, w: 70, h: 14, hgt: 24, weight: 1.0 }
+  ];
+  var OTHER = [ { x: 112, y: 28, w: 14, h: 34 }, { x: 168, y: 28, w: 14, h: 34 }, { x: 20, y: 96, w: 30, h: 30 }, { x: 60, y: 104, w: 34, h: 18 } ];
+  var ROADS = [ { x: 0, y: 66, w: 200, h: 10 }, { x: 96, y: 0, w: 9, h: 140 } ];
+  // r19/r25: радиус на короната в м; h: височина в м; gone: няма го през 2025; permit: разрешение
+  var T = [
+    { id: 1, x: 18, y: 18, r19: 4.2, r25: 5.4, h: 17, t: 'b', sp: 'Липа' },
+    { id: 2, x: 40, y: 53, r19: 3.6, r25: 4.8, h: 15, t: 'b', sp: 'Явор' },
+    { id: 3, x: 58, y: 54, r19: 3.0, r25: 3.6, h: 9, t: 'c', sp: 'Смърч' },
+    { id: 4, x: 86, y: 30, r19: 4.6, r25: 6.0, h: 20, t: 'b', sp: 'Топола' },
+    { id: 5, x: 76, y: 56, r19: 2.8, r25: 3.4, h: 10, t: 'b', sp: 'Бреза' },
+    { id: 6, x: 10, y: 52, r19: 3.4, r25: 4.0, h: 12, t: 'b', sp: 'Ясен' },
+    { id: 7, x: 30, y: 12, r19: 3.0, r25: 3.8, h: 11, t: 'c', sp: 'Бор' },
+    { id: 8, x: 66, y: 14, r19: 3.8, r25: 0, h: 14, t: 'b', sp: 'Кестен', gone: true, permit: null },
+    { id: 9, x: 116, y: 78, r19: 3.8, r25: 5.0, h: 16, t: 'b', sp: 'Липа' },
+    { id: 10, x: 140, y: 109, r19: 3.2, r25: 4.2, h: 13, t: 'b', sp: 'Клен' },
+    { id: 11, x: 168, y: 92, r19: 3.4, r25: 4.4, h: 14, t: 'b', sp: 'Явор' },
+    { id: 12, x: 150, y: 76, r19: 2.6, r25: 3.0, h: 8, t: 'c', sp: 'Туя' },
+    { id: 13, x: 186, y: 118, r19: 4.0, r25: 0, h: 15, t: 'b', sp: 'Бряст', gone: true, permit: 'Заповед № 214/2022, суха корона' },
+    { id: 14, x: 128, y: 42, r19: 3.6, r25: 4.6, h: 15, t: 'b', sp: 'Орех' },
+    { id: 15, x: 148, y: 34, r19: 3.2, r25: 4.4, h: 18, t: 'b', sp: 'Топола' },
+    { id: 16, x: 160, y: 50, r19: 3.4, r25: 0, h: 13, t: 'b', sp: 'Черница', gone: true, permit: null },
+    { id: 17, x: 140, y: 56, r19: 2.6, r25: 3.0, h: 9, t: 'c', sp: 'Ела' },
+    { id: 18, x: 70, y: 88, r19: 3.8, r25: 4.4, h: 13, t: 'b', sp: 'Липа' },
+    { id: 19, x: 56, y: 132, r19: 3.4, r25: 4.0, h: 12, t: 'b', sp: 'Клен' },
+    { id: 20, x: 10, y: 84, r19: 3.0, r25: 3.6, h: 11, t: 'c', sp: 'Бор' },
+    { id: 21, x: 190, y: 40, r19: 3.6, r25: 4.6, h: 16, t: 'b', sp: 'Явор' },
+    { id: 22, x: 84, y: 120, r19: 3.2, r25: 0, h: 12, t: 'b', sp: 'Акация', gone: true, permit: 'Заповед № 87/2024, строеж' },
+    { id: 23, x: 112, y: 120, r19: 3.4, r25: 4.0, h: 12, t: 'b', sp: 'Ясен' },
+    { id: 24, x: 174, y: 72, r19: 2.4, r25: 3.6, h: 11, t: 'b', sp: 'Бреза' }
+  ];
+
+  /* ---------- Състояние ---------- */
+  var S = { mode: 'risk', year: 2025, wind: 60, sel: null };
+
+  /* ---------- Изчисления ---------- */
+  function rectDist(px, py, r) {
+    var dx = Math.max(r.x - px, 0, px - (r.x + r.w)), dy = Math.max(r.y - py, 0, py - (r.y + r.h));
+    return Math.hypot(dx, dy);
+  }
+  function radius(t, year) { return year === 2019 ? t.r19 : t.r25; }
+  // Колко се люлее короната при вятър (м). Просто правило: расте с височината и с квадрата на вятъра.
+  function sway(t, wind) { return t.h * 0.05 * Math.pow(wind / 100, 2) * (t.t === 'c' ? 0.6 : 1); }
+  function assess(t, year, wind) {
+    if (year === 2025 && t.gone) return null;
+    var best = null;
+    SITES.forEach(function (s) {
+      var d = rectDist(t.x, t.y, s), r = radius(t, year), sw = sway(t, wind);
+      var still = r - d, windy = r + sw - d;
+      var grow = (t.r25 - t.r19) / 6; // м на година
+      var cand = { site: s, d: d, still: still, windy: windy, grow: grow, r: r, sw: sw };
+      if (!best || windy > best.windy) best = cand;
+    });
+    var a = best, level;
+    var taller = t.h - a.site.hgt;
+    if (a.still > 1.5 || (a.windy > 0.5 && taller > 4)) level = 'high';
+    else if (a.windy > 0) level = 'mid';
+    else if (a.windy > -2.5) level = 'near';
+    else level = 'ok';
+    a.level = level; a.taller = taller;
+    a.score = (level === 'ok' ? 0 : (Math.max(a.windy, 0) + 1) * (1 + Math.max(taller, 0) / 10) * a.site.weight);
+    a.yearsTo = (a.windy <= 0 && a.grow > 0) ? Math.ceil(-a.windy / a.grow) : 0;
+    return a;
+  }
+  var LBL = { high: 'Висок риск', mid: 'Клони над покрива', near: 'Близо до покрива', ok: 'Няма риск' };
+  var PCL = { high: 'p-high', mid: 'p-mid', near: 'p-near', ok: 'p-ok' };
+  function m(x) { return x.toFixed(1).replace('.', ',') + ' м'; }
+
+  /* ---------- Рисуване ---------- */
+  var cv = document.getElementById('map'), ctx = cv.getContext('2d'), k = 4, noise = null;
+  function makeNoise() {
+    // зърнеста текстура като на снимка
+    var n = document.createElement('canvas'); n.width = n.height = 128;
+    var c = n.getContext('2d'), d = c.createImageData(128, 128), seed = 7;
+    for (var i = 0; i < d.data.length; i += 4) {
+      seed = (seed * 16807) % 2147483647; var g = seed % 255;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = g; d.data[i + 3] = 22;
+    }
+    c.putImageData(d, 0, 0); return n;
+  }
+  function resize() {
+    var w = cv.parentElement.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(w * H / W * dpr);
+    k = cv.width / W; draw();
+  }
+  function rect(r, col) { ctx.fillStyle = col; ctx.fillRect(r.x * k, r.y * k, r.w * k, r.h * k); }
+  function roofRect(r, col, hgt) {
+    ctx.fillStyle = P.shadow; ctx.fillRect((r.x + hgt * 0.12) * k, (r.y + hgt * 0.12) * k, r.w * k, r.h * k);
+    rect(r, col);
+    ctx.strokeStyle = P.ridge; ctx.lineWidth = Math.max(1, k * 0.4); ctx.beginPath();
+    if (r.w >= r.h) { ctx.moveTo(r.x * k, (r.y + r.h / 2) * k); ctx.lineTo((r.x + r.w) * k, (r.y + r.h / 2) * k); }
+    else { ctx.moveTo((r.x + r.w / 2) * k, r.y * k); ctx.lineTo((r.x + r.w / 2) * k, (r.y + r.h) * k); }
+    ctx.stroke();
+  }
+  function crown(t, r) {
+    var cx = t.x * k, cy = t.y * k, R = r * k, sh = t.h * 0.1 * k, col = t.t === 'c' ? P.conifer : P.broad;
+    ctx.fillStyle = P.shadow; ctx.beginPath(); ctx.arc(cx + sh, cy + sh, R, 0, 7); ctx.fill();
+    var g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.35, R * 0.1, cx, cy, R);
+    g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
+    ctx.fillStyle = g; ctx.beginPath();
+    var n = t.t === 'c' ? 14 : 9;
+    for (var i = 0; i <= n; i++) {
+      var a = i / n * Math.PI * 2, rr = R * (0.9 + 0.1 * Math.sin(i * 2.3 + t.id));
+      ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    }
+    ctx.fill();
+  }
+  function ring(t, r, col, dash, w) {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || Math.max(2, k * 0.6);
+    if (dash) ctx.setLineDash([k * 1.2, k * 0.9]);
+    ctx.beginPath(); ctx.arc(t.x * k, t.y * k, r * k, 0, 7); ctx.stroke(); ctx.restore();
+  }
+  function draw() {
+    var y = S.year;
+    ctx.fillStyle = y === 2019 ? P.grass19 : P.grass25; ctx.fillRect(0, 0, cv.width, cv.height);
+    ROADS.forEach(function (r) { rect({ x: r.x - 1.5, y: r.y - 1.5, w: r.w + 3, h: r.h + 3 }, P.walk); });
+    ROADS.forEach(function (r) { rect(r, P.road); });
+    OTHER.forEach(function (r) { roofRect(r, P.roof, 18); });
+    SITES.forEach(function (s) { roofRect(s, P.roofSchool, s.hgt); });
+    T.forEach(function (t) { var r = radius(t, y); if (r > 0) crown(t, r); });
+    if (!noise) noise = makeNoise();
+    ctx.fillStyle = ctx.createPattern(noise, 'repeat'); ctx.fillRect(0, 0, cv.width, cv.height);
+
+    // Слой с анализа
+    SITES.forEach(function (s) {
+      ctx.save(); ctx.strokeStyle = C.roof; ctx.lineWidth = Math.max(2, k * 0.5);
+      ctx.strokeRect(s.x * k, s.y * k, s.w * k, s.h * k); ctx.restore();
+    });
+    if (S.mode === 'gone') {
+      T.forEach(function (t) {
+        if (!t.gone) return;
+        if (y === 2025) ring(t, t.r19, C.gone, true);
+        else ring(t, t.r19 + 0.6, C.gone, true);
+        if (y === 2025) { // знак за „няма разрешение“
+          ctx.save(); ctx.fillStyle = t.permit ? C.white : C.gone; ctx.strokeStyle = C.white; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(t.x * k, t.y * k, k * 1.6, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = t.permit ? C.navy : C.white; ctx.font = 'bold ' + Math.round(k * 2.2) + 'px Lato,sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.permit ? '✓' : '?', t.x * k, t.y * k + 1);
+          ctx.restore();
+        }
+      });
+    } else {
+      T.forEach(function (t) {
+        var a = assess(t, y, S.wind); if (!a || a.level === 'ok') return;
+        var col = C[a.level];
+        ring(t, a.r, col, false);
+        if (a.sw > 0.2) ring(t, a.r + a.sw, col, true, Math.max(1, k * 0.3));
+      });
+    }
+    if (S.sel) {
+      var t = S.sel, r = Math.max(radius(t, y), t.r19);
+      ctx.save(); ctx.strokeStyle = C.white; ctx.lineWidth = Math.max(3, k * 0.8);
+      ctx.beginPath(); ctx.arc(t.x * k, t.y * k, (r + 1.6) * k, 0, 7); ctx.stroke(); ctx.restore();
+    }
+    // мащаб
+    ctx.save(); ctx.fillStyle = C.white; ctx.strokeStyle = C.white; ctx.lineWidth = 2;
+    var bx = cv.width - 26 * k, by = cv.height - 6 * k;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 20 * k, by); ctx.stroke();
+    ctx.font = Math.round(Math.max(11, k * 2.6)) + 'px Lato,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('20 м', bx + 10 * k, by - k * 1.2); ctx.restore();
+    document.getElementById('stamp').textContent = 'Примерен квартал · ' + y;
+  }
+
+  /* ---------- Странично поле ---------- */
+  var side = document.getElementById('side');
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function riskList() {
+    return T.map(function (t) { return { t: t, a: assess(t, 2025, S.wind) }; })
+      .filter(function (o) { return o.a && o.a.level !== 'ok'; })
+      .sort(function (p, q) { return q.a.score - p.a.score || q.a.windy - p.a.windy; });
+  }
+  function treeCard(t) {
+    var y = S.year, h = '<h3>Дърво № ' + t.id + ' · ' + esc(t.sp) + '</h3>';
+    var type = t.t === 'c' ? 'иглолистно' : 'широколистно';
+    if (t.gone && y === 2025) {
+      h += '<p><span class="pill p-high">Няма го на снимката от 2025</span></p>';
+      h += '<dl class="facts"><dt>През 2019</dt><dd>корона ' + m(t.r19 * 2) + ', височина около ' + t.h + ' м</dd>' +
+        '<dt>Разрешение</dt><dd>' + (t.permit ? esc(t.permit) : 'не е намерено в регистъра') + '</dd></dl>';
+      h += '<p class="reco">' + (t.permit ? 'Има разрешение. Провери дали е засадено ново дърво на мястото.' :
+        'Няма разрешение в регистъра. Сигнал до районната администрация за проверка.') + '</p>';
+      return h;
+    }
+    var a = assess(t, y, S.wind);
+    h += '<p><span class="pill ' + PCL[a.level] + '">' + LBL[a.level] + '</span></p>';
+    h += '<dl class="facts"><dt>Вид</dt><dd>' + type + '</dd><dt>Височина</dt><dd>около ' + t.h + ' м</dd>' +
+      '<dt>Корона</dt><dd>' + m(a.r * 2) + (y === 2025 ? ' (2019: ' + m(t.r19 * 2) + ')' : '') + '</dd>' +
+      '<dt>Най-близо до</dt><dd>' + esc(a.site.name) + ' (' + a.site.hgt + ' м)</dd>' +
+      '<dt>Без вятър</dt><dd>' + (a.still > 0 ? 'клоните са ' + m(a.still) + ' над покрива' : m(-a.still) + ' до покрива') + '</dd>' +
+      '<dt>При ' + S.wind + ' км/ч</dt><dd>' + (a.windy > 0 ? 'стигат ' + m(a.windy) + ' над покрива' : m(-a.windy) + ' до покрива') + '</dd></dl>';
+    var r;
+    if (a.level === 'high') r = 'Оглед скоро. Подрязване на клоните над покрива' + (a.taller > 4 ? '; дървото е с ' + Math.round(a.taller) + ' м по-високо от сградата.' : '.');
+    else if (a.level === 'mid') r = 'Планово подрязване. Проверка на керемидите и улуците след силен вятър.';
+    else if (a.level === 'near') r = a.yearsTo ? 'Расте с около ' + m(a.grow) + ' на година. Ще стигне покрива след около ' + a.yearsTo + (a.yearsTo === 1 ? ' година.' : ' години.') : 'Да се наблюдава.';
+    else r = 'Не е нужно действие.';
+    return h + '<p class="reco">' + r + '</p>';
+  }
+  function renderSide() {
+    var h = '';
+    if (S.mode === 'risk') {
+      var L = riskList(), c = { high: 0, mid: 0, near: 0 };
+      L.forEach(function (o) { c[o.a.level]++; });
+      if (S.sel && !(S.sel.gone && S.year === 2025)) h = treeCard(S.sel) + '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">';
+      h += '<h3>' + (S.sel ? 'Целият квартал' : 'Дървета до покривите') + '</h3>';
+      h += '<div class="summary"><div><b>' + c.high + '</b><small>висок риск</small></div><div><b>' + c.mid +
+        '</b><small>клони над покрива</small></div><div><b>' + c.near + '</b><small>близо до покрива</small></div></div>';
+      h += '<p class="lbl">При вятър ' + S.wind + ' км/ч, снимка от 2025. Плъзни „Вятър“, за да видиш как се променя. Докосни дърво за подробности.</p>';
+    } else if (S.mode === 'gone') {
+      var G = T.filter(function (t) { return t.gone; });
+      if (S.sel && S.sel.gone) h = treeCard(S.sel) + '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">';
+      h += '<h3>Изчезнали дървета 2019 → 2025</h3><p>Има ги на снимката от 2019, но ги няма на тази от 2025: <b>' + G.length + '</b>. ' +
+        'Без разрешение в регистъра: <b>' + G.filter(function (t) { return !t.permit; }).length + '</b>.</p>';
+      h += '<table><tr><th>№</th><th>Дърво</th><th>Разрешение</th><th></th></tr>' + G.map(function (t) {
+        return '<tr><td>' + t.id + '</td><td>' + esc(t.sp) + '</td><td>' + (t.permit ? 'има' : '<b>няма</b>') +
+          '</td><td><button data-t="' + t.id + '">Покажи</button></td></tr>';
+      }).join('') + '</table>';
+      h += '<p class="lbl">Смени снимката на 2019, за да видиш дърветата, които са били там.</p>';
+    } else {
+      var Q = riskList();
+      if (S.sel && !(S.sel.gone && S.year === 2025)) h = treeCard(S.sel) + '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">';
+      h += '<h3>План за огледи</h3><p class="lbl">Подредено по спешност: колко клонът стига над покрива, колко е високо дървото и дали сградата е за малки деца.</p>';
+      h += '<table><tr><th>#</th><th>Къде</th><th>Риск</th><th></th></tr>' + Q.map(function (o, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(o.a.site.name) + '<br><small>№ ' + o.t.id + ', ' + esc(o.t.sp) + '</small></td><td><span class="pill ' +
+          PCL[o.a.level] + '">' + LBL[o.a.level] + '</span></td><td><button data-t="' + o.t.id + '">Покажи</button></td></tr>';
+      }).join('') + '</table>';
+    }
+    side.innerHTML = h;
+  }
+  function renderLegend() {
+    var L = document.getElementById('legend');
+    L.innerHTML = S.mode === 'gone'
+      ? '<span><i class="l-roof"></i>Училище, детска градина, блок</span><span><i class="l-gone"></i>Изчезнало дърво</span><span>✓ има разрешение · ? няма в регистъра</span>'
+      : '<span><i class="l-roof"></i>Училище, детска градина, блок</span><span><i class="l-high"></i>Висок риск</span><span><i class="l-mid"></i>Клони над покрива</span><span><i class="l-near"></i>Близо до покрива</span><span>Пунктир: люлеене при вятър</span>';
+  }
+  function render() { draw(); renderSide(); renderLegend(); }
+
+  /* ---------- Действия ---------- */
+  document.querySelectorAll('.q').forEach(function (b) {
+    b.addEventListener('click', function () {
+      S.mode = b.dataset.mode; S.sel = null;
+      document.querySelectorAll('.q').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      if (S.mode !== 'gone') setYear(2025, true);
+      document.getElementById('windbox').style.display = S.mode === 'gone' ? 'none' : '';
+      render();
+    });
+  });
+  function setYear(y, quiet) {
+    S.year = y;
+    document.querySelectorAll('[data-year]').forEach(function (x) { x.setAttribute('aria-pressed', +x.dataset.year === y ? 'true' : 'false'); });
+    if (!quiet) render();
+  }
+  document.querySelectorAll('[data-year]').forEach(function (b) { b.addEventListener('click', function () { setYear(+b.dataset.year); }); });
+  var wi = document.getElementById('wind'), wo = document.getElementById('windout');
+  wi.addEventListener('input', function () { S.wind = +wi.value; wo.textContent = S.wind + ' км/ч'; render(); });
+  side.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-t]'); if (!b) return;
+    S.sel = T.filter(function (t) { return t.id === +b.dataset.t; })[0];
+    render(); cv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  cv.addEventListener('click', function (e) {
+    var b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
+    var best = null, bd = 1e9;
+    T.forEach(function (t) {
+      var r = Math.max(radius(t, S.year), t.gone ? t.r19 : 0), d = Math.hypot(t.x - x, t.y - y);
+      if (d < r + 3 && d < bd) { bd = d; best = t; }
+    });
+    S.sel = best; render();
+    if (best && window.innerWidth < 760) side.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  window.addEventListener('resize', resize);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
+  resize(); renderSide(); renderLegend();
+})();
+</script>
+<script src="../ai-note.js" defer></script>
+<script src="../consent.js" defer></script>
+</body>
+</html>
