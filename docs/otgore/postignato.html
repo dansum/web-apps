@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отгоре – какво постигнахме и какво още не</title>
+<meta name="description" content="Пробата „Отгоре“: докъде стигнахме с откриването на дървета, които застрашават покривите на училища и детски градини, и какво още липсва.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:'Lato';src:url('fonts/lato-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Lato';src:url('fonts/lato-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{
+  --navy:#0A2A66;--accent:#FA961E;--teal:#14BF96;--green:#3CB44B;--blue:#28AAE1;
+  --text:#333333;--text-2:#666666;--bg:#F7F7F7;--card:#FFFFFF;--line:#E6E6E6;
+  --link:#0B7A60;--btn:#267A34;--orange-text:#C76A00;--on-navy:#FFFFFF;--on-navy-2:#C9D4E8;
+  --look:#B3261E;--tree:#7CFC8A;--kg:#FA961E;--school:#28AAE1;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:'Lato',system-ui,sans-serif;color:var(--text);background:var(--bg);line-height:1.5;font-size:16px}
+a{color:var(--link)}
+header.top{background:var(--navy);color:var(--on-navy)}
+.top-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand img{height:34px;display:block}
+.top a.donate{color:var(--on-navy);border:1px solid var(--on-navy-2);border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.hero{background:var(--navy);color:var(--on-navy);padding:8px 16px 24px}
+.hero-in{max-width:1100px;margin:0 auto}
+.hero h1{margin:6px 0 6px;font-size:32px;line-height:1.15}
+.hero p{margin:0;color:var(--on-navy-2);max-width:700px}
+.badge{display:inline-block;background:var(--accent);color:var(--navy);font-weight:700;font-size:13px;border-radius:999px;padding:3px 10px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h2{color:var(--navy);font-size:22px;margin:30px 0 10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--card);color:var(--text);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--btn);color:var(--on-navy);font-weight:700}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+.chk input{accent-color:var(--btn);width:18px;height:18px}
+.stage{display:grid;grid-template-columns:1fr}
+#map{height:62vh;min-height:340px;max-height:640px;background:var(--navy)}
+.side{padding:14px;border-top:1px solid var(--line)}
+.side h3{margin:0 0 4px;color:var(--navy);font-size:18px}
+.side p{margin:6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--text-2);padding:10px 14px;border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+.l-school{border:2px solid var(--school)}.l-kg{border:2px solid var(--kg)}.l-tree{background:var(--tree);border-radius:50%!important;border:1px solid var(--navy)}
+.l-loss{background:var(--look)}
+.pill{display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--on-navy)}
+.p-look{background:var(--look)}.p-green{background:var(--btn)}.p-none{background:var(--text-2)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px;margin:8px 0}
+.facts dt{color:var(--text-2)}.facts dd{margin:0;font-weight:700}
+.reco{background:var(--bg);border-left:4px solid var(--accent);padding:8px 10px;border-radius:6px;font-size:15px}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.list li{border-top:1px solid var(--line)}
+.list button{display:flex;width:100%;justify-content:space-between;gap:8px;align-items:center;text-align:left;font:inherit;font-size:14px;background:none;border:0;padding:8px 2px;cursor:pointer;color:var(--text)}
+.list button small{display:block;color:var(--text-2);font-size:12px}
+.list button[aria-current="true"]{background:var(--bg)}
+.back{font:inherit;font-size:14px;border:1px solid var(--btn);color:var(--btn);background:var(--card);border-radius:999px;padding:4px 12px;cursor:pointer;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.kpis b{display:block;font-size:28px;color:var(--navy);line-height:1.1}
+.kpis small{color:var(--text-2)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.cmp img{display:block;width:100%;height:auto;image-rendering:auto}
+.cmp figcaption{font-size:13px;color:var(--text-2);padding:6px 10px}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius);padding:12px 14px}
+.note p{margin:6px 0}
+.steps{display:grid;gap:10px;counter-reset:s;padding:0;list-style:none}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 12px 52px;position:relative}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:var(--on-navy);display:grid;place-items:center;font-weight:700;font-size:14px}
+.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--text-2);font-size:13px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-block;background:var(--btn);color:var(--on-navy);border-radius:999px;padding:9px 18px;text-decoration:none;font-weight:700}
+footer{background:var(--card);border-top:1px solid var(--line);margin-top:36px}
+.foot-in{max-width:1100px;margin:0 auto;padding:20px 16px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;font-size:14px;color:var(--text-2)}
+.foot-in img{height:40px;display:block}
+.leaflet-container{font-family:'Lato',system-ui,sans-serif}
+@media (min-width:760px){
+  .hero h1{font-size:42px}
+  .stage{grid-template-columns:1fr 340px}
+  .side{border-top:0;border-left:1px solid var(--line);max-height:640px;overflow:auto}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .steps{grid-template-columns:repeat(2,1fr)}
+}
+.st{display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--on-navy)}
+.s-ok{background:var(--btn)}.s-part{background:var(--orange-text)}.s-no{background:var(--look)}
+.lead{font-size:18px}
+ul.plain{margin:0;padding-left:20px}ul.plain li{margin:4px 0}
+td:first-child{font-weight:700;color:var(--navy)}
+</style>
+<link rel="stylesheet" href="dfg.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="dfg" href="https://data-for-good.bg/" target="_blank" rel="noopener" aria-label="Данни за добро"><span class="r"><b>данни</b><span>Образование</span></span><span class="r"><b>за</b><span>Демокрация и</span></span><span class="r g"><b>добро</b><span>Околна среда</span></span></a>
+  <a class="support" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи</a>
+</div></header>
+
+<section class="hero"><div class="hero-in">
+  <span class="badge">Отгоре · докъде стигнахме</span>
+  <h1>Какво постигнахме и какво още не</h1>
+  <p>Целта е да откриваме клони, които трият покривите на училища и детски градини или могат да съборят керемиди при силен вятър. Общината да получи карта на рисковите места за огледи, подрязване и грижа за дърветата.</p>
+</div></section>
+
+<main>
+  <h2>Накратко</h2>
+  <div class="note">
+    <p class="lead"><b>Пробата показва къде да се гледа. Още не показва къде има риск.</b></p>
+    <p>Цялата верига работи: снимки → сгради → анализ → карта. Безплатните сателитни снимки обаче са твърде груби. Клон над покрив не се вижда на тях.</p>
+  </div>
+
+  <h2>Целта и днешният резултат</h2>
+  <div class="tbl"><table>
+    <tr><th>Какво искаме</th><th>Какво прави пробата днес</th><th>Състояние</th></tr>
+    <tr><td>Клони, които трият покрива</td><td>Не вижда клони. Едно квадратче на снимката е 10 × 10 м. Цяло дърво е едно-две квадратчета.</td><td><span class="st s-no">Още не</span></td></tr>
+    <tr><td>Керемиди при силен вятър</td><td>Правилото с вятъра е само в примера с измислени данни. За Варна няма височини на дърветата, а без тях не може да се смята.</td><td><span class="st s-no">Още не</span></td></tr>
+    <tr><td>Карта на рисковите места</td><td>Карта на 22 училища и детски градини в центъра на Варна. 4 са „Да се огледа“ по сигнали: дърво до стената, много зеленина около сградата, изчезнала зеленина.</td><td><span class="st s-part">Отчасти</span></td></tr>
+    <tr><td>Планиране на огледи</td><td>Списък на сградите, подреден по сигнал. Помага да се избере откъде да започне огледът.</td><td><span class="st s-part">Отчасти</span></td></tr>
+    <tr><td>Подрязване и превантивна грижа</td><td>Няма кое дърво, кой клон и колко да се подреже.</td><td><span class="st s-no">Още не</span></td></tr>
+    <tr><td>Изчезнали дървета</td><td>Слой „изчезнала зеленина“ 2018 → 2025. Груб е и има шум, но показва посоката.</td><td><span class="st s-part">Отчасти</span></td></tr>
+  </table></div>
+
+  <h2>Какво вече работи</h2>
+  <div class="note"><ul class="plain">
+    <li><b>Истински снимки.</b> От 267 летни сателитни снимки на Варна избрахме две без облаци: 26.08.2018 и 21.08.2025.</li>
+    <li><b>Отворени данни.</b> 22 сгради на училища и детски градини, 217 дървета и 167 редици дървета от OpenStreetMap.</li>
+    <li><b>Анализ по сграда.</b> Дървета до 5 м от стената, зеленина в пояс 12 м, изчезнала зеленина.</li>
+    <li><b>Карта в браузъра.</b> Работи и на телефон, без инсталиране.</li>
+    <li><b>Може да се повтори.</b> Скриптовете са в хранилището. Може да се пуснат за друг град или квартал.</li>
+    <li><b>Ясен образ на крайния отговор.</b> <a href="primer.html">Пример с измислени данни</a>: риск при вятър, изчезнали дървета с разрешение или без, план за огледи.</li>
+  </ul></div>
+
+  <h2>Какво липсва</h2>
+  <div class="tbl"><table>
+    <tr><th>Липсва</th><th>Откъде</th><th>Защо</th></tr>
+    <tr><td>Ортофото 10–20 см от две години</td><td>Общината или Агенцията по геодезия, картография и кадастър</td><td>Вижда се всяка корона и дали е над покрива.</td></tr>
+    <tr><td>Височина на дърветата и покривите</td><td>Лазерно заснемане (LiDAR) или модел от двойки снимки</td><td>Рискът при вятър зависи от това колко по-високо е дървото от сградата.</td></tr>
+    <tr><td>Модел за откриване на корони</td><td>Готов модел с отворен код или опитът на Софияплан от 2021 г.</td><td>Намира дърветата сам, без ръчно картиране.</td></tr>
+    <tr><td>Регистър на разрешенията</td><td>Районните администрации</td><td>Да кажем дали изчезнало дърво е отсечено законно.</td></tr>
+    <tr><td>Проверка на място</td><td>10–20 обекта, заедно с района или училищата</td><td>Да знаем колко често моделът греши, преди общината да разчита на него.</td></tr>
+    <tr><td>Изход за общината</td><td>Таблица и файл за ГИС</td><td>Обект, дърво, колко е над покрива, спешност. Влиза направо в плана за огледи.</td></tr>
+  </table></div>
+
+  <h2>Следваща стъпка: пилот</h2>
+  <ol class="steps">
+    <li><b>Данни.</b> Искаме ортофото от общината за 10 училища и детски градини в центъра на Варна.</li>
+    <li><b>Анализ.</b> Откриваме короните и мерим колко стигат над покрива.</li>
+    <li><b>Проверка на място.</b> Отиваме на всеки обект и отбелязваме кое е вярно.</li>
+    <li><b>Резултат.</b> Казваме колко от сигналите са били верни. Тази цифра отговаря дали картата е полезна за общината.</li>
+  </ol>
+
+  <h2>Отворени въпроси</h2>
+  <div class="note"><ul class="plain">
+    <li>Кой в общината ще ползва картата и в какъв вид я иска?</li>
+    <li>Можем ли да получим ортофото и регистрите за отсичане?</li>
+    <li>Варна, София или друг град за пилота?</li>
+  </ul></div>
+
+  <p style="margin-top:24px"><a class="btn" href="./">Към пробата за Варна</a></p>
+</main>
+
+<footer><div class="foot-in">
+  <a class="dfg" href="https://data-for-good.bg/" target="_blank" rel="noopener" aria-label="Данни за добро"><span class="r"><b>данни</b><span>Образование</span></span><span class="r"><b>за</b><span>Демокрация и</span></span><span class="r g"><b>добро</b><span>Околна среда</span></span></a>
+  <span>Проект на „Данни за добро“ · <a href="./">Пробата за Варна</a> · <a href="../">Всички проекти</a></span>
+  <a class="btn" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи „Данни за добро“</a>
+</div></footer>
+
+<script src="../ai-note.js" defer></script>
+<script src="../consent.js" defer></script>
+</body>
+</html>
