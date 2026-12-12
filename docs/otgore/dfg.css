@@ -9,3 +9,9 @@ header.top{background:var(--dfg-bg)!important;color:var(--dfg-ink)!important;bor
 .top a.support{color:var(--dfg-blue);border:2px solid var(--dfg-blue);border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
 footer .dfg{width:200px}
 @media (max-width:380px){.dfg .r span{display:none}}
+/* Навигация между страниците */
+nav.snav{background:var(--navy)}
+.snav-in{max-width:1100px;margin:0 auto;padding:8px 4px 0;display:flex;flex-wrap:wrap;gap:4px}
+.snav a{color:var(--on-navy);text-decoration:none;padding:6px 12px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.snav a:hover{text-decoration:underline}
+.snav a[aria-current="page"]{background:var(--on-navy);color:var(--navy)}
