@@ -2713,17 +2713,21 @@ window.KOREN = window.KOREN || {};
     "history.g10.ww2": "history", "history.g10.bulgaria-ww2": "history", "history.g10.totalitarian": "history",
     "history.g10.socialist-bulgaria": "history", "history.g8.colonial": "history",
     "history.revival.april-uprising": "history", "society.g4.april-uprising": "history",
-    "philosophy.g8.mental-health": "care", "it.g4.help": "care", "chemistry.society.drugs": "care",
+    "philosophy.g8.mental-health": "care", "it.g4.help": "care", "chemistry.society.drugs": "care", "bulgarian.g7.work-nerazdelni": "loss",
     "nature.g4.harmful-habits": "care", "biology.g8.risk": "care"
   };
   function sensitiveNote(id) {
     var kind = SENSITIVE.hasOwnProperty(id) ? SENSITIVE[id] : "";
     if (!kind) return "";
-    var body = kind === "history"
+    var line = '<a href="tel:116111"><b>116 111</b></a>';
+    var body = kind === "loss"
+      ? "<p>В тази балада има самоубийство. Смъртта на героите е трагедия, а не изход. В живота винаги има помощ, дори когато ти се струва, че няма.</p>" +
+        "<p>Ако ти е тежко или се тревожиш за приятел, говори с възрастен, на когото имаш доверие. Можеш и да се обадиш на Националната телефонна линия за деца: " + line + ". Безплатно е.</p>"
+      : kind === "history"
       ? "<p>Темата е тежка: става дума за страданието и смъртта на много хора. Изкуственият интелект може да сгреши дата, число или име. " +
         "Провери в учебника или попитай учител.</p><p>Ако темата те натъжи, поговори с възрастен, на когото имаш доверие.</p>"
       : "<p>Темата е лична и важна. Изкуственият интелект може да сгреши. Той не заменя разговора с родител, учител, психолог или лекар.</p>" +
-        '<p>Ако ти е тежко, обади се на Националната телефонна линия за деца: <a href="tel:116111"><b>116 111</b></a>. Безплатно е.</p>';
+        '<p>Ако ти е тежко, обади се на Националната телефонна линия за деца: ' + line + ". Безплатно е.</p>";
     return '<aside class="ai-warn" role="note" aria-label="Направено с изкуствен интелект">' +
       '<p class="ai-warn-title"><span aria-hidden="true">🤖</span> Урокът и задачите са направени от изкуствен интелект</p>' + body + "</aside>";
   }
