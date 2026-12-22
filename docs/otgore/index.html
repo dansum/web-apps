@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Отгоре: повече дървета за добър живот; по-малко риск за сгради</title>
 <meta name="description" content="Проба с истински сателитни снимки и отворени данни: дървета и зеленина около училища, детски градини, болници и обществени сгради в центъра на Бяла, Варна и София, 2018 и 2025.">
+<!-- og --><meta property="og:type" content="website"><meta property="og:locale" content="bg_BG"><meta property="og:title" content="Отгоре: повече дървета за добър живот; по-малко риск за сгради"><meta property="og:description" content="Проба с истински сателитни снимки и отворени данни: дървета и зеленина около училища, детски градини, болници и обществени сгради в центъра на Бяла, Варна и София, 2018 и 2025."><meta property="og:url" content="https://dansum.github.io/web-apps/otgore/"><meta property="og:image" content="https://dansum.github.io/web-apps/otgore/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><!-- /og -->
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <style>
@@ -40,7 +41,7 @@ h2{color:var(--navy);font-size:22px;margin:30px 0 10px}
 .chk{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
 .chk input{accent-color:var(--btn);width:18px;height:18px}
 .stage{display:grid;grid-template-columns:1fr}
-#map{height:62vh;min-height:340px;max-height:640px;background:var(--navy)}
+#map{height:max(270px,68vw);background:var(--navy)}
 .side{padding:14px;border-top:1px solid var(--line)}
 .side h3{margin:0 0 4px;color:var(--navy);font-size:18px}
 .side p{margin:6px 0}
@@ -49,7 +50,7 @@ h2{color:var(--navy);font-size:22px;margin:30px 0 10px}
 .l-school{border:2px solid var(--school)}.l-kg{border:2px solid var(--kg)}.l-tree{background:var(--tree);border-radius:50%!important;border:1px solid var(--navy)}
 .l-loss{background:var(--look)}
 .pill{display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--on-navy)}
-.p-look{background:var(--look)}.p-green{background:var(--btn)}.p-none{background:var(--text-2)}
+.p-branch{background:var(--look)}.p-lost{background:var(--accent);color:var(--navy)}.p-green{background:var(--btn)}.p-none{background:var(--text-2)}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px;margin:8px 0}
 .facts dt{color:var(--text-2)}.facts dd{margin:0;font-weight:700}
 .reco{background:var(--bg);border-left:4px solid var(--accent);padding:8px 10px;border-radius:6px;font-size:15px}
@@ -84,8 +85,9 @@ footer{background:var(--card);border-top:1px solid var(--line);margin-top:36px}
 .leaflet-container{font-family:'Lato',system-ui,sans-serif}
 @media (min-width:760px){
   .hero h1{font-size:42px}
-  .stage{grid-template-columns:1fr 340px}
-  .side{border-top:0;border-left:1px solid var(--line);max-height:640px;overflow:auto}
+  #map{height:600px}
+  .stage{grid-template-columns:1fr 360px}
+  .side{border-top:0;border-left:1px solid var(--line);max-height:600px;overflow:auto}
   .kpis{grid-template-columns:repeat(4,1fr)}
   .steps{grid-template-columns:repeat(2,1fr)}
 }
@@ -113,6 +115,21 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
 .hseg button .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0;border:2px solid currentColor}
 .l-hosp{border:2px solid var(--hosp)}.l-pub{border:2px solid var(--pub);background:var(--navy)}
 .empty{color:var(--text-2);font-size:14px}
+.find{flex:1 1 220px;display:grid;gap:2px;font-size:13px;color:var(--text-2)}
+.find input{font:inherit;font-size:16px;color:var(--text);border:1px solid var(--text-2);border-radius:999px;padding:8px 14px;width:100%;min-height:42px}
+.maperr{margin:0;padding:10px 14px;background:var(--bg);border-top:1px solid var(--line);font-size:14px}
+.skip{position:absolute;left:-9999px}.skip:focus{position:static;display:inline-block;padding:8px 14px;font-weight:700}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.side h3:focus{outline:none}
+.list .why{color:var(--text);font-size:13px}
+details.how{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-top:30px}
+details.how summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:20px}
+.letter{width:100%;font:inherit;font-size:15px;min-height:190px;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text)}
+button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
+.tour .links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.tour .links a{border:1px solid var(--link);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;font-weight:700}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid var(--navy)}
+.hero-grid>*,.ctrls>*{min-width:0}
+@media (max-width:759px){.hero h1{font-size:25px}.hero .hide-m{display:none}.hero-grid{gap:12px}.hero{padding-bottom:14px}.hseg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.hseg button{flex:none}main{padding-top:10px}}
 @media (min-width:860px){.hero-grid{grid-template-columns:1fr 380px;align-items:center}}
 </style>
 <link rel="stylesheet" href="dfg.css">
@@ -122,13 +139,13 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
   <a class="dfg" href="https://data-for-good.bg/" target="_blank" rel="noopener" aria-label="Данни за добро"><span class="r"><b>данни</b><span>Образование</span></span><span class="r"><b>за</b><span>Демокрация и</span></span><span class="r g"><b>добро</b><span>Околна среда</span></span></a>
   <a class="support" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи</a>
 </div></header>
-<nav class="snav" aria-label="Страници"><div class="snav-in"><a href="./" aria-current="page">Начална</a><a href="./#demo">Демо</a><a href="sgradi.html">10 сгради</a><a href="primer.html">Подробен пример</a><a href="deca.html">Деца</a><a href="stroezh.html">Строеж</a><a href="zelenina.html">Зеленина</a><a href="postignato.html">Напредък</a></div></nav>
+<nav class="snav" aria-label="Страници"><div class="snav-in"><a href="./" aria-current="page">Начална</a><a href="./#demo">Демо</a><a href="sgradi.html">10 сгради</a><a href="primer.html">Подробен пример</a><a href="deca.html">Деца</a><a href="stroezh.html">Строеж</a><a href="zelenina.html">Зеленина</a><a href="ogledi.html">Огледи</a><a href="postignato.html">Напредък</a><a href="versii.html">Версии</a></div></nav>
 
 <section class="hero"><div class="hero-in hero-grid">
   <div>
     <span class="badge">Проба · истински снимки и отворени данни</span>
     <h1>Отгоре: повече дървета за добър живот; по-малко риск за сгради</h1>
-    <p>Има ли дървета до покривите на училища, детски градини, болници и обществени сгради? Къде зеленината е намаляла от 2018 до 2025 г.? Гледаме истински сателитни снимки и отворена карта.</p>
+    <p class="hide-m">Има ли дървета до покривите на училища, детски градини, болници и обществени сгради? Къде зеленината е намаляла от 2018 до 2025 г.? Гледаме истински сателитни снимки и отворена карта.</p>
   </div>
   <div class="ctrls">
     <div><span class="ctrl-l" id="cl">Център на</span>
@@ -144,13 +161,14 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
         <button data-kind="hospital" aria-pressed="true">Болници</button>
         <button data-kind="public" aria-pressed="true">Обществени сгради</button>
       </div></div>
-    <div><button class="demo-btn" id="demoBtn" type="button">▶ Демо: разходка за 1 минута</button></div>
+    <div><button class="demo-btn" id="demoBtn" type="button">▶ Демо за 1 минута</button></div>
   </div>
 </div></section>
 
 <main>
   <div class="panel">
     <div class="toolbar">
+      <label class="find" for="q">Намери училище, детска градина или адрес<input type="search" id="q" autocomplete="off" placeholder="напр. Моят свят"></label>
       <span class="seg" role="group" aria-label="Снимка">
         <button data-layer="s25" aria-pressed="true">Сателит 2025</button>
         <button data-layer="s18" aria-pressed="false">Сателит 2018</button>
@@ -158,26 +176,39 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
       </span>
       <label class="chk"><input type="checkbox" id="loss"> Изчезнала зеленина</label>
     </div>
+    <a class="skip" href="#side">Прескочи картата към списъка</a>
     <div class="stage">
       <div id="map" role="region" aria-label="Карта"></div>
-      <div class="side" id="side" aria-live="polite"></div>
+      <div class="side" id="side" tabindex="-1"></div>
     </div>
+    <p class="maperr" id="maperr" hidden role="status"></p>
     <div class="legend">
-      <span><i class="l-school"></i>Училище</span><span><i class="l-kg"></i>Детска градина</span><span><i class="l-hosp"></i>Болница</span><span><i class="l-pub"></i>Обществена сграда</span>
+      <span><i class="dot" style="background:var(--look)"></i>Оглед на клони</span><span><i class="dot" style="background:var(--accent)"></i>Проверка на зеленина</span><span><i class="dot" style="background:var(--btn)"></i>Зелено до сградата</span><span><i class="dot" style="background:var(--text-2)"></i>Няма сигнал</span>
       <span><i class="l-tree"></i>Дърво в OpenStreetMap</span><span><i class="l-loss"></i>Зеленина през 2018, няма я през 2025</span>
     </div>
   </div>
 
-  <h2>Какво видяхме в <span class="cityn">Варна</span></h2>
+  <h2>Какво видяхме <span class="cityv">във Варна</span></h2>
   <div class="kpis" id="kpis"></div>
   <div class="note" style="margin-top:12px">
     <p><b>Главният извод: безплатната сателитна снимка е твърде груба.</b> Едно квадратче от нея е 10 × 10 м. Цяла корона на дърво е едно-две квадратчета. Клон над покрив не се вижда.</p>
     <p>Затова тук виждаме само сигнали: зеленина до сградата, картирано дърво до стената, зеленина, която е изчезнала. За истински отговор трябва ортофото снимка с квадратче 10–20 см. Такава има общината или Агенцията по геодезия, картография и кадастър.</p>
   </div>
 
-  <h2>Вятър в <span class="cityn">Варна</span></h2>
+  <h2>Вятър <span class="cityv">във Варна</span></h2>
   <div class="kpis windbox" id="wind"></div>
   <p class="src" id="windsrc"></p>
+
+  <h2 id="pomosht">Какво мога да направя</h2>
+  <ol class="steps">
+    <li><b>Огледай от земята.</b> Пипат ли клоните покрива или улука? Снимай. Не се качвай и не режи сам.</li>
+    <li><b>Кажи на стопанина.</b> За училище или детска градина това е директорът. За блок – домоуправителят.</li>
+    <li><b>Пиши на района или общината.</b> Те решават за дърветата. Ползвай писмото по-долу и сложи снимките.</li>
+    <li><b>Ако клон е счупен и може да падне,</b> отдалечи хората и се обади на 112.</li>
+  </ol>
+  <div class="note" style="margin-top:10px"><label for="letter"><b>Готово писмо</b> (избери сграда на картата и адресът ще се попълни)</label>
+    <textarea class="letter" id="letter"></textarea>
+    <div class="cta"><button class="btn" type="button" id="copyL">Копирай писмото</button><span id="copyS" role="status"></span></div></div>
 
   <h2>Същото място, две години</h2>
   <div class="cmp">
@@ -185,17 +216,18 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
     <figure><img id="im25" alt="" loading="lazy"><figcaption id="cap25"></figcaption></figure>
   </div>
 
-  <h2>Как ползвах истинските снимки</h2>
+  <details class="how"><summary>Как е направено и откъде са данните</summary>
+  <h3>Как ползвахме снимките</h3>
   <ol class="steps">
-    <li><b>Избрах две снимки.</b> За всеки град прегледах летните снимки на Sentinel-2 от юли и август. Избрах по една без облаци за 2018 и за 2025. Еднакъв сезон, за да не сравняваме лято с есен.</li>
-    <li><b>Изрязах центъра.</b> За <span class="cityn">Варна</span>: правоъгълник около <span id="size"></span> км.</li>
-    <li><b>Намерих зеленината.</b> Квадратче е „зелено“, ако зеленото в него е явно по-силно от червеното и синьото. Водата махнах с картата на водата от същия сателит.</li>
-    <li><b>Сравних годините.</b> Зелено през 2018, а не през 2025 = „изчезнала зеленина“. Махнах единичните точки, за да остане по-малко шум.</li>
-    <li><b>Взех сградите.</b> За <span class="cityn">Варна</span>: <span id="nb"></span> сгради и <span id="nt"></span> дървета от OpenStreetMap (чрез Overture Maps).</li>
-    <li><b>Сметнах за всяка сграда:</b> колко картирани дървета има на 5 м от стената и колко зеленина има в пояс 12 м около нея през 2018 и 2025.</li>
+    <li><b>Избрахме две снимки.</b> За всеки град прегледахме летните снимки на Sentinel-2 от юли и август. Избрахме по една без облаци за 2018 и за 2025. Еднакъв сезон, за да не сравняваме лято с есен.</li>
+    <li><b>Изрязахме центъра.</b> За <span class="cityn">Варна</span>: правоъгълник около <span id="size"></span> км.</li>
+    <li><b>Намерихме зеленината.</b> Квадратче е „зелено“, ако зеленото в него е явно по-силно от червеното и синьото. Водата махнахме с картата на водата от същия сателит.</li>
+    <li><b>Сравнихме годините.</b> Зелено през 2018, а не през 2025 = „изчезнала зеленина“. Махнахме единичните точки, за да остане по-малко шум.</li>
+    <li><b>Взехме сградите.</b> За <span class="cityn">Варна</span>: <span id="nb"></span> сгради и <span id="nt"></span> дървета от OpenStreetMap (чрез Overture Maps).</li>
+    <li><b>Сметнахме за всяка сграда:</b> колко картирани дървета има на 5 м от стената и колко зеленина има в пояс 12 м около нея през 2018 и 2025.</li>
   </ol>
 
-  <h2>Откъде са данните</h2>
+  <h3>Откъде са данните</h3>
   <div class="tbl"><table>
     <tr><th>Данни</th><th>Източник</th><th>Точност</th><th>Лиценз</th></tr>
     <tr><td>Сателитни снимки 2018 и 2025</td><td>Sentinel-2, програма „Коперник“ на ЕС</td><td>10 м</td><td>свободни</td></tr>
@@ -204,24 +236,27 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
     <tr><td>Подробна снимка</td><td>Esri World Imagery, зарежда се на живо</td><td>около 0,5 м</td><td>само за гледане, не е анализирана</td></tr>
   </table></div>
   <p style="font-size:14px;color:var(--text-2)">Съдържа променени данни от Copernicus Sentinel (2018, 2025). © Сътрудници на OpenStreetMap. Видът, имената и адресите на сградите са от картата и може да не са точни. Адресът е най-близкият до сградата. Ако една сграда има няколко части, всяка е отделно.</p>
+  </details>
+
   <h2>По-подробно</h2>
   <div class="note">
     <p>Сателитът е груб: едно квадратче е 10 × 10 м. С подробни снимки (около 22 см) видяхме и самите корони.</p>
-    <div class="cta"><a class="btn" href="sgradi.html">10 сгради с клони над покрива</a><a class="btn" href="zelenina.html">10 места с изчезнала зеленина</a></div>
+    <div class="cta"><a class="btn" href="sgradi.html">10 сгради с клони над покрива</a><a class="btn" href="zelenina.html">10 места с изчезнала зеленина</a><a class="btn" href="ogledi.html">Списък за огледи</a></div>
     <p style="margin-top:12px"><a href="primer.html">Подробен пример: една детска градина →</a> · <a href="postignato.html">Какво постигнахме и какво още не →</a></p>
   </div>
 </main>
 
 <footer><div class="foot-in">
   <a class="dfg" href="https://data-for-good.bg/" target="_blank" rel="noopener" aria-label="Данни за добро"><span class="r"><b>данни</b><span>Образование</span></span><span class="r"><b>за</b><span>Демокрация и</span></span><span class="r g"><b>добро</b><span>Околна среда</span></span></a>
-  <span>Проект на „Данни за добро“ · <a href="postignato.html">Напредък</a> · <a href="../">Всички проекти</a></span>
+  <span>Проект на „Данни за добро“ · <a href="versii.html">Версия 0.6</a> · <a href="../">Всички проекти</a></span>
   <a class="btn" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи „Данни за добро“</a>
 </div></footer>
 
-<div class="tour" id="tour" hidden role="dialog" aria-live="polite" aria-labelledby="tourT">
+<div class="tour" id="tour" hidden role="dialog" aria-labelledby="tourT" aria-describedby="tourP">
   <div class="tn" id="tourN"></div>
-  <h3 id="tourT"></h3>
-  <p id="tourP"></p>
+  <h3 id="tourT" tabindex="-1"></h3>
+  <p id="tourP" aria-live="polite"></p>
+  <div class="links" id="tourL" hidden><a href="sgradi.html">10 сгради</a><a href="deca.html">Деца</a><a href="stroezh.html">Строеж</a><a href="zelenina.html">Зеленина</a><a href="ogledi.html">Огледи</a></div>
   <div class="tb"><button id="tPrev" type="button">← Назад</button><button class="pri" id="tNext" type="button">Напред →</button><button id="tPlay" type="button">⏸ Пауза</button><button id="tEnd" type="button">Край</button></div>
   <div class="bar"><i id="tBar"></i></div>
 </div>
@@ -235,51 +270,61 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
   var C = { tree: v('--tree'), navy: v('--navy') };
   var KIND = { school: 'Училище', kindergarten: 'Детска градина', hospital: 'Болница или клиника', public: 'Обществена сграда' };
   var CITY = { byala: 'Бяла', varna: 'Варна', sofia: 'София' };
-  var VL = { look: 'Да се огледа', green: 'Зелено до сградата', none: 'Няма сигнал' };
-  var ORDER = { look: 0, green: 1, none: 2 };
+  var IN = { byala: 'в Бяла', varna: 'във Варна', sofia: 'в София' };
+  var VL = { branch: 'Оглед на клони', lost: 'Проверка на зеленина', green: 'Зелено до сградата', none: 'Няма сигнал' };
+  var ORDER = { branch: 0, lost: 1, green: 2, none: 3 };
+  var SC = { branch: v('--look'), lost: v('--kg'), green: v('--btn'), none: v('--text-2') };
 
-  var side = document.getElementById('side');
-  var S = { city: 'varna', kinds: { school: 1, kindergarten: 1, hospital: 1, public: 1 }, layer: 's25', loss: false, sel: null };
-  var cache = {}, D = null, polys = [], map, layers = {}, feat = null, lossLayer = null, cur = null;
+  var side = document.getElementById('side'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var S = { city: 'varna', kinds: { school: 1, kindergarten: 1, hospital: 1, public: 1 }, layer: 's25', loss: false, sel: null, q: '' };
+  var cache = {}, D = null, polys = [], marks = [], map, layers = {}, feat = null, lossLayer = null, cur = null;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function verdict(b) { if (b.hi || b.ed) return 'look';
-    if (b.trees5 > 0 || b.rows5 > 0 || b.lost >= 5) return 'look';
-    if (b.g25 >= 15) return 'green';
-    return 'none';
-  }
+  function verdict(b) { return b.signal; }
+  function title(b) { return b.name + (b.part ? ' (сграда ' + b.part[0] + ' от ' + b.part[1] + ')' : ''); }
+  function norm(t) { return String(t || '').toLowerCase().replace(/[„“"'.,№]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function match(b) { return !S.q || S.q.split(' ').every(function (w) { return norm(b.name + ' ' + (b.addr || '') + ' ' + (b.osm_name || '')).indexOf(w) >= 0; }); }
+  function mid(b) { var a = 0, o = 0; b.poly.forEach(function (p) { a += p[0]; o += p[1]; }); return [a / b.poly.length, o / b.poly.length]; }
   function shown() { return D.buildings.map(function (b, i) { return i; }).filter(function (i) { return S.kinds[D.buildings[i].kind]; }); }
+  function treeLine(b) {
+    var row = b.nearrow != null && (b.near == null || b.nearrow < b.near), x = row ? b.nearrow : b.near;
+    if (x == null || x > 50) return 'няма картирано до 50 м';
+    return (row ? 'редица дървета ' : 'дърво ') + (x < 1 ? 'до стената' : 'на ' + Math.round(x) + ' м');
+  }
   function sceneDate(id) { var m = /_(\d{4})(\d{2})(\d{2})_/.exec(id); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; }
   function num(x) { return String(x).replace('.', ','); }
 
   function card(b) {
-    var vd = verdict(b), r;
-    var h = '<h3>' + esc(b.name) + '</h3><p><span class="pill p-' + vd + '">' + VL[vd] + '</span> <span style="color:var(--text-2);font-size:14px">' + KIND[b.kind] + '</span></p>';
+    var vd = verdict(b), r = [], c = mid(b);
+    var h = '<h3 tabindex="-1" id="bt">' + esc(title(b)) + '</h3><p><span class="pill p-' + vd + '">' + VL[vd] + '</span> <span style="color:var(--text-2);font-size:14px">' + KIND[b.kind] + '</span></p>';
+    if (b.why.length) h += '<p><b>Защо:</b> ' + esc(b.why.join('; ')) + '.</p>';
     h += '<dl class="facts">' +
       (b.addr ? '<dt>Адрес</dt><dd>' + esc(b.addr) + '</dd>' : '') + '<dt>Височина</dt><dd>' + (b.h ? 'около ' + Math.round(b.h) + ' м' : 'няма данни') + '</dd>' +
       '<dt>Площ</dt><dd>' + b.area + ' м²</dd>' +
-      '<dt>Дървета до 5 м</dt><dd>' + b.trees5 + (b.rows5 ? ' + ' + b.rows5 + ' редица' : '') + '</dd>' +
-      '<dt>Най-близко дърво</dt><dd>' + (b.near != null ? (b.near < 1 ? 'до стената' : Math.round(b.near) + ' м') : 'няма картирани') + '</dd>' +
-      '<dt>Зеленина в 12 м</dt><dd>' + b.g18 + '% → ' + b.g25 + '% (2018 → 2025)</dd>' +
-      '<dt>Изчезнала</dt><dd>' + b.lost + '% от пояса</dd></dl>';
-    if (b.hi) r = 'На подробна снимка около ' + b.hi + ' м² корона са над покрива. Виж страницата „10 сгради“.';
-    else if (b.ed) r = 'В „ЕдноДърво“ има ' + (b.ed === 1 ? 'дърво' : b.ed + ' дървета') + ' достатъчно близо, за да стигне сградата. Виж страницата „Деца“.';
-    else if (vd === 'look') r = b.trees5 || b.rows5 ? 'Има картирано дърво до стената. Огледай на подробната снимка дали клоните са над покрива.' : 'Част от зеленината до сградата е изчезнала. Провери дали е имало разрешение за отсичане.';
-    else if (vd === 'green') r = 'Има много зеленина до сградата, но няма картирани дървета. Огледай на подробната снимка.';
-    else r = 'Сателитът не вижда дървета до сградата. Това не значи, че няма: малко дърво се губи в квадратче от 10 м.';
-    return h + '<p class="reco">' + r + '</p><button class="back" id="back">← Всички сгради</button>';
+      '<dt>Най-близко в картата</dt><dd>' + treeLine(b) + '</dd>' +
+      '<dt>Зеленина до 12 м</dt><dd>' + b.g18 + '% → ' + b.g25 + '% (2018 → 2025)</dd></dl>';
+    if (b.hi) r.push('На подробна снимка корона е над покрива. Виж <a href="sgradi.html">„10 сгради“</a>.');
+    if (b.ed) r.push('Дърво в „ЕдноДърво“ е достатъчно близо, за да стигне сградата. Виж <a href="deca.html">„Деца“</a>.');
+    if (!b.hi && !b.ed && vd === 'branch') r.push('Има дървета до стената. Провери на подробната снимка дали клоните са над покрива.');
+    if (b.lossig) r.push('Сателитът показва по-малко зелено. Провери на подробна снимка. Причината може да е строеж, кастрене, суша или грешка.');
+    if (vd === 'green') r.push('Има много зеленина до сградата, но няма картирани дървета. Провери на подробната снимка.');
+    if (vd === 'none') r.push('Сателитът не вижда дървета до сградата. Това не значи, че няма: малко дърво се губи в квадратче от 10 м.');
+    if (vd === 'branch') r.push('Сигналът не значи опасност.');
+    return h + '<p class="reco">' + r.join(' ') + '</p>' +
+      (b.noname ? '<p class="empty">Името липсва в картата. <a href="https://www.openstreetmap.org/note/new#map=19/' + c[0].toFixed(5) + '/' + c[1].toFixed(5) + '" target="_blank" rel="noopener">Знам името</a></p>' : '') +
+      '<p><a href="#pomosht">Какво мога да направя</a></p><button class="back" id="back">← Всички сгради</button>';
   }
   function listView() {
-    var idx = shown().sort(function (a, b) {
+    var idx = shown().filter(function (i) { return match(D.buildings[i]); }).sort(function (a, b) {
       var A = D.buildings[a], B = D.buildings[b];
-      return ORDER[verdict(A)] - ORDER[verdict(B)] || (B.trees5 + B.lost + B.g25 / 10) - (A.trees5 + A.lost + A.g25 / 10);
+      return ORDER[verdict(A)] - ORDER[verdict(B)] || B.score - A.score;
     });
-    var h = '<h3>Сгради в центъра на ' + CITY[S.city] + '</h3>';
-    if (!idx.length) return h + '<p class="empty">Няма сгради от избраните видове. Избери друг вид горе.</p>';
-    h += '<p style="font-size:14px;color:var(--text-2)">' + idx.length + ' сгради. Подредени по сигнал. Избери сграда.</p><ul class="list">';
+    var h = '<h3 tabindex="-1" id="bt">Сгради в центъра на ' + CITY[S.city] + '</h3>';
+    if (!idx.length) return h + '<p class="empty" role="status">' + (S.q ? 'Няма такава сграда в центъра на ' + CITY[S.city] + '. Опитай с номер, име или улица, или смени града. Засега имаме само центъра на Бяла, Варна и София.' : 'Няма сгради от избраните видове. Избери друг вид горе.') + '</p>';
+    h += '<p style="font-size:14px;color:var(--text-2)" role="status">' + idx.length + ' ' + (idx.length === 1 ? 'сграда' : 'сгради') + '. Първи са тези с клони до покрива. Сигналът значи „да се провери“, а не „опасно“.</p><ul class="list">';
     idx.forEach(function (i) {
-      var b = D.buildings[i], vd = verdict(b);
-      h += '<li><button data-i="' + i + '"><span>' + esc(b.name) + '<small>' + KIND[b.kind] + '</small></span><span class="pill p-' + vd + '">' + VL[vd] + '</span></button></li>';
+      var b = D.buildings[i], vd = verdict(b), ad = b.addr && b.name.indexOf(b.addr) < 0 ? b.addr : '';
+      h += '<li><button data-i="' + i + '"><span>' + esc(title(b)) + '<small>' + KIND[b.kind] + (ad ? ' · ' + esc(ad) : '') + '</small>' + (b.why.length ? '<small class="why">' + esc(b.why.join('; ')) + '</small>' : '') + '</span><span class="pill p-' + vd + '">' + VL[vd] + '</span></button></li>';
     });
     return h + '</ul>';
   }
@@ -288,26 +333,31 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
     var b = D.buildings[i], on = S.kinds[b.kind], c = COL[b.kind];
     return on ? { color: c, fillColor: c, opacity: 1, weight: i === S.sel ? 5 : 2, fillOpacity: i === S.sel ? 0.35 : 0.12 } : { opacity: 0, fillOpacity: 0, weight: 0 };
   }
-  function restyle() { polys.forEach(function (p, i) { p.setStyle(style(i)); if (S.kinds[D.buildings[i].kind]) p.bringToFront(); }); }
-  function select(i, fly) {
-    S.sel = i; renderSide(); restyle();
-    if (i != null && fly) map.flyToBounds(polys[i].getBounds(), { maxZoom: 17, padding: [40, 40], duration: 0.6 });
-    if (i != null && window.innerWidth < 760 && document.getElementById('tour').hidden) side.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  function dots() {
+    var show = map.getZoom() < 16.5;
+    marks.forEach(function (m, i) { var on = show && S.kinds[D.buildings[i].kind]; if (on && !feat.hasLayer(m)) feat.addLayer(m); if (!on && feat.hasLayer(m)) feat.removeLayer(m); });
+  }
+  function restyle() { dots(); polys.forEach(function (p, i) { p.setStyle(style(i)); if (S.kinds[D.buildings[i].kind]) p.bringToFront(); }); marks.forEach(function (m) { if (feat.hasLayer(m)) m.bringToFront(); }); }
+  function select(i, fly, focus) {
+    var was = S.sel; S.sel = i; renderSide(); restyle(); letter();
+    if (focus) { var f = i == null && was != null ? side.querySelector('button[data-i="' + was + '"]') : document.getElementById('bt'); if (f) f.focus({ preventScroll: window.innerWidth < 760 && i != null }); }
+    if (i != null && fly) map.flyToBounds(polys[i].getBounds(), { maxZoom: 17, padding: [40, 40], duration: 0.6, animate: !calm });
+    if (i != null && window.innerWidth < 760 && document.getElementById('tour').hidden) side.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   }
   side.addEventListener('click', function (e) {
-    if (e.target.closest('#back')) { select(null); map.flyToBounds(D.bounds, { duration: 0.6 }); return; }
-    var b = e.target.closest('button[data-i]'); if (b) select(+b.dataset.i, true);
+    if (e.target.closest('#back')) { select(null, false, true); fill(); return; }
+    var b = e.target.closest('button[data-i]'); if (b) select(+b.dataset.i, true, true);
   });
 
   function texts() {
     var idx = shown(), B = idx.map(function (i) { return D.buildings[i]; });
-    var withTree = B.filter(function (b) { return b.trees5 > 0 || b.rows5 > 0; }).length;
-    var lost = B.filter(function (b) { return b.lost >= 5; }).length;
+    var cnt = function (k) { return B.filter(k).length; };
     document.getElementById('kpis').innerHTML =
       '<div><b>' + B.length + '</b><small>избрани сгради в центъра</small></div>' +
-      '<div><b>' + withTree + '</b><small>с картирано дърво до 5 м от стената</small></div>' +
-      '<div><b>' + lost + '</b><small>с изчезнала зеленина до сградата</small></div>' +
+      '<div><b>' + cnt(function (b) { return b.signal === 'branch'; }) + '</b><small>за оглед на клони</small></div>' +
+      '<div><b>' + cnt(function (b) { return b.lossig; }) + '</b><small>с по-малко зелено от 2018 г.</small></div>' +
       '<div><b>' + D.trees.length + '</b><small>картирани дървета в целия център</small></div>';
+    document.querySelectorAll('.cityv').forEach(function (e) { e.textContent = IN[S.city]; });
     document.querySelectorAll('.cityn').forEach(function (e) { e.textContent = CITY[S.city]; });
     windText();
     document.getElementById('size').textContent = num(D.size_km[0]) + ' × ' + num(D.size_km[1]);
@@ -334,6 +384,18 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
       'Данни: NOAA Global Summary of the Day. Летището е извън центъра. Между високи сгради вятърът може да е по-силен, в двор – по-слаб. Данни по квартали няма.';
   }
 
+  function letter() {
+    var b = S.sel != null && D ? D.buildings[S.sel] : null;
+    document.getElementById('letter').value = 'Здравейте,\n\nМоля да огледате дърветата до ' + (b ? title(b) + (b.addr && b.name.indexOf(b.addr) < 0 ? ', ' + b.addr : '') + ', ' + CITY[S.city] : '[име и адрес на сградата]') +
+      '.\n\nПритеснявам се, че клони са над покрива или много близо до него. При силен вятър може да повредят керемидите и улуците.\n\nМоля специалист да провери дърветата и да каже нужно ли е подрязване. Искам дърветата да останат.\n\nПрилагам снимки.\n\nПоздрави,\n[име и телефон]';
+    document.getElementById('copyS').textContent = '';
+  }
+  document.getElementById('copyL').addEventListener('click', function () {
+    var t = document.getElementById('letter'), s = document.getElementById('copyS');
+    navigator.clipboard.writeText(t.value).then(function () { s.textContent = 'Копирано.'; }, function () { t.select(); s.textContent = 'Маркирахме текста. Копирай го сам.'; });
+  });
+  document.getElementById('q').addEventListener('input', function (e) { S.q = norm(e.target.value); if (S.sel != null) select(null); else renderSide(); });
+
   function setBase(name) {
     S.layer = name;
     if (cur) map.removeLayer(cur);
@@ -347,37 +409,45 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
     if (S.loss) lossLayer.addTo(map);
   }
 
+  function fill(now) { var b = L.latLngBounds(D.bounds); map[now || calm ? 'setView' : 'flyTo'](b.getCenter(), map.getBoundsZoom(b, true), now || calm ? { animate: false } : { duration: 0.6 }); }
   function show(d) {
-    D = d; S.sel = null; polys = [];
+    D = d; S.sel = null; polys = []; marks = [];
     if (feat) map.removeLayer(feat);
     feat = L.featureGroup().addTo(map);
-    map.setMaxBounds(L.latLngBounds(d.bounds).pad(0.3)).fitBounds(d.bounds);
+    map.setMaxBounds(L.latLngBounds(d.bounds).pad(0.3)); fill(true);
     setBase(S.layer); setLoss();
     d.rows.forEach(function (r) { L.polyline(r, { color: C.tree, weight: 3, opacity: 0.9, interactive: false }).addTo(feat); });
     d.trees.forEach(function (t) { L.circleMarker(t, { radius: 4, color: C.navy, weight: 1, fillColor: C.tree, fillOpacity: 1, interactive: false }).addTo(feat); });
     d.buildings.forEach(function (b, i) {
       var p = L.polygon(b.poly, style(i)).addTo(feat);
-      p.bindTooltip(b.name); p.on('click', function () { if (S.kinds[b.kind]) select(i, true); });
+      p.bindTooltip(title(b)); p.on('click', function () { if (S.kinds[b.kind]) select(i, true); });
       polys.push(p);
+      var m = L.circleMarker(mid(b), { radius: b.signal === 'none' ? 5 : 8, color: '#FFFFFF', weight: 2, fillColor: SC[b.signal], fillOpacity: 1 });
+      m.bindTooltip(title(b)); m.on('click', function () { select(i, true); }); marks.push(m);
     });
-    restyle(); texts(); renderSide();
+    restyle(); texts(); renderSide(); letter();
   }
   function loadCity(c) {
     S.city = c;
     document.querySelectorAll('[data-city]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.city === c ? 'true' : 'false'); });
     document.getElementById('map').setAttribute('aria-label', 'Карта на центъра на ' + CITY[c]);
-    if (history.replaceState) history.replaceState(null, '', '#' + c);
+    if (history.replaceState && location.hash !== '#pomosht') history.replaceState(null, '', '#' + c);
     if (cache[c]) { show(cache[c]); return; }
     side.innerHTML = '<p class="empty">Зареждам…</p>';
     fetch('data-' + c + '.json').then(function (r) { return r.json(); }).then(function (d) { cache[c] = d; if (S.city === c) show(d); })
       .catch(function () { side.innerHTML = '<p>Данните не се заредиха. Опитай отново.</p>'; });
   }
 
-  map = L.map('map', { zoomSnap: 0.5, minZoom: 13 });
+  map = L.map('map', { zoomSnap: 0.25, minZoom: 13, preferCanvas: true });
+  map.on('zoomend', function () { if (D) dots(); });
   layers.esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     { maxZoom: 20, maxNativeZoom: 19, attribution: 'Снимка: Esri, Maxar, Earthstar Geographics · © OpenStreetMap' });
+  var got = 0, bad = 0, err = document.getElementById('maperr');
+  layers.esri.on('tileload', function () { got++; }).on('tileerror', function () {
+    if (++bad > 2 && !got && S.layer === 'esri') { setBase('s25'); err.hidden = false; err.textContent = 'Подробната снимка не се зареди. Върнахме сателитната от 2025 г. Опитай пак по-късно.'; }
+  });
 
-  document.querySelectorAll('[data-layer]').forEach(function (b) { b.addEventListener('click', function () { setBase(b.dataset.layer); }); });
+  document.querySelectorAll('[data-layer]').forEach(function (b) { b.addEventListener('click', function () { err.hidden = true; got = bad = 0; setBase(b.dataset.layer); }); });
   document.getElementById('loss').addEventListener('change', function (e) { S.loss = e.target.checked; setLoss(); });
   document.querySelectorAll('[data-city]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.city !== S.city) loadCity(b.dataset.city); }); });
   document.querySelectorAll('[data-kind]').forEach(function (b) {
@@ -407,19 +477,19 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
   function windLine(c) { var w = WIND && WIND[c]; return w ? ' Обичайно най-силният порив е ' + w.typical_kmh + ' км/ч, а рекордът за ' + w.years + ' г. е ' + w.max_kmh + ' км/ч.' : ''; }
   var STEPS = [
     { t: 'Отгоре: какво гледаме', p: 'Центърът на Варна от сателит, лятото на 2025 г. Цветните очертания са училища, детски градини, болници и обществени сгради.',
-      go: function (done) { whenCity('varna', function () { allKinds(); lossOn(false); setBase('s25'); select(null); map.flyToBounds(D.bounds, { duration: 0.8 }); done(); }); } },
+      go: function (done) { whenCity('varna', function () { allKinds(); lossOn(false); setBase('s25'); select(null); fill(); done(); }); } },
     { t: 'Къде изчезна зеленина', p: 'Червеното е зеленина, която я има на снимката от 2018 г., а я няма през 2025 г. Така намираме места за проверка.',
       go: function (done) { whenCity('varna', function () { lossOn(true); setBase('s25'); done(); }); } },
-    { t: 'Само сградите с деца', p: 'Оставяме само училищата и детските градини. Списъкът до картата е подреден по сигнал: най-горе са тези за оглед.',
+    { t: 'Само сградите с деца', p: 'Оставяме само училищата и детските градини. В списъка първи са тези с клони до покрива. До всяка пише защо.',
       go: function (done) { whenCity('varna', function () { lossOn(false); S.kinds.hospital = 0; S.kinds.public = 0;
         document.querySelectorAll('[data-kind]').forEach(function (b) { b.setAttribute('aria-pressed', S.kinds[b.dataset.kind] ? 'true' : 'false'); }); select(null); restyle(); texts(); renderSide(); done(); }); } },
-    { t: 'Подробна снимка: клон над покрива', p: 'В София превключваме на подробна снимка. Короната на голямо дърво е над покрива на ДГ №104 „Моят свят“.',
+    { t: 'Подробна снимка: клон над покрива', p: 'В София превключваме на подробна снимка. Короните на две дървета са над покрива на ДГ №104 „Моят свят“.',
       go: function (done) { whenCity('sofia', function () { allKinds(); lossOn(false); setBase('esri'); var i = nearest(42.7022, 23.3320); select(i, true); done(); }); } },
     { t: 'Колко силен е вятърът', p: '',
-      dyn: function () { return 'В София вятърът е по-слаб, отколкото във Варна.' + windLine('sofia') + ' При такъв вятър клоните над покрива се люлеят и трият керемидите.'; },
+      dyn: function () { return 'В София вятърът е по-слаб, отколкото във Варна.' + windLine('sofia') + ' При такъв вятър клоните над покрива може да трият керемидите.'; },
       go: function (done) { whenCity('sofia', function () { setBase('esri'); done(); }); } },
-    { t: 'Още в пробата', p: '„10 сгради“ – клони над покрива. „Деца“ – дървета близо до сгради с деца. „Строеж“ – има ли зеленина след нов строеж. „Зеленина“ – изчезнали дървета.',
-      go: function (done) { whenCity('varna', function () { allKinds(); setBase('s25'); select(null); map.flyToBounds(D.bounds, { duration: 0.8 }); done(); }); } }
+    { t: 'Още в пробата', p: 'Избери накъде да продължиш.',
+      go: function (done) { whenCity('varna', function () { allKinds(); setBase('s25'); select(null); fill(); done(); }); } }
   ];
   var T = { i: 0, play: true, timer: null, t0: 0, dur: 9000 };
   var tour = document.getElementById('tour'), bar = document.getElementById('tBar');
@@ -435,26 +505,34 @@ body:has(#d4c) .tour{bottom:auto;top:12px}
     document.getElementById('tourN').textContent = 'Демо · стъпка ' + (i + 1) + ' от ' + STEPS.length;
     document.getElementById('tourT').textContent = s.t;
     document.getElementById('tourP').textContent = s.dyn ? s.dyn() : s.p;
+    document.getElementById('tourL').hidden = i !== STEPS.length - 1;
     document.getElementById('tPrev').disabled = i === 0;
     document.getElementById('tNext').textContent = i === STEPS.length - 1 ? 'Отначало' : 'Напред →';
     s.go(function () { T.t0 = Date.now(); bar._f = 0; });
   }
   function setPlay(v) { T.play = v; document.getElementById('tPlay').textContent = v ? '⏸ Пауза' : '▶ Пусни'; if (v) T.t0 = Date.now() - (bar._f || 0) * T.dur; }
-  function startTour() { tour.hidden = false; setPlay(true); step(0); cancelAnimationFrame(T.timer); tick(); document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  function endTour() { tour.hidden = true; cancelAnimationFrame(T.timer); }
+  var back = null;
+  function startTour() { if (tour.hidden) back = { city: S.city, kinds: Object.assign({}, S.kinds), layer: S.layer, loss: S.loss }; document.getElementById('q').value = S.q = ''; tour.hidden = false; setPlay(!calm); step(0); document.getElementById('tourT').focus({ preventScroll: true }); cancelAnimationFrame(T.timer); tick(); document.getElementById('map').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); }
+  function endTour() {
+    tour.hidden = true; cancelAnimationFrame(T.timer);
+    if (back) whenCity(back.city, function () { S.kinds = back.kinds; document.querySelectorAll('[data-kind]').forEach(function (b) { b.setAttribute('aria-pressed', S.kinds[b.dataset.kind] ? 'true' : 'false'); }); lossOn(back.loss); setBase(back.layer); select(null); texts(); fill(); });
+    document.getElementById('demoBtn').focus({ preventScroll: true });
+  }
   document.getElementById('demoBtn').addEventListener('click', startTour);
   document.getElementById('tPrev').addEventListener('click', function () { if (T.i > 0) step(T.i - 1); });
-  document.getElementById('tNext').addEventListener('click', function () { step(T.i < STEPS.length - 1 ? T.i + 1 : 0); if (!T.play) setPlay(true); });
+  document.getElementById('tNext').addEventListener('click', function () { step(T.i < STEPS.length - 1 ? T.i + 1 : 0); });
   document.getElementById('tPlay').addEventListener('click', function () { setPlay(!T.play); });
   document.getElementById('tEnd').addEventListener('click', endTour);
   document.addEventListener('keydown', function (e) { if (!tour.hidden && e.key === 'Escape') endTour(); });
 
   var h = (location.hash || '').slice(1);
   loadCity(CITY[h] ? h : 'varna');
+  if (h === 'pomosht') setTimeout(function () { document.getElementById(h).scrollIntoView(); }, 900);
   if (h === 'demo') setTimeout(startTour, 300);
-  window.addEventListener('hashchange', function () { if (location.hash === '#demo') startTour(); });
+  window.addEventListener('hashchange', function () { if (location.hash === '#demo') startTour(); else if (CITY[location.hash.slice(1)] && location.hash.slice(1) !== S.city) loadCity(location.hash.slice(1)); });
 })();
 </script>
+<script src="zoom.js" defer></script>
 <script src="../ai-note.js" defer></script>
 <script src="../consent.js" defer></script>
 </body>

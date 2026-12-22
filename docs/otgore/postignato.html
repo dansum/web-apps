@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Отгоре – какво постигнахме и какво още не</title>
 <meta name="description" content="Пробата „Отгоре“: докъде стигнахме с откриването на дървета, които застрашават покривите на училища и детски градини, и какво още липсва.">
+<!-- og --><meta property="og:type" content="website"><meta property="og:locale" content="bg_BG"><meta property="og:title" content="Отгоре – какво постигнахме и какво още не"><meta property="og:description" content="Пробата „Отгоре“: докъде стигнахме с откриването на дървета, които застрашават покривите на училища и детски градини, и какво още липсва."><meta property="og:url" content="https://dansum.github.io/web-apps/otgore/postignato.html"><meta property="og:image" content="https://dansum.github.io/web-apps/otgore/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><!-- /og -->
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
 @font-face{font-family:'Lato';src:url('fonts/lato-regular.woff2') format('woff2');font-weight:400;font-display:swap}
@@ -89,7 +90,7 @@ footer{background:var(--card);border-top:1px solid var(--line);margin-top:36px}
   .steps{grid-template-columns:repeat(2,1fr)}
 }
 .st{display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--on-navy)}
-.s-ok{background:var(--btn)}.s-part{background:var(--orange-text)}.s-no{background:var(--look)}
+.s-ok{background:var(--btn)}.s-part{background:var(--accent);color:var(--navy)}.s-no{background:var(--look)}
 .lead{font-size:18px}
 ul.plain{margin:0;padding-left:20px}ul.plain li{margin:4px 0}
 td:first-child{font-weight:700;color:var(--navy)}
@@ -101,7 +102,7 @@ td:first-child{font-weight:700;color:var(--navy)}
   <a class="dfg" href="https://data-for-good.bg/" target="_blank" rel="noopener" aria-label="Данни за добро"><span class="r"><b>данни</b><span>Образование</span></span><span class="r"><b>за</b><span>Демокрация и</span></span><span class="r g"><b>добро</b><span>Околна среда</span></span></a>
   <a class="support" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи</a>
 </div></header>
-<nav class="snav" aria-label="Страници"><div class="snav-in"><a href="./">Начална</a><a href="./#demo">Демо</a><a href="sgradi.html">10 сгради</a><a href="primer.html">Подробен пример</a><a href="deca.html">Деца</a><a href="stroezh.html">Строеж</a><a href="zelenina.html">Зеленина</a><a href="postignato.html" aria-current="page">Напредък</a></div></nav>
+<nav class="snav" aria-label="Страници"><div class="snav-in"><a href="./">Начална</a><a href="./#demo">Демо</a><a href="sgradi.html">10 сгради</a><a href="primer.html">Подробен пример</a><a href="deca.html">Деца</a><a href="stroezh.html">Строеж</a><a href="zelenina.html">Зеленина</a><a href="ogledi.html">Огледи</a><a href="postignato.html" aria-current="page">Напредък</a><a href="versii.html">Версии</a></div></nav>
 
 <section class="hero"><div class="hero-in">
   <span class="badge">Отгоре · докъде стигнахме</span>
@@ -119,14 +120,14 @@ td:first-child{font-weight:700;color:var(--navy)}
   <h2>Целта и днешният резултат</h2>
   <div class="tbl"><table>
     <tr><th>Какво искаме</th><th>Какво прави пробата днес</th><th>Състояние</th></tr>
-    <tr><td>Клони, които трият покрива</td><td>На подробните снимки се виждат корони над ръба на покрива. Мерим ги в м². <a href="sgradi.html">10 сгради</a> са проверени на око. Сянката и изместените очертания още пречат.</td><td><span class="st s-part">Отчасти</span></td></tr>
+    <tr><td>Клони, които трият покрива</td><td>На подробните снимки се виждат корони над ръба на покрива. Мерим ги в м². <a href="sgradi.html">10 сгради</a> са проверени на око. Изместените очертания преместихме върху покрива. Сянката още пречи.</td><td><span class="st s-part">Отчасти</span></td></tr>
     <tr><td>Керемиди при силен вятър</td><td>Знаем най-силния вятър за всеки град (2000–2025). Има <a href="primer.html">схема</a> с измерената корона. Височините в нея са оценка.</td><td><span class="st s-part">Отчасти</span></td></tr>
-    <tr><td>Карта на рисковите места</td><td>Карта за центъра на Бяла, Варна и София: 182 училища, детски градини, болници и обществени сгради. 40 са „Да се огледа“.</td><td><span class="st s-part">Отчасти</span></td></tr>
+    <tr><td>Карта на рисковите места</td><td>Карта за центъра на Бяла, Варна и София: 177 училища, детски градини, болници и обществени сгради. 21 са за оглед на клони, а 15 – за проверка на изчезнала зеленина.</td><td><span class="st s-part">Отчасти</span></td></tr>
     <tr><td>Рискови дървета до сгради с деца</td><td><a href="deca.html">Списък за София</a>: височина и корона от „ЕдноДърво“ и разстояние до сградата. 3 корони стигат до училище. За Варна и Бяла няма данни.</td><td><span class="st s-part">Отчасти</span></td></tr>
     <tr><td>Озеленяване след строеж</td><td><a href="stroezh.html">3 примера</a> със снимки през годините. Годината на строежа е по снимки, а не от регистър.</td><td><span class="st s-part">Отчасти</span></td></tr>
-    <tr><td>Планиране на огледи</td><td>Списък на сградите, подреден по сигнал, с филтър по вид. За 10 сгради има препоръка какво да се огледа.</td><td><span class="st s-part">Отчасти</span></td></tr>
+    <tr><td>Планиране на огледи</td><td><a href="ogledi.html">Списък за огледи</a> с причина, страна и сигурност: таблица, файл за ГИС и лист за печат. Още няма оглед на място.</td><td><span class="st s-part">Отчасти</span></td></tr>
     <tr><td>Подрязване и превантивна грижа</td><td>Знаем от коя страна на сградата са клоните. Не знаем кое дърво и колко да се подреже.</td><td><span class="st s-no">Още не</span></td></tr>
-    <tr><td>Изчезнали дървета</td><td><a href="zelenina.html">10 места</a> с ясни снимки преди и сега: строежи, паркинги, площад. Още не знаем дали е имало разрешение.</td><td><span class="st s-part">Отчасти</span></td></tr>
+    <tr><td>Изчезнали дървета</td><td><a href="zelenina.html">10 места</a> с ясни снимки преди и сега: строежи, паркинги, площад. Числата са приблизителни.</td><td><span class="st s-part">Отчасти</span></td></tr>
   </table></div>
 
   <h2>Какво вече работи</h2>
@@ -134,7 +135,7 @@ td:first-child{font-weight:700;color:var(--navy)}
     <li><b>Три града.</b> Център на Бяла, Варна и София с превключвател. Филтър за училища, детски градини, болници и обществени сгради.</li>
     <li><b>Сателитни снимки.</b> Sentinel-2 от лятото на 2018 и 2025 г. за всеки град, без облаци.</li>
     <li><b>Подробни снимки.</b> Архив на Esri World Imagery, около 22 см на точка. Сравняваме стари и нови издания.</li>
-    <li><b>Отворени данни.</b> 182 сгради, 1108 дървета и 226 редици дървета от OpenStreetMap.</li>
+    <li><b>Отворени данни.</b> 177 сгради, 1108 дървета и 226 редици дървета от OpenStreetMap.</li>
     <li><b>Анализ по сграда.</b> Корона до 5 м от ръба на покрива, зелено до стената, изчезнала зеленина.</li>
     <li><b>Проверка в интернет.</b> За 10-те сгради не намерихме новини за щети. Намерихме бурите във Варна (2023) и София (2026).</li>
     <li><b>Може да се повтори.</b> Скриптовете са в хранилището, в папка <code>tools/otgore</code>.</li>
@@ -142,7 +143,7 @@ td:first-child{font-weight:700;color:var(--navy)}
 
   <h2>Какво още пречи</h2>
   <div class="note"><ul class="plain">
-    <li><b>Очертанията от картата</b> понякога са изместени с 1–3 м спрямо снимката.</li>
+    <li><b>Очертанията от картата</b> понякога са изместени, най-много с около 8 м. При 10-те сгради ги проверихме и поправихме. При останалите – не.</li>
     <li><b>Последната снимка на Варна е зимна</b>, без листа. Ползваме по-стара лятна.</li>
     <li><b>За Бяла няма подробни стари снимки.</b> Не можем да видим промяна там. Не намерихме и корони над покриви.</li>
     <li><b>Датите</b> са на изданията на снимките, а не на заснемането.</li>
@@ -159,7 +160,7 @@ td:first-child{font-weight:700;color:var(--navy)}
     <tr><td>Година на строежа и проект за озеленяване</td><td>ДНСК и общината</td><td>Да броим 2, 3 и 5 години от точната дата и да сравним с обещаното.</td></tr>
     <tr><td>Регистър на разрешенията</td><td>Районните администрации</td><td>Да кажем дали изчезнало дърво е отсечено законно.</td></tr>
     <tr><td>Проверка на място</td><td>10–20 обекта, заедно с района или училищата</td><td>Да знаем колко често моделът греши, преди общината да разчита на него.</td></tr>
-    <tr><td>Изход за общината</td><td>Таблица и файл за ГИС</td><td>Обект, дърво, колко е над покрива, спешност. Влиза направо в плана за огледи.</td></tr>
+    <tr><td>Имена на 44 сгради</td><td>Регистърът на училищата и детските градини</td><td>В картата ги няма. Засега показваме адреса.</td></tr>
   </table></div>
 
   <h2>Следваща стъпка: пилот</h2>
@@ -182,7 +183,7 @@ td:first-child{font-weight:700;color:var(--navy)}
 
 <footer><div class="foot-in">
   <a class="dfg" href="https://data-for-good.bg/" target="_blank" rel="noopener" aria-label="Данни за добро"><span class="r"><b>данни</b><span>Образование</span></span><span class="r"><b>за</b><span>Демокрация и</span></span><span class="r g"><b>добро</b><span>Околна среда</span></span></a>
-  <span>Проект на „Данни за добро“ · <a href="./">Начална</a> · <a href="../">Всички проекти</a></span>
+  <span>Проект на „Данни за добро“ · <a href="versii.html">Версия 0.6</a> · <a href="../">Всички проекти</a></span>
   <a class="btn" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи „Данни за добро“</a>
 </div></footer>
 

@@ -7,7 +7,7 @@ O='/home/user/web-apps/docs/otgore/img/stroezh';os.makedirs(O,exist_ok=True)
 meta={}
 for i in [59,40,20]:
     x=gl[i];r=50;dl=r/111320;do=r/(111320*math.cos(math.radians(x['lat'])))
-    meta[i]=dict(lat=x['lat'],lon=x['lon'],frames=[])
+    meta[i]=dict(frames=[])
     for rel,d in LEAFY:
         im,_=hires.crop(x['lat']-dl,x['lon']-do,x['lat']+dl,x['lon']+do,19,rel)
         im=im.resize((300,300));f=f's{i}-{d}.jpg';im.save(f'{O}/{f}',quality=82);meta[i]['frames'].append([d,f])
