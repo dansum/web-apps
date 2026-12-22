@@ -267,7 +267,7 @@ window.KOREN = window.KOREN || {};
   function gradeApprox(sk) {
     var src = sk && sk.source;
     if (!src || typeof src !== "object") return false;
-    return /по памет/i.test(String(src.note || "") + " " + String(src.doc || ""));
+    return /по памет|вторичен източник|за проверка/i.test(String(src.note || "") + " " + String(src.doc || ""));
   }
 
   /* ----- Препитване ----- */
