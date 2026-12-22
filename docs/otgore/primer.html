@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Отгоре – подробен пример: детска градина в София</title>
-<meta name="description" content="Една детска градина в центъра на София: истинска снимка отгоре, измерена корона над покрива и схема какво става при вятър.">
+<meta name="description" content="ДГ №104 „Моят свят“, София: истинска снимка отгоре, измерена корона над покрива и схема какво става при вятър.">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="dfg.css">
@@ -14,11 +14,11 @@
   <a class="dfg" href="https://data-for-good.bg/" target="_blank" rel="noopener" aria-label="Данни за добро"><span class="r"><b>данни</b><span>Образование</span></span><span class="r"><b>за</b><span>Демокрация и</span></span><span class="r g"><b>добро</b><span>Околна среда</span></span></a>
   <a class="support" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи</a>
 </div></header>
-<nav class="snav" aria-label="Страници"><div class="snav-in"><a href="./">Начална</a><a href="sgradi.html" >10 сгради</a><a href="primer.html" aria-current="page">Подробен пример</a><a href="zelenina.html">Зеленина</a><a href="postignato.html">Напредък</a></div></nav>
+<nav class="snav" aria-label="Страници"><div class="snav-in"><a href="./">Начална</a><a href="./#demo">Демо</a><a href="sgradi.html">10 сгради</a><a href="primer.html" aria-current="page">Подробен пример</a><a href="deca.html">Деца</a><a href="stroezh.html">Строеж</a><a href="zelenina.html">Зеленина</a><a href="postignato.html">Напредък</a></div></nav>
 <section class="hero"><div class="hero-in">
   <span class="badge">Отгоре · подробен пример</span>
-  <h1>Една детска градина в центъра на София</h1>
-  <p>Истинска снимка отгоре, измерена корона над покрива и схема какво става при вятър. Така би изглеждал отговорът за всяка сграда.</p>
+  <h1>ДГ №104 „Моят свят“, София</h1>
+  <p>Ул. „Чумерна“ 15. Истинска снимка отгоре, измерена корона над покрива и схема какво става при вятър. Така би изглеждал отговорът за всяка сграда.</p>
 </div></section>
 
 <main>
@@ -43,14 +43,15 @@
   <h2>3. Схема: какво става при вятър</h2>
   <div class="panel">
     <div class="toolbar">
-      <label class="wind"><span>Вятър</span><input type="range" id="w" min="0" max="120" step="10" value="70"><output id="wo">70 км/ч</output></label>
-      <label class="wind"><span>Дърво</span><input type="range" id="th" min="10" max="26" step="1" value="16"><output id="tho">16 м</output></label>
+      <label class="wind"><span>Вятър</span><input type="range" id="w" min="0" max="120" step="1" value="76"><output id="wo">76 км/ч</output></label>
+      <label class="wind"><span>Дърво</span><input type="range" id="th" min="10" max="26" step="1" value="13"><output id="tho">13 м</output></label>
       <label class="wind"><span>Сграда</span><input type="range" id="bh" min="5" max="14" step="1" value="8"><output id="bho">8 м</output></label>
     </div>
+    <div class="presets"><button type="button" data-w="0">Без вятър</button><button type="button" data-w="76">Обичайна година: 76 км/ч</button><button type="button" data-w="116">Най-силен порив: 116 км/ч (21.11.2015)</button></div>
     <svg id="sch" viewBox="0 0 640 330" role="img" aria-label="Схема в разрез: дърво до сградата и докъде стигат клоните при вятър" style="display:block;width:100%;height:auto;background:var(--card)"></svg>
     <div class="side" id="out" style="border-left:0"></div>
   </div>
-  <p class="src">Мерено от снимката: короната е широка около 12 м и стига 3 м над покрива. Височините на дървото и на сградата не се виждат отгоре. Те са оценка и можеш да ги смениш. Люлеенето е по просто правило, не е изчисление на специалист.</p>
+  <p class="src">Мерено от снимката: короната е широка около 12 м и стига 3 м над покрива. Височините на дървото и на сградата не се виждат отгоре. Те са оценка и можеш да ги смениш. Започваме от 13 м, защото три дървета наблизо в „ЕдноДърво“ са 12–14 м. Вятърът е от летище София, 2000–2025 (NOAA). Люлеенето е по просто правило, не е изчисление на специалист.</p>
 
   <h2>4. Какво значи за детската градина</h2>
   <ol class="steps">
@@ -63,8 +64,8 @@
   <h2>5. Какво още не знаем</h2>
   <div class="note"><ul class="plain">
     <li><b>Височина.</b> За истинския риск трябва височината на дървото и на покрива. Тя идва от лазерно заснемане (LiDAR) или от двойки снимки.</li>
-    <li><b>Вид и здраве.</b> Сух или болен клон пада по-лесно. Това се вижда само на място или от платформа като „ЕдноДърво“.</li>
-    <li><b>Име и адрес.</b> В картата сградата е отбелязана като детска градина, но без име.</li>
+    <li><b>Вид и здраве.</b> Точно това дърво го няма в „ЕдноДърво“. Записите за здраве там не са публични.</li>
+    <li><b>Име и адрес.</b> Вече ги знаем от OpenStreetMap. Добре е някой да ги потвърди.</li>
   </ul>
   <p><a class="btn" href="sgradi.html">Виж и другите 9 сгради</a></p></div>
 </main>
@@ -113,6 +114,7 @@
       '<div class="reco"><b>Сигнал: ' + lvl + '.</b> ' + txt + '</div>';
   }
   Object.keys(inp).forEach(function (k) { inp[k].addEventListener('input', draw); });
+  document.querySelectorAll('[data-w]').forEach(function (b) { b.addEventListener('click', function () { inp.w.value = b.dataset.w; draw(); }); });
   draw();
 })();
 </script>

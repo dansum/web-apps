@@ -102,3 +102,10 @@ td:first-child{font-weight:700;color:var(--navy)}
 .wind{display:flex;align-items:center;gap:8px;font-size:14px;flex:1 1 200px}
 .wind input{flex:1;accent-color:var(--btn)}
 .wind output{font-weight:700;min-width:64px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(120px,1fr);gap:2px;background:var(--line);overflow-x:auto}
+.strip figure{margin:0;background:var(--card)}
+.strip img{display:block;width:100%;height:auto}
+.strip figcaption{font-size:12px;color:var(--text-2);padding:3px 6px;text-align:center}
+.s-gray{background:var(--text-2)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px}
+.presets button{font:inherit;font-size:14px;border:1px solid var(--btn);background:var(--card);color:var(--btn);border-radius:999px;padding:6px 12px;cursor:pointer}
