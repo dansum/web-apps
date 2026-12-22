@@ -6,6 +6,8 @@ Writes:
 - rss/vsichki.xml, rss/<act>.xml, rss/tema-<topic>.xml: the latest amendments;
 - data/teme.json: the latest amendments by topic ("Какво се промени за мен");
 - data/ch/<act>.json: {article: [[date, ДВ]]}, for the articles a visitor follows.
+
+Reads data/titles.json: {act: {ДВ: title}}, the short titles written by AI. New amendments have no title until one is added there.
 """
 import datetime
 import email.utils
@@ -93,6 +95,13 @@ def link(it):
     return f"{SITE}#{it['slug']}/!izm@{it['dv'].replace('/', '-')}"
 
 
+TITLES = {}
+
+
+def ttl(it):
+    return TITLES.get(it['slug'], {}).get(it['dv'], '')
+
+
 def rss(path, title, desc, page, items):
     now = email.utils.format_datetime(datetime.datetime.now(datetime.timezone.utc))
     xs = []
@@ -103,9 +112,10 @@ def rss(path, title, desc, page, items):
             ('Засегнати: ' + ', '.join(it['arts']) + (f' и още {it["more"]}' if it['more'] else '') + '.') if it['arts'] else '',
             it['force'],
             ('Изменящ акт: ' + it['by'] + '.') if it['by'] else '',
+            'Заглавието е анализирано от ИИ и затова може да е грешно.' if ttl(it) else '',
         ] if x)
         xs.append(f"""  <item>
-    <title>{escape(it['title'])}: изменение в ДВ, бр. {escape(it['dv'])}</title>
+    <title>{escape(it['title'])}: {escape(ttl(it) or 'изменение')} (ДВ, бр. {escape(it['dv'])})</title>
     <link>{escape(link(it))}</link>
     <guid isPermaLink="true">{escape(link(it))}</guid>
     <pubDate>{email.utils.format_datetime(d)}</pubDate>
@@ -131,6 +141,9 @@ def main():
     root = sys.argv[1]
     data = os.path.join(root, 'data')
     idx = json.load(open(os.path.join(data, 'index.json'), encoding='utf-8'))
+    tp = os.path.join(data, 'titles.json')
+    if os.path.exists(tp):
+        TITLES.update(json.load(open(tp, encoding='utf-8')))
     os.makedirs(os.path.join(root, 'rss'), exist_ok=True)
     os.makedirs(os.path.join(data, 'ch'), exist_ok=True)
     by_slug, allit = {}, []

@@ -11,10 +11,10 @@ const GHT = 'https://github.com/lexifina/bulgaria-law/tree/main/';
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 const view = $('#view');
 
-let IDX = null, LAWRX = null, GEN2PATH = {}, PATH2SLUG = {}, PATH2GEN = {};
+let IDX = null, TTL = {}, LAWRX = null, GEN2PATH = {}, PATH2SLUG = {}, PATH2GEN = {};
 const CACHE = {};
 const S = { slug: null, key: null, tab: 'text', si: 0, ev: null, q: '', a: null, b: null, more: 30, cmore: 25 };
-let A = null, ST = [], BACK = {};
+let A = null, ST = [], BACK = {}, CMP = null;
 
 /* ---------------- loading ---------------- */
 async function getJSON(url, onProgress) {
@@ -27,7 +27,7 @@ async function getJSON(url, onProgress) {
   return JSON.parse(new TextDecoder().decode(all));
 }
 async function loadIndex() {
-  IDX = await getJSON('data/index.json');
+  [IDX, TTL] = await Promise.all([getJSON('data/index.json'), getJSON('data/titles.json').catch(() => ({}))]);
   const names = IDX.links.map(l => l[0]).concat(['Конституцията на Република България', 'Конституцията']);
   for (const [g, p] of IDX.links) { GEN2PATH[g] = p; PATH2GEN[p] = PATH2GEN[p] || g; }
   GEN2PATH['Конституцията'] = GEN2PATH['Конституцията на Република България'] = 'konstitutsiya';
@@ -71,6 +71,83 @@ function actTitle(a) {
   return a.title + (dup ? ' (' + a.path.split('/')[1] + ')' : '');
 }
 
+/* ---------------- short titles of the amendments, written by AI (data/titles.json) ---------------- */
+const ttl = (slug, dv) => TTL[slug]?.[dv] || '';
+const ttlOf = e => ttl(A.slug, e.dv);
+const AI_NOTE = '<p class="ainote">Кратките заглавия са анализирани от ИИ и затова може да са грешни.</p>';
+/* the themes of a list of amendments, the newest first */
+function themes(evs) {
+  if (!evs.length) return '';
+  const li = e => `<li><a href="#${A.slug}/!izm@${e.dv.replace('/', '-')}">${esc(ttlOf(e) || 'Темата не е известна')}</a> <span class="cnt">${e.date ? fmt(e.date) + ' · ' : ''}ДВ ${esc(e.dv)}</span></li>`;
+  const xs = evs.slice().reverse(), N = 12;
+  return `<section class="themes"><h2>${xs.length === 1 ? 'Тема на промяната' : 'Теми на промените'}</h2>
+  <p class="ainote">Анализирано от ИИ и затова може да е грешно.</p>
+  <ul>${xs.slice(0, N).map(li).join('')}</ul>${xs.length > N ? `<details><summary>Още ${xs.length - N}</summary><ul>${xs.slice(N).map(li).join('')}</ul></details>` : ''}</section>`;
+}
+
+/* ---------------- a ready prompt for every page: explain it in plain language ---------------- */
+const AI_URL = 7000;   // longest encoded prompt that is put in the link
+const AI_TEXT = 24000; // longest text that is copied
+const AI_CHATS = [['Claude', 'https://claude.ai/new', 'q'], ['ChatGPT', 'https://chatgpt.com/', 'q']];
+const AI_SLOT = '<div class="aip" id="aip"></div>';
+let PROMPT = '';
+function cut(t, n) { return t.length > n ? t.slice(0, n) + '\n[Текстът е съкратен. Кажи ми, че не виждаш всичко.]' : t; }
+/* text: a string, or a list of lines. A list is shortened so that the prompt fits in the link. */
+function setPrompt(what, text) {
+  const el = $('#aip'); if (!el) return;
+  if (Array.isArray(text)) {
+    let n = text.length; const all = n;
+    const mk = () => promptOf(what, text.slice(0, n).join('\n') + (n < all ? `\n(Показани са първите ${n} от ${all}.)` : ''));
+    PROMPT = mk();
+    while (n > 1 && encodeURIComponent(PROMPT).length > AI_URL) { n--; PROMPT = mk(); }
+  } else PROMPT = promptOf(what, text);
+  paintPrompt(el);
+}
+const promptOf = (what, text) => `Обясни ми на прост човешки език ${what}. Не съм юрист.
+
+1. Започни с най-важното в 2–3 изречения.
+2. Кажи кого засяга и какво значи на практика. Дай един пример от ежедневието.
+3. Обясни трудните думи.
+4. Ползвай само текста по-долу. Ако нещо липсва или не е ясно, кажи го и не гадай.
+5. Накрая напомни, че това не е правен съвет.
+
+Страница: ${location.href}
+
+Текст:
+${cut(text.trim(), AI_TEXT)}`;
+function paintPrompt(el) {
+  const enc = encodeURIComponent(PROMPT), fits = enc.length <= AI_URL;
+  el.innerHTML = `<b>Обясни тази страница на прост език:</b>
+    ${AI_CHATS.map(([n, u, q]) => `<a class="btn" href="${u}${fits ? '?' + q + '=' + enc.replace(/'/g, '%27') : ''}" target="_blank" rel="noopener noreferrer"${fits ? '' : ' data-prompt="1"'}>${fits ? '' : 'Копирай и отвори '}${n}</a>`).join('')}
+    <button class="btn" data-prompt="1">Копирай промпта</button>
+    ${fits ? '' : '<span class="cnt">Текстът е дълъг за връзка. Бутонът копира промпта, а вие го поставяте в чата.</span>'}
+    <details><summary>Виж промпта</summary><pre>${esc(PROMPT)}</pre></details>`;
+}
+const short = t => { t = t || ''; return t.length > 90 ? t.slice(0, 90).replace(/\s+\S*$/, '') + '…' : t; };
+const plain = t => (t || '').replace(/^#+ /gm, '').split(UNK).join('[текстът не е възстановен]').trim();
+const evLine = e => `- ${e.date ? fmt(e.date) + ', ' : ''}ДВ, бр. ${e.dv}: ${ttlOf(e) ? ttlOf(e) + '. ' : ''}${e.sum || ''}${e.by ? ' (' + e.by.title + ')' : ''}`;
+const evsBetween = (a, b) => A.amend.slice(Math.min(a, b) + 1, Math.max(a, b) + 1).filter(e => !S.cmpk || e.touched.includes(S.cmpk));
+function actPrompt() {
+  const T = '„' + actTitle(A.meta) + '“';
+  if (S.tab === 'izm') {
+    const e = S.ev != null ? A.amend[S.ev] : null;
+    if (e) return setPrompt(`какво променя в ${T} изменението в „Държавен вестник“, бр. ${e.dv}`, evLine(e) + '\n\nУказания в изменящия закон:\n' + ((e.ops || []).map(o => (o.a ? '[чл. ' + o.a + '] ' : '') + o.t).join('\n') || 'Няма ги в записа.'));
+    return setPrompt(`последните изменения в ${T}`, A.amend.slice(-15).reverse().map(e => `- ${e.date ? fmt(e.date) + ', ' : ''}ДВ ${e.dv}: ${ttlOf(e) || 'темата не е известна'}. ${short(e.sum)}`));
+  }
+  if (S.tab === 'sr' && (A.H || A.commits.length > 1)) {
+    const c = CMP;
+    return setPrompt(`какво се е променило в ${T} между две дати`, `Първи текст: ${c.la}\nВтори текст: ${c.lb}\n\nТеми на промените (заглавията са от ИИ и може да са грешни):\n${c.evs.slice().reverse().map(e => '- ' + (ttlOf(e) || 'без заглавие') + ' (ДВ, бр. ' + e.dv + ')').join('\n') || '- няма'}\n\nПроменени разпоредби: ${c.changed.length}\n\n`
+      + c.changed.map(([k, x, y]) => `=== ${label(k)} ===\nПърви текст:\n${x === null && A.H ? '[текстът не е възстановен]' : plain(x || '') || '[няма я]'}\n\nВтори текст:\n${y === null && A.H ? '[текстът не е възстановен]' : plain(y || '') || '[няма я]'}`).join('\n\n'));
+  }
+  if (S.tab === 'vr') {
+    const nm = p => { const a = IDX.acts.find(x => x.slug === (PATH2SLUG[p] || p)); return a ? actTitle(a) : nominative(PATH2GEN[p] || p); };
+    return setPrompt(`как ${T} е свързан с други закони и защо това е важно`, ['Връзки с други закони (в скоби: колко пъти името се среща в текста)'].concat(
+      A.meta.in.slice(0, 5).map(([p, n]) => `- ${nm(p)} го назовава (${n})`), A.meta.out.slice(0, 20).map(([p, n]) => `- той назовава ${nm(p)} (${n})`)));
+  }
+  const c = curState(S.key), when = S.at != null && A.H ? evName(S.at) : 'в редакцията от ' + fmt(ST[S.si].date);
+  setPrompt(`${label(S.key).replace(/^[А-Я](?=[а-я])/, c => c.toLowerCase())} от ${T}`, `Текст ${when}:\n` + (c.t ? plain(c.t) : 'Текстът към тази дата липсва или не е възстановен.'));
+}
+
 /* ---------------- model: versions ---------------- */
 function setupAct(d) {
   A = d;
@@ -101,6 +178,8 @@ const curText = k => curState(k).t;
 const keysNow = () => S.at != null && A.H ? A.H.keys : A.order;
 const evName = i => { const e = A.amend[i]; return i === 0 ? `при обнародването (${e.date ? fmt(e.date) + ', ' : ''}ДВ, бр. ${e.dv})` : `след изменението ${e.date ? 'от ' + fmt(e.date) + ' ' : ''}(ДВ, бр. ${e.dv})`; };
 const evOpt = i => { const e = A.amend[i]; return (e.date ? fmt(e.date) + ' · ' : '') + (i === 0 ? 'обнародване ДВ ' : 'след ДВ ') + e.dv; };
+
+const evOptT = i => evOpt(i) + (ttlOf(A.amend[i]) && i ? ' · ' + ttlOf(A.amend[i]) : '');
 
 /* ---------------- entry into force (tools/zakon/inforce.py) ---------------- */
 const plus3 = d => { if (!d) return null; const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 3); return x.toISOString().slice(0, 10); };
@@ -354,17 +433,20 @@ function home() {
     if (!xs.length) return '';
     return `<h2 class="grp">${name}</h2><div class="cards">${xs.map(a => `<a class="card" href="#${a.slug}"><h3>${esc(actTitle(a))}</h3>
       <span class="m">${plural(a.amend, 'изменение', 'изменения')} в „Държавен вестник“ · ${plural(a.versions, 'редакция', 'редакции')} в записа</span>
-      ${a.last ? `<span class="s">Последно: ${fmt(a.last.date)}, ДВ ${esc(a.last.dv)}. ${esc(a.last.sum || '')}</span>` : ''}</a>`).join('')}</div>`;
+      ${a.last ? `<span class="s">Последно: ${fmt(a.last.date)}, ДВ ${esc(a.last.dv)}. ${ttl(a.slug, a.last.dv) ? `<b>${esc(ttl(a.slug, a.last.dv))}.</b> ` : ''}${esc(a.last.sum || '')}</span>` : ''}</a>`).join('')}</div>`;
   };
   view.innerHTML = `<div class="home"><h1>Законите във времето</h1>
   <p class="lead">Как се променят Конституцията, кодексите и десет често ползвани закона: кога, с какъв акт и какво точно. Изберете акт, после член. Ще видите текста, всяка промяна по него, текста към избрана дата и сравнение между две дати.</p>
+  ${AI_SLOT}
   <p class="pick"><a class="btn" href="#teme">Какво се промени за мен: по теми</a></p>
   <div id="fol"></div>
   <input class="search" id="hq" type="search" placeholder="Търсене по име на закон…" value="${esc(S.q)}" aria-label="Търсене по име на закон">
   <div id="hl">${grp('konstitutsiya', 'Конституция') + grp('kodeks', 'Кодекси') + grp('zakon', 'Закони')}</div>
   <h2 class="grp">Последни изменения <a class="rss" href="rss/vsichki.xml" title="Емисия RSS с всички изменения">RSS</a></h2>
-  <ul class="feed">${IDX.recent.slice(0, 15).map(r => `<li><span class="d">${fmt(r.date)}</span><a class="t" href="#${r.slug}/!izm">${esc(r.title)}</a><span class="x">${esc(r.sum)}${r.by ? ` <span class="d">(${esc(r.by)})</span>` : ''}</span></li>`).join('')}</ul>
+  ${AI_NOTE}
+  <ul class="feed">${IDX.recent.slice(0, 15).map(r => `<li><span class="d">${fmt(r.date)}</span><a class="t" href="#${r.slug}/!izm@${r.dv.replace('/', '-')}">${esc(r.title)}</a><span class="x">${ttl(r.slug, r.dv) ? `<b class="tt">${esc(ttl(r.slug, r.dv))}</b>` : ''}${esc(r.sum)}${r.by ? ` <span class="d">(${esc(r.by)})</span>` : ''}</span></li>`).join('')}</ul>
   ${about()}</div>`;
+  setPrompt('последните промени в българските закони', IDX.recent.slice(0, 15).map(x => `- ${fmt(x.date)}, ${x.title}, ДВ, бр. ${x.dv}: ${ttl(x.slug, x.dv) ? ttl(x.slug, x.dv) + '. ' : ''}${short(x.sum)}`));
   folHome().catch(() => {});
 }
 function about() {
@@ -372,6 +454,8 @@ function about() {
   <p>Текстовете са от отворения запис <a href="https://github.com/lexifina/bulgaria-law" target="_blank" rel="noopener">lexifina/bulgaria-law</a>. Той пази всяка редакция като промяна в git. За кодексите и Конституцията има няколко редакции. За законите има само днешният текст.</p>
   <p>Историята на законите е изградена от два източника. Първият са бележките в текста, например „(Изм. - ДВ, бр. 16 от 2026 г.)“. Вторият са самите изменящи закони от същия брой на „Държавен вестник“. От тях е извадено какво точно се променя.</p>
   <p>Краткото описание на всяка промяна е направено по шаблон от тези указания, без да се измисля нищо. Програмата, която чете текстовете, е писана с изкуствен интелект. Затова може да има грешки. Изменения отпреди 2003 г. са само от бележките в текста и техният стар текст обикновено не е възстановен.</p>
+  <p>Кратките заглавия на промените (3–5 думи) са анализирани от ИИ и затова може да са грешни. ИИ е чел извадка от указанията и темите на засегнатите членове. Когато указанията ги няма в записа, заглавието казва само за какво са засегнатите членове.</p>
+  <p>Връзката „Обясни тази страница на прост език“ отваря Claude или ChatGPT с готов промпт. В него е текстът от страницата. Отговорът е на съответната услуга и също може да е грешен.</p>
   ${consHtml()}</div>`;
 }
 /* how the text at past dates is rebuilt, and how well it matches the official texts */
@@ -428,12 +512,15 @@ async function temePage(id) {
   const chips = TEME.map(x => `<a class="chip${t && x.id === t.id ? ' on' : ''}" href="#teme/${x.id}">${esc(x.name)}</a>`).join('');
   const acts = t ? t.acts.map(s => { const a = IDX.acts.find(x => x.slug === s); return `<a href="#${s}">${esc(actTitle(a))}</a>`; }).join(', ') : '';
   const items = t ? t.items.map(it => `<li><span class="d">${fmt(it.date)}</span><a class="t" href="#${it.slug}/!izm@${it.dv.replace('/', '-')}">${esc(it.title)}</a>
-    <span class="x">${esc(it.sum || 'Няма данни кои разпоредби са засегнати.')}${it.force ? ` <b>${esc(it.force)}</b>` : ''}${it.by ? ` <span class="d">(${esc(it.by)})</span>` : ''}</span></li>`).join('') : '';
+    <span class="x">${ttl(it.slug, it.dv) ? `<b class="tt">${esc(ttl(it.slug, it.dv))}</b>` : ''}${esc(it.sum || 'Няма данни кои разпоредби са засегнати.')}${it.force ? ` <b>${esc(it.force)}</b>` : ''}${it.by ? ` <span class="d">(${esc(it.by)})</span>` : ''}</span></li>`).join('') : '';
   view.innerHTML = `<div class="home"><a class="back" href="#">← Всички актове</a><h1>Какво се промени за мен</h1>
   <p class="lead">Изберете тема. Ще видите последните изменения на законите по нея, най-новите първи. Датата отляво е датата на обнародване в „Държавен вестник“.</p>
+  ${AI_SLOT}
   <div class="chips teme">${chips}</div>
-  ${t ? `<h2 class="grp">${esc(t.name)} <a class="rss" href="rss/tema-${t.id}.xml" title="Емисия RSS за темата">RSS</a></h2><p class="cnt">${esc(t.desc)} Закони: ${acts}.</p><ul class="feed">${items}</ul>` : '<p class="cnt">Темите са подбрани ръчно и включват само актовете на сайта.</p>'}
+  ${t ? `<h2 class="grp">${esc(t.name)} <a class="rss" href="rss/tema-${t.id}.xml" title="Емисия RSS за темата">RSS</a></h2><p class="cnt">${esc(t.desc)} Закони: ${acts}.</p>${AI_NOTE}<ul class="feed">${items}</ul>` : '<p class="cnt">Темите са подбрани ръчно и включват само актовете на сайта.</p>'}
   ${subHtml()}</div>`;
+  if (t) setPrompt(`последните промени в законите по темата „${t.name}“`, t.items.slice(0, 15).map(x => `- ${fmt(x.date)}, ${x.title}, ДВ, бр. ${x.dv}: ${ttl(x.slug, x.dv) ? ttl(x.slug, x.dv) + '. ' : ''}${short(x.sum)}`));
+  else setPrompt('за какво се отнасят тези теми и коя да избера според моя случай. Първо ме попитай какъв е случаят', TEME.map(x => `- ${x.name}: ${x.desc}`));
   scrollTo({ top: 0 });
 }
 function subHtml() {
@@ -454,7 +541,7 @@ function timeline() {
   let h = '';
   for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) h += `<span class="yr" style="left:${X(y + '-01-01')}">${y}</span>`;
   const mine = new Set(S.key ? A.amend.filter(e => e.touched.includes(S.key)).map(e => e.i) : []);
-  for (const e of dated) h += `<button class="tk${mine.has(e.i) ? ' me' : ''}${S.ev === e.i || S.at === e.i ? ' on' : ''}" style="left:${X(e.date)}" data-ev="${e.i}" title="${fmt(e.date)} · ДВ ${esc(e.dv)}" aria-label="Изменение от ${fmt(e.date)}"></button>`;
+  for (const e of dated) h += `<button class="tk${mine.has(e.i) ? ' me' : ''}${S.ev === e.i || S.at === e.i ? ' on' : ''}" style="left:${X(e.date)}" data-ev="${e.i}" title="${fmt(e.date)} · ДВ ${esc(e.dv)}${ttlOf(e) ? ' · ' + esc(ttlOf(e)) : ''}" aria-label="Изменение от ${fmt(e.date)}"></button>`;
   if (A.commits.length > 1) ST.forEach((s, i) => { h += `<button class="vd${i === S.si ? ' on' : ''}" style="left:${X(s.date)}" data-si="${i}" title="Редакция от ${fmt(s.date)}" aria-label="Редакция от ${fmt(s.date)}"></button>`; });
   return `<div class="tl">${h}</div><div class="tlk"><span><i class="n"></i>изменение в „Държавен вестник“</span>${S.key ? '<span><i></i>изменение на избраната разпоредба</span>' : ''}${A.commits.length > 1 ? '<span><b></b>редакция в записа (може да се сравнява)</span>' : ''}</div>`;
 }
@@ -464,7 +551,7 @@ function actHead() {
   return `<a class="back" href="#">← Всички актове</a><div class="act"><h1>${esc(actTitle(m))}</h1>
   <p class="facts">${plural(A.amend.length, 'изменение', 'изменения')} в „Държавен вестник“ · ${plural(A.commits.length, 'редакция', 'редакции')} в записа · последна от ${fmt(c.date)} (${esc(c.label)}) · <a href="${GHT + A.path}" target="_blank" rel="noopener">източник</a> · <a href="rss/${A.slug}.xml" title="Емисия RSS с измененията на този акт">RSS</a></p>
   ${timeline()}
-  <nav class="tabs">${t('text', 'Текст')}${t('izm', 'Изменения (' + A.amend.length + ')')}${A.H ? t('sr', 'Сравни дати') : A.commits.length > 1 ? t('sr', 'Сравни редакции') : ''}${t('vr', 'Връзки')}</nav></div>`;
+  <nav class="tabs">${t('text', 'Текст')}${t('izm', 'Изменения (' + A.amend.length + ')')}${A.H ? t('sr', 'Сравни дати') : A.commits.length > 1 ? t('sr', 'Сравни редакции') : ''}${t('vr', 'Връзки')}</nav></div>${AI_SLOT}`;
 }
 function tocHtml() {
   const q = S.q.trim().toLowerCase(); let n = 0, h = '';
@@ -521,6 +608,7 @@ function unitHistory(k) {
   return '<ul class="hist">' + evs.map(e => {
     const ops = (e.ops || []).filter(o => num && o.a === num);
     return `<li><span class="d">${e.date ? fmt(e.date) : ''}</span> · ДВ ${esc(e.dv)} ${e.what ? '· ' + esc(e.what) : ''}
+      ${ttlOf(e) ? `<div><b>${esc(ttlOf(e))}</b></div>` : ''}
       ${byHtml(e, 'div')}
       ${forceHtml(k, e.i)}
       ${ops.length ? ops.slice(0, 6).map(opHtml).join('') : e.by ? '<div class="cnt">Указанията за този член не са разчетени. Вижте изменящия акт.</div>' : '<div class="cnt">Изменящият акт не е в записа (преди 2003 г. или в друг вид акт).</div>'}
@@ -545,7 +633,7 @@ function atBar() {
   if (!A.H) return '';
   const n = A.amend.length;
   const opts = [`<option value=""${S.at == null ? ' selected' : ''}>днес (${A.commits.length > 1 && S.si !== ST.length - 1 ? 'избрана редакция' : 'действащ текст'})</option>`]
-    .concat(A.amend.map((e, i) => i).reverse().map(i => `<option value="${i}"${S.at === i ? ' selected' : ''}>${esc(evOpt(i))}</option>`));
+    .concat(A.amend.map((e, i) => i).reverse().map(i => `<option value="${i}"${S.at === i ? ' selected' : ''}>${esc(evOptT(i))}</option>`));
   let cov = '';
   if (S.at != null) { const [f, p, t] = A.H.cov[S.at]; cov = `<span class="cnt">Възстановени: ${f} от ${t} члена изцяло${p ? ', ' + p + ' отчасти' : ''}.</span>`; }
   return `<div class="ctl atbar"><label>Текст към <select id="at">${opts.join('')}</select></label>${cov}${S.at != null ? `<button class="btn" data-at="">към днешния текст</button>` : ''}</div>`;
@@ -584,7 +672,7 @@ function textTab() {
   if (!isHead(k)) side += followBox(k);
   if (shown && !isHead(k)) side += `<section><h3>Цитиране</h3><p class="cit" id="cit">${esc(cite(k))}</p><button class="btn" data-copy="cit">Копирай</button></section>`;
   side += unitVersions(k);
-  side += `<section><h3>История на разпоредбата</h3>${unitHistory(k)}</section>`;
+  side += `<section><h3>История на разпоредбата</h3><p class="ainote">Заглавията са за цялото изменение. Анализирани са от ИИ и затова може да са грешни.</p>${unitHistory(k)}</section>`;
   if (A.commits.length > 1 && vs.length) side += `<section><h3>Официални редакции в записа</h3><ul class="hist">${vs.map((x, i) => `<li><span class="d">${fmt(A.commits[x.ci].date)}</span> · ${esc(A.commits[x.ci].label)}</li>`).join('')}</ul></section>`;
   if (shown) {
     const o = outRefs(k, shown), b = BACK[k] || [];
@@ -599,7 +687,8 @@ function izmTab() {
   const shown = list.slice(0, Math.max(S.more, S.ev != null ? list.findIndex(e => e.i === S.ev) + 5 : 0));
   const found = A.amend.filter(e => e.by).length;
   return `<p class="lead">${plural(A.amend.length, 'изменение', 'изменения')}, най-новите първи. За ${found} от тях изменящият акт е намерен в записа и указанията му са разчетени. Описанията са по шаблон от тези указания.</p>
-  ${shown.map(e => `<article class="am${e.i === S.ev ? ' on' : ''}" id="ev-${e.i}"><h3>${e.date ? fmt(e.date) + ' · ' : ''}ДВ, бр. ${esc(e.dv)}${e.what ? ' · ' + esc(e.what) : ''}</h3>
+  ${AI_NOTE}
+  ${shown.map(e => `<article class="am${e.i === S.ev ? ' on' : ''}" id="ev-${e.i}">${ttlOf(e) ? `<h3>${esc(ttlOf(e))}</h3>` : ''}<${ttlOf(e) ? 'p class="dv"' : 'h3'}>${e.date ? fmt(e.date) + ' · ' : ''}ДВ, бр. ${esc(e.dv)}${e.what ? ' · ' + esc(e.what) : ''}</${ttlOf(e) ? 'p' : 'h3'}>
     ${byHtml(e, 'div class="by"')}
     ${evForceHtml(e.i)}
     ${e.sum ? `<p class="sum">${esc(e.sum)}</p>` : '<p class="sum cnt">Няма данни кои разпоредби са засегнати.</p>'}
@@ -620,12 +709,14 @@ function srTab() {
     if (ta !== tb && (ta || tb)) changed.push([k, ta, tb]);
   }
   const added = changed.filter(c => !c[1]).length, gone = changed.filter(c => !c[2]).length;
-  const gaz = A.amend.filter(e => e.date && e.date > A.commits[Math.min(a, b)].date && e.date <= A.commits[Math.max(a, b)].date).length;
+  const evs = A.amend.filter(e => e.date && e.date > A.commits[Math.min(a, b)].date && e.date <= A.commits[Math.max(a, b)].date), gaz = evs.length;
+  CMP = { la: 'редакция от ' + fmt(A.commits[a].date), lb: 'редакция от ' + fmt(A.commits[b].date), evs, changed };
   const items = changed.slice(0, S.cmore);
   return `<div class="ctl"><label>Стара редакция <select id="sa">${opts(a)}</select></label><label>Нова редакция <select id="sb">${opts(b)}</select></label></div>
   <div class="cmpsum"><b>Накратко:</b> ${changed.length ? `променени са ${plural(changed.length, 'разпоредба', 'разпоредби')}${added ? `, от тях ${added} нови` : ''}${gone ? `, ${gone} махнати` : ''}.` : 'няма разлика в текста.'}
   ${gaz > 1 ? ` Между двете редакции има ${gaz} изменения в „Държавен вестник“. Записът ги няма поотделно, затова тук те са събрани в едно.` : ''}
   ${A.commits[a].kind !== A.commits[b].kind ? ' Двете редакции са от различни източници, затова част от разликите може да са само в оформлението.' : ''}</div>
+  ${themes(evs)}
   ${items.map(([k, ta, tb]) => `<section class="du"><header><a href="#${A.slug}/${k}">${esc(label(k))}</a><span>${esc(describe(k, ta, tb))}</span></header>
     <table class="wd"><thead><tr><th colspan="2">${fmt(A.commits[a].date)}</th><th colspan="2">${fmt(A.commits[b].date)}</th></tr></thead><tbody>${diffTable(ta, tb)}</tbody></table></section>`).join('')}
   ${items.length < changed.length ? `<button class="btn more" data-cmore="1">Покажи още (${changed.length - items.length})</button>` : ''}`;
@@ -633,7 +724,7 @@ function srTab() {
 function srTabH() {
   const n = A.amend.length;
   const a = S.a ?? Math.max(0, n - 2), b = S.b ?? n - 1;
-  const opts = sel => A.amend.map((e, i) => i).reverse().map(i => `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(evOpt(i))}</option>`).join('');
+  const opts = sel => A.amend.map((e, i) => i).reverse().map(i => `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(evOptT(i))}</option>`).join('');
   const changed = [];
   for (const k of A.H.keys) {
     if (isHead(k) || (S.cmpk && k !== S.cmpk)) continue;
@@ -642,7 +733,9 @@ function srTabH() {
   }
   const unk = changed.filter(c => c[1] === null || c[2] === null).length;
   const added = changed.filter(c => c[1] === 0).length, gone = changed.filter(c => c[2] === 0).length;
-  const gaz = Math.abs(b - a);
+  const gaz = Math.abs(b - a), evs = evsBetween(a, b);
+  CMP = { la: evName(a), lb: evName(b), evs, changed };
+  const capOf = k => { const c = parse(k, latest(k)).cap; return c ? `<span class="cp">${esc(c)}</span>` : ''; };
   const items = changed.slice(0, S.cmore);
   const side = (i, t) => t === null ? `<div class="note">Текстът ${esc(evName(i))} не е възстановен, затова не може да се сравни.</div>` : '';
   return `<div class="ctl"><label>Текст към <select id="sa">${opts(a)}</select></label><label>с текст към <select id="sb">${opts(b)}</select></label></div>
@@ -651,7 +744,8 @@ function srTabH() {
   ${unk ? ` За ${plural(unk, 'разпоредба', 'разпоредби')} текстът към една от датите не е възстановен.` : ''}
   ${S.cmpk ? ` Показана е само ${esc(label(S.cmpk).replace(/^Чл\./, 'чл.'))}. <a href="#${A.slug}/!sr" data-cmpall="1">Покажи всички</a>` : ''}
   <br><span class="cnt">Текстовете са възстановени от указанията на изменящите закони, без бележките на законодателя.</span></div>
-  ${items.map(([k, ta, tb]) => `<section class="du"><header><a href="#${A.slug}/${k}">${esc(label(k))}</a><span>${ta === null || tb === null ? 'Не може да се сравни.' : esc(describe(k, ta || null, tb || null))}</span></header>
+  ${themes(evs)}
+  ${items.map(([k, ta, tb]) => `<section class="du"><header><a href="#${A.slug}/${k}">${esc(label(k))}</a>${capOf(k)}<span>${ta === null || tb === null ? 'Не може да се сравни.' : esc(describe(k, ta || null, tb || null))}</span></header>
     ${ta === null || tb === null ? side(a, ta) + side(b, tb) : `<table class="wd"><thead><tr><th colspan="2">${esc(evOpt(a))}</th><th colspan="2">${esc(evOpt(b))}</th></tr></thead><tbody>${unkify(diffTable(ta || '', tb || ''))}</tbody></table>`}</section>`).join('')}
   ${items.length < changed.length ? `<button class="btn more" data-cmore="1">Покажи още (${changed.length - items.length})</button>` : ''}`;
 }
@@ -674,6 +768,7 @@ function renderAct(scrollTop) {
   if (S.tab === 'izm') h += izmTab(); else if (S.tab === 'sr' && A.H) h += srTabH(); else if (S.tab === 'sr' && A.commits.length > 1) h += srTab(); else if (S.tab === 'vr') h += vrTab(); else h += textTab();
   view.innerHTML = h;
   if (S.tab === 'text' && A.H) history.replaceState(null, '', '#' + A.slug + '/' + S.key + (S.at != null ? '@' + A.amend[S.at].dv.replace('/', '-') : ''));
+  actPrompt();
   if (S.tab === 'text') { const a = $('#toc a.on'), nv = a?.parentElement; if (nv) nv.scrollTop += a.getBoundingClientRect().top - nv.getBoundingClientRect().top - nv.clientHeight / 3; }
   if (S.tab === 'izm' && S.ev != null) $('#ev-' + S.ev)?.scrollIntoView({ block: 'start' });
   else if (scrollTop) scrollTo({ top: 0 });
@@ -738,6 +833,7 @@ document.addEventListener('click', e => {
   const r = e.target.closest('a.ref[data-k]');
   if (r && r.dataset.k === S.key) { e.preventDefault(); $('#pop').style.display = 'none'; flash(r.dataset.p, r.dataset.t); return; }
   const ct = e.target.closest('.cite'); if (ct) { copy(cite(S.key, ct.dataset.p)); return; }
+  if (e.target.closest('[data-prompt]')) { copy(PROMPT); return; }
   const cp = e.target.closest('[data-copy]'); if (cp) copy($('#' + cp.dataset.copy).textContent);
 });
 document.addEventListener('change', e => {
