@@ -1236,9 +1236,10 @@ window.KOREN = window.KOREN || {};
       if (p && p.kind === "placement") return subjectOf(p.subject) && /^#\/placement/.test(String(p.href || ""));
       return p && p.kind !== "retest" && p.skillId && p.skillId !== last && safe(function () { return e.getSkill(p.skillId); });
     }).slice(0, 5);
-    var firstNew = plan.filter(function (p) { return p.skillId; })[0];
     // М-18: един голям бутон. Без клас и без напредък първо питаме за класа с големи цифри.
-    var goId = last || (firstNew && firstNew.skillId) || null, goSk = goId && e.getSkill(goId);
+    var goal = K.mentor && K.mentor.homeGoal ? safe(function () { return K.mentor.homeGoal(last, plan); }, null) : last ? { id: last, cont: true } : null;
+    var goId = goal && goal.id, goSk = goId && e.getSkill(goId);
+    var moved = !!(last && goal && goal.id !== last);   // М-26: последното вече е „Владее“ – бутонът води напред
     var fresh = !mine && !last;
     var profs = hasProfiles() ? safe(function () { return e.profiles(); }, []) || [] : [];
     var me = profs.length > 1 ? profs.filter(function (x) { return x.active; })[0] : null;
@@ -1250,10 +1251,10 @@ window.KOREN = window.KOREN || {};
         return '<button type="button" data-g="' + g + '" aria-label="' + g + '. клас">' + g + "</button>";
       }).join("") + "</div>" + '<p class="hero-tip">Натисни числото. Ще ти покажем откъде да започнеш. Класът се пази само в този браузър.</p>';
     } else if (goSk) {
-      html += '<p class="hero-go"><a class="btn btn-start" data-start href="#/' + (last || small ? "practice" : "skill") + "/" + encodeURIComponent(goId) + '">' +
-        (last ? "Продължи: " : "Започни: ") + esc(goSk.title) + "</a></p>" + (small && canSpeak() ? speakRow("data-speak-home") : "");
+      html += '<p class="hero-go"><a class="btn btn-start" data-start href="#/' + (goal.cont || small ? "practice" : "skill") + "/" + encodeURIComponent(goId) + '">' +
+        (goal.cont ? "Продължи: " : "Започни: ") + esc(goSk.title) + "</a></p>" + (small && canSpeak() ? speakRow("data-speak-home") : "");
     }
-    if (!fresh && !small) html += "<p>Всеки може да научи всичко — стъпка по стъпка. " + (last ? "Продължи оттам, където спря, или избери друго умение." : "Натисни бутона или избери друго умение.") + "</p>";
+    if (!fresh && !small) html += "<p>Всеки може да научи всичко — стъпка по стъпка. " + (moved ? "Последното умение вече го владееш. Продължи със следващото или избери друго." : last ? "Продължи оттам, където спря, или избери друго умение." : "Натисни бутона или избери друго умение.") + "</p>";
     // Общо търсене: формата води към #/search?q=…
     html += '<form class="map-search home-search" role="search" action="#/search" data-hsearch><label class="sr-only" for="home-q">Търси в „Корен“</label>' +
       '<input id="home-q" type="search" placeholder="Търси умение, тема, изпит…" autocomplete="off" maxlength="100">' +
@@ -1304,11 +1305,11 @@ window.KOREN = window.KOREN || {};
     var cont = "";
     if (last) {
       var lsk = e.getSkill(last), lst = skillState(last);
-      cont = '<section class="card continue-card" style="--c:' + subjColorCss(lsk.subject) + '"><h2>Продължи оттук</h2>' +
+      cont = '<section class="card continue-card" style="--c:' + subjColorCss(lsk.subject) + '"><h2>' + (moved ? "Последно учи" : "Продължи оттук") + '</h2>' +
         '<p class="continue-title">' + esc(lsk.title) + " " + lvlPill(lst.level) + "</p>" +
         (lastFor ? '<p class="small">Нужно за „' + esc((e.getSkill(lastFor) || {}).title || "") + '“.</p>' : "") +
         (lsk.summary && !small ? '<p class="muted">' + esc(lsk.summary) + "</p>" : "") +
-        '<div class="row"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(last) + '">Упражнявай</a>' +
+        '<div class="row"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(last) + '">' + (moved ? "Упражнявай пак" : "Упражнявай") + '</a>' +
         '<a class="btn btn-ghost" href="#/skill/' + encodeURIComponent(last) + '">Към урока</a></div></section>';
     } else if (!plan.length && !fresh) {
       cont = '<section class="card"><h2>Продължи оттук</h2>' +

@@ -1517,6 +1517,15 @@ window.KOREN = window.KOREN || {};
   }
 
   /* ========== 2. Ментор ========== */
+  // М-26: към кое умение води големият бутон на „Начало“. Последното упражнявано – само докато не е на ниво „Владее“;
+  // иначе първото ново от „План за днес“ (преговорът има своя карта). → {id, cont: „Продължи“ или „Започни“} или null.
+  M.homeGoal = function (last, plan) {
+    var skills = (plan || []).filter(function (p) { return p && p.skillId && p.skillId !== last && p.kind !== "retest"; });
+    var ahead = skills.filter(function (p) { return p.kind !== "review"; })[0];
+    if (last && (curLevel(last) < 3 || !ahead)) return { id: last, cont: true };
+    var go = ahead || skills[0];
+    return go ? { id: go.skillId, cont: go.kind === "continue" } : null;
+  };
   M.todayPlan = function (limit) {
     limit = limit || 5;
     var e = E(); if (!e) return [];

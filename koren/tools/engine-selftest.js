@@ -1755,6 +1755,26 @@ later.push(function () {
   }).then(function () { eq(calls, [], "А-23: новите данни не се трият със закъснение"); });
 });
 
+// ---- v0.6.16, М-26: големият бутон на „Начало“ не връща в научено умение ----
+(function () {
+  var c = Date.UTC(2026, 11, 14, 10, 0, 0), x = makeCtx(fakeStorage(false)), E = x.E;
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/mentor.js"), "utf8"), x.ctx, { filename: "js/mentor.js" });
+  var M = x.ctx.KOREN.mentor;
+  E._setNow(function () { return c; });
+  E.init();
+  var goal = function (last) { return M.homeGoal(last, M.todayPlan(5)); };
+  answerAll(E, E.startPractice("math.a.one", 6), function (i) { return i < 3; });
+  eq(goal("math.a.one"), { id: "math.a.one", cont: true }, "М-26: недовършеното умение – „Продължи“");
+  c += 8 * DAY; answerAll(E, E.startPractice("math.a.one", 6), "right");   // след седмица видените отговори не пречат
+  ok(E.getSkillState("math.a.one").level >= 3, "М-26: умението е на ниво „Владее“");
+  var g = goal("math.a.one");
+  ok(g && g.id !== "math.a.one" && E.isUnlocked(g.id), "М-26: след „Владее“ бутонът води към следващо отключено умение");
+  c += 7 * DAY; g = goal("math.a.one");
+  ok(g && g.id !== "math.a.one", "М-26: и след седмица не връща назад");
+  eq(M.homeGoal("a", [{ skillId: "b", kind: "review" }]), { id: "a", cont: true }, "М-26: ако няма нищо ново, остава последното");
+  eq(M.homeGoal(null, [{ skillId: "r", kind: "retest" }, { kind: "placement" }, { skillId: "b", kind: "new" }]), { id: "b", cont: false }, "М-26: в началото – първото от плана");
+})();
+
 later.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).catch(function (e) { ok(false, "грешка в проверка: " + (e && e.stack)); }).then(function () {
   console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
   process.exit(failed ? 1 : 0);
