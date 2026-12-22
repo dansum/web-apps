@@ -369,7 +369,7 @@ C.skills.forEach(function (s) {
   (s.lesson || []).forEach(function (b, i) {
     if (!b || ["text", "example", "tip"].indexOf(b.type) < 0) err(w, "урок, блок " + (i + 1) + ": тип трябва да е text/example/tip");
     if (!b || typeof b.html !== "string" || !b.html.trim()) err(w, "урок, блок " + (i + 1) + ": празен html");
-    else E.checkHtml(b.html).forEach(function (m) { err(w, "урок, блок " + (i + 1) + ": " + m); });
+    else E.checkHtml(b.html).concat(cyrUnits(s.grade, s.subject, [b.html])).forEach(function (m) { err(w, "урок, блок " + (i + 1) + ": " + m); });
   });
   // Задачи
   var ex = Array.isArray(s.exercises) ? s.exercises : [];
@@ -385,7 +385,7 @@ C.skills.forEach(function (s) {
     if (!e) return;
     types[e.type] = 1;
     if (e.type === "choice" && typeof e.answer === "number") choiceIdx.push(e.answer);
-    badText(e).forEach(function (m) { err(w, "задача " + (i + 1) + ": " + m); });
+    badText(e).concat(cyrUnits(s.grade, s.subject, exTexts(e), e.unit)).forEach(function (m) { err(w, "задача " + (i + 1) + ": " + m); });
     if (e.type === "text") {
       (Array.isArray(e.answer) ? e.answer : [e.answer]).forEach(function (a) {
         if (typeof a === "string" && a.trim().split(/\s+/).length > 3) wrn(w, "задача " + (i + 1) + ": текстовият отговор „" + a + "“ е над 3 думи — трудно се въвежда точно");
@@ -540,6 +540,9 @@ function dfs(id) {
 Object.keys(skillIds).forEach(function (id) { if (!color[id]) dfs(id); });
 
 // ---- 5. Генератори: всеки по GEN_RUNS пъти ----
+// Най-ниският клас, в който се ползва генераторът (името на генератора → умение).
+var GEN_GRADE = {};
+C.skills.forEach(function (s) { [].concat(s.generator || []).forEach(function (g) { if (!GEN_GRADE[g] || +s.grade < +GEN_GRADE[g].grade) GEN_GRADE[g] = s; }); });
 var genStats = {};
 Object.keys(C.generators).forEach(function (name) {
   var fn = C.generators[name], w = (genOrigin[name] ? genOrigin[name] + " › " : "") + "генератор " + name, bad = 0, seen = {};
@@ -553,7 +556,7 @@ Object.keys(C.generators).forEach(function (name) {
     var rng = E.makeRng(1000 + i * 7919);
     try {
       var ex = fn(rng);
-      var m = E.validateExercise(ex).concat(badText(ex));
+      var m = E.validateExercise(ex).concat(badText(ex), cyrUnits(GEN_GRADE[name] && GEN_GRADE[name].grade, GEN_GRADE[name] && GEN_GRADE[name].subject, exTexts(ex), ex.unit));
       if (m.length) { bad++; if (bad <= 2) err(w, "пускане " + (i + 1) + ": " + m.join("; ")); }
       else {
         seen[ex.prompt] = 1;
@@ -736,6 +739,22 @@ function report() {
   console.log("Резултат: УСПЕХ — няма грешки.");
   process.exit(0);
 }
+
+// А-03: в 5.–12. клас мерните единици са с латиница (cm, kg, m/s, N, J…); в 1.–4. клас – с кирилица.
+// БЕЛ и историята не се проверяват: там има „1 л. ед. ч.“, „10 ч.“ и години. Приетите текстови отговори може да са и с кирилица.
+var CYR_UNIT = "мкм|мм|см|дм|км|нм|мкг|мг|кг|мл|кН|мН|Дж|кДж|МДж|мДж|Вт|кВт|МВт|кВт[.·]ч|Па|кПа|хПа|МПа|Хц|кХц|МХц|мА|мВ|кВ|Ом|кОм|Кл|мкКл|Тл|Вб|еВ|МеВ|ккал|ха|мин";
+function cyrUnits(grade, subject, texts, unit) {
+  if (!(+grade >= 5) || /^(bulgarian|history|music|philosophy)$/.test(subject)) return [];
+  var out = [], end = "(?![а-яА-Яa-zA-Zѝ])", ab = "м|Н|В|А|К|л|ч(?!\\.)|т(?!\\.\\s?[а-я])";
+  var num = new RegExp("\\d\\s?(?:" + CYR_UNIT + "|" + ab + ")(?:[²³]|\\d)?" + end), frac = new RegExp("(^|[^а-яА-Я])(?:" + CYR_UNIT + "|м|г|т|л|Н|В|А)[²³]?\\s?/\\s?(?:" + CYR_UNIT + "|м|с|ч|л|г|Кл)[²³]?" + end);
+  texts.forEach(function (t) {
+    var s = String(t == null ? "" : t).replace(/<[^>]*>/g, " "), m = num.exec(s) || frac.exec(s);
+    if (m) out.push("мерна единица с кирилица („" + m[0].trim() + "“) в " + grade + ". клас: " + s.slice(Math.max(0, m.index - 30), m.index + 25));
+  });
+  if (unit && new RegExp("^(?:" + CYR_UNIT + "|м|г|т|л|с|ч|Н|В|А|К)[²³]?(?:/.*)?$").test(unit)) out.push("полето unit е с кирилица: „" + unit + "“");
+  return out;
+}
+function exTexts(ex) { return ex ? [ex.prompt, ex.explanation].concat(ex.hints || [], ex.choices || []) : []; }
 
 // Текст, който издава бъг в данните: undefined, NaN, null, [object Object].
 function badText(ex) {

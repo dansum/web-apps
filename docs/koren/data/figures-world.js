@@ -219,19 +219,19 @@ KOREN.registerFigures([
     id: "w-landforms",
     skills: [{ id: "geography.g5.landforms", after: 0 }],
     title: "Форми на релефа",
-    alt: "Профил на релефа от морето навътре в сушата. Пунктирни линии показват височините 200, 500, 1000 и 2000 м. До морето е низина – под 200 м. След нея е възвишена равнина – между 200 и 500 м. Следват планини. Между две планини има котловина – ниско място, оградено от планини. Най-високият връх се издига над 2000 м – това е висока планина.",
-    caption: "Низина – до 200 м, възвишена равнина – 200–500 м, висока планина – над 2000 м.",
+    alt: "Профил на релефа от морето навътре в сушата. Пунктирни линии показват височините 200, 500, 1000 и 2000 m. До морето е низина – под 200 m. След нея е възвишена равнина – между 200 и 500 m. Следват планини. Между две планини има котловина – ниско място, оградено от планини. Най-високият връх се издига над 2000 m – това е висока планина.",
+    caption: "Низина – до 200 m, възвишена равнина – 200–500 m, висока планина – над 2000 m.",
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 262">' +
       '<rect class="f-sky-soft no-stroke" x="8" y="214" width="46" height="12"/>' +
       '<path class="f-grn-soft ln" d="M50 214L62 186.9L80 179L100 174.1L120 169.7L134 157.6L146 147.6L170 145.8L196 146.7L210 142.3L226 109L240 80.7L252 97.9L262 126.9L276 128.3L288 103.3L300 42.5L314 61.4L330 78.4L352 90.3L352 226L50 226Z"/>' +
       '<path class="ln-thin ln-dash" d="M52 164.5H352"/>' +
-      '<text class="t t-s t-e" x="46" y="169.5">200 м</text>' +
+      '<text class="t t-s t-e" x="46" y="169.5">200 m</text>' +
       '<path class="ln-thin ln-dash" d="M52 135.7H352"/>' +
-      '<text class="t t-s t-e" x="46" y="140.7">500 м</text>' +
+      '<text class="t t-s t-e" x="46" y="140.7">500 m</text>' +
       '<path class="ln-thin ln-dash" d="M52 103.3H352"/>' +
-      '<text class="t t-s t-e" x="46" y="108.3">1000 м</text>' +
+      '<text class="t t-s t-e" x="46" y="108.3">1000 m</text>' +
       '<path class="ln-thin ln-dash" d="M52 57.5H352"/>' +
-      '<text class="t t-s t-e" x="46" y="62.5">2000 м</text>' +
+      '<text class="t t-s t-e" x="46" y="62.5">2000 m</text>' +
       '<path class="ln-sky" d="M8 214H52"/>' +
       '<text class="t t-s t-sky t-m" x="30" y="244">море</text>' +
       '<text class="t t-s t-m" x="92" y="244">низина</text>' +
@@ -245,7 +245,7 @@ KOREN.registerFigures([
     id: "w-earth-layers",
     skills: [{ id: "geography.g5.earth-structure", after: 0 }],
     title: "Вътрешен строеж на Земята",
-    alt: "Разрез на половин Земя. Отвън е тънката земна кора, дебела от 5 до 80 км. Под нея е мантията, дебела около 2900 км. В центъра е ядрото: външното ядро е течно, а вътрешното ядро в самата среда е твърдо.",
+    alt: "Разрез на половин Земя. Отвън е тънката земна кора, дебела от 5 до 80 km. Под нея е мантията, дебела около 2900 km. В центъра е ядрото: външното ядро е течно, а вътрешното ядро в самата среда е твърдо.",
     caption: "Земна кора, мантия и ядро. Кората е нарисувана по-дебела, за да се вижда.",
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 250">' +
       '<path class="f-grn ln" d="M30 190A150 150 0 0 1 330 190Z"/>' +
@@ -254,11 +254,11 @@ KOREN.registerFigures([
       '<path class="f-red-soft ln-thin" d="M151 190A29 29 0 0 1 209 190Z"/>' +
       '<path class="ln" d="M30 190H330"/>' +
       '<text class="t t-b t-m" x="180" y="76">мантия</text>' +
-      '<text class="t t-s t-m" x="180" y="94">около 2900 км</text>' +
+      '<text class="t t-s t-m" x="180" y="94">около 2900 km</text>' +
       '<text class="t t-s t-m" x="180" y="132">външно ядро</text>' +
       '<text class="t t-s t-m" x="180" y="149">(течно)</text>' +
       '<text class="t t-s t-b" x="8" y="22">земна кора</text>' +
-      '<text class="t t-s" x="8" y="39">5–80 км</text>' +
+      '<text class="t t-s" x="8" y="39">5–80 km</text>' +
       '<path class="ln-thin" d="M40 45L63.1 91.6"/>' +
       '<path class="ln-thin" d="M180 178V212"/>' +
       '<text class="t t-s t-m" x="180" y="230">вътрешно ядро (твърдо)</text>' +
@@ -268,7 +268,7 @@ KOREN.registerFigures([
     id: "w-atmosphere",
     skills: [{ id: "geography.g5.atmosphere-layers", after: 1 }],
     title: "Слоевете на атмосферата",
-    alt: "Схема на долните слоеве на атмосферата. Най-долу е тропосферата, в която са облаците и валежите. Тя е по-ниска над полюсите – 8–10 км, и по-висока над екватора – 16–18 км. Над нея е стратосферата, а в стратосферата е озоновият слой.",
+    alt: "Схема на долните слоеве на атмосферата. Най-долу е тропосферата, в която са облаците и валежите. Тя е по-ниска над полюсите – 8–10 km, и по-висока над екватора – 16–18 km. Над нея е стратосферата, а в стратосферата е озоновият слой.",
     caption: "Тропосферата е по-висока над екватора. Озоновият слой е в стратосферата.",
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 250">' +
       '<defs><marker id="w-atm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="f-navy no-stroke" d="M0 0L10 5L0 10Z"/></marker></defs>' +
@@ -283,9 +283,9 @@ KOREN.registerFigures([
       '<text class="t t-s t-m" x="200" y="190">облаци и валежи</text>' +
       '<path class="f-white ln-thin" d="M82 206a10 10 0 0 1 8-14a13 13 0 0 1 24 0a10 10 0 0 1 6 14Z"/>' +
       '<path class="ln" marker-end="url(#w-atm-a)" d="M58 210V155"/>' +
-      '<text class="t t-s" x="66" y="177">8–10 км</text>' +
+      '<text class="t t-s" x="66" y="177">8–10 km</text>' +
       '<path class="ln" marker-end="url(#w-atm-a)" d="M302 210V99"/>' +
-      '<text class="t t-s t-e" x="294" y="121">16–18 км</text>' +
+      '<text class="t t-s t-e" x="294" y="121">16–18 km</text>' +
       '<text class="t t-s" x="38" y="240">над полюсите</text>' +
       '<text class="t t-s t-e" x="322" y="240">над екватора</text>' +
       '</svg>'

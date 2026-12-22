@@ -2003,7 +2003,7 @@ window.KOREN = window.KOREN || {};
     "Спомни си творбата: кой е героят и какво прави? Кой отговор пасва на нея?",
     "Свържи с урока: кой автор, кой период, каква тема?"];
   /* Истинска мерна единица (см, кг, м/с, °…), а не дума за брой („пъти“, „деца“). */
-  var MEASURE_RE = /^(мм|см|дм|м|км|мг|г|кг|т|мл|л|дка|ха|с|сек|мин|ч|ден|дни|години|год\.|век|°c?|°|%|‰|€|евро|н|n|дж|j|кдж|kj|вт|w|квт|в|v|а|a|ом|па|pa|хц|hz|мол|mol|кал|ккал|кл|ом|ω)$/i;
+  var MEASURE_RE = /^(мм|см|дм|м|км|мг|г|кг|т|мл|л|дка|ха|с|сек|мин|ч|ден|дни|години|год\.|век|°c?|°|%|‰|€|евро|н|n|дж|j|кдж|kj|вт|w|квт|в|v|а|a|ом|па|pa|хц|hz|мол|mol|кал|ккал|кл|ом|ω|mm|cm|dm|m|km|mg|g|kg|t|ml|l|ha|s|ms|min|h|kwh|kw|mw|kj|mj|kpa|hpa|mn|kn|ma|mv|kv|kω|c|µc|µf|µm|nm|k|ev|mev|mhz|khz|db|kcal|cal|mgy|msv|mpc|wb)$/i;
   function isMeasure(u) {
     var t = plain(u).toLowerCase().replace(/\s+/g, "").replace(/[²³23]$/, "");
     return /\//.test(t) || /^кв\.|^куб\./.test(t) || MEASURE_RE.test(t);
@@ -2045,7 +2045,7 @@ window.KOREN = window.KOREN || {};
       "Провери знака на всяка стъпка. Къде плюс може да е станал минус или обратно?"]) };
     // T04-2: числов израз без неизвестно („(−15) : 3 − 1“) – съвети за реда на действията и знаците, не за „ключови думи“.
     var PX = plain(ex.prompt).toLowerCase();
-    var isExpr = PX.length < 140 && /[\d)]\s*[+\-−–·*×:]\s*[(\-−–]?\s*\d/.test(PX) && !/(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|=\s*\?|колко (пъти|души|деца|лв|лева|км|кг|см|м)\b/.test(PX);
+    var isExpr = PX.length < 140 && /[\d)]\s*[+\-−–·*×:]\s*[(\-−–]?\s*\d/.test(PX) && !/(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|=\s*\?|колко (пъти|души|деца|лв|лева|км|кг|см|м|km|kg|cm|m)\b/.test(PX);
     var nums = numsInPrompt(ex.prompt);
     if (nums.some(function (x) { return near(x, u, tol); }) && !nums.some(function (x) { return nearAny(x); }))
       return subj === "history" ? { kind: "copied", q: "Това число е в условието, но там е за друго. За кое събитие пита въпросът?" }
@@ -2091,7 +2091,7 @@ window.KOREN = window.KOREN || {};
     if (subj === "history" && /век/.test(P) && a > 0 && a <= 21 && Math.round(a) === a) return { kind: "century", q: SUBJ_NUM.history[1] };
     var yearLike = subj === "history" && Math.round(a) === a && a >= 100 && a <= 2100;
     if (yearLike) return { kind: "year", q: pick(SUBJ_NUM.history.concat(["Спомни си от урока какво е станало точно тогава. Какво е било преди това?"])) };
-    if (subj === "geography" && /мащаб/.test(P)) return { kind: "scale", q: "Провери мащаба: на колко на терена отговаря 1 см на картата?" };
+    if (subj === "geography" && /мащаб/.test(P)) return { kind: "scale", q: "Провери мащаба: на колко на терена отговаря 1 cm на картата?" };
     if (SUBJ_NUM[subj] && rel > 0.05 && Math.abs(u - a) > 1) return { kind: "subject-number", q: pick(SUBJ_NUM[subj]) };
     var hasUnknown = /(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|неизвестн/.test(P);
     if (rel <= 0.05 || Math.abs(u - a) <= 1) return { kind: "close", q: pick([

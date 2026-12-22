@@ -247,11 +247,11 @@
       '<path class="ln f-line" d="M130 105 L112 145 H148 Z"/>' +
       '<path class="ln-thin" d="M60 145 H200"/>' +
       tx(130, 165, "опорна точка") +
-      '<path class="ln-acc" marker-end="url(#a)" d="M30 20 V92"/>' + tx(40, 38, "баща: 800 Н", "t t-s") +
-      '<path class="ln-acc" marker-end="url(#a)" d="M330 56 V92"/>' + tx(320, 50, "дете: 400 Н", "t t-s t-e") +
+      '<path class="ln-acc" marker-end="url(#a)" d="M30 20 V92"/>' + tx(40, 38, "баща: 800 N", "t t-s") +
+      '<path class="ln-acc" marker-end="url(#a)" d="M330 56 V92"/>' + tx(320, 50, "дете: 400 N", "t t-s t-e") +
       '<path class="ln-thin" marker-start="url(#m)" marker-end="url(#m)" d="M31 192 H129"/><path class="ln-thin" marker-start="url(#m)" marker-end="url(#m)" d="M131 192 H329"/>' +
       '<path class="ln-thin" d="M30 182 V202 M130 182 V202 M330 182 V202"/>' +
-      tx(80, 215, "рамо: 1 м") + tx(230, 215, "рамо: 2 м") +
+      tx(80, 215, "рамо: 1 m") + tx(230, 215, "рамо: 2 m") +
       '</svg>'
   },
 
@@ -265,15 +265,15 @@
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 270"><defs>' + arrow("n", "f-navy") + arrow("a", "f-acc") + "</defs>" +
       tx(10, 20, "в една посока", "t t-s t-b") +
       '<rect class="ln f-sky-soft" x="20" y="40" width="50" height="40" rx="6"/>' +
-      '<path class="ln" marker-end="url(#n)" d="M70 50 H160"/>' + tx(166, 55, "30 Н", "t t-s") +
-      '<path class="ln" marker-end="url(#n)" d="M70 70 H130"/>' + tx(136, 75, "20 Н", "t t-s") +
-      '<path class="ln-acc" marker-end="url(#a)" d="M70 102 H220"/>' + tx(226, 107, "50 Н", "t t-s t-b") +
+      '<path class="ln" marker-end="url(#n)" d="M70 50 H160"/>' + tx(166, 55, "30 N", "t t-s") +
+      '<path class="ln" marker-end="url(#n)" d="M70 70 H130"/>' + tx(136, 75, "20 N", "t t-s") +
+      '<path class="ln-acc" marker-end="url(#a)" d="M70 102 H220"/>' + tx(226, 107, "50 N", "t t-s t-b") +
       tx(145, 125, "равнодействаща", "t t-s t-m t-acc") +
       tx(10, 160, "в противоположни посоки", "t t-s t-b") +
       '<rect class="ln f-sky-soft" x="140" y="180" width="50" height="40" rx="6"/>' +
-      '<path class="ln" marker-end="url(#n)" d="M190 200 H280"/>' + tx(286, 205, "30 Н", "t t-s") +
-      '<path class="ln" marker-end="url(#n)" d="M140 200 H80"/>' + tx(74, 205, "20 Н", "t t-s t-e") +
-      '<path class="ln-acc" marker-end="url(#a)" d="M190 240 H220"/>' + tx(226, 245, "10 Н", "t t-s t-b") +
+      '<path class="ln" marker-end="url(#n)" d="M190 200 H280"/>' + tx(286, 205, "30 N", "t t-s") +
+      '<path class="ln" marker-end="url(#n)" d="M140 200 H80"/>' + tx(74, 205, "20 N", "t t-s t-e") +
+      '<path class="ln-acc" marker-end="url(#a)" d="M190 240 H220"/>' + tx(226, 245, "10 N", "t t-s t-b") +
       tx(165, 262, "равнодействаща", "t t-s t-m t-acc") +
       '</svg>'
   },
@@ -501,7 +501,7 @@
       '<rect class="ln-acc w1 f-acc-soft" x="55" y="120" width="210" height="40" rx="4"/>' +
       '<rect class="ln-acc w1 f-acc-soft" x="90" y="75" width="140" height="40" rx="4"/>' +
       '<rect class="ln-acc w1 f-acc-soft" x="110" y="30" width="100" height="40" rx="4"/>' +
-      tx(160, 190, "трева: 10 000 кДж") + tx(160, 145, "скакалци: 1000 кДж") + tx(160, 100, "жаби: 100 кДж") + tx(160, 55, "змия: 10 кДж") +
+      tx(160, 190, "трева: 10 000 kJ") + tx(160, 145, "скакалци: 1000 kJ") + tx(160, 100, "жаби: 100 kJ") + tx(160, 55, "змия: 10 kJ") +
       tx(275, 145, "10 %", "t t-s t-acc") + tx(240, 100, "10 %", "t t-s t-acc") + tx(220, 55, "10 %", "t t-s t-acc") +
       '</svg>'
   },
