@@ -17,12 +17,12 @@ var FILTER = (process.argv[2] || "").replace(/\.js$/, "").toLowerCase();
 // Файл → предмети в него. Някои файлове (v0.4) носят по два предмета.
 var FILE_SUBJECTS = {
   "math.js": ["math"], "math-hs.js": ["math"], "nature.js": ["nature"], "physics.js": ["physics"], "chemistry.js": ["chemistry"],
-  "biology.js": ["biology"], "history.js": ["history"], "bulgarian.js": ["bulgarian"], "bulgarian-hs.js": ["bulgarian"], "bulgarian-works7.js": ["bulgarian"], "bulgarian-works12.js": ["bulgarian"], "bulgarian-works12b.js": ["bulgarian"], "geography.js": ["geography"],
+  "biology.js": ["biology"], "history.js": ["history"], "bulgarian.js": ["bulgarian"], "bulgarian-hs.js": ["bulgarian"], "bulgarian-works7.js": ["bulgarian"], "bulgarian-works7b.js": ["bulgarian"], "bulgarian-works12.js": ["bulgarian"], "bulgarian-works12b.js": ["bulgarian"], "geography.js": ["geography"],
   "world.js": ["homeland"], "society.js": ["society"], "it.js": ["it"], "tech.js": ["tech"],
   "philosophy.js": ["philosophy", "civics"], "arts.js": ["music", "art"]
 };
 // Втори файл на предмета (8.–12. клас): НЕ вика registerSubject — предметът идва от основния файл.
-var SECOND_FILE = { "math-hs.js": "math.js", "bulgarian-hs.js": "bulgarian.js", "bulgarian-works7.js": "bulgarian.js", "bulgarian-works12.js": "bulgarian.js", "bulgarian-works12b.js": "bulgarian.js" };
+var SECOND_FILE = { "math-hs.js": "math.js", "bulgarian-hs.js": "bulgarian.js", "bulgarian-works7.js": "bulgarian.js", "bulgarian-works7b.js": "bulgarian.js", "bulgarian-works12.js": "bulgarian.js", "bulgarian-works12b.js": "bulgarian.js" };
 var SUBJECT_FILE = {}; Object.keys(FILE_SUBJECTS).forEach(function (f) { if (!SECOND_FILE[f]) FILE_SUBJECTS[f].forEach(function (s) { SUBJECT_FILE[s] = f; }); });
 // Имената са по спецификацията. Цветът и иконата на предмета в интерфейса идват от style.css (--subj-<id>) и ui.js
 // (раздел 13.4), затова цветът в registerSubject не се сравнява със спецификацията.
@@ -177,7 +177,7 @@ load("js/registry.js");
 if (!load("js/engine.js")) { report(); }
 
 // Ред на зареждане както в index.html; останалите файлове след тях по азбучен ред.
-var known = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "bulgarian-works7.js", "bulgarian-works12.js", "bulgarian-works12b.js", "geography.js",
+var known = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "bulgarian-works7.js", "bulgarian-works7b.js", "bulgarian-works12.js", "bulgarian-works12b.js", "geography.js",
   "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js", "textbooks.js", "branches.js",
   "exams.js", "experiences.js", "resources.js", "rewards.js"];
 // catalog.js е производен файл (koren/tools/build-catalog.js): проверяваме само дали е актуален, не го зареждаме.
