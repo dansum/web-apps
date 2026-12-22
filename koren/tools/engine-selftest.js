@@ -11,6 +11,7 @@ var failed = 0, passed = 0;
 function ok(cond, msg) { if (cond) passed++; else { failed++; console.log("  ✗ " + msg); } }
 function eq(a, b, msg) { ok(JSON.stringify(a) === JSON.stringify(b), msg + " (очаквах " + JSON.stringify(b) + ", получих " + JSON.stringify(a) + ")"); }
 
+var later = [];   // проверки с Promise – изпълняват се накрая, една след друга
 function fakeStorage(broken) {
   var data = {};
   return {
@@ -1704,5 +1705,57 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(/теста за ниво/.test(t2), "Г-05: ако пропускът е далеч, предлага тест за ниво");
 })();
 
-console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
-process.exit(failed ? 1 : 0);
+// ---- v0.6.16, А-23: неуспешното изтриване от „Клас онлайн“ не се губи и не се премълчава ----
+later.push(function () {
+  console.log("v0.6.16: изтриване от класа");
+  var st = fakeStorage(false), mode = "net", calls = [];
+  Object.defineProperty(st, "length", { get: function () { return Object.keys(st._data).length; } });
+  st.key = function (i) { return Object.keys(st._data)[i]; };
+  var x = makeCtx(st), ctx = x.ctx, EXP = Math.floor(Date.now() / 1000) + 9e6, KEY = "koren.class.pending-delete";
+  ctx.setTimeout = setTimeout; ctx.clearTimeout = clearTimeout;
+  ctx.fetch = function (url, o) {
+    var b = JSON.parse(o.body); calls.push(b.action + ":" + (b.token || b.code || ""));
+    if (mode === "net") return Promise.reject(new Error("няма мрежа"));
+    var j = b.action === "join" ? { status: 200, data: { label: "5. а", grade: 5, number: 7, expires: EXP, token: "S-nov", "new": true } } :
+      b.action === "deleteProgress" && mode !== "ok" ? { status: +mode, data: { error: "Грешка." } } : { status: 200, data: {} };
+    return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve(j); } });
+  };
+  x.K.config = { classServer: "https://script.google.com/macros/s/AAAAAAAAAAAAAAAAAAAAAAAA/exec" };
+  ["js/classroom.js", "js/mentor.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f }); });
+  var C = x.K.classroom, M = x.K.mentor;
+  function link(tok) { st.setItem("koren.class.student.p1", JSON.stringify({ code: "ABC234", label: "5. а", grade: 5, number: 7, expires: EXP, token: tok })); }
+  function pend() { return (JSON.parse(st.getItem(KEY) || "[]")).map(function (p) { return p.token; }); }
+  x.E.init(); link("S-star");
+  var r = M.deleteMyData();
+  return r.cls.then(function (c) {
+    ok(c.ok === false && r.ok, "А-23: без мрежа изтриването от класа не е „успешно“");
+    eq([pend(), st.getItem("koren.class.student.p1"), C.pendingDeletes()[0].number, "token" in C.pendingDeletes()[0]], [["S-star"], null, 7, false], "А-23: искането остава и след изтриване на всичко друго");
+    mode = "500";
+    return C.flushDeletes();
+  }).then(function (f) {
+    eq([f.ok, f.left, pend()], [false, 1, ["S-star"]], "А-23: при грешка 500 искането остава");
+    mode = "ok"; calls = [];
+    return C.flushDeletes();
+  }).then(function (f) {
+    eq([f.ok, calls, st.getItem(KEY)], [true, ["deleteProgress:S-star"], null], "А-23: след връзка се трие със същия знак и искането отпада");
+    mode = "401"; link("S-dva");
+    return C.deleteRemote();
+  }).then(function (d) {
+    eq([d.ok, st.getItem(KEY)], [true, null], "А-23: 401 значи, че мястото вече го няма");
+    mode = "net"; link("S-tri");
+    return C.dropProfile("p1");
+  }).then(function (d) {
+    eq([d.ok, pend()], [false, ["S-tri"]], "А-23: и при изтриване на профил искането остава");
+    mode = "ok";
+    return C.join("ABC-234", 7, "1234");
+  }).then(function (j) {
+    calls = [];
+    eq([j.ok, pend()], [true, []], "А-23: ново влизане на същото място маха старото искане");
+    return C.flushDeletes();
+  }).then(function () { eq(calls, [], "А-23: новите данни не се трият със закъснение"); });
+});
+
+later.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).catch(function (e) { ok(false, "грешка в проверка: " + (e && e.stack)); }).then(function () {
+  console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
+  process.exit(failed ? 1 : 0);
+});

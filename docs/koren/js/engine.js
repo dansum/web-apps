@@ -2584,6 +2584,8 @@ window.KOREN = window.KOREN || {};
   }
   // Трие всички ключове koren.* в localStorage (вкл. koren.v1.backup).
   // Ключовете се събират първо и после се трият, за да не се разместват индексите.
+  // Остава само чакащото искане за изтриване от „Клас онлайн“ (А-23, js/classroom.js) – без него данните на сървъра не се трият.
+  var KEEP_KEY = "koren.class.pending-delete";
   function clearOwnKeys() {
     if (!ls) return;
     var keys = [storageKey() + ".backup"];
@@ -2591,7 +2593,7 @@ window.KOREN = window.KOREN || {};
       if (typeof ls.length === "number" && typeof ls.key === "function") {
         for (var i = 0; i < ls.length; i++) {
           var k = ls.key(i);
-          if (k && k.indexOf("koren.") === 0 && keys.indexOf(k) < 0) keys.push(k);
+          if (k && k.indexOf("koren.") === 0 && k !== KEEP_KEY && keys.indexOf(k) < 0) keys.push(k);
         }
       }
     } catch (e) { /* няма списък с ключове — трием поне резервното копие */ }

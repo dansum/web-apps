@@ -696,6 +696,15 @@ window.KOREN = window.KOREN || {};
     var d = loadData();
     if (ensureWeekBase(d)) saveData(d);
 
+    wrap.appendChild(pendingBox());
+    if (classOn() && !M._pendHooked) {
+      M._pendHooked = true;
+      CL().onChange(function () { // нов опит на заден план е успял или е добавено искане
+        var b = document.getElementById("mn-pend");
+        if (b && +b.getAttribute("data-n") !== CL().pendingDeletes().length) refreshPending();
+      });
+    }
+
     // „Клас онлайн“ с домашни – най-горе, за да се виждат веднага
     var classTop = classOn() && CL().link() && CL().assignments().length > 0;
     if (classTop) wrap.appendChild(classJoinCard(el));
@@ -729,6 +738,10 @@ window.KOREN = window.KOREN || {};
 
     // Изтриване на данните
     wrap.appendChild(deleteCard(el));
+
+    // Съобщението за изтриването, ако страницата се е презаредила заради статистиката.
+    var dm = safe(function () { var v = sessionStorage.getItem(DEL_MSG); sessionStorage.removeItem(DEL_MSG); return v; }, null);
+    if (dm) showDeleted(el, dm);
   };
 
   var CONF_NAMES = { 1: "Предполагам", 2: "Мисля, че знам", 3: "Знам го" };   // същите като бутоните в ui.js
@@ -969,11 +982,15 @@ window.KOREN = window.KOREN || {};
   }
 
   function profileCount() { var e = E(); return e && typeof e.profiles === "function" ? safe(function () { return e.profiles().length; }, 1) : 1; }
-  /* Изтрива целия напредък и данните на ментора. Потвърждението е в страницата (без confirm()). */
+  /* Изтрива целия напредък и данните на ментора. Потвърждението е в страницата (без confirm()).
+     → {ok: изтрито ли е всичко от браузъра, cls: Promise {ok, error?} за данните в „Клас онлайн“ или null}.
+     Изборът за статистиката се нулира отделно (resetConsent), защото може да презареди страницата. */
   M.deleteMyData = function () {
     var e = E();
     // „Клас онлайн“: трием и мястото на сървъра (връзката на устройството се маха веднага).
-    if (classOn() && CL().link()) safe(function () { CL().deleteRemote(); });
+    var cls = classOn() && CL().link() ? safe(function () { return CL().deleteRemote(); }, null) : null;
+    // А-23: искането за изтриване от класа остава, докато сървърът не го потвърди.
+    var keep = classOn() ? CL().PENDING_KEY : null;
     // Р1-В3: при няколко профила на устройството се трие само текущият профил (другите деца не губят напредъка си).
     var multi = !!(e && typeof e.profiles === "function" && safe(function () { return e.profiles().length; }, 1) > 1);
     wiping = true;
@@ -988,19 +1005,65 @@ window.KOREN = window.KOREN || {};
       safe(function () {
         if (!st) return;
         var ks = [];
-        for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && k.indexOf("koren.") === 0) ks.push(k); }
+        for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && k.indexOf("koren.") === 0 && k !== keep) ks.push(k); }
         ks.forEach(function (k) { st.removeItem(k); });
       });
     });
     // Започнатата сесия (koren.active.v1) е в localStorage – трием я и при няколко профила.
     if (e && typeof e.forgetSession === "function") safe(function () { e.forgetSession(); });
-    // Изборът за статистика (общият consent.js): прозорчето ще се появи отново.
-    // Ако статистиката е била разрешена, consent.js презарежда страницата, за да спре.
-    if (typeof window !== "undefined" && window.d4Consent && typeof window.d4Consent.reset === "function")
-      safe(function () { window.d4Consent.reset(); });
     var left = e && e.storage ? safe(function () { return e.storage.get(STORE_KEY); }, null) : null;
-    return left == null;
+    return { ok: left == null, cls: cls };
   };
+  // Изборът за статистика (docs/koren/consent.js, ключ koren-consent): прозорчето ще се появи отново.
+  // Ако статистиката е била разрешена, consent.js презарежда страницата, за да спре. Тогава съобщението се показва след това.
+  var DEL_MSG = "koren.delmsg";
+  function resetConsent(msg) {
+    if (typeof window === "undefined" || !window.d4Consent || typeof window.d4Consent.reset !== "function") return false;
+    var reload = safe(function () { return localStorage.getItem("koren-consent") === "granted"; }, false);
+    if (reload) safe(function () { sessionStorage.setItem(DEL_MSG, msg); });
+    safe(function () { window.d4Consent.reset(); });
+    return reload;
+  }
+  function delMessage(ok, cls) {
+    if (!ok) return "Напредъкът е изтрит, но част от данните на ментора не можа да се изтрие. Опитай пак.";
+    if (cls && !cls.ok) return "Данните ти на това устройство са изтрити. Данните в класа още не са изтрити. " + cls.error + " Ще опитаме пак сами.";
+    return "Данните ти са изтрити. Можеш да започнеш отначало.";
+  }
+  function showDeleted(rootEl, text) {
+    var w = rootEl.querySelector(".mn-wrap"), t = rootEl.querySelector("h1");
+    if (!w) return;
+    var msg = h("p", { class: /още не са изтрити|не можа/.test(text) ? "mn-warn" : "mn-done", role: "status", tabindex: "-1" }, text);
+    if (t && t.nextSibling) w.insertBefore(msg, t.nextSibling); else w.insertBefore(msg, w.firstChild);
+    msg.focus();
+  }
+
+  /* А-23: данни в „Клас онлайн“, които още чакат изтриване от сървъра. Стои най-горе, докато сървърът потвърди. */
+  function pendingBox(note) {
+    var list = classOn() ? CL().pendingDeletes() : [];
+    var box = h("section", { class: "mn-card" + (list.length ? " mn-danger" : ""), id: "mn-pend", "data-n": list.length, "aria-labelledby": "mn-h-pend", hidden: !list.length && !note });
+    if (note) box.appendChild(h("p", { class: list.length ? "mn-warn" : "mn-done", role: "status", tabindex: "-1", "data-pend-note": "" }, note));
+    if (!list.length) { if (note) box.appendChild(h("h2", { id: "mn-h-pend", class: "sr-only", text: "Изтриване от класа" })); return box; }
+    box.appendChild(h("h2", { id: "mn-h-pend", text: "Има данни в класа, които още не са изтрити" }));
+    list.forEach(function (x) {
+      box.appendChild(h("p", null, "Клас ", h("b", null, "„" + (x.label || CL().fmtCode(x.code)) + "“"), ", № " + x.number + ". Напредъкът още е на сървъра" +
+        (x.expires ? " и учителят го вижда. Най-късно на " + CL().fmtDate(x.expires) + " ще се изтрие сам." : ".")));
+    });
+    box.appendChild(h("p", { class: "mn-muted", text: "Ще опитаме пак сами, когато отвориш „Корен“ с интернет. Можеш и да помолиш учителя да освободи номера." }));
+    var again = h("button", { type: "button", class: "mn-btn", id: "mn-pend-go" }, "Опитай пак");
+    again.addEventListener("click", function () {
+      again.disabled = true; again.textContent = "Изтривам…";
+      CL().flushDeletes().then(function (r) {
+        refreshPending(r.ok ? "Данните в класа са изтрити." : "Пак не стана. Данните още са на сървъра.");
+        var n = document.querySelector("#mn-pend [data-pend-note]"); if (n) n.focus();
+      });
+    });
+    box.appendChild(again);
+    return box;
+  }
+  function refreshPending(note) {
+    var old = typeof document !== "undefined" && document.getElementById("mn-pend");
+    if (old && old.parentNode) old.parentNode.replaceChild(pendingBox(note), old);
+  }
 
   function deleteCard(rootEl) {
     var card = h("section", { class: "mn-card mn-danger", "aria-labelledby": "mn-h-del" },
@@ -1017,15 +1080,18 @@ window.KOREN = window.KOREN || {};
     open.addEventListener("click", function () { panel.hidden = false; open.setAttribute("aria-expanded", "true"); open.disabled = true; no.focus(); });
     no.addEventListener("click", function () { panel.hidden = true; open.setAttribute("aria-expanded", "false"); open.disabled = false; open.focus(); });
     yes.addEventListener("click", function () {
-      var ok = M.deleteMyData();
-      M.renderProgressView(rootEl);
-      var w = rootEl.querySelector(".mn-wrap"), t = rootEl.querySelector("h1");
-      if (w) {
-        var msg = h("p", { class: "mn-done", role: "status", tabindex: "-1" },
-          ok ? "Данните ти са изтрити. Можеш да започнеш отначало." : "Напредъкът е изтрит, но част от данните на ментора не можа да се изтрие. Опитай пак.");
-        if (t && t.nextSibling) w.insertBefore(msg, t.nextSibling); else w.insertBefore(msg, w.firstChild);
-        msg.focus();
+      if (yes.disabled) return;
+      yes.disabled = no.disabled = true; yes.textContent = "Изтривам…";
+      var r = M.deleteMyData();
+      function finish(cls) {
+        var text = delMessage(r.ok, cls);
+        if (resetConsent(text)) return;                        // страницата се презарежда; съобщението излиза след това
+        if (!document.body.contains(card)) return;             // ученикът вече е на друга страница
+        M.renderProgressView(rootEl);
+        showDeleted(rootEl, text);
       }
+      if (r.cls && r.cls.then) r.cls.then(finish, function () { finish({ ok: false, error: "нещо не стана." }); });
+      else finish(null);
     });
     card.appendChild(open);
     card.appendChild(panel);
@@ -1440,7 +1506,10 @@ window.KOREN = window.KOREN || {};
     del.addEventListener("click", function () {
       ask("Ще изтрием напредъка ти от класа на сървъра. Напредъкът на това устройство остава. Продължаваш ли?", "Да, изтрий", function () {
         var yb = panel.querySelector("#mn-cl-yes"); if (yb) { yb.disabled = true; yb.textContent = "Изтривам…"; }
-        C.deleteRemote().then(function (r) { redraw(r.ok ? "Данните ти в класа са изтрити. Вече не си в класа." : "Връзката е махната, но сървърът не отговори: " + r.error + " Помоли учителя да освободи номера ти."); });
+        C.deleteRemote().then(function (r) {
+          refreshPending();
+          redraw(r.ok ? "Данните ти в класа са изтрити. Вече не си в класа." : "Вече не си в класа, но данните ти още не са изтрити от сървъра. " + r.error + " Ще опитаме пак сами. Можеш и да помолиш учителя да освободи номера ти.");
+        });
       });
     });
     card.appendChild(msg);

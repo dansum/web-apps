@@ -122,7 +122,7 @@
     if (l.expires && l.expires * 1000 < Date.now()) { lsSet(studentKey(), null); return null; }
     return l;
   };
-  function saveLink(l) { lsSet(studentKey(), l); }
+  function saveLink(l) { lsSet(studentKey(), l); if (l && !l.pending) dropPending(function (x) { return sameSeat(x, l); }); }
   var listeners = [];
   C.onChange = function (cb) { if (typeof cb === "function") listeners.push(cb); };
   function changed() { listeners.slice().forEach(function (cb) { try { cb(); } catch (e) { /* пропускаме */ } }); }
@@ -166,24 +166,71 @@
     return ok;
   };
   C.leave = function () { lsSet(studentKey(), null); changed(); };
+
+  /* А-23: изтриването от сървъра не бива да се губи, ако мрежата или сървърът откаже. Искането се записва в браузъра
+     преди заявката и се маха чак когато сървърът потвърди (или каже, че мястото го няма – 401). Нов опит: при всяко
+     отваряне на „Корен“, когато интернетът се върне, и с бутона в „Моят напредък“.
+     Запис: [{token, code, number, label, expires, at}]. Ако ученикът влезе пак на същото място, искането отпада –
+     иначе закъснялото изтриване ще затрие новите му данни. */
+  var DEL_KEY = "koren.class.pending-delete", DEL_WAIT = 15000;
+  C.PENDING_KEY = DEL_KEY;
+  function sameSeat(a, b) { return !!a && !!b && a.code === b.code && +a.number === +b.number; }
+  function pendList() {
+    var a = lsGet(DEL_KEY);
+    return (Array.isArray(a) ? a : []).filter(function (x) { return x && typeof x.token === "string" && !(x.expires && x.expires * 1000 < Date.now()); });
+  }
+  function dropPending(test) {
+    if (!lsGet(DEL_KEY)) return;
+    var a = pendList().filter(function (x) { return !test(x); });
+    lsSet(DEL_KEY, a.length ? a : null);
+  }
+  function deleteSeat(l) {
+    var a = pendList().filter(function (x) { return x.token !== l.token; });
+    a.push({ token: l.token, code: l.code, number: l.number, label: l.label, expires: l.expires, at: Date.now() });
+    lsSet(DEL_KEY, a.slice(-20));
+    return sendDelete(l.token);
+  }
+  function sendDelete(token) {
+    return new Promise(function (done) {
+      var t = setTimeout(function () { done({ ok: false, error: "Сървърът не отговори навреме." }); }, DEL_WAIT);
+      api("DELETE", "/api/progress", undefined, token, true).then(function (res) {
+        clearTimeout(t);
+        var ok = res.ok || res.status === 401;
+        if (ok) dropPending(function (x) { return x.token === token; });
+        done(ok ? { ok: true } : { ok: false, error: errText(res) });
+      });
+    });
+  }
+  // Местата, които още чакат изтриване от сървъра (без знаците за достъп).
+  C.pendingDeletes = function () { return pendList().map(function (x) { return { code: x.code, number: x.number, label: x.label, expires: x.expires }; }); };
+  // Нов опит за всички чакащи → {ok: няма останали, left: брой}.
+  C.flushDeletes = function () {
+    if (!C.enabled()) return Promise.resolve({ ok: false, left: pendList().length });
+    // Ученикът тъкмо избира дали да се върне на същото място – не трием, докато не реши.
+    var cur = lsGet(studentKey());
+    var a = pendList().filter(function (x) { return !(cur && cur.pending && sameSeat(cur, x)); });
+    return Promise.all(a.map(function (x) { return sendDelete(x.token); })).then(function () {
+      var left = pendList().length;
+      if (a.length) changed();
+      return { ok: !left, left: left };
+    });
+  };
   // Доклад 16, т. 1: профилът се трие – махаме връзката му и трием данните му в класа.
   C.dropProfile = function (id) {
     var l = lsGet(studentKey(id));
     lsSet(studentKey(id), null); lsSet("koren.class.gone." + id, null);
     if (!l || typeof l.token !== "string" || !C.enabled()) return Promise.resolve({ ok: true });
-    return api("DELETE", "/api/progress", undefined, l.token, true).then(function (res) { return { ok: res.ok || res.status === 401 }; });
+    return deleteSeat(l);
   };
   C.linkOf = function (id) { var l = lsGet(studentKey(id)); return l && typeof l.token === "string" && !l.pending ? l : null; };
-  // Трие мястото на сървъра. Връзката на това устройство се маха веднага (дори без интернет).
+  // Трие мястото на сървъра. Връзката на това устройство се маха веднага (дори без интернет); при неуспех искането остава.
   C.deleteRemote = function () {
     var l = C.link();
     if (!l) return Promise.resolve({ ok: true });
     lsSet(studentKey(), null);
+    var p = deleteSeat(l);
     changed();
-    return api("DELETE", "/api/progress", undefined, l.token, true).then(function (res) {
-      if (res.ok || res.status === 401) return { ok: true };
-      return { ok: false, error: errText(res) };
-    });
+    return p;
   };
 
   var timer = null, lastSent = null, busy = false;
@@ -229,6 +276,8 @@
     if (typeof document !== "undefined") document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden" && timer) C.syncNow(true);
     });
+    if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("online", function () { C.flushDeletes(); });
+    C.flushDeletes();
   };
 
   /* ---------- Учител ---------- */
