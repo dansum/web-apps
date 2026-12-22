@@ -438,7 +438,7 @@ function home() {
   view.innerHTML = `<div class="home"><h1>Законите във времето</h1>
   <p class="lead">Как се променят Конституцията, кодексите и десет често ползвани закона: кога, с какъв акт и какво точно. Изберете акт, после член. Ще видите текста, всяка промяна по него, текста към избрана дата и сравнение между две дати.</p>
   ${AI_SLOT}
-  <p class="pick"><a class="btn" href="#teme">Какво се промени за мен: по теми</a></p>
+  <p class="pick"><a class="btn" href="#teme">Какво се промени за мен: по теми</a> <a class="btn" href="#stat">Статистики: колко се променят законите</a></p>
   <div id="fol"></div>
   <input class="search" id="hq" type="search" placeholder="Търсене по име на закон…" value="${esc(S.q)}" aria-label="Търсене по име на закон">
   <div id="hl">${grp('konstitutsiya', 'Конституция') + grp('kodeks', 'Кодекси') + grp('zakon', 'Закони')}</div>
@@ -523,6 +523,74 @@ async function temePage(id) {
   else setPrompt('за какво се отнасят тези теми и коя да избера според моя случай. Първо ме попитай какъв е случаят', TEME.map(x => `- ${x.name}: ${x.desc}`));
   scrollTo({ top: 0 });
 }
+/* ---------------- statistics: words changed by topic and year (data/stat.json, tools/zakon/stats.py) ---------------- */
+let STAT = null;
+const BINS = [1, 100, 1000, 3000, 8000];
+const num = n => n.toLocaleString('bg-BG', { useGrouping: 'always' });
+const kilo = n => n < 1000 ? String(n) : (n / 1000).toLocaleString('bg-BG', { maximumFractionDigits: n < 10000 ? 1 : 0 }) + ' х.';
+const words3 = e => e[1] + e[2] + e[3];
+const narrow = matchMedia('(max-width:900px)');
+/* the amendments of one topic in one year, the biggest first */
+function statEvs(t, y) {
+  return t.acts.flatMap(s => (STAT.ev[s] || []).filter(e => +e[0].split('/')[1] === y).map(e => ({ s, dv: e[0], n: words3(e), add: e[1], rem: e[2], rew: e[3], unk: e[4] })))
+    .sort((a, b) => b.n - a.n || b.unk - a.unk);
+}
+function statCell(t, y, sel) {
+  const xs = statEvs(t, y), n = xs.reduce((a, e) => a + e.n, 0), on = sel === t.id + y;
+  if (!xs.length) return `<td class="none" title="Няма изменения в записа">·</td>`;
+  const b = n ? BINS.filter(x => n >= x).length : 0;
+  const what = n ? plural(n, 'дума', 'думи').replace(String(n), num(n)) : 'думите не могат да се преброят';
+  return `<td><a class="hc b${b}${on ? ' on' : ''}" href="#stat/${t.id}/${y}"${on ? ' aria-current="true"' : ''} data-tip="${esc(t.name)}, ${y} г.|${what} · ${plural(xs.length, 'изменение', 'изменения')}" aria-label="${esc(t.name)}, ${y} г.: ${what}, ${plural(xs.length, 'изменение', 'изменения')}">${n ? kilo(n) : '?'}</a></td>`;
+}
+async function statPage(id, year, jump) {
+  document.title = 'Статистики · Законите във времето';
+  if (!TEME || !STAT) { view.innerHTML = '<p class="load">Зареждане…</p>'; [TEME, STAT] = await Promise.all([TEME || getJSON('data/teme.json'), STAT || getJSON('data/stat.json')]); }
+  const t = TEME.find(x => x.id === id), y = +year, ok = t && y >= STAT.from && y <= STAT.to, sel = ok ? id + y : '';
+  const ys = []; for (let i = STAT.from; i <= STAT.to; i++) ys.push(i);
+  const th = x => `<th scope="${narrow.matches ? 'col' : 'row'}"><span>${esc(x.name)}${x.acts.some(s => STAT.nodata.includes(s)) ? ' *' : ''}</span></th>`;
+  const grid = narrow.matches
+    ? `<thead><tr><td></td>${TEME.map(th).join('')}</tr></thead><tbody>${ys.slice().reverse().map(i => `<tr><th scope="row">${i}</th>${TEME.map(x => statCell(x, i, sel)).join('')}</tr>`).join('')}</tbody>`
+    : `<thead><tr><td></td>${ys.map(i => `<th scope="col">${i}</th>`).join('')}</tr></thead><tbody>${TEME.map(x => `<tr>${th(x)}${ys.map(i => statCell(x, i, sel)).join('')}</tr>`).join('')}</tbody>`;
+  const miss = TEME.map(x => [x, x.acts.filter(s => STAT.nodata.includes(s)).map(s => actTitle(IDX.acts.find(a => a.slug === s)))]).filter(x => x[1].length);
+  const lab = ['не може да се преброи', '1–99', '100–999', '1000–2999', '3000–7999', '8000 и повече'];
+  let list = '<p class="cnt" id="sl">Изберете поле от графиката. Тук ще се покажат измененията зад него.</p>';
+  const xs = ok ? statEvs(t, y) : [];
+  if (ok) {
+    const n = xs.reduce((a, e) => a + e.n, 0), max = Math.max(1, ...xs.map(e => e.n));
+    list = `<section id="sl"><h2 class="grp">${esc(t.name)}, ${y} г.</h2>
+    <p class="cnt">${xs.length ? `${plural(xs.length, 'изменение', 'изменения')}, общо ${num(n)} променени думи. Най-големите са първи. Изберете заглавие, за да видите промяната.` : 'Няма изменения в записа.'}</p>
+    ${xs.length ? AI_NOTE : ''}<ul class="bars stl">${xs.map(e => `<li><span><a href="#${e.s}/!izm@${e.dv.replace('/', '-')}"><b>${esc(ttl(e.s, e.dv) || 'Темата не е известна')}</b></a><br><span class="cnt">${esc(actTitle(IDX.acts.find(a => a.slug === e.s)))} · ДВ, бр. ${esc(e.dv)}</span></span>
+      <span class="n">${e.n ? num(e.n) : '?'}</span><span class="b"><i style="width:${(e.n / max * 100).toFixed(1)}%"></i></span>
+      <span class="cnt w">${[e.add && `+${num(e.add)} добавени`, e.rem && `−${num(e.rem)} махнати`, e.rew && `${num(e.rew)} написани наново`, e.unk && `${plural(e.unk, 'разпоредба не може', 'разпоредби не могат')} да се ${e.unk === 1 ? 'преброи' : 'преброят'}`].filter(Boolean).join(' · ') || 'Няма промяна, която да се преброи'}</span></li>`).join('')}</ul></section>`;
+  }
+  view.innerHTML = `<div class="home"><a class="back" href="#">← Всички актове</a><h1>Статистики</h1>
+  <p class="lead">Колко думи от законите се променят всяка година по теми, ${STAT.from}–${STAT.to} г. По-тъмното поле значи повече променени думи. Изберете поле, за да видите промените.</p>
+  ${AI_SLOT}
+  <div class="hmw"><h2>Променени думи по тема и година</h2>
+  <div class="hl">${lab.map((x, i) => `<span><i class="b${i}">${i ? '' : '?'}</i>${x}</span>`).join('')}<span><i class="none">·</i>няма изменения</span></div>
+  <table class="hm">${grid}</table>
+  <p class="cnt">„х.“ значи хиляди. Данните за ${STAT.to} г. са до ${fmt(IDX.built)}.${miss.length ? ' * В записа липсват измененията на важен закон по темата. Празното поле не значи, че няма промени.' : ''}</p></div>
+  ${list}
+  <h2 class="grp">Как са преброени думите</h2><div class="law" style="font-size:16px">
+  <p>Броят е сборът от добавените, махнатите и написаните наново думи. Годината е годината на „Държавен вестник“. Първоначалният текст на законите не се брои.</p>
+  <p>Когато законът дава само нов текст („се изменя така“) и старият не е известен, се броят всички думи на новия текст. Затова числото може да е по-голямо от истинската разлика.</p>
+  <p>Когато текстът не е възстановен, разпоредбата не се брои. Тогава истинското число е по-голямо. Броят на тези разпоредби е показан при всяко изменение.</p>
+  <p>Законът за местните данъци и такси е в две теми: „Данъци“ и „Строителство и имоти“. Затова не събирайте темите.</p>
+  ${miss.length ? `<p><b>* Липсват данни.</b> В записа няма измененията на тези актове: ${miss.map(([x, a]) => `${a.map(esc).join(', ')} (тема „${esc(x.name)}“)`).join('; ')}. Празните полета там не значат, че няма промени.</p>` : ''}</div></div>`;
+  if (ok) setPrompt(`какво се е променило през ${y} г. в законите по темата „${t.name}“`, xs.length ? xs.map(e => `- ${actTitle(IDX.acts.find(a => a.slug === e.s))}, ДВ ${e.dv}: ${ttl(e.s, e.dv) || 'темата не е известна'} (${e.n ? num(e.n) + ' променени думи' : 'думите не са преброени'})`) : ['Няма изменения в записа.']);
+  else setPrompt('в кои години и теми законите са се променяли най-много', ['Брой променени думи (10-те най-големи стойности):'].concat(TEME.flatMap(x => ys.map(i => [x.name, i, statEvs(x, i).reduce((a, e) => a + e.n, 0)])).sort((a, b) => b[2] - a[2]).slice(0, 10).map(x => `- ${x[0]}, ${x[1]} г.: ${num(x[2])}`)));
+  if (jump && ok) { const el = $('#sl'); if (el.getBoundingClientRect().top > innerHeight * .6) el.scrollIntoView({ block: 'start' }); } else if (!ok) scrollTo({ top: 0 });
+}
+narrow.addEventListener('change', () => { if (location.hash.startsWith('#stat')) route().catch(fail); });
+function showTip(c) {
+  const [a, b] = c.dataset.tip.split('|'), el = $('#pop'); el.innerHTML = `<b>${esc(a)}</b>${esc(b)}`; el.style.display = 'block';
+  const bb = c.getBoundingClientRect();
+  el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, bb.left + bb.width / 2 - el.offsetWidth / 2)) + 'px';
+  el.style.top = (bb.top - el.offsetHeight - 8 > 0 ? bb.top - el.offsetHeight - 8 : bb.bottom + 8) + 'px';
+}
+for (const x of ['mouseover', 'focusin']) document.addEventListener(x, e => { const c = e.target.closest('[data-tip]'); if (c) showTip(c); });
+for (const x of ['mouseout', 'focusout']) document.addEventListener(x, e => { if (e.target.closest('[data-tip]')) $('#pop').style.display = 'none'; });
+
 function subHtml() {
   return `<h2 class="grp">Абонамент</h2><div class="law" style="font-size:16px">
   <p><b>RSS.</b> Всяка тема, всеки акт и списъкът с всички изменения имат емисия RSS. Добавете връзката в четец на новини и той ще ви показва новите изменения. Някои четци могат да ги пращат и по имейл.</p>
@@ -779,6 +847,12 @@ async function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h || h === 'za') { S.slug = null; home(); if (h === 'za') $('#za')?.scrollIntoView(); return; }
   if (h === 'teme' || h.startsWith('teme/')) { S.slug = null; await temePage(h.split('/')[1] || null); return; }
+  if (h === 'stat' || h.startsWith('stat/')) {
+    const [, id, y] = h.split('/'), was = !!$('.hm'), top = scrollY;
+    S.slug = null; await statPage(id, y, true); if (was && id && scrollY < top) scrollTo({ top });
+    if (id) { const c = $('.hc.on'); if (was && c) c.focus({ preventScroll: true }); $('#pop').style.display = 'none'; }
+    return;
+  }
   const [slug, rest0] = h.split('/');
   const [rest, atp] = (rest0 || '').split('@');
   if (!IDX.acts.find(a => a.slug === slug)) { home(); return; }
