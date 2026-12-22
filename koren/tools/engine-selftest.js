@@ -1668,5 +1668,24 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   eq([r("C", 0.002, "2 mC"), r("N", 0.003, "3 mN"), r("J", 5000, "5 kJ"), r("m", 0.4, "40 см")], ["вярно", "вярно", "вярно", "вярно"], "А-03: кратните единици пак се приемат");
 })();
 
+// ---- v0.6.15, Г-05: след 0 верни менторът не праща единайсетокласник в 1. клас ----
+(function () {
+  var x = makeCtx(fakeStorage(false));
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/mentor.js"), "utf8"), x.ctx, { filename: "js/mentor.js" });
+  var M = x.ctx.KOREN.mentor, E = x.E;
+  var all = E.getSkills({}), a = all[0], b = all[1], say = function (g1, g2) {
+    var ga = a.grade, gb = b.grade, gf = x.K.engine.gapFor;
+    a.grade = g1; b.grade = g2; x.K.engine.gapFor = function () { return b.id; };
+    var t = M.celebrate({ total: 7, correct: 0, changes: [] }, { kind: "practice", skillId: a.id, answers: [] });
+    a.grade = ga; b.grade = gb; x.K.engine.gapFor = gf;
+    return t.indexOf("„" + b.title + "“") >= 0 ? "тема" : /теста за ниво/.test(t) ? "тест" : t;
+  };
+  eq([say(11, 1), say(11, 9), say(5, 5)], ["тест", "тема", "тема"], "Г-05: без екрана менторът не назовава умение, което е над 2 класа назад");
+  var t1 = M.celebrate({ total: 7, correct: 0, changes: [], nearGap: { id: b.id, test: false } }, { kind: "practice", skillId: a.id, answers: [] });
+  ok(t1.indexOf("„" + b.title + "“") >= 0, "Г-05: менторът казва същата тема като бутона на екрана");
+  var t2 = M.celebrate({ total: 7, correct: 0, changes: [], nearGap: { id: null, test: true } }, { kind: "practice", skillId: a.id, answers: [] });
+  ok(/теста за ниво/.test(t2), "Г-05: ако пропускът е далеч, предлага тест за ниво");
+})();
+
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
 process.exit(failed ? 1 : 0);

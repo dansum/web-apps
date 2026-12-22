@@ -2559,7 +2559,11 @@ window.KOREN = window.KOREN || {};
       parts.push("Този път не се получи — това е нормално в началото на нещо ново.");
       if (attempted.length > 1) parts.push(attemptedLine(attempted.length));
       if (slowLine) parts.push(slowLine);
-      var gp = sid ? safe(function () { var e = E(); return e && e.gapFor ? e.gapFor(sid) : null; }, null) : null;
+      // Г-05: темата идва от екрана (най-много 2 класа назад). Без екран – от ядрото, но пак не по-далеч.
+      var ng = result.nearGap, gp = ng ? ng.id : sid ? safe(function () { var e = E(); return e && e.gapFor ? e.gapFor(sid) : null; }, null) : null;
+      var gs0 = !ng && gp ? skillById(gp) : null, ss0 = skillById(sid);
+      if (gs0 && ss0 && +gs0.grade < +ss0.grade - 2) { gp = null; ng = { test: true }; }
+      if (!gp && ng && ng.test) { parts.push("Може да ти липсва нещо от по-долните класове. Направи теста за ниво – той ще покаже откъде да започнеш."); return parts.join(" "); }
       if (gp) { parts.push("Първо ти трябва „" + skillTitle(gp) + "“. Започни от него – бутонът е по-долу."); return parts.join(" "); }
       parts.push(sid ? "Следваща стъпка: прочети урока „" + skillTitle(sid) + "“, разгледай примера и опитай пак. Подсказките ще ти помогнат да разбереш."
         : "Следваща стъпка: в „Моят напредък“ избери едно умение от „Нужда от внимание“, прочети урока му и го упражни с подсказките.");
