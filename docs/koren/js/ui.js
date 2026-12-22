@@ -2759,7 +2759,7 @@ window.KOREN = window.KOREN || {};
     "history.g10.ww2": "history", "history.g10.bulgaria-ww2": "history", "history.g10.totalitarian": "history",
     "history.g10.socialist-bulgaria": "history", "history.g8.colonial": "history",
     "history.revival.april-uprising": "history", "society.g4.april-uprising": "history",
-    "philosophy.g8.mental-health": "care", "it.g4.help": "care", "chemistry.society.drugs": "care", "bulgarian.g7.work-nerazdelni": "loss",
+    "philosophy.g8.mental-health": "care", "it.g4.help": "care", "chemistry.society.drugs": "care", "bulgarian.g7.work-nerazdelni": "loss", "bulgarian.g12.georg-henih": "loss",
     "nature.g4.harmful-habits": "care", "biology.g8.risk": "care"
   };
   function sensitiveNote(id) {
@@ -2767,7 +2767,7 @@ window.KOREN = window.KOREN || {};
     if (!kind) return "";
     var line = '<a href="tel:116111"><b>116 111</b></a>';
     var body = kind === "loss"
-      ? "<p>В тази балада има самоубийство. Смъртта на героите е трагедия, а не изход. В живота винаги има помощ, дори когато ти се струва, че няма.</p>" +
+      ? "<p>" + (id === "bulgarian.g12.georg-henih" ? "В тази повест се говори и за самоубийство. То е трагедия, а не изход." : "В тази балада има самоубийство. Смъртта на героите е трагедия, а не изход.") + " В живота винаги има помощ, дори когато ти се струва, че няма.</p>" +
         "<p>Ако ти е тежко или се тревожиш за приятел, говори с възрастен, на когото имаш доверие. Можеш и да се обадиш на Националната телефонна линия за деца: " + line + ". Безплатно е.</p>"
       : kind === "history"
       ? "<p>Темата е тежка: става дума за страданието и смъртта на много хора. Изкуственият интелект може да сгреши дата, число или име. " +

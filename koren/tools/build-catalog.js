@@ -15,7 +15,7 @@ var ROOT = path.join(__dirname, "..", "..", "docs", "koren");
 var OUT = path.join(ROOT, "data", "catalog.js");
 // Файловете на предметите (в този ред се зареждат и сега). Другите data/*.js остават в index.html.
 var FILES = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js",
-  "bulgarian-hs.js", "bulgarian-works7.js", "geography.js", "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js"];
+  "bulgarian-hs.js", "bulgarian-works7.js", "bulgarian-works12.js", "geography.js", "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js"];
 var HEAVY = { lesson: 1, exercises: 1, generator: 1 };
 
 function build() {
