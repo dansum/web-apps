@@ -1247,6 +1247,19 @@ window.KOREN = window.KOREN || {};
   // иначе повторена задача изглежда нова (точки ✦, „вече решавана“ в теста за напредъка, тест за ниво).
   function exKey(ex) { return ex.type + "|" + normalizeText(ex.prompt) + "|" + (ex.choices || []).map(String).sort().join("|"); }
 
+  // М-24: готова и генерирана задача могат да са една и съща с малко по-различен край („Какво е това?“).
+  // Близнаци: еднакъв верен отговор и едното условие е начало на другото.
+  function answerText(ex) {
+    var a = ex.type === "choice" ? ex.choices[ex.answer] : ex.type === "multi" ? ex.answer.map(function (i) { return ex.choices[i]; }).sort().join("|") : Array.isArray(ex.answer) ? ex.answer[0] : ex.answer;
+    return normalizeText(a);
+  }
+  function bareText(p) { return normalizeText(p).replace(/[^а-яa-z0-9<>=+−\-·:?…]+/gi, " ").trim(); }
+  function twins(a, b) {
+    var x = bareText(a.prompt), y = bareText(b.prompt);
+    if (Math.min(x.length, y.length) < 10 || (x.indexOf(y) !== 0 && y.indexOf(x) !== 0)) return false;
+    return answerText(a) === answerText(b);
+  }
+
   // Пуска генератора безопасно; връща валидна задача или null.
   function runGenerator(name, rng) {
     var fn = (content().generators || {})[name];
@@ -1292,18 +1305,20 @@ window.KOREN = window.KOREN || {};
     var wantGen = gens.length ? Math.min(gens.length, Math.ceil(n / 2)) : 0;
     var chosen = [], local = {};
     function avoided(c) { return !!(avoid && avoid[shortHash(skillId + "|" + exKey(c.ex))]); }
-    function take(list, max, allowAvoided) {
+    function take(list, max, allowAvoided, allowTwin) {
       for (var i = 0; i < list.length && max > 0; i++) {
         var k = exKey(list[i].ex);
         if (usedKeys[k] || local[k]) continue;
         if (!allowAvoided && avoided(list[i])) continue;
+        if (!allowTwin && chosen.some(function (c) { return twins(c.ex, list[i].ex); })) continue;
         local[k] = 1; chosen.push(list[i]); max--;
       }
     }
     take(gens, wantGen);
     take(statics, n - chosen.length);
     take(gens, n - chosen.length);                 // ако статичните не стигат
-    if (avoid && chosen.length < n) { take(statics, n - chosen.length, true); take(gens, n - chosen.length, true); }
+    if (chosen.length < n) { take(statics, n - chosen.length, false, true); take(gens, n - chosen.length, false, true); } // по-добре близнак, отколкото по-късо упражнение
+    if (avoid && chosen.length < n) { take(statics, n - chosen.length, true, true); take(gens, n - chosen.length, true, true); }
     // Ако уникалните задачи не стигат, сесията е по-къса — не повтаряме задача.
     chosen.forEach(function (c) { usedKeys[exKey(c.ex)] = 1; });
     return shuffle(chosen, rng).map(function (c) {
@@ -1366,7 +1381,7 @@ window.KOREN = window.KOREN || {};
   // Доклад 8, т. 4: умение само със статични задачи (без генератор), които се побират в едно упражнение —
   // повторното упражнение до 24 ч дава същите задачи. Тогава без точки (нивата и препитването не се пипат).
   var REPEAT_HOURS = 24;
-  var REPEAT_NOTE = "Тези задачи вече си решавал. Опитай друго умение или се върни по-късно.";
+  var REPEAT_NOTE = "Това са всички задачи засега и вече си ги решавал. Опитай друго умение или се върни по-късно.";
   function isFixedSet(skillId) {
     var sk = getSkill(skillId);
     return !!sk && !(sk.generator && content().generators && typeof content().generators[sk.generator] === "function");
@@ -3130,6 +3145,7 @@ window.KOREN = window.KOREN || {};
       missing: taskGaps(tasks).gaps, lastTask: taskGaps(tasks).last,
       // T04-5: задачите по номер („17А“ и „17Б“ са една задача 17) – за текста „Тук са N задачи“.
       numberCount: Object.keys(tasks.reduce(function (o, t) { var m = /^(\d+)/.exec(String(t.n).trim()); o[m ? m[1] : String(t.n)] = 1; return o; }, {})).length,
+      noLesson: tasks.filter(function (t) { return !t.skill || !getSkill(t.skill); }).map(function (t) { return String(t.n); }),   // Г-13
       taskCount: tasks.length, maxPoints: tasks.reduce(function (a, t) { return a + taskPoints(t); }, 0),
       branchId: paperBranchId(p), result: st().exams[p.id] ? clone(st().exams[p.id]) : null,
       officialMaxPoints: +p.officialMaxPoints > 0 ? +p.officialMaxPoints : null,

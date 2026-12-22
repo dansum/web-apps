@@ -3395,7 +3395,13 @@ window.KOREN = window.KOREN || {};
           // „Защо: 452 − 362 = 90.“ само повтаря отговора. Тогава показваме и стъпките от подсказките (доклади 02–03).
           var expl = String(ex.explanation || "").replace(/<[^>]*>/g, "").trim();
           var trivial = !expl || expl.replace(/\s+/g, "").length <= 28;
-          if (ex.explanation) {
+          // Г-10: „Верен отговор: 20 m. Защо: 20 m.“ – повторението не се показва.
+          var bare = function (x) { return String(x == null ? "" : x).replace(/<[^>]*>/g, "").toLowerCase().replace(/[−–]/g, "-").replace(/,/g, ".").replace(/[\s.!„“"]+$|^[\s„“"]+/g, "").replace(/\s+/g, ""); };
+          var given = res && res.expected != null && res.expected !== "" ? res.expected : ans, rightTxt = [bare(given), bare(given) + bare(ex.unit)];
+          if (ex.type === "choice") rightTxt.push(bare((ex.choices || [])[ex.answer]));
+          var same = !!bare(expl) && rightTxt.indexOf(bare(expl)) >= 0;
+          trivial = trivial || same;
+          if (ex.explanation && !same) {
             var ed = document.createElement("div"); ed.className = "explanation";
             var eb = document.createElement("b"); eb.textContent = trivial && hints.length && !ok ? "Отговор: " : "Защо: ";
             ed.appendChild(eb); ed.appendChild(inline(ex.explanation));
@@ -4996,6 +5002,8 @@ window.KOREN = window.KOREN || {};
     // А-07: изпитът пита за творби, за които тук още няма уроци.
     var eb = p.subject === "bulgarian" ? branchGet(p.exam === "dzi" ? "exam.dzi.bulgarian" : "exam." + p.exam) : null;
     if (eb && eb.missing) html += '<details class="er-more"><summary>Още няма уроци за част от творбите</summary><p class="small">' + esc(eb.missing) + "</p></details>";
+    // Г-13: темите без урок се казват още преди изпита.
+    if ((p.noLesson || []).length) html += '<p class="small calm-note" role="note">За ' + (p.noLesson.length === 1 ? "задача " : "задачи ") + esc(p.noLesson.join(", ")) + " тук още няма урок. Подготви темите им от учебника.</p>";
     var open = p.open, go = examHref(p.id) + "/go", hasLast = !!examLastOf(p.id);
     if (open) {
       html += '<p class="calm-note" role="note"><b>Имаш недовършен изпит: ' + open.done + " от " + open.total + " отговорени.</b> Отговорите ти се пазят 30 дни, дори да правиш други упражнения.</p>" +
@@ -5190,7 +5198,7 @@ window.KOREN = window.KOREN || {};
         '<details class="er-more"><summary>Задачата и защо<span class="sr-only">: задача ' + esc(t.n) + '</span></summary><div class="prompt" data-slot="ep' + i + '"></div>' +
         ((it.exercise || {}).choices ? '<ol class="er-choices">' + it.exercise.choices.map(function (c, j) { return '<li><span class="letter">' + (LETTERS[j] || j + 1) + ')</span> <span data-slot="ec' + i + "_" + j + '"></span></li>'; }).join("") + "</ol>" : "") +
         ((it.exercise || {}).explanation ? '<p class="explanation"><b>Защо:</b> <span data-slot="ex' + i + '"></span></p>' : "") + "</details>" +
-        (!t.correct && t.skillId && getSkill(t.skillId) ? '<p class="small er-line">Упражни: ' + skillLink(t.skillId) + "</p>" : "") + "</li>";
+        (!t.correct && t.skillId && getSkill(t.skillId) ? '<p class="small er-line">Упражни: ' + skillLink(t.skillId) + "</p>" : !t.correct ? '<p class="small er-line muted">За тази тема тук още няма урок. Виж я в учебника.</p>' : "") + "</li>";
       it.ua = a ? a.userAnswer : null;
     });
     html += "</ol></section>";

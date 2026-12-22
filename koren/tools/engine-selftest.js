@@ -131,7 +131,7 @@ res = answerAll(E, E.startPractice("math.a.one", 6), function (i) { return i < 5
 eq(E.getSkillState("math.a.one").level, 2, "≥70% → Запознат");
 // Доклад 8, т. 4: math.a.one има точно 6 статични задачи и няма генератор — повтор до 24 ч е без точки, но нивото расте.
 eq(res.changes, [{ skillId: "math.a.one", oldLevel: 1, newLevel: 2, pointsDelta: 0 }], "changes при ново ниво (повтор до 24 ч — без точки)");
-ok(res.noPoints === true && /вече си решавал/.test(res.repeatNote) && res.points === 0, "повтор на същите 6 задачи до 24 ч: без точки и с бележка");
+ok(res.noPoints === true && /вече си ги решавал/.test(res.repeatNote) && res.points === 0, "повтор на същите 6 задачи до 24 ч: без точки и с бележка");
 ok(!E.isUnlocked("math.b.three"), "math.b.three още е заключено (math.a.two не е Запознат)");
 ok(E.isUnlocked("math.a.two"), "math.a.two се отключи");
 res = answerAll(E, E.startPractice("math.a.one", 6), "wrong");
@@ -1307,6 +1307,9 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   var g = M.parseStudentFile(good, "Ученик 1.json"), b = M.parseStudentFile(JSON.stringify(bad), "<img src=x onerror=1>.json");
   ok(g.ok && g.student.name === "Ученик 1" && g.student.unbacked === 0 && g.student.skills["math.a.one"].level === 3, "Р1-В4: истински файл се чете");
   ok(b.ok && b.student.unbacked === 1 && b.student.skills["math.a.two"].unbacked === true && !/[<>"]/.test(b.student.name), "Р1-В4: подправеното ниво се отбелязва; името се чисти");
+  var half = JSON.parse(good); half.skills["math.a.two"] = { level: 0, attempts: 3, correct: 1 }; half.skills["math.b.one"] = { level: 0, attempts: 0, correct: 0 };
+  var hs = M.parseStudentFile(JSON.stringify(half), "х").student.skills;
+  ok(hs["math.a.two"].level === 1 && !(hs["math.b.one"] && hs["math.b.one"].level > 0), "У-19: недовършено упражнение се вижда като „Опитано“, а празният запис – не");
   ok(!M.parseStudentFile('{"format":"koren.path","version":1,"chapters":[]}', "x").ok && !M.parseStudentFile("не е json", "y").ok, "Р1-В4: чужд файл се отказва");
   M.rosterClear(); M.rosterAdd(g.student); M.rosterAdd(b.student); M.rosterAdd(M.parseStudentFile(good + " ", "Ученик 1.json").student);
   ok(!M.rosterAdd(M.parseStudentFile(good, "друго.json").student) && M.roster().length === 3, "T07-10: същият файл втори път не се добавя");
@@ -1666,6 +1669,20 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   eq([r("C", 5, "5 с"), r("C", 5, "5 s"), r("s", 5, "5 C"), r("s", 5, "5 Кл"), r("T", 5, "5 kg"), r("m/s", 5, "5 km/h"), r("g/cm³", 5, "5 kg/m³"), r("N/C", 5, "5 N"), r("MJ", 5, "5 mJ"), r("mW", 5, "5 MW")],
     ["единица", "единица", "единица", "единица", "единица", "единица", "единица", "единица", "единица", "единица"], "А-03: кулон не е секунда, тесла не е килограм, MJ не е mJ");
   eq([r("C", 0.002, "2 mC"), r("N", 0.003, "3 mN"), r("J", 5000, "5 kJ"), r("m", 0.4, "40 см")], ["вярно", "вярно", "вярно", "вярно"], "А-03: кратните единици пак се приемат");
+})();
+
+// ---- v0.6.15, М-24: в едно упражнение няма две еднакви задачи с различен край ----
+(function () {
+  var x = makeCtx(fakeStorage(false)), E = x.E, sk = E.getSkills({}).filter(function (s) { return s.exercises && !s.planned; })[0];
+  var keepE = sk.exercises, keepG = sk.generator;
+  function t(p, a) { return { type: "text", prompt: p, answer: [a], hints: ["а", "б"], explanation: "в" }; }
+  sk.generator = undefined;
+  sk.exercises = [t("Гатанка: Ходи и носи къщата си. Какво е това?", "охлюв"), t("Гатанка: Ходи и носи къщата си.", "охлюв"), t("Гатанка: Пази къщата и лае.", "куче"), t("Гатанка: Дълги уши, скача.", "заек"), t("Гатанка: Лови мишки.", "котка")];
+  var twin = 0, len = [];
+  for (var i = 1; i <= 30; i++) { var it = E.startPractice(sk.id, 4, { seed: i }).items; len.push(it.length); if (it.filter(function (q) { return /Ходи и носи/.test(q.exercise.prompt); }).length > 1) twin++; }
+  eq([twin, Math.min.apply(null, len)], [0, 4], "М-24: близнаци не излизат заедно, а упражнението не се скъсява");
+  eq(E.startPractice(sk.id, 5, { seed: 1 }).items.length, 5, "М-24: ако други няма, близнакът пак се ползва");
+  sk.exercises = keepE; sk.generator = keepG;
 })();
 
 // ---- v0.6.15, Г-05: след 0 верни менторът не праща единайсетокласник в 1. клас ----

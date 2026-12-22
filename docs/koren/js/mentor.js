@@ -2698,6 +2698,7 @@ window.KOREN = window.KOREN || {};
       var x = obj.skills[id];
       var lv = Math.max(0, Math.min(4, Math.floor(num0(x.level))));
       var att = Math.floor(num0(x.attempts)), cor = Math.min(att, Math.floor(num0(x.correct)));
+      if (lv === 0 && att > 0) lv = 1; // У-19: недовършено упражнение – има отговори, значи е „Опитано“
       var lp = typeof x.lastPracticed === "number" && isFinite(x.lastPracticed) ? x.lastPracticed : null;
       var nr = typeof x.nextReview === "number" && isFinite(x.nextReview) ? x.nextReview : null;
       var inf = x.inferred === true;
@@ -2829,11 +2830,12 @@ window.KOREN = window.KOREN || {};
   }
 
   // „Клас онлайн“ за учителя: създай клас, зареди го в таблото, освободи номер, изтрий класа.
-  var onlineClass = null, onlineNote = "", onlineNew = null;
+  var onlineClass = null, onlineNote = "", onlineNew = null, keyTry = "", showDemo = false;
   function loadOnline(el, key, note) {
     var C = CL();
     return C.fetchClass(key).then(function (res) {
       if (!res.ok) { onlineNote = res.error; M.renderTeacherView(el); focusOnline(el); return; }
+      keyTry = "";
       var k = res.cls, n = 0;
       M.rosterClear();
       (k.students || []).forEach(function (s) {
@@ -3036,9 +3038,11 @@ window.KOREN = window.KOREN || {};
     // Ключ от друго устройство
     var key = h("input", { type: "text", id: "mn-co-keyin", autocomplete: "off", spellcheck: "false", placeholder: "T-…" });
     var add = h("button", { type: "button", class: "mn-btn mn-ghost" }, "Отвори класа");
-    add.addEventListener("click", function () { msg.textContent = "Зареждам…"; loadOnline(el, key.value.trim()); });
+    // У-18: при грешен ключ полето остава отворено с написаното, за да се поправи.
+    if (keyTry) key.value = keyTry;
+    add.addEventListener("click", function () { msg.textContent = "Зареждам…"; keyTry = key.value.trim(); loadOnline(el, keyTry); });
     key.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); add.click(); } });
-    card.appendChild(h("details", null, h("summary", null, "Имам ключ на учителя"),
+    card.appendChild(h("details", { open: keyTry ? "open" : null }, h("summary", null, "Имам ключ на учителя"),
       h("div", { class: "mn-row mn-fields" }, h("label", { for: "mn-co-keyin" }, "Ключ на учителя ", key), h("div", null, add))));
     card.appendChild(msg);
     return card;
@@ -3348,6 +3352,26 @@ window.KOREN = window.KOREN || {};
       teacherSel.grade = pg && tg.some(function (x) { return x.grade === pg; }) ? pg : best ? best.grade : null;
     }
     var gradeTxt = teacherSel.grade ? gradeLabel(teacherSel.grade) : "клас";
+    // У-16: учителят вече има клас → първо той, а измислените данни са само по желание.
+    var myClasses = classOn() && !isReal() && !onlineClass ? safe(function () { return CL().classes(); }, []) || [] : [];
+    if ((myClasses.length || (classOn() && onlineClass && !isReal())) && !showDemo) {
+      if (myClasses.length) {
+        var wait = h("p", { class: "mn-msg", role: "status", "aria-live": "polite" });
+        wrap.appendChild(h("section", { class: "mn-card", id: "mn-myclass", "aria-labelledby": "mn-h-my" }, h("h2", { id: "mn-h-my", text: myClasses.length === 1 ? "Твоят клас" : "Твоите класове" }),
+          h("div", { class: "mn-row" }, myClasses.map(function (k) {
+            var b = h("button", { type: "button", class: "mn-btn" }, "Отвори „" + k.label + "“");
+            b.addEventListener("click", function () { b.disabled = true; wait.textContent = "Зареждам…"; loadOnline(el, k.key); });
+            return b;
+          })), wait));
+      } else wrap.appendChild(h("p", { class: "mn-lead", text: "Клас онлайн „" + onlineClass.label + "“: още няма свързани ученици. Кажи им кода. После натисни „Обнови“." }));
+      wrap.appendChild(classOnlineCard(el));
+      wrap.appendChild(rosterCard(el));
+      wrap.appendChild(h("section", { class: "mn-card" }, h("h2", { text: "Как изглежда таблото" }),
+        h("p", { class: "mn-muted", text: "Можеш да разгледаш таблото с измислени ученици." }),
+        h("button", { type: "button", class: "mn-btn mn-ghost", id: "mn-demo-on", onclick: function () { showDemo = true; M.renderTeacherView(el); var f = el.querySelector(".mn-demo"); if (f) { f.setAttribute("tabindex", "-1"); f.focus(); } } }, "Виж примера")));
+      wrap.appendChild(reviewCard());
+      return;
+    }
     if (isReal() && onlineClass) {
       wrap.appendChild(h("p", { class: "mn-lead", text: "Клас онлайн „" + onlineClass.label + "“: " + plural(roster.length, "ученик", "ученици") + ". Заредено в " + hhmm(onlineClass.at) + ". Натисни „Обнови“ за нови данни." }));
       var nUnb0 = roster.filter(function (r) { return r.unbacked; }).length;
