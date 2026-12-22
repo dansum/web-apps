@@ -9,7 +9,7 @@ var ctx = { console: console, navigator: {}, setTimeout: setTimeout };
 var st = {}; ctx.localStorage = ctx.sessionStorage = { getItem: function (k) { return st[k] || null; }, setItem: function (k, v) { st[k] = v; }, removeItem: function (k) { delete st[k]; } };
 ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, "js", "registry.js"), "utf8"), ctx);
-["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "bulgarian-works7.js", "bulgarian-works12.js",
+["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "bulgarian-works7.js", "bulgarian-works12.js", "bulgarian-works12b.js", 
   "geography.js", "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js"].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, "data", f), "utf8"), ctx, { filename: f });
 });

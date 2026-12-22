@@ -2761,6 +2761,7 @@ window.KOREN = window.KOREN || {};
     "history.g10.socialist-bulgaria": "history", "history.g8.colonial": "history",
     "history.revival.april-uprising": "history", "society.g4.april-uprising": "history",
     "philosophy.g8.mental-health": "care", "it.g4.help": "care", "chemistry.society.drugs": "care", "bulgarian.g7.work-nerazdelni": "loss", "bulgarian.g12.georg-henih": "loss",
+    "bulgarian.g11.kradetsat-na-praskovi": "care", "bulgarian.g11.zhelezniyat-svetilnik": "care",
     "nature.g4.harmful-habits": "care", "biology.g8.risk": "care"
   };
   function sensitiveNote(id) {
