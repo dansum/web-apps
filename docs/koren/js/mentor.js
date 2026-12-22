@@ -286,7 +286,7 @@ window.KOREN = window.KOREN || {};
   M.gradeProgress = function (subjectId) {
     return gradesOf(subjectId).map(function (g) { return gradeM(subjectId, g); }).filter(function (m) { return m.total > 0; });
   };
-  function gradeLabel(g) { return g + " клас"; }
+  function gradeLabel(g) { return g + ". клас"; }
 
   /* Предпочитан клас: от настройките на Интерфейс (ui.grade / ui.grades[subject]), иначе класът на последно упражняваното умение. */
   function preferredGrade(subjectId) {
@@ -1005,7 +1005,7 @@ window.KOREN = window.KOREN || {};
   function deleteCard(rootEl) {
     var card = h("section", { class: "mn-card mn-danger", "aria-labelledby": "mn-h-del" },
       h("h2", { id: "mn-h-del", text: "Изтрий моите данни" }),
-      h("p", { class: "mn-muted", text: "Изтрива нивата, ✦ „Успех“, активността, целите, дневника и избора ти за анонимна статистика (въпросът за нея ще се появи отново) от този браузър. Не може да се върне. Ако искаш копие, първо изтегли напредъка." }),
+      h("p", { class: "mn-muted", text: "Изтрива нивата, ✦ „Успех“, активността, целите, дневника и избора ти за статистиката (въпросът за нея ще се появи отново) от този браузър. Не може да се върне. Ако искаш копие, първо изтегли напредъка." }),
       profileCount() > 1 ? h("p", { class: "mn-muted", text: "На това устройство има няколко профила. Трие се само напредъкът на текущия профил. Другите профили остават." }) : null,
       classOn() && CL().link() ? h("p", { class: "mn-muted", text: "Трием и данните ти от „Клас онлайн“." }) : null);
     var panel = h("div", { class: "mn-confirm", id: "mn-del-confirm", role: "group", "aria-labelledby": "mn-del-q", hidden: true });
@@ -1160,7 +1160,7 @@ window.KOREN = window.KOREN || {};
         var g1 = gs.length ? Math.min.apply(null, gs) : (+u.grade || 0), g2 = gs.length ? Math.max.apply(null, gs) : g1;
         var um = masteryOf(list.filter(practicable), curLevel), plannedN = list.length - pr;
         body.appendChild(h("div", { class: "mn-unit" },
-          h("h3", null, h("span", null, plain(u.title)), g1 && progressGrade === "all" ? h("small", null, (g1 === g2 ? g1 : g1 + "–" + g2) + " клас") : null,
+          h("h3", null, h("span", null, plain(u.title)), g1 && progressGrade === "all" ? h("small", null, (g1 === g2 ? g1 : g1 + ".–" + g2) + ". клас") : null,
             plannedN ? h("small", null, plannedN === list.length ? "предстои" : plannedN + " предстоят") : null,
             h("span", { class: "mn-pct" }, pr ? (um.percent || 0) + "%" : "скоро")),
           pr ? h("div", { class: "mn-bar mn-thin", role: "img", "aria-label": "Раздел „" + plain(u.title) + "“: " + (um.percent || 0) + "%. " +
@@ -1309,6 +1309,7 @@ window.KOREN = window.KOREN || {};
   function homeworkBox(C) {
     var list = C.assignments().slice().sort(function (a, b) { return (a.due || "9") < (b.due || "9") ? -1 : 1; });
     var box = h("div", { id: "mn-hw" }, h("h3", { style: { fontSize: "1rem", margin: "14px 0 4px" }, text: "Домашни от учителя" }));
+    if (!list.length && !C.homeworkReady()) return h("div", { id: "mn-hw", hidden: true });   // У-15: сървърът още не приема домашни
     if (!list.length) { box.appendChild(h("p", { class: "mn-muted", text: "Учителят още не е задал домашна." })); return box; }
     box.appendChild(h("p", { class: "mn-muted", text: "Умението е готово, когато решиш вярно " + C.HW_CORRECT + " задачи по него след задаването." }));
     list.forEach(function (a) {
@@ -2838,7 +2839,7 @@ window.KOREN = window.KOREN || {};
       var raw = {};
       (k.students || []).forEach(function (s) { raw[s.number] = s.progress || null; });
       onlineClass = { key: key, code: k.code, label: k.label, grade: k.grade, expires: k.expires, at: Date.now(), raw: raw,
-        assignments: Array.isArray(k.assignments) ? k.assignments : [], numbers: (k.students || []).map(function (s) { return s.number; }) };
+        assignments: Array.isArray(k.assignments) ? k.assignments : [], homework: Array.isArray(k.assignments), numbers: (k.students || []).map(function (s) { return s.number; }) };
       if (k.grade && teacherGrades().some(function (x) { return x.grade === k.grade; })) { teacherSel.grade = k.grade; teacherSel.unit = ""; }
       onlineNote = note || ("Зареден е класът „" + k.label + "“: " + plural(n, "ученик", "ученици") + ".");
       M.renderTeacherView(el); focusOnline(el);
@@ -2850,6 +2851,8 @@ window.KOREN = window.KOREN || {};
   function homeworkSection(el, C, msg) {
     var oc = onlineClass, list = oc.assignments || [];
     var sec = h("div", { id: "mn-co-hw" }, h("h3", { style: { fontSize: "1rem", margin: "14px 0 4px" }, text: "Домашни" }));
+    // У-15: сървърът още не приема домашни → казваме го направо и не показваме форма, която не работи.
+    if (!oc.homework) { sec.appendChild(h("p", { class: "mn-muted", text: "Домашните още не работят. Дотогава кажи на учениците кое умение да упражнят – напредъкът им се вижда тук." })); return sec; }
     sec.appendChild(h("p", { class: "mn-muted", text: "Учениците виждат домашната в „Моят напредък“. Умението е готово, когато ученикът реши вярно " + C.HW_CORRECT + " задачи по него след задаването. Натисни „Обнови“, за да видиш новото." }));
     function save(newList, okText) {
       msg.textContent = "Записвам…";
@@ -3243,8 +3246,8 @@ window.KOREN = window.KOREN || {};
   function sourceNote(s) { return s && s.source && typeof s.source === "object" && s.source.note ? teacherNote(plain(String(s.source.note))) : ""; }
   // Вътрешната бележка на роя → текст за учителя (само в изгледа и CSV; данните не се пипат). Доклад 8, т. 8.
   function teacherNote(t) {
-    return String(t || "").replace(/няма файл на стандарта в koren\/sources\s*[—–-]?\s*(за проверка)?/i, function (m, chk) {
-      return "Няма проверен стандарт" + (chk ? " – за проверка" : "");
+    return String(t || "").replace(/няма файл на стандарта в koren\/sources\s*[;—–-]?\s*(за проверка)?/i, function (m, chk) {
+      return "Още няма сверен източник" + (chk ? " – за проверка" : "");
     });
   }
   M._teacherNote = teacherNote;
@@ -3260,7 +3263,7 @@ window.KOREN = window.KOREN || {};
     var box = h("details", { class: "mn-card mn-notes" },
       h("summary", null, h("b", null, "Бележки към източниците"), " ",
         h("span", { class: "mn-tag mn-warn-tag" }, check ? "клас за проверка: " + check + " от " + total : plural(rows.length, "бележка", "бележки"))));
-    if (check) box.appendChild(h("p", { class: "mn-muted" }, "При " + plural(check, "умение", "умения") + " класът е по памет и не е сверен с учебната програма на МОН. Учениците не виждат тази бележка."));
+    if (check) box.appendChild(h("p", { class: "mn-muted" }, "При " + plural(check, "умение", "умения") + " класът е ориентировъчен: не е сверен с учебната програма на МОН. Ученикът вижда „Класът е ориентировъчен“ на страницата на умението."));
     var ul = h("ul", { class: "mn-list mn-note-list" });
     rows.slice(0, 200).forEach(function (r) {
       ul.appendChild(h("li", null, link("#/skill/" + encodeURIComponent(r.s.id), plain(r.s.title), "mn-sklink"),
@@ -3289,7 +3292,7 @@ window.KOREN = window.KOREN || {};
         if (onlyCheck && !isCheckNote(note)) return;
         var u = safe(function () { return e.getUnit(s.unitId); }, null);
         rows.push([su.name, gradeNum(s.grade) || "", u ? plain(u.title) : (s.unitId || ""), s.id, plain(s.title),
-          src.doc ? plain(String(src.doc)) : "", typeof src.page === "number" ? src.page : "", note, "", ""]);
+          src.doc && src.page && !/по памет/i.test(String(src.doc)) ? plain(String(src.doc)) : "още няма сверен източник", typeof src.page === "number" ? src.page : "", note, "", ""]);
       });
     });
     return rows;
@@ -3304,7 +3307,7 @@ window.KOREN = window.KOREN || {};
     var card = h("section", { class: "mn-card mn-review", "aria-labelledby": "mn-h-review" },
       h("h2", { id: "mn-h-review", text: "Проверка на класа" }),
       h("p", { class: "mn-muted", style: { marginTop: "-.3em" } },
-        "При " + plural(nCheck, "умение", "умения") + " класът е по памет и чака проверка от учител. " +
+        "При " + plural(nCheck, "умение", "умения") + " класът е ориентировъчен и чака проверка от учител. " +
         "Изтегли таблицата и попълни колоните „Верен клас?“ и „Коментар“. Файлът се отваря в Excel."));
     var fs = h("fieldset", { class: "mn-review-opts" }, h("legend", { class: "sr-only" }, "Кои умения"));
     var rCheck = h("input", { type: "radio", name: "mn-review", value: "check", id: "mn-review-check" });

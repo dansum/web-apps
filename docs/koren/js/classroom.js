@@ -294,11 +294,12 @@
   C.newAssignmentId = function () { var s = ""; while (s.length < 10) s += Math.floor(Math.random() * 36).toString(36); return s; };
   C.setAssignments = function (key, list) {
     return api("PUT", "/api/teacher/assignments", { assignments: list }, key).then(function (res) {
-      if (res.status === 404) return { ok: false, error: "Сървърът още не познава домашните. Трябва да се качи новата версия на скрипта." };
+      if (res.status === 404) return { ok: false, error: "Домашните още не работят. Опитай по-късно." };
       return res.ok ? { ok: true, assignments: res.data.assignments || [] } : { ok: false, error: errText(res) };
     });
   };
   // Ученик: домашните на класа. Пазим ги във връзката, за да се виждат и без интернет.
+  C.homeworkReady = function () { var l = C.link(); return !!(l && (l.homework || l.assignmentsAt)); };
   C.assignments = function () { var l = C.link(); return l && Array.isArray(l.assignments) ? l.assignments : []; };
   C.refreshAssignments = function (maxAgeMs) {
     var l = C.link();
@@ -309,6 +310,7 @@
       if (!cur || cur.token !== l.token) return { ok: false };
       if (res.status === 401) { markGone(cur); lsSet(studentKey(), null); changed(); return { ok: false, gone: true }; }
       if (!res.ok) return { ok: false, error: errText(res) };
+      cur.homework = true;   // сървърът приема домашни (старият връща 404)
       cur.assignments = Array.isArray(res.data.assignments) ? res.data.assignments : [];
       cur.assignmentsAt = Date.now();
       saveLink(cur); changed();
