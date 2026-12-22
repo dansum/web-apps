@@ -153,6 +153,17 @@ window.KOREN = window.KOREN || {};
       return words.some(function (y) { return y.indexOf(st) === 0; });
     });
   }
+  /* М-12: въпросът започва с предлог („В кой град…“, „С какво…“, „Къде…“) – приема се и отговор със същия предлог („в Охрид“, „с игла“).
+   * „на“ при „Къде…“ – само ако и някой от записаните отговори е с „на“. */
+  var Q_PREP = /(?:^|[.!?“)] ?)(къде|откъде|(в|във|на|от|с|със|до|за|при|към|през) (?:кой|коя|кое|кои|кого|какъв|каква|какво|какви))(?![а-я])/i;
+  function askedPrepOk(u, answers, prompt) {
+    var q = Q_PREP.exec(plainText(prompt, 2000)); if (!q) return false;
+    var w = q[1].toLowerCase(), p = q[2] ? q[2].toLowerCase() : w === "откъде" ? "от" : "в";
+    var P = p === "в" || p === "във" ? ["в", "във"] : p === "с" || p === "със" ? ["с", "със"] : [p];
+    if (w === "къде" && answers.some(function (a) { return /^на /.test(a); })) P.push("на");
+    var m = /^([а-я]+) (.+)$/.exec(u);
+    return !!m && P.indexOf(m[1]) >= 0 && answers.some(function (a) { return a.length > 2 && a === m[2]; });
+  }
   function normalizeText(s) {
     s = String(s == null ? "" : s);
     if (s.normalize) s = s.normalize("NFC");
@@ -1611,7 +1622,7 @@ window.KOREN = window.KOREN || {};
           var raw = String(ua == null ? "" : ua).trim().replace(/[.!?;:,]+$/, "").replace(/\s+/g, " ");
           correct = answers.some(function (a) { return String(a).trim().replace(/\s+/g, " ") === raw; });
         }
-        if (!correct && u && !ex.caseSensitive) correct = answers.some(function (a) { return extraWordsOk(u, normalizeText(a), ex.prompt); });
+        if (!correct && u && !ex.caseSensitive) correct = answers.some(function (a) { return extraWordsOk(u, normalizeText(a), ex.prompt); }) || askedPrepOk(u, answers.map(normalizeText), ex.prompt);
         // Корени на уравнение: всички числа от отговора, в какъвто и да е ред и запис
         // („0 и 25“, „x1=0; x2=25“, „0 или 25“). „0,25“ е едно число и не е верен отговор (доклади 01, 09).
         if (!correct && Array.isArray(ex.roots)) {

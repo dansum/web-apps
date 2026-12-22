@@ -1452,7 +1452,8 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(w1.kind === "wrong-unit" && /мерната единица/.test(w1.message), "T03-6: „64 дм“ при см → съвет за мярката и във 2. клас");
   var allClose = [];
   for (var i = 0; i < 6; i++) allClose.push(M.onWrongAnswer(exs[1], "5", 1, "math.g2u.dm").message);
-  ok(allClose.every(function (m) { return /Много близо си! Преброй/.test(m) && !/закръгл|последните две/.test(m); }), "T03-4: „близо“ за 2. клас – с прости думи");
+  ok(allClose.every(function (m) { return /^Много близо си! п/.test(m) && !/закръгл|последните две/.test(m); }), "T03-4, М-28: „близо“ → подсказката на самата задача");
+  ok(/Много близо си! Преброй/.test(M.onWrongAnswer({ type: "number", prompt: "Колко колела има колата?", answer: 4, hints: ["Отговорът е 4"], explanation: "о" }, "5", 1, "math.g2u.dm").message), "М-28: ако подсказката издава отговора – прост съвет");
   // T07-6: скобата за дроб – само ако отговорът не е цял
   var f1 = M.onWrongAnswer(exs[1], "abc", 1, "math.g2u.dm").message, f2 = M.onWrongAnswer(exs[2], "abc", 1, "math.g2u.dm").message;
   ok(!/за дроб/.test(f1) && /за дроб/.test(f2), "T07-6: „за дроб“ само при дробен отговор");
@@ -1795,6 +1796,17 @@ later.push(function () {
   vm.runInContext(fs.readFileSync(path.join(ROOT, "js/mentor.js"), "utf8"), x.ctx, { filename: "js/mentor.js" });
   var M = x.ctx.KOREN.mentor;
   ok(/2 от 7; „Не знам“ – 5 пъти/.test(M._fewWrong({ attempts: 7, correct: 2, dontKnow: 5 })) && !/грешн/.test(M._fewWrong({ attempts: 7, correct: 2 })), "У-33: учителят вижда „Не знам“ отделно от верните");
+
+  // М-12: предлогът от въпроса; близка, но друга дума не е „правописна грешка“
+  function T(p, a) { return { type: "text", prompt: p, answer: a, hints: ["Помисли къде.", "Второ."], explanation: "" }; }
+  function good(ex, u) { return E.checkAnswer(ex, u).correct; }
+  var where = T("Къде се пече хляб?", ["хлебозавод", "пекарна"]), town = T("В кой град е столицата?", ["Охрид"]), who = T("Кой носи писма?", ["пощальон"]);
+  eq([good(where, "в пекарна"), good(where, "на пекарна"), good(where, "във фурна"), good(town, "в Охрид"), good(town, "от Охрид"), good(who, "в пощальон"), good(T("С какво шием?", ["игла"]), "с игла"), good(T("Къде е?", ["на гарата", "пазара"]), "на пазара")],
+    [true, false, false, true, false, false, true, true], "М-12: предлог от въпроса се приема, друг – не");
+  x.K.registerSkills([{ id: "math.a.words", subject: "math", unitId: E.getSkill("math.a.one").unitId, grade: 4, title: "Думи", prereqs: [], lesson: [{ type: "text", html: "<p>Мелницата мели, а пекарят пече.</p>" }],
+    exercises: [T("Кой мели?", ["мелничар"]), T("Кой пече?", ["пекарка"])] }]);
+  var ms = [1, 2, 3, 4, 5, 6].map(function () { return M.onWrongAnswer(T("Кой пече хляб днес?", ["пекарка"]), "пекарят", 1, "math.a.words").message + M.onWrongAnswer(T("Кой пече хляб днес?", ["пекарка"]), "пекърка", 1, "math.a.words").message; }).join(" ");
+  ok(!/правопис/.test(ms), "М-12: съветът не казва „правописна грешка“ за друга дума");
 
   eq(["Тяло е в вода.", "граничи с Сърбия и с Румъния", "в <b>възходящ</b> ред", "С сестра ми", "има в „В вторник имаме“?", "в т. А и с 7", "в Дунав, с Зоя", "вътре в „ворки“"].map(E._prep),
     ["Тяло е във вода.", "граничи със Сърбия и с Румъния", "във <b>възходящ</b> ред", "Със сестра ми", "има в „В вторник имаме“?", "в т. А и с 7", "в Дунав, със Зоя", "вътре във „ворки“"], "А-19: „във“ и „със“ пред сглобена дума");

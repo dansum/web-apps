@@ -2172,10 +2172,11 @@ window.KOREN = window.KOREN || {};
     if (subj === "geography" && /мащаб/.test(P)) return { kind: "scale", q: "Провери мащаба: на колко на терена отговаря 1 cm на картата?" };
     if (SUBJ_NUM[subj] && rel > 0.05 && Math.abs(u - a) > 1) return { kind: "subject-number", q: pick(SUBJ_NUM[subj]) };
     var hasUnknown = /(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|неизвестн/.test(P);
-    if (rel <= 0.05 || Math.abs(u - a) <= 1) return { kind: "close", q: pick([
-      "Много близо си. Коя стъпка може да е закръглена или пропусната?",
-      "Почти. Провери последното действие — там често се крие малката разлика.",
-      hasUnknown ? "Разликата е малка. Направи проверка: ако заместиш отговора си в условието, сходи ли се?" : "Разликата е малка. Пресметни пак последните две действия."]) };
+    // М-28: без „последните две действия“ и „закръглена“ – задачата може да няма нито едно от тях.
+    // Обикновено след „Много близо си!“ идва подсказката на самата задача (вж. feedback).
+    if (rel <= 0.05 || Math.abs(u - a) <= 1) return { kind: "close", q: hasUnknown
+      ? "Разликата е малка. Направи проверка: ако заместиш отговора си в условието, сходи ли се?"
+      : /закръгл|приблизително|с точност|≈/.test(P) ? "Много близо си. Провери как закръгли отговора." : "Много близо си. Прочети пак условието и провери още веднъж." };
     if (rel > 0.5) return { kind: "far", q: pick([
       "Направи груба оценка: приблизително колко трябва да е отговорът? Твоят по-голям или по-малък е от нея?",
       "Нека започнем отначало: какво е дадено и какво се търси?",
@@ -2228,6 +2229,25 @@ window.KOREN = window.KOREN || {};
   }
 
   var CONCEPT_RE = /как се (нарич|казв|чет|запис)|(^|[\s„"(])(какво (е|са|наричаме)|кое е|коя е|кой е|кои са)(?=[\s?.,!:]|$)|термин|понятие|с кое действие/i;
+  /* М-12: близка по букви дума често е друга дума („седем“ – „осем“), а не правописна грешка.
+     Познатите думи са от уроците, обясненията и верните отговори в заредените предмети (без грешните избори). */
+  var known = null, knownSig = "";
+  function knownWords() {
+    var C = (K.content && K.content.skills) || [], sig = C.length + ":" + C.filter(function (s) { return s && s.lesson; }).length;
+    if (known && sig === knownSig) return known;
+    known = {}; knownSig = sig;
+    function add(t) { (plain(t).toLowerCase().match(/[а-я]{3,}/g) || []).forEach(function (w) { known[w] = 1; }); }
+    C.forEach(function (s) {
+      (s.lesson || []).forEach(function (b) { if (b && b.html) add(b.html); });
+      (s.exercises || []).forEach(function (x) {
+        add(x.explanation);
+        if (x.type === "text") (Array.isArray(x.answer) ? x.answer : [x.answer]).forEach(add);
+      });
+    });
+    return known;
+  }
+  function allKnown(u) { var w = u.match(/[а-я]+/g) || [], k = knownWords(); return w.length > 0 && w.every(function (x) { return x.length < 3 || k[x] === 1; }) && w.some(function (x) { return x.length >= 3; }); }
+
   function textHint(ex, ua, subj) {
     var u = normText(ua);
     var answers = (Array.isArray(ex.answer) ? ex.answer : [ex.answer]).map(normText);
@@ -2242,6 +2262,8 @@ window.KOREN = window.KOREN || {};
     var best0 = Infinity;
     answers.forEach(function (a) { best0 = Math.min(best0, lev(u, a)); });
     var near0 = best0 <= (Math.min.apply(null, answers.map(function (a) { return a.length; })) <= 4 ? 1 : 2);
+    var other = near0 && allKnown(u);                        // истинска, но друга дума – не е правопис
+    if (other) near0 = false;
     if (isWords) {
       if (near0) return { kind: "words-spelling", q: "Почти — провери как се пише всяка дума, буква по буква." };
       return { kind: "words", q: pick([
@@ -2295,9 +2317,9 @@ window.KOREN = window.KOREN || {};
     var best = Infinity, bestAns = "";
     answers.forEach(function (a) { var dd = lev(u, a); if (dd < best) { best = dd; bestAns = a; } });
     var limit = bestAns.length <= 4 ? 1 : bestAns.length <= 8 ? 2 : 3;
-    if (best <= limit) return { kind: "spelling", q: pick([
-      "Много близо! Провери правописа буква по буква.",
-      "Почти — изглежда има правописна грешка. Прочети думата бавно, по срички."]) };
+    if (best <= limit && !other && !allKnown(u)) return { kind: "spelling", q: pick([
+      "Близо си. Прочети написаното буква по буква: това ли искаше да напишеш?",
+      "Близо си. Прочети думата си бавно, по срички."]) };
     var uw = u.split(" ").length, aw = Math.max.apply(null, answers.map(function (a) { return a.split(" ").length; }));
     if (uw > aw + 2) return { kind: "too-long", q: "Отговорът тук е кратък — от една до три думи. Коя е ключовата дума?" };
     if (answers.some(function (a) { return a.indexOf(u) >= 0 || u.indexOf(a) >= 0; }))
@@ -2448,7 +2470,12 @@ window.KOREN = window.KOREN || {};
     var skObj = o.skillId ? safe(function () { return skillById(o.skillId); }, null) : null;
     if (r && !invalid && skObj && +skObj.grade <= 2 && ex.type === "number" && ["empty", "format", "sign", "copied", "close", "letters", "wrong-unit"].indexOf(r.kind) < 0) r = { kind: "simple", q: SIMPLE_Q };
     // T03-4: „близо“ за 1.–2. клас – без „закръглена“ и „последните две действия“.
-    if (r && r.kind === "close" && skObj && +skObj.grade <= 2) r = { kind: "close", q: SIMPLE_CLOSE };
+    // М-28: иначе казваме подсказката на самата задача, защото „близо“ не показва какво да се провери.
+    if (r && r.kind === "close") {
+      var near1 = ex.hints && ex.hints[Math.max(+o.hintsShown || 0, n - 1)];
+      if (near1 && !leaks(plain(near1), ex)) r = { kind: "close", q: "Много близо си! " + plain(near1), own: true };
+      else if (skObj && +skObj.grade <= 2) r = { kind: "close", q: SIMPLE_CLOSE };
+    }
     if (invalid && r) return { message: leaks(r.q, ex) ? "Тук отговорът е число. Напиши го с цифри. Това не се брои за опит." : r.q,
       kind: "invalid", suggestHint: false, guessing: false, subject: subj, invalid: true };
     // М-04: до 5. клас няма отрицателни числа, а до 4. клас – и десетична запетая.
@@ -2469,7 +2496,7 @@ window.KOREN = window.KOREN || {};
     var parts = [r.q];
     var hasHints = ex.hints && ex.hints.length;
     if (n >= 3) parts.push(hasHints ? "Отвори подсказка — тя е стъпка, не изневяра. После опитай пак." : "Върни се за минута на урока и опитай пак.");
-    else if (n === 2 && hasHints && r.kind !== "own-hint") parts.push("Ако искаш, виж първата подсказка.");
+    else if (n === 2 && hasHints && r.kind !== "own-hint" && !r.own) parts.push("Ако искаш, виж първата подсказка.");
     if (n === 1 && !session) logWrong(o.skillId || ex.skillId || null);
     var slow = n === 1 ? M.paceTip(session) : "";
     if (slow) parts.unshift(slow);
