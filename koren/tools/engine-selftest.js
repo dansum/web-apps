@@ -1372,7 +1372,7 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   Ex.init();
   var f = { type: "text", prompt: "Напиши формулата на сярната киселина.", answer: ["H2SO4"] };
   ["Н2SO4", "H₂SO₄", "H2 SO4", "Н₂ЅO₄".replace("Ѕ", "S")].forEach(function (u) { ok(Ex.checkAnswer(f, u).correct, "T08-2: формула „" + u + "“ се приема"); });
-  ok(!Ex.checkAnswer(f, "H2SO3").correct && !Ex.checkAnswer({ type: "text", prompt: "Дума?", answer: ["сок"] }, "cok").correct, "T08-2: грешна формула и дума на латиница не се приемат");
+  ok(!Ex.checkAnswer(f, "H2SO3").correct && !Ex.checkAnswer({ type: "text", prompt: "Дума?", answer: ["сок"] }, "sok").correct, "T08-2: грешна формула и дума на латиница не се приемат");
   var r = { type: "number", prompt: "Жицата има 8 Ом и я режем на 3 части. Колко Ом е всяка?", answer: 8 / 3, tolerance: 0.001 };
   ok(Ex.checkAnswer(r, "2,67").correct && Ex.checkAnswer(r, "2.667").correct, "T08-7: закръглено до стотните се приема");
   ok(!Ex.checkAnswer(r, "2,66").correct && !Ex.checkAnswer(r, "2,7").correct && !Ex.checkAnswer({ type: "number", prompt: "x", answer: 2.5 }, "2,51").correct, "T08-7: грешно закръглено или „кръгъл“ отговор не се приема");
@@ -1567,6 +1567,23 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   eq(z.E.getSkillState("math.a.open").level, 3, "Г-03: отворен отговор доказва и в същия ден");
 })();
 
+// ---- v0.6.15, Г-15, М-04, М-05: съвети и хиляди ----
+(function () {
+  var x = makeCtx(fakeStorage(false)), K = x.K, E = x.E; E.init();
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/mentor.js"), "utf8"), x.ctx, { filename: "js/mentor.js" });
+  K.registerUnits([{ id: "math.u1", subject: "math", title: "1", grade: 1, order: 9 }, { id: "math.u8", subject: "math", title: "8", grade: 8, order: 9 }]);
+  function sk(id, u, g, ex) { return { id: id, subject: "math", unitId: u, grade: g, title: id, prereqs: [], exercises: [ex] }; }
+  var a = { type: "number", prompt: "Кое число е след 2?", answer: 3, hints: ["Брои: 1, 2, …"], explanation: "3" };
+  var d = { type: "number", prompt: "Намери дискриминантата на 2x² + 13x − 45 = 0.", answer: 529, hints: ["D = b² − 4ac. Колко са a, b и c?", "169 + 360"], explanation: "D" };
+  K.registerSkills([sk("math.y.a", "math.u1", 1, a), sk("math.y.d", "math.u8", 8, d)]);
+  function many(ex, u, n, id, o) { var r = []; for (var i = 0; i < 8; i++) r.push(K.mentor.onWrongAnswer(ex, u, n, id, o).message); return r; }
+  ok(many(a, "-3", 1, "math.y.a").every(function (m) { return /няма минус/.test(m) && !/умножаваш|отрицател/.test(m); }), "М-04: в 1. клас няма съвет за отрицателни числа");
+  ok(many(d, "77", 1, "math.y.d").every(function (m) { return m.indexOf("D = b² − 4ac") >= 0; }), "Г-15: вместо общ съвет – подсказката на задачата");
+  ok(many(d, "77", 1, "math.y.d", { hintsShown: 1 }).every(function (m) { return m.indexOf("169 + 360") >= 0; }), "Г-15: вече показаната подсказка не се повтаря");
+  function r(ans, u) { var c = E.checkAnswer({ type: "number", prompt: "Колко грама са 2 кг?", answer: ans }, u); return c.correct ? "вярно" : c.invalid ? "бележка" : "грешно"; }
+  eq([r(2000, "2.000"), r(23105, "23,105"), r(2000, "2 000"), r(2000, "3.000"), r(3, "2.667"), r(2.5, "2.500")], ["бележка", "бележка", "вярно", "бележка", "грешно", "вярно"], "М-05: точка или запетая в хилядите е бележка, а не опит");
+})();
+
 // ---- v0.6.15, Г-01, Г-02, Г-07: недовършен изпит и преглед на грешките ----
 (function () {
   var store = fakeStorage(false), c = Date.UTC(2026, 11, 14, 10, 0, 0);
@@ -1622,6 +1639,20 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   eq([E.totals().streakDays, x.K.game.state().streak.days], [1, 1], "М-08: след един почивен ден поредицата е същата на началото и в Албума");
   answerAll(E, E.startPractice("math.a.solo", 6), "right");
   eq([E.totals().streakDays, x.K.game.state().streak.days], [2, 2], "М-08: и след новия ден с учене");
+})();
+
+// ---- v0.6.15, М-06 и У-08: приемане на текстови отговори ----
+(function () {
+  var E = makeCtx(fakeStorage(false)).E, T = function (p, a, x) { return Object.assign({ type: "text", prompt: p, answer: a }, x || {}); };
+  function r(ex, u) { var c = E.checkAnswer(ex, u); return c.correct ? "вярно" : c.invalid ? (c.latin ? "латиница" : "невалидно") : "грешно"; }
+  var k = T("С коя буква започва думата „котка“? Напиши я.", ["к"]);
+  eq([r(k, "K"), r(k, "k"), r(k, "к"), r(k, "m"), r(k, "м")], ["вярно", "вярно", "вярно", "латиница", "грешно"], "М-06: K от латинската клавиатура се приема; друга латинска буква е бележка, не грешка");
+  eq([r(T("Напиши с думи 12.", ["дванадесет"]), "двaнaдесет"), r(T("Напиши с думи 12.", ["дванадесет"]), "dvanadeset")], ["вярно", "латиница"], "М-06: смесени букви");
+  eq([r(T("Формула на водата", ["H2O"]), "Н2О"), r(T("Как е „котка“ на английски?", ["cat"]), "dog"), r(T("Корените?", ["0 и 25"], { roots: [0, 25] }), "x=0, x=3")], ["вярно", "грешно", "грешно"], "М-06: формули, английски и корени не се пипат");
+  eq([r(T("С главна буква", ["Рила"], { caseSensitive: true }), "рилa"), r(T("С главна буква", ["Рила"], { caseSensitive: true }), "Рилa")], ["грешно", "вярно"], "М-06: главната буква пак е важна");
+  var v = T("Какъв е залогът на глагола „пише“? (една дума)", ["деятелен"]);
+  eq([r(v, "деятелен залог"), r(v, "това е деятелен"), r(v, "страдателен залог"), r(v, "не е деятелен"), r(v, "деятелен пише")], ["вярно", "вярно", "грешно", "грешно", "грешно"], "У-08: дума от въпроса до верния отговор не е грешка");
+  eq([r(T("Глаголът свършен или несвършен вид е?", ["свършен"]), "свършен вид"), r(T("Коя дума е глагол: момчето чете книга?", ["чете"]), "момчето чете")], ["грешно", "грешно"], "У-08: при „или“ и при изброяване правилото не важи");
 })();
 
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");

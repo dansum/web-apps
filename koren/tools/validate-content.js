@@ -747,6 +747,14 @@ function badText(ex) {
     var m = /\b(undefined|NaN|null)\b|\[object Object\]|Infinity/.exec(String(t));
     if (m) out.push("текстът съдържа „" + m[0] + "“: " + String(t).slice(0, 60));
   });
+  // Г-12: изборите се разбъркват при показване, затова „Верни са първото и третото“ сочи друг отговор.
+  if (ex.type === "choice" || ex.type === "multi") {
+    var ORD = "(?:първ|втор|трет|четвърт|последн)", strip = function (s) { return String(s == null ? "" : s).replace(/<[^>]*>/g, ""); };
+    var bare = new RegExp("(?:^|[.!?] |вярн[а-я]+ (?:са|е) |верн[а-я]+ (?:са|е) |само |остава(?:т)? |сочи )" + ORD + "(?:(?:ото|ите|ият)\\s*(?:\\.|,\\s*" + ORD + "|и\\s+" + ORD + ")|(?:ото|ите)\\s+(?:са|е|не)\\s|(?:ите)\\s+(?:две|три)(?:\\.|\\s+(?:са|твърден|изречен|двойки|отговор))|(?:ото|ите)\\s+(?:изречени|твърдени|отговор))", "i");
+    // Във въпроса има номерирани неща (две тела, изречения от цитат) → редът е от въпроса, а не от изборите.
+    var numbered = new RegExp("(?:първ|втор|трет|последн)|“[^„]*„|\\. [А-Я].*“|: [а-я]", "i").test(strip(ex.prompt)) || /първ|втор/i.test((ex.choices || []).map(strip).join(" "));
+    [ex.explanation].concat(ex.hints || []).forEach(function (t) { var m = bare.exec(strip(t)); if (m && !numbered && !/от двете|\bдвете части/.test(strip(t))) out.push("сочи избор по ред („" + m[0].trim() + "“), а изборите се разбъркват: " + strip(t).slice(0, 70)); });
+  }
   if (ex.type === "number" && [].concat(ex.answer).some(function (a) { return typeof a === "number" && !isFinite(a); })) out.push("отговорът не е крайно число");
   if (ex.type === "number" && Array.isArray(ex.answer) && ex.answer.length > 1) {
     var tl = typeof ex.tolerance === "number" ? ex.tolerance : 0;

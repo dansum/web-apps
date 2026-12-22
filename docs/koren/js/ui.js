@@ -3253,7 +3253,7 @@ window.KOREN = window.KOREN || {};
 
       function mentorMessage(ans) {
         if (!K.mentor || typeof K.mentor.onWrongAnswer !== "function") return "";
-        var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId, { confidence: state.confidence || null, session: session }); }, null);
+        var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId, { confidence: state.confidence || null, session: session, hintsShown: state.hintsShown }); }, null);
         if (!r) return "";
         return typeof r === "string" ? r : (r.message || "");
       }
@@ -3375,7 +3375,7 @@ window.KOREN = window.KOREN || {};
           return;
         }
         // Нечислов текст в числово поле („abc“) не е опит: казваме как да се пише и оставаме на задачата.
-        var pre = ex.type === "number" ? safe(function () { return e.checkAnswer(ex, ans); }, null) : null;
+        var pre = ex.type === "number" || ex.type === "text" ? safe(function () { return e.checkAnswer(ex, ans); }, null) : null;
         if (pre && pre.invalid) { showInvalid(pre); return; }
         state.attemptNo++;
         var res;
@@ -3436,6 +3436,8 @@ window.KOREN = window.KOREN || {};
       }
 
       function invalidText(r) {
+        if (r && r.latin) return "Пишеш с латински букви. Смени клавиатурата на български и напиши отговора пак.";
+        if (r && r.thousands) return "Напиши числото без точка и запетая в него. Например 1200 или 1 200.";
         if (r && r.noUnit) return "Напиши само числото – без думи след него.";
         var m = K.mentor;
         var fns = m ? ["invalidAnswerNote", "invalidNumberMessage"] : [];

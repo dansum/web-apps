@@ -2280,6 +2280,11 @@ window.KOREN = window.KOREN || {};
     return expectedTexts(ex).some(function (t) { return m.indexOf(" " + t + " ") >= 0; });
   }
   M._leaks = leaks;
+  // Съвети, които са за самата грешка на ученика (знак, единица, правопис…), а не общи за темата.
+  var DIAGNOSTIC = {};
+  ("empty format letters sign copied operation order unit magnitude duration close wrong-unit multi-empty multi-extra multi-missing " +
+   "words-spelling concept-spelling concept-partial math-words math-order math-format math-interval math-root math-pi spelling too-long partial")
+    .split(" ").forEach(function (k) { DIAGNOSTIC[k] = 1; });
   var SAFE_GENERIC = ["Какво точно се пита в задачата? Опиши го с твои думи.", "Прочети условието отново. Какво е дадено и какво се търси?",
     "Върни се към урока и потърси правилото за този случай."];
 
@@ -2367,6 +2372,16 @@ window.KOREN = window.KOREN || {};
     if (r && r.kind === "close" && skObj && +skObj.grade <= 2) r = { kind: "close", q: SIMPLE_CLOSE };
     if (invalid && r) return { message: leaks(r.q, ex) ? "Тук отговорът е число. Напиши го с цифри. Това не се брои за опит." : r.q,
       kind: "invalid", suggestHint: false, guessing: false, subject: subj, invalid: true };
+    // М-04: до 5. клас няма отрицателни числа, а до 4. клас – и десетична запетая.
+    if (r && !invalid && skObj && ex.type === "number") {
+      if (r.kind === "sign" && +skObj.grade <= 5) r = { kind: "sign", q: "Тук няма минус пред числото. Кое число търсим?" };
+      else if ((r.kind === "order" && +skObj.grade <= 5) || ((r.kind === "magnitude" || r.kind === "unit") && +skObj.grade <= 4)) r = { kind: "young", q: SIMPLE_Q };
+    }
+    // Г-15: общият съвет по вид задача често не пасва. Тогава казваме следващата подсказка на самата задача.
+    if (!invalid && (!r || !DIAGNOSTIC[r.kind])) {
+      var own = ex.hints && ex.hints[Math.max(+o.hintsShown || 0, n - 1)];
+      if (own && !leaks(plain(own), ex)) r = { kind: "own-hint", q: plain(own) };
+    }
     if (!r) r = { kind: "generic", q: SAFE_GENERIC[0] };
     if (leaks(r.q, ex)) {
       var alt = SAFE_GENERIC.filter(function (g) { return !leaks(g, ex); });
@@ -2375,7 +2390,7 @@ window.KOREN = window.KOREN || {};
     var parts = [r.q];
     var hasHints = ex.hints && ex.hints.length;
     if (n >= 3) parts.push(hasHints ? "Отвори подсказка — тя е стъпка, не изневяра. После опитай пак." : "Върни се за минута на урока и опитай пак.");
-    else if (n === 2 && hasHints) parts.push("Ако искаш, виж първата подсказка.");
+    else if (n === 2 && hasHints && r.kind !== "own-hint") parts.push("Ако искаш, виж първата подсказка.");
     if (n === 1 && !session) logWrong(o.skillId || ex.skillId || null);
     var slow = n === 1 ? M.paceTip(session) : "";
     if (slow) parts.unshift(slow);
@@ -2386,6 +2401,9 @@ window.KOREN = window.KOREN || {};
     return { message: parts.join(" "), kind: r.kind, suggestHint: n >= 2 && !!hasHints, guessing: !!slow, subject: subj };
   };
 
+  /* Календарни дни до деня t: вечер „след 3 дни“ пак е 3, а не 2 (М-09). */
+  function daysTill(t) { var a = new Date(t), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); return Math.max(1, Math.round((a - b) / DAY)); }
+  M._daysTill = daysTill;
   /* ========== 4. Поздравление ========== */
   /* Истинско качване = ново ниво поне „Запознат“, което носи точки. „Опитано“ след грешка не е успех. */
   function realUp(c) {
@@ -2563,7 +2581,7 @@ window.KOREN = window.KOREN || {};
     var pts = typeof result.points === "number" ? result.points : ups.reduce(function (a, c) { return a + (c.pointsDelta || 0); }, 0);
     if (ups.length) {
       var st = state(ups[0].skillId), nr = toMs(st.nextReview);
-      if (nr && nr > Date.now()) { var days = Math.max(1, Math.round((nr - Date.now()) / DAY)); parts.push("Ще ти напомним за преговор след " + plural(days, "ден", "дни") + "."); }
+      if (nr && nr > Date.now()) { var days = daysTill(nr); parts.push("Ще ти напомним за преговор след " + plural(days, "ден", "дни") + "."); }
     } else if (!downs.length) {
       var sc = total ? correct / total : 0;
       var lv = sessionLevels(result, session);

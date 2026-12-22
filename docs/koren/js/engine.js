@@ -132,6 +132,27 @@ window.KOREN = window.KOREN || {};
       return c === "⁺" ? "+" : c === "⁻" || c === "−" ? "-" : c;
     }).join("").replace(/\s+/g, "");
   }
+  // М-06: латинска буква, която изглежда като българска („K“, „a“) → българската. Другите латински букви остават.
+  var LOOK = {};
+  "AА BВ CС EЕ HН KК MМ OО PР TТ XХ YУ aа cс eе oо pр xх yу kк".split(" ").forEach(function (p) { LOOK[p.charAt(0)] = p.charAt(1); });
+  function lookCyr(s) { return String(s == null ? "" : s).replace(/[A-Za-z]/g, function (c) { return LOOK[c] || c; }); }
+  /* У-08: верният отговор плюс думи от самия въпрос („деятелен залог“ на „Какъв е залогът?“) или „това е …“.
+   * Не важи за въпроси с „или“, а цитатите „…“ и изброеното след двоеточие не се броят за думи от въпроса. */
+  function extraWordsOk(u, a, prompt) {
+    var p = plainText(prompt, 2000).toLowerCase();
+    if (/(^|\s)или(\s|$)/.test(p) || !/[а-я]{3,}/.test(a)) return false;
+    p = p.replace(/„[^“]*“/g, " ").replace(/:.*$/, " ");
+    var w = (" " + u + " "), i = w.indexOf(" " + a + " ");
+    if (i < 0) return false;
+    var rest = (w.slice(0, i) + " " + w.slice(i + a.length + 2)).replace(/[.,!?–-]/g, " ").split(/\s+/).filter(Boolean);
+    var words = p.split(/[^а-яa-z]+/);
+    return rest.length > 0 && rest.length <= 4 && rest.every(function (x) {
+      if (/^(това|е|са|се|той|тя|то|те|казва|нарича)$/.test(x)) return true;
+      if (x.length < 4) return false;
+      var st = x.slice(0, Math.max(4, x.length - 2));
+      return words.some(function (y) { return y.indexOf(st) === 0; });
+    });
+  }
   function normalizeText(s) {
     s = String(s == null ? "" : s);
     if (s.normalize) s = s.normalize("NFC");
@@ -1461,7 +1482,7 @@ window.KOREN = window.KOREN || {};
 
   function checkAnswer(ex, ua) {
     if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
-    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false;
+    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false;
     var ch = ex.choices || [];
     switch (ex.type) {
       case "choice": {
@@ -1486,6 +1507,10 @@ window.KOREN = window.KOREN || {};
         var tol = typeof ex.tolerance === "number" ? ex.tolerance : 1e-9;
         // Непразен текст, който не е число („abc“) → invalid: не е опит, а грешка във формата.
         if (isNaN(v)) { invalid = !isEmptyAnswer(ua); correct = false; break; }
+        // М-05: „23.105“ или „2,000“ при голямо цяло число: точката не дели хилядите. Не е опит, а бележка.
+        if (nAns.length && nAns.every(function (a) { return Math.round(a) === a && Math.abs(a) >= 1000; }) && /^\s*[-−–]?\d{1,3}([.,]\d{3})+\s*$/.test(String(parts.num))) {
+          invalid = true; thousands = true; correct = false; break;
+        }
         var near = function (x) { return nAns.some(function (a) { return Math.abs(x - a) <= Math.max(tol, Math.abs(a) * 1e-9) + 1e-12; }); };
         var numOk = nAns.some(function (a) { return Math.abs(v - a) <= tol + 1e-12; });
         // T08-7: условието не казва до коя цифра да се закръгли, а верният отговор е с много знаци (2,6667) →
@@ -1518,6 +1543,10 @@ window.KOREN = window.KOREN || {};
       case "text": {
         var answers = Array.isArray(ex.answer) ? ex.answer : [ex.answer];
         expected = String(answers[0]);
+        // Отговор само на кирилица: еднаквите на вид латински букви се приемат, а други латински букви не са опит (бележка).
+        var cyr = !Array.isArray(ex.roots) && answers.every(function (a) { return /[а-я]/i.test(a) && !/[a-z]/i.test(a); });
+        if (cyr) ua = lookCyr(ua);
+        latin = cyr && /[a-z]/i.test(ua);
         var u = normalizeText(ua);
         correct = !!u && answers.some(function (a) { return normalizeText(a) === u; });
         // Главна буква: „рила“ не е „Рила“, когато задачата е за главната буква (доклад 06, т. 6).
@@ -1525,6 +1554,7 @@ window.KOREN = window.KOREN || {};
           var raw = String(ua == null ? "" : ua).trim().replace(/[.!?;:,]+$/, "").replace(/\s+/g, " ");
           correct = answers.some(function (a) { return String(a).trim().replace(/\s+/g, " ") === raw; });
         }
+        if (!correct && u && !ex.caseSensitive) correct = answers.some(function (a) { return extraWordsOk(u, normalizeText(a), ex.prompt); });
         // Корени на уравнение: всички числа от отговора, в какъвто и да е ред и запис
         // („0 и 25“, „x1=0; x2=25“, „0 или 25“). „0,25“ е едно число и не е верен отговор (доклади 01, 09).
         if (!correct && Array.isArray(ex.roots)) {
@@ -1546,12 +1576,15 @@ window.KOREN = window.KOREN || {};
           var fu = fracOf(u) || (/смесен|неправилн/i.test(String(ex.prompt || "")) ? null : mixedParts(u));
           if (fu) correct = answers.some(function (a) { var fa = fracOf(normalizeText(a)); return fa && fa[0] * fu[1] === fu[0] * fa[1]; });
         }
+        if (latin && !correct) invalid = true; else latin = false;
         break;
       }
     }
     var out = { correct: correct, expected: expected, wrongUnit: wrongUnit, invalid: invalid };
     if (converted) out.converted = true;
     if (noUnit) out.noUnit = true;
+    if (latin) out.latin = true;
+    if (thousands) out.thousands = true;
     return out;
   }
 
@@ -1578,7 +1611,7 @@ window.KOREN = window.KOREN || {};
     // Нечислов текст в числова задача: не е опит. Задачата остава текуща, нищо не се записва,
     // а верният отговор не се издава.
     if (res.invalid) {
-      return { correct: false, invalid: true, noUnit: !!res.noUnit, expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
+      return { correct: false, invalid: true, noUnit: !!res.noUnit, latin: !!res.latin, thousands: !!res.thousands, expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
     }
     var hinted = !!opts.usedHint;
     var timeMs = typeof opts.timeMs === "number" && isFinite(opts.timeMs) && opts.timeMs > 0 ? opts.timeMs : 0;
