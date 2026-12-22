@@ -4214,6 +4214,8 @@
     if (r[5] != null) src.page = r[5];
     if (r[6] != null) src.topic = r[6];
     if (r[7]) src.note = r[7];
+    // А-21: за 9. клас МОН има две програми; темите и страниците тук са от up_ix_fa_pril9-36.pdf.
+    if (g === 9) src.info = "За 9. клас МОН има две програми. Тук следваме тази с темите „Електричен ток“ и „Механично движение“ (up_ix_fa_pril9-36). В другата (up_ix_fa_pril10-90) има и механика и топлинни явления – те са в уроците за 8. клас.";
     var s = byId[r[0]] || { id: r[0], subject: S, planned: true };
     s.unitId = r[1]; s.grade = g; s.order = orderInGrade[g];
     s.title = r[2]; s.summary = r[3]; s.prereqs = r[4].concat(FROM_NATURE[r[0]] || []); s.source = src;

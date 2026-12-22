@@ -327,7 +327,7 @@ C.skills.forEach(function (s) {
     } else if (s.source.page !== undefined && !(typeof s.source.page === "number" && s.source.page >= 1 && s.source.page % 1 === 0)) err(w, "source.page трябва да е цяло число ≥ 1, null с note, или да липсва — не измисляйте страници");
     if (s.source.topic != null && typeof s.source.topic !== "string" && typeof s.source.topic !== "number") err(w, "source.topic трябва да е текст");
     if (s.source.note != null && typeof s.source.note !== "string") err(w, "source.note трябва да е текст");
-    Object.keys(s.source).forEach(function (k) { if (["doc", "page", "topic", "note"].indexOf(k) < 0) wrn(w, "непознато поле source." + k); });
+    Object.keys(s.source).forEach(function (k) { if (["doc", "page", "topic", "note", "info"].indexOf(k) < 0) wrn(w, "непознато поле source." + k); });
     var pc = checkSourcePage(s);
     if (pc && pc.level === "warn") wrn(w, pc.msg);
     else if (pc) aggr(pc.msg, s.id);
@@ -492,9 +492,35 @@ var extraSummary = null;
   vx.errors.forEach(function (e) { err(FILE[e.where] + (e.id ? " › " + e.id : ""), e.msg); });
   vx.warnings.forEach(function (e) { wrn(FILE[e.where] + (e.id ? " › " + e.id : ""), e.msg); });
   var papers = E.examPapers ? E.examPapers() : [];
+  // А-19: „в“/„с“ пред дума със същия звук – „във вода“, „със Сърбия“. Генераторите ги оправя ядрото (prep); тук са готовите текстове.
+  // По БЕЛ има примери за грешки и задачи точно за тези предлози, затова там не проверяваме.
+  Object.keys(skillIds).forEach(function (id) {
+    var s = skillIds[id];
+    if (s.subject === "bulgarian") return;
+    var bits = [s.title, s.summary].concat((s.lesson || []).map(function (l) { return l.html; }));
+    (s.exercises || []).forEach(function (x) { bits = bits.concat([x.prompt, x.explanation], x.hints || [], x.choices || []); });
+    bits.forEach(function (t) {
+      if (typeof t !== "string") return;
+      var p = E._prep(t);
+      if (p !== t) { var i = 0; while (p[i] === t[i]) i++; err(id, "предлог: „…" + t.slice(Math.max(0, i - 10), i + 20) + "…“ → „във“/„със“"); }
+      var rev = /(^|[\s(])(във (?=[„(]?[а-я])(?![„(]?[вф])|със (?=[„(]?[а-я])(?![„(]?[сз]))/i.exec(t);
+      if (rev && !/^\W*със или без/.test(t.slice(rev.index))) err(id, "предлог: „" + t.slice(rev.index, rev.index + 25) + "“ → „в“/„с“");
+    });
+  });
   // А-07: бележката „Още липсва“ в клончето трябва да е вярна – творба от нея да не е вече в уменията.
   var bgText = Object.keys(skillIds).filter(function (id) { return skillIds[id].subject === "bulgarian"; }).map(function (id) { return JSON.stringify(skillIds[id]); }).join("\n");
+  // „Отделни уроци за …“ (А-25): творбата може да се споменава, но да няма свое умение в класовете на клончето.
   (C.branches || []).forEach(function (b) {
+    if (b && /^Отделни уроци/.test(b.missing || "")) {
+      var g = (b.select && b.select.grades) || [1, 12];
+      (b.missing.split(" тук още няма")[0].match(/„[^“]+“/g) || []).forEach(function (t) {
+        Object.keys(skillIds).forEach(function (id) {
+          var s = skillIds[id];
+          if (s.subject === "bulgarian" && s.grade >= g[0] && s.grade <= g[1] && String(s.title).indexOf(t.slice(0, -1)) >= 0) err("branches.js › " + b.id, "„Още липсва“ сочи " + t + ", а вече има умение " + id);
+        });
+      });
+      return;
+    }
     var first = b && typeof b.missing === "string" ? b.missing.split(". ")[0] : "";
     (first.match(/„[^“]+“/g) || []).forEach(function (t) { if (bgText.indexOf(t) >= 0) err("branches.js › " + b.id, "„Още липсва“ сочи " + t + ", а вече го има в уменията"); });
   });
@@ -503,8 +529,8 @@ var extraSummary = null;
     var ses = E.startExam(p.id, { seed: 3 });
     if (!ses || ses.items.length !== p.taskCount) err("ядро", "startExam(" + p.id + ") не дава всички задачи");
     if (!p.source || !p.source.publisher || !p.source.title) err("exams.js › " + p.id, "липсва официален източник");
-    // Връзка към документа се показва само към mon.bg; изпит, сверен с копие, е без връзка, но трябва да е „Не е сверено“.
-    if (!p.doc && p.verified !== false) wrn("exams.js › " + p.id, "няма връзка към mon.bg (сверен с копие)");
+    // Връзка към документа се показва само към mon.bg. Без връзка страницата на изпита го казва (А-27).
+    if (/един и същ файл/.test((C.examPapers.filter(function (x) { return x.id === p.id; })[0] || {}).note || "") && p.verified) err("exams.js › " + p.id, "копията са един и същ файл – verified трябва да е false, а sameCopy – true");
     if (JSON.stringify(p).indexOf("mirrors") >= 0) err("ядро", "examPapers показва mirrors за " + p.id);
     // А-01, А-10: точките тук + точките на пропуснатите = целият изпит. Така се хваща сбъркана точка или забравена задача.
     var omPts = p.omitted.reduce(function (a, o) { return a + o.points; }, 0), all = Math.round(100 * (p.maxPoints + omPts)) / 100;

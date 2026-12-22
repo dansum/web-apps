@@ -1348,7 +1348,7 @@ window.KOREN = window.KOREN || {};
     } }, "Внеси");
     return h("section", { class: "mn-card", "aria-labelledby": "mn-h-exp" },
       h("h2", { id: "mn-h-exp", text: "Пренеси напредъка си" }),
-      h("p", { class: "mn-muted", text: "Напредъкът се пази само в този браузър. Изтегли го като файл, за да го пазиш или да продължиш на друго устройство." }),
+      h("p", { class: "mn-muted", text: (CL() && CL().whereText ? CL().whereText() : "Напредъкът ти се пази само в този браузър.") + " Изтегли го като файл, за да го пазиш или да продължиш на друго устройство." }),
       h("p", { class: "mn-muted", text: "Даваш файла на учителя? Напиши номера си в класа или инициалите си. Те влизат само в името на файла. Не пиши цялото си име." }),
       h("div", { class: "mn-row" }, h("label", { for: "mn-exp-tag" }, "За учителя (по желание) ", tag)),
       h("div", { class: "mn-row" }, h("div", null, exp), h("label", { for: "mn-import" }, "Файл за внасяне", file), h("div", null, imp)),
@@ -2783,11 +2783,13 @@ window.KOREN = window.KOREN || {};
       var unb = e && typeof e.isUnbacked === "function" ? !!safe(function () { return e.isUnbacked(x); }, false) : lv >= 2 && !(att > 0) && !inf;
       if (unb) unbacked++;
       if (lp && lp > lastAt) lastAt = lp;
+      var dk = 0;
       (Array.isArray(x.history) ? x.history.slice(-50) : []).forEach(function (hh) {
+        if (hh && hh.dk === 1 && hh.correct === false) dk++;
         if (!hh || typeof hh !== "object" || !(+hh.ms > 0)) return;
         timed++; if (hh.correct === false && +hh.ms < 4000) fast++;
       });
-      skills[id] = { level: lv, attempts: att, correct: cor, lastPracticed: lp, nextReview: nr, inferred: inf, unbacked: unb };
+      skills[id] = { level: lv, attempts: att, correct: cor, lastPracticed: lp, nextReview: nr, inferred: inf, unbacked: unb, dontKnow: dk };
     });
     Object.keys(obj.activity || {}).forEach(function (k) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
@@ -2818,15 +2820,15 @@ window.KOREN = window.KOREN || {};
   function rosterRows(skills) {
     var now = Date.now();
     return roster.map(function (r) {
-      var att = 0, cor = 0, overdue = 0, unb = 0;
+      var att = 0, cor = 0, overdue = 0, unb = 0, dk = 0;
       var cells = skills.map(function (s) {
         var c = r.skills[s.id] || { level: 0, attempts: 0, correct: 0, nextReview: null, unbacked: false };
         var od = isOverdue(c, now);
-        att += c.attempts; cor += c.correct; if (od) overdue++; if (c.unbacked) unb++;
+        att += c.attempts; cor += c.correct; dk += c.dontKnow || 0; if (od) overdue++; if (c.unbacked) unb++;
         return { level: c.level, attempts: c.attempts, correct: c.correct, overdue: od, unbacked: !!c.unbacked };
       });
       return { name: r.name, cells: cells, attempts: att, correct: cor, accuracy: att ? cor / att : 0, lastActive: daysSince(r.lastAt),
-        overdue: overdue, guessy: r.guessy, unbacked: unb, fileUnbacked: r.unbacked, real: true };
+        overdue: overdue, guessy: r.guessy, dontKnow: dk, unbacked: unb, fileUnbacked: r.unbacked, real: true };
     });
   }
   // Истинските ученици, ако има внесени файлове; иначе демо класът.
@@ -2834,7 +2836,12 @@ window.KOREN = window.KOREN || {};
   function isReal() { return roster.length > 0; }
   M._classRows = classRows;
   // T07-11: още малко данни, но повечето отговори са грешни.
-  function fewWrong(st) { return (st.attempts >= 15 ? "повечето отговори са грешни" : "малко задачи, но повечето грешни") + " (" + st.correct + " верни от " + st.attempts + ")"; }
+  // У-33: „Не знам“ не е грешка от налучкване. Броим го отделно, когато го има във файла (сървърът на класа не го пази).
+  function fewWrong(st) {
+    return (st.attempts >= 15 ? "малко верни отговори" : "малко задачи и малко верни отговори") + " (" + st.correct + " от " + st.attempts +
+      (st.dontKnow ? "; „Не знам“ – " + plural(st.dontKnow, "път", "пъти") : "") + ")";
+  }
+  M._fewWrong = fewWrong;
   function unbackedWhy(n) { return plural(n, "ниво", "нива") + " без решени задачи (файлът може да е променен)"; }
 
   function rosterCard(el) {
@@ -3237,6 +3244,7 @@ window.KOREN = window.KOREN || {};
         r.lastActive = r.lastActive == null ? st.lastActive : st.lastActive == null ? r.lastActive : Math.min(r.lastActive, st.lastActive);
         r.guessy = r.guessy || st.guessy;
         r.unbacked += st.unbacked || 0;
+        r.dontKnow = (r.dontKnow || 0) + (st.dontKnow || 0);
       });
     });
     // С внесени файлове: само учениците (без реда „Аз“).

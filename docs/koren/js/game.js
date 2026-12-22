@@ -985,7 +985,7 @@ window.KOREN = window.KOREN || {};
     var ul2 = h("ul", { className: "kg-rules" });
     rulesText().forEach(function (t) { ul2.appendChild(h("li", { text: t })); });
     det.appendChild(ul2);
-    det.appendChild(h("p", { className: "kg-muted", text: "Няма случайни награди, покупки, реклами и класиране между деца. Всичко се пази само в този браузър." }));
+    det.appendChild(h("p", { className: "kg-muted", text: "Няма случайни награди, покупки, реклами и класиране между деца. Наградите се пазят само в този браузър." }));
     var sel = h("select", { id: "kg-cap", className: "kg-select" });
     (rule("capOptions", [null, 100, 200, 300])).forEach(function (v) {
       var o = h("option", { value: v == null ? "" : String(v), text: v == null ? "Без таван" : v + " ✦ на ден" });

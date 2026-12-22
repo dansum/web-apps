@@ -233,7 +233,7 @@ window.KOREN = window.KOREN || {};
   // Източник на умението: „УП Математика, 5 кл., стр. 4, тема 1.2“.
   function sourced(src) { return !!(src && typeof src === "object" && src.doc && src.page && !/по памет/i.test(String(src.doc))); }
   // Редът „Източник“ на страницата на умението: честен и когато източник още няма.
-  function sourceLine(src) { var t = sourceText(src); return '<p class="src-line"><b>Източник:</b> ' + (t ? esc(t) : "още няма сверен източник.") + "</p>"; }
+  function sourceLine(src) { var t = sourceText(src); return '<p class="src-line"><b>Източник:</b> ' + (t ? esc(t) + (src.info ? ". " + esc(src.info) : "") : "още няма сверен източник.") + "</p>"; }
   /* А-04: колко умения са със сверен клас – от данните, за „За нас“, картата и таблото. */
   function gradeStats() {
     var all = getSkillsF({}), n = all.filter(gradeApprox).length;
@@ -2846,7 +2846,7 @@ window.KOREN = window.KOREN || {};
       html += '<div class="practice-actions"><a class="btn btn-primary" href="#/practice/' + encodeURIComponent(id) + '">' +
         (locked ? "Все пак упражнявай" : "Упражнявай") + "</a>" +
         (unit ? '<a class="btn btn-ghost" href="#/quiz/' + encodeURIComponent(unit.id) + '">Тест на раздела</a>' : "") + "</div>";
-      html += '<p class="src-line small muted">Източник: ' + (src ? esc(src) : "още няма сверен източник.") + "</p>";
+      html += '<p class="src-line small muted">Източник: ' + (src ? esc(src) + (sk.source.info ? ". " + esc(sk.source.info) : "") : "още няма сверен източник.") + "</p>";
     }
     // v0.6: 3D преживяване (15.3) и „Научи повече“ (15.2).
     var xps = experiencesOf(id);
@@ -4778,7 +4778,7 @@ window.KOREN = window.KOREN || {};
     var s = p.source || {};
     return '<p class="small src-line"><b>Източник:</b> ' + esc(s.publisher || "МОН") + (s.title ? ", „" + esc(s.title) + "“" : "") + ".</p>" +
       (p.notice ? '<p class="small exam-notice">' + esc(p.notice) + "</p>" : "") +
-      (p.doc ? '<p class="small">' + extLink(p.doc) + "</p>" : "");
+      (p.doc ? '<p class="small">' + extLink(p.doc) + "</p>" : '<p class="small exam-notice">Връзка към сайта на МОН няма: не намерихме адреса на този изпит. Можеш да го потърсиш там по заглавието и датата.</p>');
   }
   // Кои задачи липсват и защо: пълен списък от data/exams.js (omitted), сверен с точките по ключа (А-10).
   var OMIT_WHY = { draw: "чертеж или диаграма", solve: "пише се цялото решение", read: "текст за четене или таблица, която не е тук", edit: "поправка на грешки в текст",
@@ -4826,7 +4826,7 @@ window.KOREN = window.KOREN || {};
       "<li><b>Клончета</b>: учиш по предмет, клас, тема, изпит или учебник. „Тествай ме“ отключва наведнъж това, което вече знаеш.</li>" +
       "<li><b>Истински изпити</b> (НВО и ДЗИ), видеа и статии при затруднение, 3D преживявания и ментор с изкуствен интелект.</li>" +
       "</ul>" +
-      "<p>Без регистрация. Напредъкът се пази само в браузъра на ученика.</p>" +
+      "<p>Без регистрация. Напредъкът се пази в браузъра на ученика." + (safe(function () { return K.classroom.enabled(); }, false) ? " Ако ученикът влезе в „Клас онлайн“, копие отива и на сървъра и учителят го вижда." : "") + "</p>" +
       "<p>" + MISSING_SUBJECTS + "</p>" +
       '<h2 class="h-small">Какво още не е проверено</h2><ul>' +
       "<li>„Корен“ е направен от агенти с изкуствен интелект. Проверили са го други агенти с изкуствен интелект, а не хора. Учители още не са проверили съдържанието.</li>" +
@@ -5407,6 +5407,12 @@ window.KOREN = window.KOREN || {};
     window.addEventListener("resize", upd);
   }
 
+  // А-26: изречението за напредъка долу на страницата е вярно и когато ученикът е в „Клас онлайн“.
+  function whereNote() {
+    var C = K.classroom, t = C && C.whereText ? safe(function () { return C.whereText(); }, "") : "";
+    if (t) document.querySelectorAll("[data-where]").forEach(function (el) { if (el.textContent !== t) el.textContent = t; });
+  }
+
   ui.start = function () {
     if (started) return;
     started = true;
@@ -5431,6 +5437,9 @@ window.KOREN = window.KOREN || {};
       }
     });
     window.addEventListener("hashchange", render);
+    window.addEventListener("hashchange", whereNote);
+    if (K.classroom && K.classroom.onChange) K.classroom.onChange(whereNote);
+    whereNote();
     setupConsent();
     // Прескачане към съдържанието: фокус без смяна на адреса (иначе #main стига до рутера).
     var skip = document.querySelector(".skip-link");

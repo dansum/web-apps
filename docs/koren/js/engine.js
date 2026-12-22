@@ -442,6 +442,7 @@ window.KOREN = window.KOREN || {};
         };
         if (Array.isArray(s.seenAns)) st.skills[id].seenAns = s.seenAns.filter(function (x) { return typeof x === "string" && x.length < 20; }).slice(-60);
         var k = st.skills[id];
+        if (!k.level && k.attempts > 0) k.level = 1;            // У-19: има отговори → „Опитано“ (и за стари недовършени упражнения)
         // Преход от v0.2: доказано умение без срок за препитване получава срока на стария преговор.
         if (k.level >= 3 && k.nextRetest == null) k.nextRetest = k.nextReview != null ? k.nextReview : dayStart(now() + RETEST_INTERVALS[0] * DAY);
         if (k.level >= 3) k.nextReview = k.nextRetest;
@@ -598,6 +599,7 @@ window.KOREN = window.KOREN || {};
     if (typeof h.g === "number" && h.g >= 0 && h.g < 1) o.g = h.g;
     if (typeof h.ms === "number" && h.ms > 0 && isFinite(h.ms)) o.ms = Math.round(h.ms);
     if (h.conf === 1 || h.conf === 2 || h.conf === 3) o.conf = h.conf;
+    if (h.dk === 1 && !h.correct) o.dk = 1;
     return o;
   }
 
@@ -1260,12 +1262,23 @@ window.KOREN = window.KOREN || {};
     return answerText(a) === answerText(b);
   }
 
+  // А-19: „в“ и „с“ пред сглобена дума – „във вода“, „със Сърбия“ (само ако думата е от поне две букви: „в т. А“ остава).
+  // Предлог веднага след кавичка („С сестра ми…“) е пример за грешка и не се пипа; изборите също.
+  var PREP_V = /(^|[\s(])([вВ]) (?=(?:<[a-z][^>]*>|[„(])*[вВфФ][а-я])/g, PREP_S = /(^|[\s(])([сС]) (?=(?:<[a-z][^>]*>|[„(])*[сСзЗ][а-я])/g;
+  function prep(t) { return typeof t === "string" ? t.replace(PREP_V, "$1$2ъв ").replace(PREP_S, "$1$2ъс ") : t; }
+  function fixPrep(ex) {
+    if (!isObj(ex)) return ex;
+    ex.prompt = prep(ex.prompt); ex.explanation = prep(ex.explanation);
+    if (Array.isArray(ex.hints)) ex.hints = ex.hints.map(prep);
+    return ex;
+  }
+
   // Пуска генератора безопасно; връща валидна задача или null.
   function runGenerator(name, rng) {
     var fn = (content().generators || {})[name];
     if (typeof fn !== "function") return null;
     try {
-      var ex = fn(rng);
+      var ex = fixPrep(fn(rng));
       var errs = validateExercise(ex);
       if (errs.length) {
         if (!badGenerators[name]) { badGenerators[name] = 1; warn("Генераторът „" + name + "“ върна невалидна задача: " + errs.join("; ")); }
@@ -1711,9 +1724,12 @@ window.KOREN = window.KOREN || {};
     if (res.correct) { s.correct++; s.points += pts; st().points += pts; }
     s.lastPracticed = now();
     if (session.kind === "practice") s.practicedAt = now();
+    // У-19: първият отговор вече е опит – „Опитано“ не чака края на упражнението. В края броим от старото ниво 0.
+    if (session.kind !== "checkup" && !s.level) { s.level = 1; (session.tried = session.tried || {})[item.skillId] = 1; }
     var h = { t: now(), kind: session.kind, correct: res.correct, hint: hinted, g: guessProb(item.exercise) };
     if (timeMs) h.ms = Math.round(timeMs);
     if (conf) h.conf = conf;
+    if (rec.empty) h.dk = 1;                                // „Не знам“ (У-33)
     s.history.push(h);
     if (s.history.length > HISTORY_MAX) s.history = s.history.slice(-HISTORY_MAX);
     addActivity(1, res.correct ? 1 : 0, timeMs);
@@ -1986,7 +2002,7 @@ window.KOREN = window.KOREN || {};
       }
     }
     order.forEach(function (id) {
-      var p = per[id], s = skillState(id, true), old = s.level, lv = old;
+      var p = per[id], s = skillState(id, true), old = s.level === 1 && session.tried && session.tried[id] ? 0 : s.level, lv = old;
       if (!(id in oldLevels)) oldLevels[id] = old;
       var wasDue = retestDue(s);
       var allGood = p.good === p.total;
@@ -2730,7 +2746,7 @@ window.KOREN = window.KOREN || {};
         var pp = xx().paperById[pid], ps = isObj(pp.source) ? pp.source : {};
         b.paperId = pid;
         b.note = "Източник: " + (plainText(ps.publisher, 200) || "МОН") + (plainText(ps.title, 400) ? ", „" + plainText(ps.title, 400) + "“." : ".") +
-          (pp.verified === true ? "" : " " + UNVERIFIED_NOTE);
+          (pp.verified === true ? "" : " " + paperNotice(pp));
       }
       if (!add(b, null)) return;
       var set = {};
@@ -3034,7 +3050,10 @@ window.KOREN = window.KOREN || {};
   // Нито един изпит не е сверен с файла на сайта на МОН (mon.bg не се отваря от средата на строителите).
   // verified=true значи: сверен с две независими копия (рояк тестери, доклад 09, т. 1).
   var UNVERIFIED_NOTE = "Текстът е от едно копие на изпита. Не е сверен с второ копие и с файла на МОН.";
-  var VERIFIED_NOTE = "Текстът е сверен с две копия на изпита, но още не и с файла на сайта на МОН.";
+  var VERIFIED_NOTE = "Текстът е сверен с две различни копия на изпита, но още не и с файла на сайта на МОН.";
+  // А-27: два сайта с един и същ файл не са две независими копия.
+  var SAME_COPY_NOTE = "Два сайта публикуват един и същ файл на изпита. Текстът тук е по него. Още не е сверен с файла на сайта на МОН.";
+  function paperNotice(p) { return p.verified === true ? VERIFIED_NOTE : p.sameCopy === true ? SAME_COPY_NOTE : UNVERIFIED_NOTE; }
   // Номерата на липсващите задачи (между 1 и последната тук). Изпитът може да има и задачи след нея.
   // Липсващи задачи: номера (5, 6) и подточки с буква (T01-3: има 25А и 25В → липсва „25Б“).
   var SUB_LETTERS = { cyr: "АБВГДЕЖЗИ", lat: "ABCDEFGHI" };
@@ -3143,7 +3162,7 @@ window.KOREN = window.KOREN || {};
       id: p.id, exam: p.exam, examTitle: EXAM_TITLES[p.exam] || String(p.exam || ""), subject: p.subject, subjectName: subj ? subj.name : p.subject,
       grade: +p.grade || null, year: +p.year || null, session: plainText(p.session, 200), title: plainText(p.title, 300) || p.id,
       source: { publisher: plainText(s.publisher, 200), title: plainText(s.title, 400) },
-      doc: paperDoc(p), verified: p.verified === true, notice: p.verified === true ? VERIFIED_NOTE : UNVERIFIED_NOTE,
+      doc: paperDoc(p), verified: p.verified === true, notice: paperNotice(p),
       missing: taskGaps(tasks).gaps, lastTask: taskGaps(tasks).last,
       // T04-5: задачите по номер („17А“ и „17Б“ са една задача 17) – за текста „Тук са N задачи“.
       numberCount: Object.keys(tasks.reduce(function (o, t) { var m = /^(\d+)/.exec(String(t.n).trim()); o[m ? m[1] : String(t.n)] = 1; return o; }, {})).length,
@@ -3570,7 +3589,7 @@ window.KOREN = window.KOREN || {};
     startPractice: startPractice, startQuiz: startQuiz, startCourseChallenge: startCourseChallenge, startReview: startReview,
     startPlacement: startPlacement, startRetest: startRetest,
     dueForRetest: dueForRetest, upcomingRetests: upcomingRetests, levelDrops: levelDrops,
-    checkAnswer: checkAnswer, submitAnswer: submitAnswer, finishSession: finishSession,
+    checkAnswer: checkAnswer, submitAnswer: submitAnswer, _prep: prep, finishSession: finishSession,
     nextUp: nextUp, dueForReview: dueForReview,
     paths: paths, getPath: getPath, activePath: activePath, setActivePath: setActivePath,
     saveCustomPath: saveCustomPath, deleteCustomPath: deleteCustomPath, pathMastery: pathMastery,

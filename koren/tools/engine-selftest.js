@@ -1775,6 +1775,41 @@ later.push(function () {
   eq(M.homeGoal(null, [{ skillId: "r", kind: "retest" }, { kind: "placement" }, { skillId: "b", kind: "new" }]), { id: "b", cont: false }, "М-26: в началото – първото от плана");
 })();
 
+// ---- v0.6.16: У-19, У-33, А-19, А-27 ----
+(function () {
+  var x = makeCtx(fakeStorage(false)), E = x.E;
+  E.init();
+  var s = E.startPractice("math.a.one", 6);
+  E.submitAnswer(s, s.items[0].exercise.answer, {}); E.submitAnswer(s, -1, {});
+  var k = E.getSkillState("math.a.one");
+  eq([k.level, k.history[0].dk, k.history[1].dk], [1, undefined, 1], "У-19: още в недовършено упражнение е „Опитано“; У-33: „Не знам“ се помни");
+  answerAll(E, s, "wrong");
+  eq([s.result ? s.result.attempted : E.finishSession(s).attempted, E.getSkillState("math.a.one").level], [["math.a.one"], 1], "У-19: в края „Опитано“ пак се отчита като ново");
+  var z = E.startPractice("math.a.solo", 6), r = answerAll(E, z, "right");
+  var c = (z.result || r).changes[0];
+  eq([c.oldLevel, c.newLevel], [0, E.getSkillState("math.a.solo").level], "У-19: напредъкът се брои от „Не е започнато“, а не от първия отговор");
+  var raw = JSON.parse(E.exportProgress()); raw.skills["math.a.two"] = { level: 0, attempts: 2, correct: 2, points: 0, history: [] };
+  E.importProgress(JSON.stringify(raw));
+  eq([E.getSkillState("math.a.two").level, E.getSkillState("math.a.one").history[1].dk], [1, 1], "У-19: стар запис с отговори и ниво 0 → „Опитано“; „Не знам“ оцелява при внасяне");
+
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/mentor.js"), "utf8"), x.ctx, { filename: "js/mentor.js" });
+  var M = x.ctx.KOREN.mentor;
+  ok(/2 от 7; „Не знам“ – 5 пъти/.test(M._fewWrong({ attempts: 7, correct: 2, dontKnow: 5 })) && !/грешн/.test(M._fewWrong({ attempts: 7, correct: 2 })), "У-33: учителят вижда „Не знам“ отделно от верните");
+
+  eq(["Тяло е в вода.", "граничи с Сърбия и с Румъния", "в <b>възходящ</b> ред", "С сестра ми", "има в „В вторник имаме“?", "в т. А и с 7", "в Дунав, с Зоя", "вътре в „ворки“"].map(E._prep),
+    ["Тяло е във вода.", "граничи със Сърбия и с Румъния", "във <b>възходящ</b> ред", "Със сестра ми", "има в „В вторник имаме“?", "в т. А и с 7", "в Дунав, със Зоя", "вътре във „ворки“"], "А-19: „във“ и „със“ пред сглобена дума");
+  x.K.registerGenerator("gPrep", function () { return { type: "choice", prompt: "Потопено е в вода. Какво става?", choices: ["в Варна", "б"], answer: 0, hints: ["с сол", "х"], explanation: "в вода" }; });
+  E.getSkill("math.a.solo").generator = "gPrep"; E.getSkill("math.a.solo").exercises = [];
+  var g = E.startPractice("math.a.solo", 1).items[0].exercise;
+  eq([g.prompt, g.hints[0], g.explanation, g.choices.indexOf("в Варна") >= 0], ["Потопено е във вода. Какво става?", "със сол", "във вода", true], "А-19: правилото е в ядрото за всички генератори; изборите не се пипат");
+  ["a", "b", "c"].forEach(function (n, i) {
+    x.K.registerExamPaper({ id: "paper.t." + n, exam: "nvo4", subject: "math", grade: 4, year: 2020 + i, title: "Т", verified: i === 0, sameCopy: i === 1,
+      source: { publisher: "МОН", title: "Т", url: null, page: null }, tasks: [{ n: "1", skill: "math.a.one", points: 1, exercise: { type: "number", prompt: "1 + 1", answer: 2, hints: ["а", "б"], explanation: "2" } }] });
+  });
+  var nt = E.examPapers().map(function (p) { return /различни копия/.test(p.notice) ? "две" : /един и същ файл/.test(p.notice) ? "същ" : /едно копие/.test(p.notice) ? "едно" : p.notice; });
+  eq(nt.sort(), ["две", "едно", "същ"], "А-27: еднакъв файл на два сайта не е „две копия“");
+})();
+
 later.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).catch(function (e) { ok(false, "грешка в проверка: " + (e && e.stack)); }).then(function () {
   console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
   process.exit(failed ? 1 : 0);

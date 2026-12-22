@@ -222,6 +222,12 @@
     if (!l || typeof l.token !== "string" || !C.enabled()) return Promise.resolve({ ok: true });
     return deleteSeat(l);
   };
+  // А-26: къде е напредъкът – едно и също вярно изречение навсякъде (долу на страницата, „Моят напредък“).
+  C.whereText = function () {
+    if (C.enabled() && C.link()) return "Напредъкът ти се пази в този браузър и в „Клас онлайн“. Учителят го вижда.";
+    if (C.enabled() && pendList().length) return "Напредъкът ти се пази в този браузър. В „Клас онлайн“ още има данни, които чакат изтриване.";
+    return "Напредъкът ти се пази само в този браузър.";
+  };
   C.linkOf = function (id) { var l = lsGet(studentKey(id)); return l && typeof l.token === "string" && !l.pending ? l : null; };
   // Трие мястото на сървъра. Връзката на това устройство се маха веднага (дори без интернет); при неуспех искането остава.
   C.deleteRemote = function () {
