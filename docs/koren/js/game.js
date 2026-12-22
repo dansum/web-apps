@@ -343,6 +343,8 @@ window.KOREN = window.KOREN || {};
         s.counts.tasks++; day().t++;
         // Доклад 15, т. 2: задачите в изпит носят ✦ само накрая (10 + 2 за вярна), не и след всяка задача.
         if (data.examTask) { out.reason = "exam-task"; break; }
+        // Г-03: тестът за напредъка дава ✦ за верните задачи накрая и само при поне 40 % верни (checkup-done, earned).
+        if (data.atEnd) { out.reason = "at-end"; break; }
         award(data.usedHint ? rule("taskHint", 1) : rule("task", 2), "task", out);
         break;
       }
@@ -379,6 +381,8 @@ window.KOREN = window.KOREN || {};
         var t = today(), already = t in s.checkups;
         markDay();
         s.counts.bestCheckupUp = Math.max(s.counts.bestCheckupUp, up);
+        if (data.low) { out.reason = "low-score"; break; }
+        award(rule("task", 2) * int(data.earned, 0, total, 0), "task", out);
         if (total < rule("checkupMin", 10)) { out.reason = "short"; break; }
         // Молба на Б (T06-6): тест само с „Не знам“ или без нито един верен отговор не дава ✦.
         var ansd = data.answered == null ? total : int(data.answered, 0, total, 0);
@@ -593,7 +597,7 @@ window.KOREN = window.KOREN || {};
     return [
       "Вярна задача, решена за първи път: " + rule("task", 2) + " ✦ (с подсказка: " + rule("taskHint", 1) + " ✦).",
       "Ново ниво на умение: „Запознат“ " + (L[2] || 0) + " ✦, „Владее“ " + (L[3] || 0) + " ✦, „Усвоено“ " + (L[4] || 0) + " ✦. Само първия път.",
-      "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден (ако отговориш на поне половината и имаш поне един верен отговор).",
+      "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден (ако отговориш на поне половината). ✦ за верните задачи идват накрая. При под 40% верни отговори няма ✦ и нивата не се вдигат.",
       "Истински изпит: " + rule("examFirst", 10) + " ✦ и по " + rule("examTask", 2) + " ✦ за всяка вярна задача – само първия път, когато отговориш на поне половината задачи. После вече знаеш отговорите и ✦ няма.",
       "Ново 3D преживяване: " + rule("experience", 3) + " ✦, когато се върнеш след поне " + Math.round(rule("experienceMinSec", 60) / 60) + " минута в него. Брои се по една сцена наведнъж.",
       "Повторение на същите задачи не дава ✦. Времето в приложението не дава ✦.",
@@ -1007,6 +1011,7 @@ window.KOREN = window.KOREN || {};
   /* ---------------- Публично API ---------------- */
   K.game = {
     KEY: KEY,
+    streakDays: function () { return streakInfo().days; },   // едно и също число в Албума, началото и „Моят напредък“ (М-08)
     state: state, onEvent: onEvent, achievements: achievements, rules: rulesText,
     exportState: exportState, importState: importState, reset: reset,
     setDailyCap: setDailyCap, setAvatar: setAvatar, unlockedParts: function () { return Object.keys(unlockedParts()); },

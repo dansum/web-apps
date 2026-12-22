@@ -6,7 +6,7 @@ var fs = require("fs");
 var path = require("path");
 var vm = require("vm");
 
-var ROOT = path.join(__dirname, "..", "..", "docs", "koren");
+var ROOT = process.env.KOREN_DOCS ? path.resolve(process.env.KOREN_DOCS) : path.join(__dirname, "..", "..", "docs", "koren");   // KOREN_DOCS: проверка срещу друго копие (напр. старата версия)
 var failed = 0, passed = 0;
 function ok(cond, msg) { if (cond) passed++; else { failed++; console.log("  ✗ " + msg); } }
 function eq(a, b, msg) { ok(JSON.stringify(a) === JSON.stringify(b), msg + " (очаквах " + JSON.stringify(b) + ", получих " + JSON.stringify(a) + ")"); }
@@ -1082,6 +1082,7 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   answerAll(E, E.startPractice("math.a.two", 6), function (i) { return i < 5; });
   answerAll(E, E.startPractice("math.a.solo", 6), "wrong");
   eq([E.getSkillState("math.a.one").level, E.getSkillState("math.a.two").level, E.getSkillState("math.a.solo").level], [3, 2, 1], "тест за напредъка: начални нива");
+  now9 += DAY;   // Г-03: „Усвоено“ от една задача с избор иска верен отговор и в друг ден
   var s = E.startCheckup({ n: 10, branches: ["subj.math", "няма.такова"] }, { seed: 5 });
   eq(s.kind, "checkup", "startCheckup: сесия");
   eq(s.items.length, 4, "startCheckup: по една задача на умение (4 умения по математика)");
@@ -1501,6 +1502,126 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(w2.attempts === 0 && w2.ups.length === 0 && w2.prev.attempts === 12, "след седмица: старото е в „Миналата седмица“");
   var saved = JSON.parse(E.exportProgress());
   ok(Array.isArray(saved.ups) && saved.ups.length >= 1, "новите нива се пазят (ups)");
+})();
+
+// ---- v0.6.15, Г-06: смесени числа ----
+(function () {
+  console.log("v0.6.15: смесени числа, нива без налучкване, изпити");
+  var E = makeCtx(fakeStorage(false)).E, near = function (a, b) { return Math.abs(a - b) < 1e-9; };
+  ok(near(E.parseNumber("1 2/3"), 5 / 3) && near(E.parseNumber("-1 4/5"), -1.8) && near(E.parseNumber("−1 1/2"), -1.5) && near(E.parseNumber(" 2  1 / 4 "), 2.25), "Г-06: „1 2/3“ = 5/3, „−1 4/5“ = −1,8");
+  ok(near(E.parseNumber("12/3"), 4) && near(E.parseNumber("1 200"), 1200) && near(E.parseNumber("12 000/3"), 4000), "Г-06: обикновена дроб и интервал за хиляди – както преди");
+  var n = { type: "number", prompt: "Реши 3x² − 8x + 5 = 0.", answer: 5 / 3, tolerance: 0.01, hints: ["а", "б"], explanation: "е" };
+  ok(E.checkAnswer(n, "1 2/3").correct, "Г-06: „1 2/3“ е вярно за 5/3");
+  ok(!E.checkAnswer({ type: "number", prompt: "П", answer: 4, hints: ["а", "б"], explanation: "е" }, "1 2/3").correct, "Г-06: „1 2/3“ не е 4");
+  ok(E.checkAnswer({ type: "number", prompt: "П", answer: 1.5, unit: "м", hints: ["а", "б"], explanation: "е" }, "1 1/2 м").correct, "Г-06: „1 1/2 м“ с единица");
+  var t = { type: "text", prompt: "Събери 2/3 + 1.", answer: ["5/3"], hints: ["а", "б"], explanation: "е" };
+  ok(E.checkAnswer(t, "1 2/3").correct && !E.checkAnswer(t, "1 1/3").correct, "Г-06: смесено число в текстов отговор");
+  ok(!E.checkAnswer({ type: "text", prompt: "Запиши 1 2/3 като неправилна дроб.", answer: ["5/3"], hints: ["а", "б"], explanation: "е" }, "1 2/3").correct, "Г-06: когато се иска друг запис, смесеното число не минава");
+})();
+
+// ---- v0.6.15, Г-03: налучкването не дава „Владее“ и „Усвоено“ ----
+(function () {
+  var c = Date.UTC(2026, 11, 14, 10, 0, 0), x = makeCtx(fakeStorage(false)), K = x.K, E = x.E;
+  E._setNow(function () { return c; });
+  function many(sub, n) {
+    K.registerSubject({ id: sub, name: sub, color: "#2E7D32", icon: "x" });
+    K.registerUnits([{ id: sub + ".u", subject: sub, title: "У", grade: 7, order: 1 }]);
+    var sk = [];
+    for (var i = 0; i < n; i++) {
+      var a = [];
+      for (var j = 0; j < 8; j++) a.push({ type: "choice", prompt: sub + i + " в" + j, choices: ["а" + j, "б" + j, "в" + j, "г" + j], answer: j % 4, hints: ["п1", "п2"], explanation: "е" });
+      sk.push({ id: sub + ".u.s" + i, subject: sub, unitId: sub + ".u", grade: 7, title: "С" + i, summary: "с", prereqs: [], exercises: a, lesson: [{ type: "text", html: "<p>у</p>" }] });
+    }
+    K.registerSkills(sk);
+  }
+  many("history", 50);
+  E.init();
+  ["data/rewards.js", "js/game.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), x.ctx, { filename: f }); });
+  K.game.config({ autoToast: false }); K.game._setNow(function () { return c; });
+  function ck(mode, seed) { return answerAll(E, E.startCheckup({ n: 50, branches: ["subj.history"] }, { seed: seed }), mode); }
+  function top() { var m = [0, 0, 0, 0, 0]; for (var i = 0; i < 50; i++) m[E.getSkillState("history.u.s" + i).level]++; return m; }
+  // „Чисто налучкване“: 1 от 4 верни, три теста подред в един ден.
+  for (var k = 0; k < 3; k++) { var q = k; ck(function (i) { return (i + q) % 4 === 0; }, 100 + k); }
+  eq([top()[2], top()[3], top()[4]], [0, 0, 0], "Г-03: 3 теста с налучкване (25 %) не вдигат нито едно ниво");
+  ok(E.checkupLast().low === true && E.checkupLast().up === 0, "Г-03: резултатът казва „под 40 %“");
+  eq(K.game.state().success, 0, "Г-03: налучкването не носи ✦");
+  // Късметлия: всичко вярно три пъти в един ден → най-много „Запознат“ (задачи с избор).
+  var r1 = ck("right", 201); ck("right", 202); var r3 = ck("right", 203);
+  eq([top()[2], top()[3], top()[4]], [50, 0, 0], "Г-03: в един ден тестът с избор вдига най-много до „Запознат“");
+  ok(r1.up === 50 && r3.up === 0 && r3.held === 50, "Г-03: held брои верните, които чакат доказателство");
+  ok(K.game.state().success > 0, "Г-03: при добър резултат ✦ идват накрая");
+  ok(E.weekSummary().ups.length === 50, "новите нива от теста за напредъка са в „Моята седмица“");
+  // Друг ден: верен отговор пак → „Владее“; още един ден → „Усвоено“.
+  c += DAY; ck("right", 204); eq(top()[3], 50, "Г-03: верен отговор и в друг ден доказва „Владее“");
+  // Предизвикателство: по 1 задача на умение – същото правило.
+  var y = makeCtx(fakeStorage(false)); y.E.init(); y.E._setNow(function () { return c; });
+  answerAll(y.E, y.E.startCourseChallenge("math", { seed: 1 }), "right"); answerAll(y.E, y.E.startCourseChallenge("math", { seed: 2 }), "right");
+  var ls = ["math.a.one", "math.a.two", "math.a.solo"].map(function (id) { return y.E.getSkillState(id).level; });
+  eq(ls, [2, 2, 2], "Г-03: две предизвикателства в един ден не доказват умение с по една задача с избор");
+  // Отворен отговор доказва веднага.
+  var z = makeCtx(fakeStorage(false)), ex6 = []; for (var i = 0; i < 6; i++) ex6.push({ type: "number", prompt: "Колко е " + i + " + 40?", answer: i + 40, hints: ["а", "б"], explanation: "е" });
+  z.K.registerSkills([{ id: "math.a.open", subject: "math", unitId: "math.a", grade: 5, title: "О", summary: "с", prereqs: [], exercises: ex6 }]);
+  z.K.registerBranch({ id: "pkg.open", kind: "package", title: "О", summary: "с", skills: ["math.a.open"] });
+  z.E.init(); z.E._setNow(function () { return c; });
+  answerAll(z.E, z.E.startCheckup({ n: 1, branches: ["pkg.open"] }, { seed: 1 }), "right"); answerAll(z.E, z.E.startCheckup({ n: 1, branches: ["pkg.open"] }, { seed: 2 }), "right");
+  eq(z.E.getSkillState("math.a.open").level, 3, "Г-03: отворен отговор доказва и в същия ден");
+})();
+
+// ---- v0.6.15, Г-01, Г-02, Г-07: недовършен изпит и преглед на грешките ----
+(function () {
+  var store = fakeStorage(false), c = Date.UTC(2026, 11, 14, 10, 0, 0);
+  function boot() {
+    var x = makeCtx(store), exq = function (p, a) { return { type: "choice", prompt: p, choices: ["А", "Б", "В"], answer: a, hints: ["п1", "п2"], explanation: "е" }; };
+    ["paper.nvo7.math.2025", "paper.nvo7.math.2024"].forEach(function (id) {
+      x.K.registerExamPaper({ id: id, exam: "nvo7", subject: "math", grade: 7, year: +id.slice(-4), session: "юни", title: id, url: "https://www.mon.bg/x.pdf",
+        source: { publisher: "МОН", title: "Т", url: "https://www.mon.bg/x.pdf", page: null }, verified: true, officialMaxPoints: 100, omitted: [["4–5", "draw", 96]], partMinutes: [90],
+        tasks: [{ n: "1", skill: "math.a.one", points: 2, exercise: exq(id + "1", 0) }, { n: "2", skill: null, points: 1, exercise: exq(id + "2", 1) }, { n: "3", skill: "math.a.two", exercise: exq(id + "3", 2) }] });
+    });
+    x.E.init(); x.E._setNow(function () { return c; });
+    return x.E;
+  }
+  var A = "paper.nvo7.math.2025", B = "paper.nvo7.math.2024", E = boot();
+  var s = E.startExam(A); E.keepSession(s, { kind: "exam", route: "#/exam/a/go", arg: A });
+  E.submitAnswer(s, 0, { timeMs: 3000 }); E.submitAnswer(s, 0, { timeMs: 4000 });
+  // Друго упражнение и друг изпит междувременно
+  var p = E.startPractice("math.a.solo", 6); E.keepSession(p, { kind: "practice", route: "#/practice/x" }); answerAll(E, p, "right");
+  var sb = E.startExam(B); E.submitAnswer(sb, 0, { timeMs: 3000 });
+  c += 3 * DAY; E = boot();
+  eq([E.examOpen(A).done, E.examOpen(A).total, E.examOpen(B).done], [2, 3, 1], "Г-01: недовършените изпити оцеляват след упражнение, друг изпит и 3 дни");
+  eq(E.examOpen().map(function (o) { return o.paperId; }).length, 2, "Г-02: списък на недовършените изпити");
+  ok(E.examPaper(A).open && E.examPaper(A).open.done === 2, "Г-02: изпитът казва, че е започнат");
+  var r = E.resumeExam(A);
+  eq([r.index, r.answers.map(function (a) { return a.correct; }), r.repeat], [2, [true, false], false], "Г-01: продължава от третата задача с истинските отговори; още е „първо решаване“");
+  E.submitAnswer(r, 2, { timeMs: 1000 });
+  var f = E.finishSession(r);
+  eq([f.correct, f.total, E.examOpen(A)], [2, 3, null], "Г-01: след края изпитът вече не е „недовършен“");
+  E = boot();
+  var L = E.examLast(A);
+  eq([L.correct, L.tasks[1].correct, L.session.answers[1].userAnswer, L.mode, L.ms], [2, false, 0, "learn", 8000], "Г-07: последният опит с грешките се пази след презареждане");
+  eq(E.examLast(B), null, "Г-07: без завършен опит няма преглед");
+  // Режим „като на изпита“: чернова до предаването
+  E.dropExam(B); eq(E.examOpen(B), null, "изпитът може да се започне отначало");
+  var d = E.startExam(B, { mode: "real" }); E.saveExamDraft(d, { 0: 0, 2: 1 }, 2, 65000);
+  E = boot(); var d2 = E.resumeExam(B);
+  eq([d2.mode, d2.draft, d2.draftCur, d2.draftMs, d2.answers.length, E.examOpen(B).done], ["real", { 0: 0, 2: 1 }, 2, 65000, 0, 2], "Г-09: черновата се пази с времето; нищо не е оценено");
+  // Повреден запис не чупи нищо
+  var j = JSON.parse(E.exportProgress()); j.examsOpen["paper.x"] = { at: "x", a: 5 }; j.examsOpen["__proto__x"] = {}; j.exams[A].lastTry.a[0].u = { evil: 1 };
+  ok(E.importProgress(JSON.stringify(j)) && !("paper.x" in JSON.parse(E.exportProgress()).examsOpen), "повреден запис на изпит се чисти");
+  c += 31 * DAY; eq(E.examOpen(B), null, "след 30 дни недовършеният изпит не се предлага");
+  var om = E.examPaper(A).omitted; eq([om[0].n, om[0].why, om[0].points], ["4–5", "draw", 96], "А-10: пропуснатите задачи идват с причината");
+})();
+
+// ---- v0.6.15, М-08: едно число за „дни поред“ ----
+(function () {
+  var c = Date.UTC(2026, 11, 14, 10, 0, 0), x = makeCtx(fakeStorage(false)), E = x.E;
+  E.init(); E._setNow(function () { return c; });
+  ["data/rewards.js", "js/game.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), x.ctx, { filename: f }); });
+  x.K.game.config({ autoToast: false }); x.K.game._setNow(function () { return c; });
+  answerAll(E, E.startPractice("math.a.one", 6), "right");
+  c += 2 * DAY;
+  eq([E.totals().streakDays, x.K.game.state().streak.days], [1, 1], "М-08: след един почивен ден поредицата е същата на началото и в Албума");
+  answerAll(E, E.startPractice("math.a.solo", 6), "right");
+  eq([E.totals().streakDays, x.K.game.state().streak.days], [2, 2], "М-08: и след новия ден с учене");
 })();
 
 console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");

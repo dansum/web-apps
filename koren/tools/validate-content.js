@@ -492,6 +492,12 @@ var extraSummary = null;
   vx.errors.forEach(function (e) { err(FILE[e.where] + (e.id ? " › " + e.id : ""), e.msg); });
   vx.warnings.forEach(function (e) { wrn(FILE[e.where] + (e.id ? " › " + e.id : ""), e.msg); });
   var papers = E.examPapers ? E.examPapers() : [];
+  // А-07: бележката „Още липсва“ в клончето трябва да е вярна – творба от нея да не е вече в уменията.
+  var bgText = Object.keys(skillIds).filter(function (id) { return skillIds[id].subject === "bulgarian"; }).map(function (id) { return JSON.stringify(skillIds[id]); }).join("\n");
+  (C.branches || []).forEach(function (b) {
+    var first = b && typeof b.missing === "string" ? b.missing.split(". ")[0] : "";
+    (first.match(/„[^“]+“/g) || []).forEach(function (t) { if (bgText.indexOf(t) >= 0) err("branches.js › " + b.id, "„Още липсва“ сочи " + t + ", а вече го има в уменията"); });
+  });
   // Ядрото върху всеки изпит: сесия с всички задачи, без промяна на нивата; бележките за сверка не стигат до ученика.
   papers.forEach(function (p) {
     var ses = E.startExam(p.id, { seed: 3 });
@@ -500,6 +506,16 @@ var extraSummary = null;
     // Връзка към документа се показва само към mon.bg; изпит, сверен с копие, е без връзка, но трябва да е „Не е сверено“.
     if (!p.doc && p.verified !== false) wrn("exams.js › " + p.id, "няма връзка към mon.bg (сверен с копие)");
     if (JSON.stringify(p).indexOf("mirrors") >= 0) err("ядро", "examPapers показва mirrors за " + p.id);
+    // А-01, А-10: точките тук + точките на пропуснатите = целият изпит. Така се хваща сбъркана точка или забравена задача.
+    var omPts = p.omitted.reduce(function (a, o) { return a + o.points; }, 0), all = Math.round(100 * (p.maxPoints + omPts)) / 100;
+    if (p.officialMaxPoints && all !== p.officialMaxPoints) err("exams.js › " + p.id, "точките тук (" + p.maxPoints + ") + пропуснатите (" + omPts + ") = " + all + ", а изпитът е " + p.officialMaxPoints);
+    var omTxt = {};
+    p.omitted.forEach(function (o) {
+      var m = /^(\d+)[А-Г]?(?:–(\d+)[А-Г]?)?$/.exec(o.n);
+      if (m) for (var q = +m[1]; q <= +(m[2] || m[1]); q++) omTxt[q] = 1;
+      if (!{ draw: 1, solve: 1, read: 1, edit: 1, free: 1, essay: 1, retell: 1, expr: 1, poem: 1 }[o.why]) err("exams.js › " + p.id, "непозната причина „" + o.why + "“ за пропусната задача " + o.n);
+    });
+    p.missing.forEach(function (q) { if (!omTxt[parseInt(q, 10)]) err("exams.js › " + p.id, "задача " + q + " липсва, но не е в omitted"); });
     var b = E.branch(p.branchId);
     if (b && /огледал|сверено с две/i.test(b.note || "")) err("ядро", "клончето " + p.branchId + " показва бележка за сверка на ученика");
   });

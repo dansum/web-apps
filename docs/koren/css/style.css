@@ -513,7 +513,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .session-dots span { width: 22px; height: 8px; border-radius: 4px; background: var(--line); }
 .session-dots span.ok { background: var(--green); }
 .session-dots span.bad { background: var(--red); }
-.session-dots span.hint { background: var(--accent); }
+.session-dots span.helped { background: var(--accent); }
 .session-dots span.cur { background: var(--navy); }
 .question-card { padding: 24px 26px; }
 .question-skill { font-size: .85rem; font-weight: 700; color: var(--text-2); margin-bottom: 6px; }
@@ -1008,6 +1008,25 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .er-ok { color: var(--chg-up-ink); font-weight: 700; }
 .er-bad { color: var(--chg-down-ink); font-weight: 700; }
 .er-skip { color: var(--text-2); font-weight: 700; }
+.er-more summary { cursor: pointer; padding: 8px 0; color: var(--link); font-weight: 700; font-size: .95rem; }
+.er-more .prompt { font-size: 1rem; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.er-choices { list-style: none; margin: 0 0 8px; padding: 0; }
+.er-choices li { padding: 2px 0; overflow-wrap: anywhere; }
+.exam-open-note { color: var(--navy); }
+.exam-intro .row + .row { margin-top: 10px; }
+.exam-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 14px 0; }
+.exam-mode { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.exam-mode h2, .exam-mode p { margin: 0; }
+.exam-mode .btn { margin-top: auto; }
+.open-exam { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 6px 0; }
+/* Режим „Като на изпита“ */
+.real-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; scroll-margin-top: calc(var(--header-h, 72px) + 8px); }
+.real-top p { margin: 0; }
+.real-clock { font-size: 1.2rem; color: var(--navy); font-variant-numeric: tabular-nums; }
+.real-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+.real-nav button { min-width: 44px; min-height: 44px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); color: var(--navy); font: inherit; cursor: pointer; }
+.real-nav button.has { background: var(--sky-soft); border-color: var(--sky); font-weight: 700; }
+.real-nav button.cur { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
 
 /* Тест за напредъка: избор */
 .checkup-form fieldset { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; }

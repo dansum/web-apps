@@ -526,6 +526,7 @@ window.KOREN = window.KOREN || {};
     [/^\/exams$/, function () { viewExams(); }],
     [/^\/exam\/([^/]+)$/, function (m) { viewExam(m[1]); }],
     [/^\/exam\/([^/]+)\/go$/, function (m) { viewExamGo(m[1]); }],
+    [/^\/exam\/([^/]+)\/review$/, function (m) { viewExamReview(m[1]); }],
     [/^\/checkup$/, function () { viewCheckup(); }],
     [/^\/album$/, function () { viewAlbum(); }],
     [/^\/progress$/, function () { viewMentor("progress"); }],
@@ -614,7 +615,7 @@ window.KOREN = window.KOREN || {};
     if ((m = path.match(/^\/(skill|practice)\/([^/]+)$/))) { var sk = safe(function () { return e.getSkill(safeDecode(m[2])); }, null); return sk ? sk.subject : "all"; }
     if ((m = path.match(/^\/quiz\/([^/]+)$/))) { var u = safe(function () { return e.getUnit(safeDecode(m[1])); }, null); return u ? u.subject : "all"; }
     if ((m = path.match(/^\/challenge\/([^/]+)$/))) return safeDecode(m[1]);
-    if (/^\/(review|retest|placement\/go|checkup|exam\/[^/]+\/go|branch\/[^/]+\/learn|mybook\/[^/]+)$/.test(path)) return "all";
+    if (/^\/(review|retest|placement\/go|checkup|exam\/[^/]+\/(?:go|review)|branch\/[^/]+\/learn|mybook\/[^/]+)$/.test(path)) return "all";
     return null;
   }
   function render() {
@@ -1226,6 +1227,14 @@ window.KOREN = window.KOREN || {};
         '<ul class="list-plain retest-list">' + rt.slice(0, 3).map(function (id) { return "<li>" + nextItem(id, "") + "</li>"; }).join("") + "</ul>" +
         '<p style="margin:12px 0 0"><a class="btn btn-primary" href="#/retest">Започни препитване (' + Math.min(rt.length, 10) + ")</a></p></section>";
     }
+    // Г-02: започнатите и недовършени изпити.
+    var openEx = (safe(function () { return e.examOpen(); }, []) || []).slice(0, 3);
+    if (openEx.length) {
+      html += '<section class="card"><h2><span aria-hidden="true">📝</span> Недовършен изпит</h2><ul class="list-plain">' + openEx.map(function (o) {
+        var ep = examGet(o.paperId);
+        return ep ? '<li class="open-exam"><span>' + esc(ep.title) + '</span> <a class="btn btn-primary btn-small" href="' + examHref(o.paperId) + '/go">Продължи (' + o.done + " от " + o.total + ")</a></li>" : "";
+      }).join("") + "</ul></section>";
+    }
     // „Продължи оттук“: последно упражняваното незавършено умение (не повтаря „План за днес“).
     var last = null, lastT = 0;
     (safe(function () { return e.getSkills({}); }, []) || []).forEach(function (sk) {
@@ -1496,6 +1505,7 @@ window.KOREN = window.KOREN || {};
     html += '<h1 class="page-title">' + (b.icon ? '<span aria-hidden="true">' + esc(b.icon) + "</span> " : "") + esc(b.title) + "</h1>";
     html += '<p class="bkind-tag small"><span class="lvl lvl-test">' + esc(b.kindTitle || "") + "</span>" + (b.mine ? " Твой учебник." : "") + "</p>";
     if (b.summary) html += '<p class="lead">' + esc(b.summary) + "</p>";
+    if (b.missing) html += '<p class="lock-note" role="note"><b>Още липсва.</b> ' + esc(b.missing) + "</p>";
     if (b.link) html += '<p class="bstd-link">' + extLink(b.link, "btn btn-ghost btn-small") + "</p>";
     if (b.note) html += '<p class="small muted bnote">Бележка: ' + esc(b.note) + "</p>";
 
@@ -2861,7 +2871,7 @@ window.KOREN = window.KOREN || {};
     placement: "Покажи какво вече знаеш. По 2 задачи на умение. Грешките тук не свалят нивото.",
     retest: "Проверяваме дали още помниш. Грешен отговор сваля умението с едно ниво — после лесно го връщаш с упражнение.",
     exam: "Задачите и ключът са от изпита. Таблици и картинки понякога са описани с думи. Изпитът не сменя нивата на уменията.",
-    checkup: "Верен отговор качва умението с едно ниво, грешен го сваля с едно. Тук няма подсказки."
+    checkup: "Верен отговор качва умението, грешен го сваля с едно ниво. Тук няма подсказки."
   };
 
   // Обхват на тест за ниво: {subject, grade?, unitId?} от адреса (s, g, u).
@@ -3027,6 +3037,11 @@ window.KOREN = window.KOREN || {};
     runSession(session, meta0);
   }
 
+  // Клавиатурата на телефона: когато отговорът е дроб, цифровата няма „/“ и интервал – даваме пълната.
+  function numKeyboard(ex) {
+    var a = [].concat(ex.answer).filter(function (x) { return typeof x === "number"; });
+    return a.length && a.every(function (x) { return Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-9; }) && !/дроб/i.test(String(ex.prompt || "")) ? "decimal" : "text";
+  }
   function runSession(session, meta) {
     var e = eng();
     var marks = []; // "ok" | "bad" | "hint"
@@ -3037,11 +3052,13 @@ window.KOREN = window.KOREN || {};
     });
     var resumedNote = !!(meta.resumed && cur > 0);
 
+    // М-02: „hint“ е и карето с подсказка в style.css – за чертичката името е друго.
+    function dotClass(m) { return m === "hint" ? "helped" : m || ""; }
     function shell() {
       var total = session.items.length;
       var pct = Math.round(100 * cur / total);
       var dots = session.items.map(function (_, i) {
-        return '<span class="' + (marks[i] || (i === cur ? "cur" : "")) + '"></span>';
+        return '<span class="' + (dotClass(marks[i]) || (i === cur ? "cur" : "")) + '"></span>';
       }).join("");
       return '<div class="practice">' +
         '<div class="breadcrumbs"><a href="' + esc(meta.back) + '">← Назад</a></div>' +
@@ -3050,7 +3067,7 @@ window.KOREN = window.KOREN || {};
         (meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
           : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
-            (meta.kind === "exam" && meta.paper ? " Изпитът тук е непълен: без задачите с чертежи и без тези, в които се пише цяло решение." : "") +
+            (meta.kind === "exam" && meta.paper ? " Отговорите ти се пазят: можеш да спреш и да продължиш по-късно." : "") +
             (meta.kind === "placement" && askConfidence() ? " Ако знаеш отговора със сигурност, натисни „Знам го“: така доказваш и умения със задачи с 2–3 избора." : "")) + "</p>" : "")) +
         (session.repeatNote ? '<p class="calm-note" role="note">' + esc(session.repeatNote) + "</p>" : "") +
         (resumedNote ? '<p class="calm-note resume-note" role="note">Продължаваш оттам, докъдето стигна. ' +
@@ -3077,7 +3094,9 @@ window.KOREN = window.KOREN || {};
       });
       var rb = app.querySelector("[data-restart]");
       if (rb) rb.addEventListener("click", function () {
+        if (meta.kind === "exam" && !window.confirm("Да изтрия ли започнатите отговори и да започнеш отначало?")) return;
         var ff = api("forgetSession"); if (ff) safe(function () { return ff(); });
+        var dx = api("dropExam"); if (dx && meta.kind === "exam") safe(function () { return dx(meta.arg); });
         render();
       });
       var holder = app.querySelector('[data-slot="q"]');
@@ -3118,7 +3137,7 @@ window.KOREN = window.KOREN || {};
         var isNum = ex.type === "number";
         html += '<div class="answer-input"><label class="sr-only" for="' + qid + '-in">Твоят отговор</label>' +
           '<input id="' + qid + '-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
-          (isNum ? 'inputmode="decimal" placeholder="Число"' : 'placeholder="Отговор"') + ">" +
+          (isNum ? 'inputmode="' + numKeyboard(ex) + '" placeholder="Число"' : 'placeholder="Отговор"') + ">" +
           (isNum && !(sk && sk.grade && sk.grade <= 5) ? '<button type="button" class="btn btn-ghost btn-icon sign-btn" data-act="sign" aria-label="Смени знака: плюс или минус" title="Смени знака (±)">±</button>' : "") +
           (isNum && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>" +
           '<p class="input-note" id="' + qid + '-note" aria-live="polite" hidden></p>';
@@ -3379,7 +3398,7 @@ window.KOREN = window.KOREN || {};
         }
         clearInvalid();
         var dots = app.querySelectorAll(".session-dots span");
-        if (dots[cur]) dots[cur].className = marks[cur];
+        if (dots[cur]) dots[cur].className = dotClass(marks[cur]);
 
         var firstConf = state.attemptNo === 1 ? state.confidence : 0;
         updateHelp();
@@ -3591,6 +3610,8 @@ window.KOREN = window.KOREN || {};
       var note = (K.mentor && typeof K.mentor.levelChangesNote === "function") ? safe(function () { return K.mentor.levelChangesNote(res); }, "") : "";
       html += '<p class="muted">' + esc(note || "Този път нивата не се промениха. Всеки нов опит помага.") + "</p>";
     }
+    if (res.lowScore) html += '<p class="calm-note" role="note">Под 40% верни отговори. Толкова може да излезе и с налучкване, затова нивата не се качиха.</p>';
+    else if (res.held) html += '<p class="calm-note" role="note">' + plural(res.held, "умение", "умения") + (res.held === 1 ? " чака" : " чакат") + " още едно доказателство: отговори вярно и в друг ден или направи упражнението.</p>";
     html += "</section>";
     if (meta.kind === "retest") {
       var dropped = res.retest && Array.isArray(res.retest.failed) ?
@@ -4584,22 +4605,28 @@ window.KOREN = window.KOREN || {};
       (p.notice ? '<p class="small exam-notice">' + esc(p.notice) + "</p>" : "") +
       (p.doc ? '<p class="small">' + extLink(p.doc) + "</p>" : "");
   }
-  // Кои задачи липсват: казваме го ясно на входа и в края (доклади 01, 09).
+  // Кои задачи липсват и защо: пълен списък от data/exams.js (omitted), сверен с точките по ключа (А-10).
+  var OMIT_WHY = { draw: "чертеж или диаграма", solve: "пише се цялото решение", read: "текст за четене или таблица, която не е тук", edit: "поправка на грешки в текст",
+    free: "отговор със свои думи", essay: "съчинение", retell: "преразказ", expr: "записва се израз или система", poem: "откъс от съвременен автор" };
   function examPartial(p) {
-    var miss = Array.isArray(p.missing) ? p.missing : [];
-    var ranges = [], i = 0;
-    while (i < miss.length) {
-      var a = miss[i], b = a;
-      while (i + 1 < miss.length && miss[i + 1] === b + 1) { i++; b = miss[i]; }
-      ranges.push(a === b ? String(a) : a + "–" + b);
-      i++;
-    }
     // T01-6 и T04-5: броим като горе (всяка част е задача) и казваме, че някои задачи имат части.
-    var parts = p.numberCount && p.numberCount < p.taskCount;
-    return "Тук са " + plural(p.taskCount, "задача", "задачи") + " от изпита" + (parts ? " (някои задачи имат части А и Б)." : ".") +
-      (ranges.length ? (ranges.length === 1 && ranges[0].indexOf("–") < 0 ? " Липсва задача " : " Липсват задачи ") + ranges.join(", ") + "." : "") +
-      " Задачите с чертежи и тези, в които се пише цяло решение, не са включени" + "" + "." +
+    var parts = p.numberCount && p.numberCount < p.taskCount, om = Array.isArray(p.omitted) ? p.omitted : [];
+    return "Тук са " + plural(p.taskCount, "задача", "задачи") + " от изпита" + (parts ? " (някои имат части А и Б)" : "") + "." +
+      (om.length ? " Липсват: " + om.map(function (o) { return o.n + " (" + (OMIT_WHY[o.why] || "не може да се покаже тук") + ")"; }).join(", ") + "." : "") +
       " Точките са само за задачите тук, не за целия изпит.";
+  }
+  function examOpenOf(id) { var f = api("examOpen"); return f ? safe(function () { return f(id); }, null) : null; }
+  function examLastOf(id) { var f = api("examLast"); return f ? safe(function () { return f(id); }, null) : null; }
+  function fmtClock(ms) {
+    var t = Math.max(0, Math.floor((+ms || 0) / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60;
+    return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  // Времето на истинския изпит, както е в документа („първа част 90 мин., втора част 90 мин.“).
+  function examTimeLine(p) {
+    var t = Array.isArray(p.partMinutes) ? p.partMinutes : [], N = ["първа", "втора", "трета"];
+    if (!t.length) return "";
+    if (t.length === 1 && p.exam !== "nvo7") return "Истинският изпит е " + t[0] + " минути за всички задачи.";
+    return "На истинския изпит: " + t.map(function (m, i) { return N[i] + " част " + m + " минути"; }).join(", ") + " – за всички задачи.";
   }
   function examResultLine(p) {
     var r = p.result;
@@ -4776,13 +4803,14 @@ window.KOREN = window.KOREN || {};
             '<p class="small muted">' + esc(p.session || "") + (p.session ? " · " : "") + plural(p.taskCount, "задача", "задачи") +
             (p.maxPoints ? " · " + examPtsLine(p) : "") + "</p>" +
             examResultLine(p) + examSource(p) +
-            '<div class="row exam-acts"><a class="btn btn-primary btn-small" href="' + examHref(p.id) + '">Реши изпита<span class="sr-only">: ' + esc(p.title) + "</span></a>" +
+            (p.open ? '<p class="small exam-open-note"><b>Започнат: ' + p.open.done + " от " + p.open.total + ".</b> Отговорите ти се пазят.</p>" : "") +
+            '<div class="row exam-acts"><a class="btn btn-primary btn-small" href="' + examHref(p.id) + (p.open ? '/go">Продължи' : '">Реши изпита') + '<span class="sr-only">: ' + esc(p.title) + "</span></a>" +
             (branchGet(p.branchId) ? '<a class="btn btn-ghost btn-small" href="' + branchHref(p.branchId) + '">Уменията<span class="sr-only"> от ' + esc(p.title) + "</span></a>" : "") +
             "</div></article>";
         }).join("") + "</div>" +
         (br ? '<p class="small"><a href="' + branchHref(br.id) + '">Клончето „' + esc(br.title) + "“ →</a></p>" : "") + "</section>";
     });
-    html += '<p class="small muted">Пропуснати са задачите с чертежи, които не могат да се опишат точно с думи, и задачите, в които се пише цяло решение. Изпитът не сменя нивата на уменията — за това е „Тест за напредъка“.</p>';
+    html += '<p class="small muted">Кои задачи са пропуснати и защо, пише на страницата на всеки изпит. Изпитът не сменя нивата на уменията — за това е <a href="#/checkup">Тестът за напредъка</a>.</p>';
     app.innerHTML = html;
   }
   function viewExam(id) {
@@ -4794,28 +4822,158 @@ window.KOREN = window.KOREN || {};
       '<section class="card exam-intro"><p>' + plural(p.taskCount, "задача", "задачи") + (p.maxPoints ? " · " + examPtsLine(p, " по ключа") : "") +
       (p.session ? " · " + esc(p.session) : "") + "</p>" +
       '<p class="small exam-partial"><b>Непълен изпит.</b> ' + esc(examPartial(p)) + "</p>" +
-      '<p class="small">Решавай спокойно. След всеки отговор виждаш верния отговор от ключа и защо е такъв. Накрая — резултатът спрямо ключа.</p>' +
-      examResultLine(p) + examSource(p) +
-      '<div class="row"><a class="btn btn-primary" href="' + examHref(p.id) + '/go">' + (p.result && p.result.times ? "Реши пак" : "Започни изпита") + "</a>" +
+      (examTimeLine(p) ? '<p class="small">' + esc(examTimeLine(p)) + "</p>" : "") +
+      examResultLine(p) + examSource(p);
+    // А-07: изпитът пита за творби, за които тук още няма уроци.
+    var eb = p.subject === "bulgarian" ? branchGet(p.exam === "dzi" ? "exam.dzi.bulgarian" : "exam." + p.exam) : null;
+    if (eb && eb.missing) html += '<details class="er-more"><summary>Още няма уроци за част от творбите</summary><p class="small">' + esc(eb.missing) + "</p></details>";
+    var open = p.open, go = examHref(p.id) + "/go", hasLast = !!examLastOf(p.id);
+    if (open) {
+      html += '<p class="calm-note" role="note"><b>Имаш недовършен изпит: ' + open.done + " от " + open.total + " отговорени.</b> Отговорите ти се пазят 30 дни, дори да правиш други упражнения.</p>" +
+        '<div class="row"><a class="btn btn-primary" href="' + go + '">Продължи (' + open.done + " от " + open.total + ")</a>" +
+        '<button type="button" class="btn btn-ghost" data-exam-drop>Започни отначало</button></div>';
+    } else {
+      html += '<div class="exam-modes"><div class="exam-mode"><h2 class="h-small">Уча се</h2><p class="small">След всеки отговор виждаш верния от ключа и защо е такъв.</p>' +
+        '<a class="btn btn-primary" href="' + go + '">' + (p.result && p.result.times ? "Реши пак" : "Започни") + '<span class="sr-only"> в режим „Уча се“</span></a></div>' +
+        '<div class="exam-mode"><h2 class="h-small">Като на изпита</h2><p class="small">Тече часовник. Можеш да се връщаш и да сменяш отговор. Резултатът излиза накрая.</p>' +
+        '<a class="btn btn-secondary" href="' + go + qs({ m: "real" }) + '">Започни с часовник</a></div></div>';
+    }
+    html += '<div class="row">' + (hasLast ? '<a class="btn btn-ghost" href="' + examHref(p.id) + '/review">Виж последния си опит и грешките</a>' : "") +
       (branchGet(p.branchId) ? '<a class="btn btn-ghost" href="' + branchHref(p.branchId) + '">Уменията от изпита</a>' : "") + "</div></section>";
     app.innerHTML = html;
+    var db = app.querySelector("[data-exam-drop]");
+    if (db) db.addEventListener("click", function () {
+      if (!window.confirm("Да изтрия ли започнатите отговори (" + open.done + " от " + open.total + ") и да започнеш отначало?")) return;
+      var df = api("dropExam"); if (df) safe(function () { return df(p.id); });
+      var ff = api("forgetSession"); if (ff) safe(function () { return ff(); });
+      viewExam(id);
+      var b = app.querySelector(".exam-modes a"); if (b) b.focus();
+    });
   }
   function viewExamGo(id) {
     var p = examGet(id), fn = api("startExam");
     if (!p || !fn) { setTitle("Няма такъв изпит"); app.innerHTML = '<div class="breadcrumbs"><a href="#/exams">Изпити</a></div>' + notFound("такъв изпит"); return; }
-    var rs = resumeFor("exam");
-    if (rs && rs.meta.arg === p.id) {
-      setTitle("Изпит: " + p.title);
-      rs.meta.paper = p;
-      runSession(rs.session, rs.meta);
+    setTitle("Изпит: " + p.title);
+    // Г-01: недовършеният изпит е отделно от упражненията. resumeFor е за изпити, започнати преди v0.6.15.
+    var rf = api("resumeExam"), ses = rf ? safe(function () { return rf(p.id); }, null) : null, resumed = !!ses;
+    if (!ses) {
+      var rs = resumeFor("exam");
+      if (rs && rs.meta.arg === p.id) { ses = rs.session; resumed = true; }
+    }
+    if (!ses) ses = safe(function () { return fn(p.id, { mode: Q.m === "real" ? "real" : "learn" }); }, null);
+    if (!ses || !ses.items || !ses.items.length) { app.innerHTML = '<h1 class="page-title">' + esc(p.title) + '</h1><div class="empty">В този изпит още няма задачи.</div>'; return; }
+    var emeta = { kind: "exam", title: "Изпит", subtitle: p.title, back: examHref(p.id), arg: p.id, subject: p.subject, grade: p.grade, paper: p, resumed: resumed };
+    if (ses.mode === "real") runRealExam(ses, emeta); else runSession(ses, emeta);
+  }
+
+  /* ---------- Режим „Като на изпита“ (Г-09): часовник, връщане назад, резултат накрая ---------- */
+  function runRealExam(session, meta) {
+    var p = meta.paper, e = eng(), n = session.items.length, draft = session.draft || {}, cur = session.draftCur | 0, base = session.draftMs || 0, t0 = Date.now();
+    var saveFn = api("saveExamDraft"), timer = null;
+    function elapsed() { return base + (Date.now() - t0); }
+    function isBlank(v) { return v == null || v === "" || v === -1 || (Array.isArray(v) && !v.length) || (typeof v === "string" && !v.trim()); }
+    function count() { var c = 0; for (var i = 0; i < n; i++) if (!isBlank(draft[i])) c++; return c; }
+    function keep() { if (saveFn) safe(function () { return saveFn(session, draft, cur, elapsed()); }); }
+    app.innerHTML = '<div class="practice real-exam"><div class="breadcrumbs"><a href="' + esc(meta.back) + '">← Към изпита</a></div>' +
+      '<h1 class="page-title" style="font-size:1.5rem">' + esc(p.title) + "</h1>" +
+      '<p class="calm-note">' + (meta.resumed ? "Продължаваш оттам, докъдето стигна. " : "") + "Отговорите излизат накрая. Можеш да се връщаш и да сменяш отговор. " + esc(examTimeLine(p)) + "</p>" +
+      '<div class="real-top"><p class="real-clock"><span class="sr-only">Изминало време: </span><span aria-hidden="true">⏱</span> <b data-clock role="timer" aria-live="off"></b></p>' +
+      '<p class="small muted" data-count role="status"></p></div>' +
+      '<nav class="real-nav" aria-label="Задачите в изпита">' + session.items.map(function (it, i) { return '<button type="button" data-go="' + i + '"></button>'; }).join("") + "</nav>" +
+      '<form class="card question-card" data-q novalidate></form></div>';
+    var form = app.querySelector("[data-q]"), clock = app.querySelector("[data-clock]"), wrap = app.querySelector(".real-exam");
+    function tick() {
+      if (!document.body.contains(wrap)) { clearInterval(timer); return; }
+      clock.textContent = fmtClock(elapsed());
+    }
+    function read() {
+      var it = session.items[cur], ex = it.exercise, v;
+      if (ex.type === "choice") { var c = form.querySelector("input:checked"); v = c ? +c.value : null; }
+      else if (ex.type === "multi") { v = []; form.querySelectorAll("input:checked").forEach(function (x) { v.push(+x.value); }); }
+      else v = form.querySelector(".answer-input input").value;
+      if (isBlank(v)) delete draft[cur]; else draft[cur] = v;
+    }
+    function nav() {
+      app.querySelectorAll("[data-go]").forEach(function (b, i) {
+        var has = !isBlank(draft[i]), it = session.items[i];
+        b.textContent = it.n || i + 1;
+        b.className = (has ? "has " : "") + (i === cur ? "cur" : "");
+        b.setAttribute("aria-label", "Задача " + (it.n || i + 1) + (has ? ", с отговор" : ", без отговор"));
+        if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      });
+      app.querySelector("[data-count]").textContent = "С отговор: " + count() + " от " + n;
+    }
+    function show(focus) {
+      var it = session.items[cur], ex = it.exercise, multi = ex.type === "multi", v = draft[cur];
+      var html = '<div class="question-skill" id="rq-n" tabindex="-1">Задача ' + esc(it.n || cur + 1) + (it.points ? " · " + esc(fmtPts(it.points)) + (it.points === 1 ? " точка" : " точки") : "") + "</div>" +
+        '<div class="prompt" id="rq-p" data-slot="prompt"></div>';
+      if (ex.type === "choice" || multi) {
+        html += (multi ? '<p class="multi-note">Избери всички верни отговори.</p>' : "") + '<div class="choices" role="' + (multi ? "group" : "radiogroup") + '" aria-labelledby="rq-p">' +
+          (ex.choices || []).map(function (c, i) {
+            var on = multi ? Array.isArray(v) && v.indexOf(i) >= 0 : v === i;
+            return '<label class="choice"><input type="' + (multi ? "checkbox" : "radio") + '" name="rq" value="' + i + '"' + (on ? " checked" : "") + '><span class="letter" aria-hidden="true">' + (LETTERS[i] || i + 1) +
+              '</span><span data-slot="c' + i + '"></span></label>';
+          }).join("") + "</div>";
+      } else {
+        html += '<div class="answer-input"><label class="sr-only" for="rq-in">Твоят отговор</label><input id="rq-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+          (ex.type === "number" ? 'inputmode="' + numKeyboard(ex) + '" placeholder="Число"' : 'placeholder="Отговор"') + ">" + (ex.type === "number" && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>";
+      }
+      html += '<div class="practice-actions"><button type="button" class="btn btn-ghost" data-prev' + (cur ? "" : " disabled") + ">← Предишна</button>" +
+        (cur + 1 < n ? '<button type="submit" class="btn btn-primary">Следваща →</button>' : "") + '<span class="spacer"></span>' +
+        '<button type="button" class="btn ' + (cur + 1 < n ? "btn-ghost" : "btn-primary") + '" data-end>Предай изпита</button></div>';
+      form.innerHTML = html;
+      var slots = { prompt: promptFrag(ex.prompt) };
+      (ex.choices || []).forEach(function (c, i) { slots["c" + i] = inline(c); });
+      fill(form, slots);
+      var inp = form.querySelector(".answer-input input");
+      if (inp && v != null) inp.value = String(v);
+      nav();
+      if (focus) { var h = form.querySelector("#rq-n"); h.focus({ preventScroll: true }); wrap.querySelector(".real-top").scrollIntoView({ block: "start" }); }
+    }
+    function go(i) { if (i < 0 || i >= n) return; read(); cur = i; keep(); show(true); }
+    function end() {
+      read(); keep();
+      var left = n - count();
+      if (!window.confirm(left ? (left === 1 ? "Една задача е без отговор." : left + " задачи са без отговор.") + " Да предам ли изпита?" : "Да предам ли изпита? После ще видиш резултата.")) return;
+      clearInterval(timer);
+      session.spentMs = elapsed();
+      for (var i = session.index; i < n; i++) {
+        var ex = session.items[i].exercise, v = draft[i];
+        if (isBlank(v)) v = ex.type === "multi" ? [] : ex.type === "choice" ? -1 : "";
+        var r = safe(function () { return e.submitAnswer(session, v, {}); }, null);
+        // Текст в числово поле не е отговор: брои се за празно.
+        if (r && r.invalid) safe(function () { return e.submitAnswer(session, "", {}); });
+      }
+      var res = safe(function () { return e.finishSession(session); }, null);
+      showExamResult(res, meta, session);
+      window.scrollTo(0, 0);
+    }
+    form.addEventListener("submit", function (ev) { ev.preventDefault(); if (cur + 1 < n) go(cur + 1); else end(); });
+    form.addEventListener("change", function () { read(); keep(); nav(); });
+    form.addEventListener("input", function () { read(); nav(); });
+    app.querySelector(".real-nav").addEventListener("click", function (ev) { var b = ev.target.closest("[data-go]"); if (b) go(+b.getAttribute("data-go")); });
+    form.addEventListener("click", function (ev) {
+      if (ev.target.closest("[data-prev]")) go(cur - 1);
+      else if (ev.target.closest("[data-end]")) end();
+    });
+    keep(); show(false); tick();
+    timer = setInterval(tick, 1000);
+    // Времето и отговорът се пазят и при излизане от страницата.
+    mapCleanup = function () { clearInterval(timer); if (!session.finished) { safe(read); keep(); } };
+  }
+
+  // Прегледът на последния опит (Г-07): стига се от страницата на изпита по всяко време.
+  function viewExamReview(id) {
+    var p = examGet(id), last = p ? examLastOf(id) : null;
+    if (!p) { setTitle("Няма такъв изпит"); app.innerHTML = '<div class="breadcrumbs"><a href="#/exams">Изпити</a></div>' + notFound("такъв изпит"); return; }
+    if (!last) {
+      setTitle(p.title);
+      app.innerHTML = '<div class="breadcrumbs"><a href="' + examHref(p.id) + '">' + esc(p.title) + '</a></div><h1 class="page-title">Преглед на грешките</h1>' +
+        '<div class="empty"><p>Още няма завършен опит на този изпит.</p><p><a class="btn btn-primary" href="' + examHref(p.id) + '">Към изпита</a></p></div>';
       return;
     }
-    var ses = safe(function () { return fn(p.id); }, null);
-    setTitle("Изпит: " + p.title);
-    if (!ses || !ses.items || !ses.items.length) { app.innerHTML = '<h1 class="page-title">' + esc(p.title) + '</h1><div class="empty">В този изпит още няма задачи.</div>'; return; }
-    var emeta = { kind: "exam", title: "Изпит", subtitle: p.title, back: examHref(p.id), arg: p.id, subject: p.subject, grade: p.grade, paper: p };
-    keepActive(ses, emeta);
-    runSession(ses, emeta);
+    showExamResult({ correct: last.correct, total: last.total, answered: last.answered, examPoints: last.examPoints, maxPoints: last.maxPoints, tasks: last.tasks, ms: last.ms, mode: last.mode, review: last.at },
+      { kind: "exam", subtitle: p.title, paper: p }, last.session);
   }
   // Отговорът като текст (HTML от съдържанието минава през inline()).
   function choiceHtml(ex, i) { return esc(LETTERS[i] || String(i + 1)) + ") " + ((ex.choices || [])[i] == null ? "" : String(ex.choices[i])); }
@@ -4837,17 +4995,22 @@ window.KOREN = window.KOREN || {};
     setTitle("Резултат: " + p.title);
     var tasks = Array.isArray(res.tasks) ? res.tasks : [];
     var g = res.game && res.game.success > 0 ? res.game.success : 0;
-    var html = '<div class="practice"><div class="card result-hero pop"><h1 class="page-title">Изпитът е готов</h1>' +
+    // Резултатът има свой адрес: „Назад“ и презареждане връщат при списъка с грешките (Г-07).
+    var rev = !!res.review;
+    if (!rev) replaceHash(examHref(p.id) + "/review");
+    var html = '<div class="practice"><div class="breadcrumbs"><a href="' + examHref(p.id) + '">← Към изпита</a></div>' +
+      '<div class="card result-hero pop"><h1 class="page-title">' + (rev ? "Последният ти опит" : "Изпитът е готов") + "</h1>" +
       '<div class="result-score">' + (res.correct | 0) + "/" + (res.total | 0) + "</div>" +
       '<p class="muted">' + esc(p.title) + " · " + fmtPts(res.examPoints) + " от " + fmtPts(res.maxPoints) + " точки за задачите тук" +
       (officialMax(p) > res.maxPoints ? " (целият изпит е от " + fmtPts(officialMax(p)) + " точки)" : "") +
       (g ? ' · <span class="success-delta">+' + g + " ✦</span>" : "") + "</p>" +
+      (rev || res.ms >= 1000 ? '<p class="small muted">' + [rev ? pastDate(res.review) : "", res.ms >= 1000 ? "Време: " + fmtClock(res.ms) : "", res.mode === "real" ? "режим „Като на изпита“" : ""].filter(Boolean).join(" · ") + "</p>" : "") +
       (res.answered < res.total ? '<p class="small muted">Отговорени: ' + (res.answered | 0) + " от " + (res.total | 0) + ".</p>" : "") +
       (res.game && res.game.reason === "not-tried" && !res.repeat ? '<p class="small calm">За ✦ отговори на поне половината задачи. „Не знам“ не се брои за отговор.</p>' : "") +
       (res.repeat || (session && session.repeat) ? '<p class="small calm">Вече си виждал отговорите на този изпит, затова няма ✦. Резултатът се пази.</p>' : "") +
       '<p class="small exam-partial">' + esc(examPartial(p)) + "</p>" +
-      '<p class="small">' + (res.first ? "Това е първото ти решаване на този изпит." : "Най-добър резултат досега: " + (res.best | 0) + " от " + (res.total | 0) + ".") + "</p></div>";
-    html += '<section class="card"><h2 class="h-small">Отговорите спрямо официалния ключ</h2><ol class="exam-review">';
+      (rev ? examResultLine(p) : '<p class="small">' + (res.first ? "Това е първото ти решаване на този изпит." : "Най-добър резултат досега: " + (res.best | 0) + " от " + (res.total | 0) + ".") + "</p>") + "</div>";
+    html += '<section class="card"><h2 class="h-small">Отговорите спрямо официалния ключ</h2><p class="small muted">Отвори „Задачата и защо“, за да видиш условието и обяснението. Прегледът се пази на страницата на изпита.</p><ol class="exam-review">';
     tasks.forEach(function (t, i) {
       var it = session.items[i] || {}, a = session.answers[i];
       var mark = t.correct ? '<span class="er-ok">✓ Вярно</span>' : t.answered ? '<span class="er-bad">✗ Грешно</span>' : '<span class="er-skip">Без отговор</span>';
@@ -4855,12 +5018,15 @@ window.KOREN = window.KOREN || {};
         fmtPts(t.correct ? t.points : 0) + " от " + fmtPts(t.points) + " т.</span></p>" +
         '<p class="small er-line"><span class="muted">Твоят отговор:</span> <span data-slot="ea' + i + '"></span></p>' +
         '<p class="small er-line"><span class="muted">Ключ:</span> <span data-slot="ek' + i + '"></span></p>' +
+        '<details class="er-more"><summary>Задачата и защо<span class="sr-only">: задача ' + esc(t.n) + '</span></summary><div class="prompt" data-slot="ep' + i + '"></div>' +
+        ((it.exercise || {}).choices ? '<ol class="er-choices">' + it.exercise.choices.map(function (c, j) { return '<li><span class="letter">' + (LETTERS[j] || j + 1) + ')</span> <span data-slot="ec' + i + "_" + j + '"></span></li>'; }).join("") + "</ol>" : "") +
+        ((it.exercise || {}).explanation ? '<p class="explanation"><b>Защо:</b> <span data-slot="ex' + i + '"></span></p>' : "") + "</details>" +
         (!t.correct && t.skillId && getSkill(t.skillId) ? '<p class="small er-line">Упражни: ' + skillLink(t.skillId) + "</p>" : "") + "</li>";
       it.ua = a ? a.userAnswer : null;
     });
     html += "</ol></section>";
     html += '<section class="card">' + examSource(p) + "</section>";
-    html += '<div class="practice-actions"><a class="btn btn-primary" href="' + examHref(p.id) + '/go' + qs({ n: Date.now() }) + '">Реши пак</a>' +
+    html += '<div class="practice-actions"><a class="btn btn-primary" href="' + examHref(p.id) + '">Реши пак</a>' +
       '<a class="btn btn-secondary" href="#/exams">Към изпитите</a>' +
       (p.branchId && branchGet(p.branchId) ? '<a class="btn btn-ghost" href="' + branchHref(p.branchId) + '">Уменията от изпита</a>' : "") + "</div></div>";
     app.innerHTML = html;
@@ -4869,6 +5035,9 @@ window.KOREN = window.KOREN || {};
       var it = session.items[i] || {}, ex = it.exercise || {};
       slots["ea" + i] = inline(givenHtml(ex, it.ua));
       slots["ek" + i] = inline(keyHtml(ex, t.expected));
+      slots["ep" + i] = promptFrag(ex.prompt);
+      (ex.choices || []).forEach(function (c, j) { slots["ec" + i + "_" + j] = inline(c); });
+      if (ex.explanation) slots["ex" + i] = inline(ex.explanation);
     });
     fill(app, slots);
     refreshMini();
@@ -4883,7 +5052,8 @@ window.KOREN = window.KOREN || {};
     setTitle("Тест за напредъка");
     var start = api("startCheckup");
     var html = '<h1 class="page-title">Тест за напредъка</h1>' +
-      '<p class="lead">Провери какво знаеш сега. Избери колко задачи и от кои клончета. Верен отговор качва умението с едно ниво, грешен го сваля с едно.</p>';
+      '<p class="lead">Провери какво знаеш сега. Избери колко задачи и от кои клончета. Верен отговор качва умението, грешен го сваля с едно ниво.</p>' +
+      '<p class="small">За „Владее“ и „Усвоено“ трябва отворен отговор или верен отговор и в друг ден. При под 40% верни нивата не се качват и няма ✦.</p>';
     if (!start || !hasBranches()) { app.innerHTML = html + '<div class="empty"><p><b>Тестът се подготвя.</b></p></div>'; return; }
     var rsc = resumeFor("checkup");
     if (rsc) { lastCheckupResult = null; runSession(rsc.session, rsc.meta); return; }
@@ -4993,6 +5163,7 @@ window.KOREN = window.KOREN || {};
     }
     var g = lastCheckupResult && lastCheckupResult.game && lastCheckupResult.game.success > 0 ? lastCheckupResult.game.success : 0;
     var subs = ch.subjects.filter(function (s) { return s.dir !== 0; });
+    var lastFn = api("checkupLast"), lst = (lastFn ? safe(function () { return lastFn(); }, null) : null) || {};
     var html = '<h2 class="h-small" id="chg-h">Промяна след теста за напредъка</h2>' +
       '<p class="small">' + esc(pastDate(ch.at)) + " · <b>" + (ch.correct | 0) + " от " + (ch.answered | 0) + "</b> верни · " +
       '<span class="chg-up-t">▲ ' + plural(ch.up | 0, "умение", "умения") + " нагоре</span> · " +
@@ -5005,7 +5176,9 @@ window.KOREN = window.KOREN || {};
     var tried = (ch.changes || []).filter(function (c) { return (c.from | 0) === 0 && (c.to | 0) === 1; }).length;
     if (tried) html += '<p class="small">' + plural(tried, "ново умение стана", "нови умения станаха") + " „" + esc(levelName(1)) +
       "“: опита ги, но още не ги знаеш. Не ги броим за напредък.</p>";
-    if (!subs.length) html += '<p class="muted">Процентите не се промениха.' + (tried ? "" : " Нивата се местят с едно при всеки отговор, но „Опитано“ още не носи процент.") + "</p>";
+    if (lst.low) html += '<p class="calm-note" role="note">Под 40% верни отговори. Толкова може да излезе и с налучкване, затова нивата не се качиха и няма ✦. Упражни няколко умения и опитай пак.</p>';
+    else if (lst.held) html += '<p class="calm-note" role="note">' + plural(lst.held, "умение", "умения") + (lst.held === 1 ? " чака" : " чакат") + " още едно доказателство: отговори вярно и в друг ден или направи упражнението.</p>";
+    if (!subs.length) html += '<p class="muted">Процентите не се промениха.' + (tried ? "" : "") + "</p>";
     subs.forEach(function (s) {
       var subj = subjectOf(s.subject) || { name: s.subject, icon: "" };
       var cells = ch.cells.filter(function (c) { return c.subject === s.subject; })

@@ -141,9 +141,20 @@ window.KOREN = window.KOREN || {};
     return s;
   }
 
-  // Число от текст: приема запетая или точка, интервали за хиляди, „−“, дроб „a/b“.
+  // Смесено число „1 2/3“ (цяло, интервал, дроб) → [числител, знаменател] на неправилната дроб; друго → null.
+  // „12 000/3“ (три цифри след интервала и по-голямо от знаменателя) е интервал за хиляди, а не смесено число.
+  function mixedParts(v) {
+    var m = /^([-−–+]?)\s*(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(String(v == null ? "" : v).trim());
+    if (!m || +m[4] === 0 || (m[3].length === 3 && (m[3].charAt(0) === "0" || +m[3] >= +m[4]))) return null;
+    var n = +m[2] * +m[4] + +m[3];
+    return [m[1] && m[1] !== "+" ? -n : n, +m[4]];
+  }
+
+  // Число от текст: приема запетая или точка, интервали за хиляди, „−“, дроб „a/b“ и смесено число „1 2/3“.
   function parseNumber(v) {
     if (typeof v === "number") return isFinite(v) ? v : NaN;
+    var mixed = mixedParts(v);
+    if (mixed) return mixed[0] / mixed[1];
     var s = String(v == null ? "" : v).trim().replace(/[\s  ]/g, "").replace(/[−–]/g, "-");
     if (!s) return NaN;
     var frac = /^(-?\d+(?:[.,]\d+)?)\/(-?\d+(?:[.,]\d+)?)$/.exec(s);
@@ -415,6 +426,7 @@ window.KOREN = window.KOREN || {};
     }
     st.checkup = cleanCheckup(obj.checkup);
     st.exams = cleanExams(obj.exams);
+    st.examsOpen = cleanExamsOpen(obj.examsOpen);
     if (Array.isArray(obj.examsSeen)) st.examsSeen = obj.examsSeen.filter(function (x) { return typeof x === "string" && /^paper\.[a-z0-9.-]{1,100}$/.test(x); }).slice(-300);
     if (isObj(obj.placementSeen) && typeof obj.placementSeen.at === "number" && isFinite(obj.placementSeen.at) && Array.isArray(obj.placementSeen.keys)) {
       st.placementSeen = { at: obj.placementSeen.at, keys: obj.placementSeen.keys.filter(function (x) { return typeof x === "string" && /^[a-z0-9]{1,12}$/.test(x); }).slice(-PLACEMENT.seenMax) };
@@ -442,7 +454,7 @@ window.KOREN = window.KOREN || {};
       out.last = {
         at: L.at, before: before,
         branches: (Array.isArray(L.branches) ? L.branches : []).filter(function (x) { return typeof x === "string" && x.length < 120; }).slice(0, 60),
-        requested: toInt(L.requested), total: toInt(L.total), answered: toInt(L.answered), correct: toInt(L.correct), up: toInt(L.up), down: toInt(L.down),
+        requested: toInt(L.requested), total: toInt(L.total), answered: toInt(L.answered), correct: toInt(L.correct), up: toInt(L.up), down: toInt(L.down), low: L.low === true, held: toInt(L.held),
         changes: L.changes.filter(function (x) {
           return isObj(x) && typeof x.skillId === "string" && ANY_SKILL_RE.test(x.skillId) && lvlOk(x.from) && lvlOk(x.to);
         }).slice(0, 500).map(function (x) { return { skillId: x.skillId, from: x.from, to: x.to }; })
@@ -460,6 +472,46 @@ window.KOREN = window.KOREN || {};
       var num = function (v) { v = +v; return isFinite(v) && v >= 0 ? Math.min(v, 100000) : 0; };
       out[id] = { best: num(x.best), bestPoints: num(x.bestPoints), total: num(x.total), maxPoints: num(x.maxPoints),
         last: num(x.last), lastPoints: num(x.lastPoints), at: typeof x.at === "number" ? x.at : 0, times: Math.floor(num(x.times)) };
+      var lt = cleanTry(x.lastTry);
+      if (lt) out[id].lastTry = lt;
+    });
+    return out;
+  }
+  // v0.6.15 (Г-01, Г-02, Г-07): отговорите в един изпит. Пазим само отговорите (не и задачите – те са в data/exams.js):
+  //   examsOpen[paperId] – започнат и недовършен изпит (отделно от упражненията, по един на изпит, EXAM_KEEP_DAYS дни);
+  //   exams[paperId].lastTry – последният завършен опит, за да може да се прегледат грешките по всяко време.
+  //   {at, mode: "learn"|"real", ms, a: [{u: отговор, h?: 1 (подсказка), t?: ms}], cur?, draft?: {номер на задача: отговор}}
+  var EXAM_KEEP_DAYS = 30;
+  function cleanAnswer(u) {
+    if (typeof u === "number") return isFinite(u) && Math.abs(u) < 1e15 ? u : null;
+    if (typeof u === "string") return u.replace(/[\u0000-\u001f]/g, " ").slice(0, 300);
+    if (Array.isArray(u)) return u.filter(function (x) { return typeof x === "number" && x % 1 === 0 && x >= 0 && x < 20; }).slice(0, 20);
+    return null;
+  }
+  function cleanTry(x) {
+    if (!isObj(x) || typeof x.at !== "number" || !isFinite(x.at) || !Array.isArray(x.a) || x.a.length > 200) return null;
+    var out = { at: x.at, mode: x.mode === "real" ? "real" : "learn", ms: Math.max(0, Math.min(+x.ms || 0, 1e9)), a: [] };
+    for (var i = 0; i < x.a.length; i++) {
+      var a = x.a[i];
+      if (!isObj(a)) return null;
+      var o = { u: cleanAnswer(a.u) };
+      if (a.h) o.h = 1;
+      if (+a.t > 0) o.t = Math.min(Math.round(+a.t), 1e8);
+      out.a.push(o);
+    }
+    if (isObj(x.draft)) {
+      out.draft = {};
+      Object.keys(x.draft).slice(0, 200).forEach(function (k) { if (/^\d{1,3}$/.test(k)) out.draft[k] = cleanAnswer(x.draft[k]); });
+      out.cur = Math.max(0, Math.min(Math.floor(+x.cur || 0), 199));
+    }
+    return out;
+  }
+  function cleanExamsOpen(o) {
+    var out = {};
+    if (!isObj(o)) return out;
+    Object.keys(o).slice(0, 100).forEach(function (id) {
+      var t = /^paper\.[a-z0-9.-]{1,100}$/.test(id) ? cleanTry(o[id]) : null;
+      if (t) { if (o[id].repeat) t.repeat = true; out[id] = t; }
     });
     return out;
   }
@@ -1490,7 +1542,8 @@ window.KOREN = window.KOREN || {};
         }
         // Равна дроб („2/12“ = „1/6“), освен ако условието иска съкращаване.
         if (!correct && !/съкрат|несъкратим/i.test(String(ex.prompt || ""))) {
-          var fu = fracOf(u);
+          // Смесено число („1 2/3“ = „5/3“) – освен когато задачата е точно за този запис.
+          var fu = fracOf(u) || (/смесен|неправилн/i.test(String(ex.prompt || "")) ? null : mixedParts(u));
           if (fu) correct = answers.some(function (a) { var fa = fracOf(normalizeText(a)); return fa && fa[0] * fu[1] === fu[0] * fa[1]; });
         }
         break;
@@ -1541,6 +1594,9 @@ window.KOREN = window.KOREN || {};
       var XS = st().examsSeen || (st().examsSeen = []);
       if (XS.indexOf(session.paperId) < 0) { XS.push(session.paperId); if (XS.length > 300) XS.shift(); }
       addActivity(1, res.correct ? 1 : 0, timeMs);
+      // Г-01: недовършеният изпит се пази отделно – друго упражнение не го изтрива.
+      var XO = examsOpen();
+      XO[session.paperId] = { at: now(), mode: session.mode === "real" ? "real" : "learn", ms: 0, repeat: !!session.repeat, a: examAnswers(session) };
       save();
       touchActive(session);
       var evx = { correct: res.correct, session: session.id, exam: session.paperId };
@@ -1590,8 +1646,11 @@ window.KOREN = window.KOREN || {};
     emit("progress", { skillId: item.skillId, correct: res.correct, session: session.id });
     // Игра (16.2): „Успех“ за вярно решена задача. Повторенията играта сама не брои.
     // T05-4: грешен или празен отговор показва верния → играта помни задачата и после не дава ✦ за нея.
-    var g = res.correct ? gameEvent("task-correct", { skillId: item.skillId, key: exKey(item.exercise), usedHint: hinted, noPoints: noPts })
+    // Г-03: в теста за напредъка ✦ за верните задачи идват накрая (checkup-done), а при под 40 % верни не идват.
+    var isCk = session.kind === "checkup";
+    var g = res.correct ? gameEvent("task-correct", { skillId: item.skillId, key: exKey(item.exercise), usedHint: hinted, noPoints: noPts, atEnd: isCk })
       : gameEvent("task-revealed", { skillId: item.skillId, key: exKey(item.exercise) });
+    if (isCk && g && g.reason === "at-end") { session.earned = (session.earned || 0) + 1; touchActive(session); }
     return {
       correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
       explanation: item.exercise.explanation || "",
@@ -1796,6 +1855,16 @@ window.KOREN = window.KOREN || {};
     return Math.round(1000 * Math.max(0.01, Math.min(0.99, p))) / 1000;
   }
 
+  // Г-03: „Владее“ и „Усвоено“ искат доказателство, което не може да е късмет: задачите на умението в сесията
+  // трудно се налучкват (отворен отговор или няколко с избор) ИЛИ има верен отговор без подсказка и в друг ден.
+  // При под LOW_SCORE верни в целия тест (колкото при налучкване) не се вдига нито едно ниво.
+  var MIX_MAX_GUESS = 0.12, LOW_SCORE = 0.4;
+  function otherDayEvidence(s) {
+    var d0 = dayStart(now());
+    return (Array.isArray(s.history) ? s.history : []).some(function (h) { return isObj(h) && h.correct === true && !h.hint && h.t < d0; });
+  }
+  function provenBy(s, guess) { return guess <= MIX_MAX_GUESS || otherDayEvidence(s); }
+
   // Приключва сесията: прилага правилата за нивата. Идемпотентна.
   function finishSession(session) {
     if (!session) return null;
@@ -1820,6 +1889,10 @@ window.KOREN = window.KOREN || {};
       if (a.correct) per[a.skillId].correct++;
       if (a.correct && !a.usedHint) per[a.skillId].good++;   // с подсказка = грешно за нивото
     });
+    // Г-03: тест на раздел или предизвикателство с под 40 % верни – колкото при налучкване.
+    var goodAll = session.answers.filter(function (a) { return a.correct && !a.usedHint; }).length;
+    var lowScore = (kind === "quiz" || kind === "challenge") && (session.items || []).length > 0 && goodAll / session.items.length < LOW_SCORE;
+    var held = 0;                                             // верни умения, чието ниво не се вдигна (още не е доказано)
     var oldLevels = {};                                       // за result.unlocked
     var changes = [], attempted = [], sessionPoints = 0;
     var plc = { tested: [], raised: [], inferred: [], failed: [], unproven: [] }, rt = { passed: [], failed: [] };
@@ -1875,7 +1948,11 @@ window.KOREN = window.KOREN || {};
       } else if (allGood) {
         // Смесен преглед, всичко вярно: Владее → Усвоено; по-ниските се качват с едно (мин. Запознат).
         lv = old >= 3 ? 4 : old === 2 ? 3 : 2;
-        scheduleSuccess(s);
+        // Г-03: една позната задача с избор не доказва умението, а тест с под 40 % верни не вдига нива.
+        if (lowScore) lv = old;
+        else if (lv > old && lv >= 3 && !provenBy(s, gch[id] == null ? 1 : gch[id])) { lv = old; held++; }
+        if (lv === old && old < 1) lv = 1;
+        if (lv >= 2) scheduleSuccess(s);
       } else {
         // Смесен преглед, има грешка: сваля с едно ниво, не под „Опитано“.
         lv = Math.max(1, old - 1);
@@ -1965,6 +2042,8 @@ window.KOREN = window.KOREN || {};
       session.result.inferred = plc.inferred.map(function (c) { return c.skillId; });
     }
     if (kind === "retest" || kind === "review") session.result.retest = rt;
+    if (lowScore && correct) session.result.lowScore = true;
+    if (held) session.result.held = held;
     save();
     changes.forEach(function (c) { if (c.newLevel > c.oldLevel && !c.inferred) emit("levelup", c); });
     emit("progress", { session: session.id, finished: true });
@@ -2279,6 +2358,8 @@ window.KOREN = window.KOREN || {};
     var streak = 0, t = now();
     if (!(act[dateKey(t)] && act[dateKey(t)].attempts)) t -= DAY;
     while (act[dateKey(t)] && act[dateKey(t)].attempts) { streak++; t -= DAY; }
+    // М-08: едно число навсякъде – поредицата от играта (с до 2 почивни дни в седмицата), както в Албума.
+    if (K.game && typeof K.game.streakDays === "function") { try { streak = Math.max(0, K.game.streakDays() | 0); } catch (e) { /* без игра – простото броене */ } }
     return { points: st().points, streakDays: streak, activeDays: active, attempts: attempts, correct: correct, minutes: Math.round(ms / 60000) };
   }
 
@@ -2471,7 +2552,7 @@ window.KOREN = window.KOREN || {};
   ];
   var BRANCH_KIND = {};
   BRANCH_KINDS.forEach(function (k, i) { k.rank = i; BRANCH_KIND[k.id] = k; });
-  var BRANCH_FIELDS = { id: 1, kind: 1, title: 1, summary: 1, icon: 1, parent: 1, skills: 1, select: 1, link: 1, note: 1, order: 1 };
+  var BRANCH_FIELDS = { id: 1, kind: 1, title: 1, summary: 1, icon: 1, parent: 1, skills: 1, select: 1, link: 1, note: 1, missing: 1, order: 1 };
   var SELECT_FIELDS = { subjects: 1, grades: 1, units: 1, idPrefix: 1 };
   var BRANCH_ID_RE = /^(pkg|exam|theme|std)(\.[a-z0-9][a-z0-9-]*)+$|^exp(\.[a-z0-9][a-z0-9-]*)*$/;
 
@@ -2558,6 +2639,7 @@ window.KOREN = window.KOREN || {};
         icon: typeof raw.icon === "string" ? raw.icon.slice(0, 8) : "",
         parent: typeof raw.parent === "string" ? raw.parent : null,
         note: typeof raw.note === "string" ? raw.note : "",
+        missing: typeof raw.missing === "string" ? raw.missing : "",   // какво още няма тук (А-07)
         order: typeof raw.order === "number" && isFinite(raw.order) ? raw.order : 1000 + i
       };
       if (isObj(raw.link) && typeof raw.link.url === "string" && /^https:\/\/[^\s"'<>]+$/.test(raw.link.url)) {
@@ -2790,7 +2872,7 @@ window.KOREN = window.KOREN || {};
       if (typeof b.title !== "string" || !b.title.trim()) E(id, "липсва title");
       if (b.summary == null || b.summary === "") W(id, "липсва summary (едно изречение)");
       else if (typeof b.summary !== "string") E(id, "summary трябва да е текст");
-      ["title", "summary", "note"].forEach(function (f) {
+      ["title", "summary", "note", "missing"].forEach(function (f) {
         if (typeof b[f] !== "string") return;
         if (/[<>]/.test(b[f])) E(id, f + ": без HTML (обикновен текст)");
         if (/прогноз/i.test(b[f])) E(id, f + ": без „прогноза“ за оценка (раздел 14.2)");
@@ -2987,7 +3069,11 @@ window.KOREN = window.KOREN || {};
       // T04-5: задачите по номер („17А“ и „17Б“ са една задача 17) – за текста „Тук са N задачи“.
       numberCount: Object.keys(tasks.reduce(function (o, t) { var m = /^(\d+)/.exec(String(t.n).trim()); o[m ? m[1] : String(t.n)] = 1; return o; }, {})).length,
       taskCount: tasks.length, maxPoints: tasks.reduce(function (a, t) { return a + taskPoints(t); }, 0),
-      branchId: paperBranchId(p), result: st().exams[p.id] ? clone(st().exams[p.id]) : null
+      branchId: paperBranchId(p), result: st().exams[p.id] ? clone(st().exams[p.id]) : null,
+      officialMaxPoints: +p.officialMaxPoints > 0 ? +p.officialMaxPoints : null,
+      // А-10: всички пропуснати задачи с причината и точките (от data/exams.js).
+      omitted: (Array.isArray(p.omitted) ? p.omitted : []).map(function (x) { return { n: String(x[0]), why: String(x[1]), points: +x[2] || 0 }; }),
+      partMinutes: Array.isArray(p.partMinutes) ? p.partMinutes.slice() : null, open: examOpen(p.id)
     };
     if (withTasks) o.tasks = tasks.map(function (t) {
       return { n: String(t.n), skillId: typeof t.skill === "string" && getSkill(t.skill) ? t.skill : null, points: taskPoints(t), exercise: clone(t.exercise) };
@@ -3008,6 +3094,73 @@ window.KOREN = window.KOREN || {};
     var p = xx().paperById["paper." + m[1] + "." + m[2] + "." + m[3]];
     return p ? p.id : null;
   }
+  function examsOpen() { var S = st(); if (!isObj(S.examsOpen)) S.examsOpen = {}; return S.examsOpen; }
+  function examAnswers(session) {
+    return session.answers.map(function (a) {
+      var o = { u: cleanAnswer(a.userAnswer) };
+      if (a.usedHint) o.h = 1;
+      if (a.timeMs > 0) o.t = Math.round(a.timeMs);
+      return o;
+    });
+  }
+  // examOpen(paperId?) → {paperId, done, total, at, mode} за започнат и недовършен изпит, иначе null.
+  // Без paperId → списък на всички, най-новият първи.
+  function examOpen(paperId) {
+    if (paperId == null) return Object.keys(examsOpen()).map(examOpen).filter(Boolean).sort(function (a, b) { return b.at - a.at; });
+    var x = examsOpen()[paperId], p = xx().paperById[paperId];
+    if (!x || !p || now() - x.at > EXAM_KEEP_DAYS * DAY || x.at > now() + DAY) return null;
+    var total = p.tasks.filter(usableTask).length;
+    var done = x.draft ? Object.keys(x.draft).filter(function (k) { return +k < total && !isEmptyAnswer(x.draft[k]); }).length : x.a.length;
+    if (!done || x.a.length > total) return null;
+    return { paperId: paperId, done: done, total: total, at: x.at, mode: x.mode };
+  }
+  // resumeExam(paperId) → сесията, продължена от записаните отговори (проверени наново по ключа), или null.
+  function resumeExam(paperId) {
+    var o = examOpen(paperId), x = examsOpen()[paperId];
+    if (!o) return null;
+    var ses = startExam(paperId, { mode: x.mode });
+    if (!ses) return null;
+    ses.repeat = x.repeat === true;
+    ses.startedAt = x.at;
+    fillExam(ses, x.a);
+    if (x.draft) { ses.draft = clone(x.draft); ses.draftCur = Math.min(x.cur || 0, ses.items.length - 1); ses.draftMs = x.ms || 0; }
+    return ses;
+  }
+  function fillExam(ses, a) {
+    a.slice(0, ses.items.length).forEach(function (r, i) {
+      var it = ses.items[i];
+      ses.answers.push({ skillId: it.skillId, n: it.n, correct: checkAnswer(it.exercise, r.u).correct, usedHint: !!r.h, timeMs: r.t || 0, userAnswer: r.u, empty: isEmptyAnswer(r.u) });
+    });
+    ses.index = ses.answers.length;
+  }
+  // Режим „като на изпита“: чернова на отговорите до предаването. {номер на задача от 0: отговор}, cur – къде е, ms – изминало време.
+  function saveExamDraft(session, draft, cur, ms) {
+    if (!session || session.kind !== "exam" || session.finished) return false;
+    examsOpen()[session.paperId] = { at: now(), mode: "real", ms: Math.max(0, Math.round(+ms || 0)), repeat: !!session.repeat, a: [],
+      cur: Math.max(0, Math.floor(+cur || 0)), draft: clone(draft || {}) };
+    save();
+    return true;
+  }
+  function dropExam(paperId) { if (examsOpen()[paperId]) { delete examsOpen()[paperId]; save(); return true; } return false; }
+  // examLast(paperId) → последният завършен опит {at, mode, ms, correct, total, points, maxPoints, tasks:[… + given, exercise]} или null.
+  function examLast(paperId) {
+    var rec = st().exams[paperId], x = rec && rec.lastTry;
+    if (!x) return null;
+    var ses = startExam(paperId);
+    if (!ses || x.a.length > ses.items.length) return null;
+    fillExam(ses, x.a);
+    var tasks = examTasks(ses);
+    return { paperId: paperId, at: x.at, mode: x.mode, ms: x.ms, correct: tasks.filter(function (t) { return t.correct; }).length, total: tasks.length,
+      answered: ses.answers.length, examPoints: sumPts(tasks, true), maxPoints: sumPts(tasks, false), tasks: tasks, session: ses };
+  }
+  function sumPts(tasks, onlyOk) { return Math.round(100 * tasks.reduce(function (a, t) { return a + (!onlyOk || t.correct ? t.points : 0); }, 0)) / 100; }
+  function examTasks(session) {
+    return session.items.map(function (it, i) {
+      var a = session.answers[i];
+      return { n: it.n, skillId: it.skillId, points: it.points, answered: !!a, correct: !!(a && a.correct), empty: a ? !!a.empty : true,
+        usedHint: !!(a && a.usedHint), expected: checkAnswer(it.exercise, null).expected };
+    });
+  }
   // Сесия „изпит“: задачите дословно и по реда в изпита, с официалния отговор. Нивата не се пипат.
   function startExam(paperId, opts) {
     var p = xx().paperById[paperId];
@@ -3020,14 +3173,10 @@ window.KOREN = window.KOREN || {};
     });
     // T05-1: изпит, чийто ключ вече е бил показан (решаван или започнат преди), не дава ✦ и не брои задачи за наградата.
     var seenX = !!st().exams[p.id] || (st().examsSeen || []).indexOf(p.id) >= 0;
-    return newSession("exam", { paperId: p.id, exam: p.exam, title: plainText(p.title, 300), repeat: seenX }, items, seed);
+    return newSession("exam", { paperId: p.id, exam: p.exam, title: plainText(p.title, 300), repeat: seenX, mode: opts && opts.mode === "real" ? "real" : "learn" }, items, seed);
   }
   function finishExam(session) {
-    var tasks = session.items.map(function (it, i) {
-      var a = session.answers[i];
-      return { n: it.n, skillId: it.skillId, points: it.points, answered: !!a, correct: !!(a && a.correct), empty: a ? !!a.empty : true,
-        usedHint: !!(a && a.usedHint), expected: checkAnswer(it.exercise, null).expected };
-    });
+    var tasks = examTasks(session);
     var correct = tasks.filter(function (t) { return t.correct; }).length, total = session.items.length;
     var pts = tasks.reduce(function (a, t) { return a + (t.correct ? t.points : 0); }, 0);
     var maxPts = tasks.reduce(function (a, t) { return a + t.points; }, 0);
@@ -3037,12 +3186,15 @@ window.KOREN = window.KOREN || {};
     var rec = E0 || { best: 0, bestPoints: 0, total: total, maxPoints: maxPts, last: 0, lastPoints: 0, at: 0, times: 0 };
     rec.best = Math.max(rec.best, correct); rec.bestPoints = Math.max(rec.bestPoints, pts);
     rec.total = total; rec.maxPoints = maxPts; rec.last = correct; rec.lastPoints = pts; rec.at = now(); rec.times = (rec.times || 0) + 1;
+    var spent = +session.spentMs > 0 ? +session.spentMs : reported;
+    rec.lastTry = { at: now(), mode: session.mode === "real" ? "real" : "learn", ms: Math.round(spent), a: examAnswers(session) };
+    delete examsOpen()[session.paperId];
     st().exams[session.paperId] = rec;
     session.finished = true;
     session.result = {
       kind: "exam", paperId: session.paperId, score: total ? Math.round(100 * correct / total) : 0,
       correct: correct, total: total, answered: session.answers.length,
-      examPoints: Math.round(pts * 100) / 100, maxPoints: Math.round(maxPts * 100) / 100, first: first, best: rec.best, repeat: !!session.repeat,
+      examPoints: Math.round(pts * 100) / 100, maxPoints: Math.round(maxPts * 100) / 100, first: first, best: rec.best, repeat: !!session.repeat, mode: rec.lastTry.mode, ms: rec.lastTry.ms,
       tasks: tasks, points: 0, changes: [], attempted: [], unlocked: []
     };
     save();
@@ -3116,14 +3268,24 @@ window.KOREN = window.KOREN || {};
   }
   // Верен отговор (без подсказка): +1 ниво („Не е започнато“ и „Опитано“ → „Запознат“). Грешен: −1 ниво (не под „Опитано“).
   // Верен с подсказка: без промяна. Енергийни точки — само за задачи, нерешавани в предишен тест; без точки за ново ниво.
+  // Г-03: „Владее“ и „Усвоено“ – само с отворен отговор или с верен отговор и в друг ден (provenBy);
+  // при под 40 % верни нищо не се вдига и няма ✦ (last.low). held – верни умения, чието ниво остана същото.
   function finishCheckup(session) {
-    var changes = [], attempted = [], up = 0, down = 0, seen = {};
+    var changes = [], attempted = [], up = 0, down = 0, held = 0, seen = {};
+    var good = session.answers.filter(function (a) { return a.correct && !a.usedHint; }).length;
+    var low = session.items.length > 0 && good / session.items.length < LOW_SCORE;
+    var guessOf = {};
+    session.items.forEach(function (it) { guessOf[it.skillId] = guessProb(it.exercise); });
     session.answers.forEach(function (a) {
       var id = a.skillId;
       if (seen[id]) return;
       seen[id] = 1;
       var s = skillState(id, true), old = s.level, lv;
-      if (a.correct && !a.usedHint) lv = old <= 1 ? 2 : Math.min(4, old + 1);
+      if (a.correct && !a.usedHint) {
+        lv = old <= 1 ? 2 : Math.min(4, old + 1);
+        if (low) lv = Math.max(old, 1);
+        else if (lv > old && lv >= 3 && !provenBy(s, guessOf[id])) { lv = old; held++; }
+      }
       else if (!a.correct) lv = old <= 1 ? 1 : old - 1;
       else lv = Math.max(old, 1);
       s.level = lv; s.inferred = false;
@@ -3138,7 +3300,8 @@ window.KOREN = window.KOREN || {};
           s.nextReview = lv >= 2 ? dayStart(now() + INTERVALS[0] * DAY) : null;
         }
         logDrop(id, old, lv, "checkup");
-      } else if (lv > old) logUp(id, old, lv, "checkup");
+      }
+      if (lv > old) logUp(id, old, lv, "checkup");
       if (lv === old) return;
       if (old === 0 && lv === 1) { attempted.push(id); return; }
       changes.push({ skillId: id, oldLevel: old, newLevel: lv, pointsDelta: 0 });
@@ -3149,7 +3312,7 @@ window.KOREN = window.KOREN || {};
     if (!reported && session.answers.length) addActivity(0, 0, now() - session.startedAt);
     var last = {
       at: now(), branches: (session.branches || []).slice(0, 60), requested: session.requested || session.items.length,
-      total: session.items.length, answered: session.answers.length, correct: correct, up: up, down: down,
+      total: session.items.length, answered: session.answers.length, correct: correct, up: up, down: down, low: low, held: held,
       before: session.snapshot || {},
       changes: changes.map(function (c) { return { skillId: c.skillId, from: c.oldLevel, to: c.newLevel }; })
         .concat(attempted.map(function (id) { return { skillId: id, from: 0, to: 1 }; }))
@@ -3159,13 +3322,14 @@ window.KOREN = window.KOREN || {};
     session.result = {
       kind: "checkup", score: session.items.length ? Math.round(100 * correct / session.items.length) : 0,
       correct: correct, total: session.items.length, answered: session.answers.length,
-      points: session.points || 0, changes: changes, attempted: attempted, unlocked: [], up: up, down: down
+      points: session.points || 0, changes: changes, attempted: attempted, unlocked: [], up: up, down: down, low: low, held: held
     };
     save();
     changes.forEach(function (c) { if (c.newLevel > c.oldLevel) emit("levelup", c); });
     emit("progress", { session: session.id, finished: true, checkup: true });
     if (session.answers.length) {
-      session.result.game = gameEvent("checkup-done", { total: session.answers.length, correct: correct, up: up, down: down,
+      session.result.game = gameEvent("checkup-done", { total: session.answers.length, correct: correct, up: up, down: down, low: low,
+        earned: low ? 0 : Math.min(session.earned || 0, correct),
         answered: session.answers.filter(function (a) { return !a.empty; }).length });
     }
     return session.result;
@@ -3336,7 +3500,8 @@ window.KOREN = window.KOREN || {};
     validateBranches: validateBranches,
     // v0.6: изпити (16.1), видеа и статии (15.2), 3D преживявания (15.3), тест за напредъка (15.4)
     EXAM_TITLES: clone(EXAM_TITLES), CHECKUP: clone(CHECKUP),
-    examPapers: examPapers, examPaper: examPaper, startExam: startExam, paperOfBranch: paperOfBranch,
+    examPapers: examPapers, examPaper: examPaper, startExam: startExam, examOpen: examOpen, resumeExam: resumeExam, saveExamDraft: saveExamDraft,
+    dropExam: dropExam, examLast: examLast, paperOfBranch: paperOfBranch,
     resourcesFor: resourcesFor,
     experiences: experiences, experience: experience, experiencesFor: experiencesFor, openExperience: openExperience,
     keepSession: keepSession, resumeSession: resumeSession, forgetSession: forgetSession,
