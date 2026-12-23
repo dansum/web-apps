@@ -11,6 +11,7 @@
 „§ 5. В Изборния кодекс (обн., ДВ, …) се правят следните изменения“ в други закони, обнародвани
 след приемането и преди отмяната. Указанията им се прилагат напред към приетия текст (consolidate.py).
 """
+import csv
 import datetime
 import json
 import os
@@ -28,6 +29,9 @@ ACTS = {
     'kodeks-2011-dv009-10005': ('9/2011', '19/2014'),
     'kodeks-2014-dv019-82965': ('19/2014', None),
     'kodeks-2015-dv102-15535': ('102/2015', None),
+    'zakon-2005-dv099-1115': ('99/2005', None),
+    'zakon-2006-dv095-2858': ('95/2006', None),
+    'zakon-2015-dv079-15077': ('79/2015', None),
 }
 
 
@@ -64,7 +68,15 @@ def dates_known(lex, data, idx):
     for it in idx['acts']:
         for e in json.load(open(os.path.join(data, it['slug'] + '.json'), encoding='utf-8'))['amend']:
             if e.get('date'):
-                out[e['dv']] = e['date']
+                out.setdefault(e['dv'], e['date'])
+    p = os.path.join(lex, 'data', 'laws.csv')  # the dates of publication in the record itself: the first source
+    pub = {}
+    for r in csv.DictReader(open(p, encoding='utf-8')) if os.path.exists(p) else []:
+        m = re.search(r'(\d{4})-dv0*(\d+)-', r['key'])
+        if m and re.match(r'\d{4}-\d\d-\d\d$', r['published']) and r['published'][:4] == m[1]:
+            pub.setdefault(f'{m[2]}/{m[1]}', {}).setdefault(r['published'], []).append(1)
+    for dv, v in pub.items():
+        out[dv] = max(v, key=lambda d: len(v[d]))
     return out
 
 
@@ -84,7 +96,7 @@ def from_force(act, known_from):
 
 def find(gen, lo, hi, issues):
     """[(ДВ, [(act, excerpt)])]: the acts that amend `gen` in the issues between lo and hi."""
-    par = re.compile(r'^§\s*\d+[а-я]?\.\s*(?:\([^)]*\)\s*)?(?:В|Във)\s+' + re.escape(gen) + r'\s*(?:\(|се\s|,|чл\.|ал\.)', re.M)
+    par = re.compile(r'^§\s*\d+[а-я]?\.\s*(?:\([^)]*\)\s*)?(?:В|Във)\s+(?:(?:чл|ал|т|§)[^"„“\n]{0,90}?\s(?:от|на)\s+)?' + re.escape(gen) + r'\s*(?:\(|се\s|,|чл\.|ал\.)', re.M)
     out = []
     for dv in sorted(issues, key=order):
         if not order(lo) < order(dv) or hi and not order(dv) < order(hi):
@@ -92,10 +104,10 @@ def find(gen, lo, hi, issues):
         got, seen = [], set()
         for a in issues[dv]:
             tx = B.amender_text(a['path'])
-            if gen not in tx:
+            if not B.names_act(tx, gen):
                 continue
             zid = bool(gen in a['title'] and re.match(r'^Закон за (изменение|допълнение)', a['title']))
-            if not zid and not par.search(tx):
+            if not zid and not par.search(tx) and gen in tx:
                 continue
             ex = B.excerpt_for(tx, gen, zid)
             if ex and ex not in seen:  # the record keeps some acts twice
@@ -124,12 +136,12 @@ def why_missing(gen, dv, found, issues):
         for _, ex, _ in got:
             m = re.search(r'Решение № (\d+) на Конституционния съд от (\d{4}) г\. ?[-–] ?бр\. ' + n + ' от ' + y, ex)
             if m:
-                return (f'Решение № {m.group(1)} на Конституционния съд от {m.group(2)} г. Текстът му не е намерен в записа. '
-                        'Затова не е отразено в текста на кодекса.')
+                return (f'Решение № {m.group(1)} на Конституционния съд от {m.group(2)} г. Текстът му не е намерен в източника. '
+                        'Затова не е отразено в текста.')
     for a in issues.get(dv, []):
         if re.search(r'В Закона за (?:изменение|допълнение|изменение и допълнение) на ' + re.escape(gen), B.amender_text(a['path'])):
-            return 'Променени са преходните разпоредби на по-ранен изменящ закон, а не самият кодекс.'
-    return 'Посочено е в по-късен изменящ закон. Самото изменение не е намерено в записа и не е отразено в текста на кодекса.'
+            return 'Променени са преходните разпоредби на по-ранен изменящ закон, а не самият акт.'
+    return 'Посочено е в по-късен изменящ закон. Самото изменение не е намерено в източника и не е отразено в текста.'
 
 
 def main():
@@ -147,6 +159,7 @@ def main():
         fn = os.path.join(data, it['slug'] + '.json')
         a = json.load(open(fn, encoding='utf-8'))
         amend = [{'what': 'обн.', 'dv': lo, 'date': published(lex, a['path']) or known.get(lo), 'touched': []}]
+        B.BORN[a['gen']] = lo
         fnd = find(a['gen'], lo, hi, issues)
         have = {dv for dv, _ in fnd}
         miss = [dv for dv in cited(a['gen'], fnd) if dv not in have and order(lo) < order(dv) and (not hi or order(dv) < order(hi))]
@@ -175,7 +188,7 @@ def main():
             e['touched'] = ks
             if not e.get('by'):
                 continue
-            e['sum'] = B.summary(e, e['ops'], ks).replace(' според бележките в текста', '')
+            e['sum'] = B.summary(e, e['ops'], ks)
             if not ks:
                 e['sum'] = 'Променени са преходните разпоредби на по-ранен изменящ закон.' if e['ops'] else ''
             bad = [o for o in r['ev_glob'][i] if o['k'] == 'unparsed_global']
@@ -188,8 +201,8 @@ def main():
         out = C.to_json(a, r)
         hf = os.path.join(data, it['slug'] + '.hist.json')
         json.dump(out, open(hf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-        last = max((e for e in amend if e['date']), key=lambda e: e['date'])
-        it.update({'amend': len(amend), 'found': sum(1 for e in amend if e.get('by')), 'kb': os.path.getsize(fn) // 1024,
+        last = amend[-1]
+        it.update({'amend': len(amend) - 1, 'found': sum(1 for e in amend if e.get('by')), 'kb': os.path.getsize(fn) // 1024,
                    'hist': os.path.getsize(hf) // 1024, 'enacted': 1,
                    'last': {k: last[k] for k in ('date', 'dv', 'sum') if k in last}})
         if hi:
@@ -200,10 +213,10 @@ def main():
     recent = []
     for it in idx['acts']:
         for e in json.load(open(os.path.join(data, it['slug'] + '.json'), encoding='utf-8'))['amend']:
-            if e.get('date') and e.get('sum'):
-                recent.append({'slug': it['slug'], 'title': it['title'], 'date': e['date'], 'dv': e['dv'],
+            if e.get('sum'):
+                recent.append({'slug': it['slug'], 'title': it['title'], 'date': e.get('date'), 'dv': e['dv'],
                                'sum': e['sum'], 'by': e.get('by', {}).get('title')})
-    recent.sort(key=lambda r: r['date'], reverse=True)
+    recent.sort(key=lambda r: order(r['dv']), reverse=True)
     idx['recent'] = recent[:40]
     json.dump(idx, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
