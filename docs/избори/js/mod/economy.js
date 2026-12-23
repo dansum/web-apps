@@ -1,0 +1,168 @@
+/* Икономика: какво очаква пазарът след 5, 10 и 20 години според думите на партиите. Без DOM.
+   Всяко обещание е „лост“ с ефекти по години. Лостовете се събират, после се смятат дълг, лихва, растеж и инфлация година по година.
+   Изходни числа: Европейска комисия, есенна прогноза, 17.11.2026 (растеж, инфлация, дефицит, държавен дълг до 2028 г.); БНБ, септември 2026 (брутен външен дълг 56% от БВП, 71,8 млрд. €).
+   След 2028 г. базовата линия и силата на лостовете са допускания на играта, не прогноза на институция. */
+(function () {
+'use strict';
+var X = G.Economy = {}, N = 20, GDP = 1280 /* 1% от БВП в млн. € */, cl = G.clamp, r1 = function (n) { return Math.round(n * 10) / 10; }, r2 = function (n) { return Math.round(n * 100) / 100; };
+X.N = N; X.HORIZONS = [5, 10, 20]; X.MAG = 'Фарватер'; X.BASE_YEAR = 2026;
+/* low: по-ниското е по-добре; step: най-малката промяна, която си струва да се покаже */
+X.INDS = [
+  { id: 'growth', name: 'Икономически растеж', unit: '%', icon: 'chart-line', d: 1, step: .1, about: 'Реален ръст на БВП за годината.' },
+  { id: 'infl', name: 'Инфлация', unit: '%', icon: 'coins', d: 1, low: true, step: .1, about: 'С колко поскъпва животът за година.' },
+  { id: 'ext', name: 'Външен дълг', unit: '% от БВП', icon: 'globe', d: 0, low: true, step: 1, about: 'Всичко, което държавата, банките и фирмите дължат на чужбина.' },
+  { id: 'debt', name: 'Държавен дълг', unit: '% от БВП', icon: 'landmark', d: 0, low: true, step: 1, about: 'Само дългът на държавата, към местни и чужди кредитори.' },
+  { id: 'bal', name: 'Бюджетен баланс', unit: '% от БВП', icon: 'wallet', d: 1, step: .2, about: 'Приходи минус разходи. Минусът се покрива с нов дълг.' },
+  { id: 'yield', name: 'Лихва по държавния дълг', unit: '%', icon: 'percent', d: 1, low: true, step: .1, about: 'Колко искат инвеститорите, за да заемат за десет години.' },
+  { id: 'inc', name: 'Реален доход на човек', unit: 'при 2026 г. = 100', icon: 'hand-coins', d: 0, step: 1, about: 'Какво може да си купи средният човек.' }
+];
+X.ind = function (id) { return G.byId(X.INDS, id); };
+
+/* ---- Лостове ----
+   b: % от БВП на година (минус = харчи); m: каква част от харча стига до търсенето; pot: [п.п. растеж, от година, до пълна сила, до кога];
+   pi: [п.п. инфлация първите години, до година, после]; risk: п.п. лихва; ext: % от БВП годишно */
+var ISS = {
+  tax: { lo: { m: .3, pot: [-.07, 1, 4, 99], risk: -.03, why: 'Богатите плащат повече, част от инвестициите се отлагат.' }, hi: { m: .35, pot: [.09, 1, 4, 99], risk: .05, why: 'Ниските данъци привличат фирми, но не се плащат сами.' } },
+  welfare: { lo: { m: .5, pot: [.03, 3, 8, 99], risk: -.07, why: 'Строгият бюджет охлажда потреблението и успокоява кредиторите.' }, hi: { m: .55, pot: [-.05, 3, 10, 99], pi: [.12, 4, .02], risk: .06, ext: .08, why: 'Пенсиите се харчат веднага, половината за вносни стоки.' } },
+  health: { lo: { m: .3, pot: [-.02, 6, 15, 99], pi: [.05, 5, .03], why: 'Частните услуги пестят на бюджета и поскъпват за хората.' }, hi: { m: .45, pot: [.05, 6, 14, 99], why: 'По-здравите хора работят по-дълго. Личи след десетилетие.' } },
+  edu: { lo: { m: .3, pot: [.04, 7, 15, 99], why: 'Конкуренцията вдига едни училища и оставя други.' }, hi: { m: .5, pot: [.19, 6, 15, 99], why: 'Най-бавната и най-добрата инвестиция: първите ученици стават работници след десет години.' } },
+  order: { lo: { m: .2, pot: [.01, 2, 6, 99], why: 'Малка икономия, малък ефект.' }, hi: { m: .3, pot: [.01, 3, 8, 99], why: 'Повече заплати в сектора, почти без следа в растежа.' } },
+  justice: { lo: { m: 0, risk: .03, why: 'Нищо не се чупи и нищо не се поправя.' }, hi: { m: 0, pot: [.14, 3, 9, 99], risk: -.12, ext: -.05, why: 'Инвеститорът плаща за предвидим съд. Лихвата пада преди растежа да дойде.' } },
+  local: { lo: { m: .3, pot: [.06, 2, 6, 14], why: 'Големите градове дърпат икономиката, докато има кой да дойде в тях.' }, hi: { m: .6, pot: [.07, 4, 10, 99], pi: [.04, 4, 0], why: 'Пътищата и водата връщат парите си бавно и само ако са на правилното място.' } },
+  green: { lo: { m: .3, pot: [-.05, 6, 12, 99], pi: [-.12, 5, .14], risk: .03, ext: .06, why: 'Токът е евтин, докато въглеродните цени не го настигнат.' }, hi: { m: .5, pot: [.08, 6, 12, 99], pi: [.16, 6, -.1], ext: .1, why: 'Първо скъпи машини от чужбина, после по-малко внос на газ.' } },
+  europe: { lo: { m: 0, pot: [-.13, 2, 7, 99], risk: .16, ext: .1, pi: [.06, 6, .04], why: 'Инвеститорите добавят надценка за несигурност.' }, hi: { m: .3, pot: [.09, 3, 8, 99], risk: -.08, why: 'Повече европейски пари и по-евтин заем.' } },
+  digital: { lo: { m: .4, pot: [-.05, 3, 9, 99], why: 'Работните места остават. Опашките също.' }, hi: { m: .3, pot: [.09, 2, 8, 99], risk: -.03, why: 'Часовете пред гишето се връщат в икономиката.' } }
+};
+var PL = {
+  pension: { m: .6, pot: [-.03, 4, 10, 99], pi: [.12, 4, .02], risk: .04, ext: .08 }, teachers: { m: .5, pot: [.09, 7, 15, 99], pi: [.04, 3, 0] }, kinder: { m: .55, pot: [.12, 3, 8, 99] },
+  hospital: { m: .5, pot: [.03, 7, 14, 99], pi: [.03, 3, 0] }, taxpeace: { m: .3, pot: [.05, 1, 4, 99], risk: .07 }, phone: { m: .2, pot: [.07, 2, 6, 99] },
+  audit: { m: 0, pot: [.07, 2, 7, 99], risk: -.09 }, homes: { m: .6, pot: [.05, 3, 8, 99], pi: [-.04, 8, -.02], ext: .04 }
+};
+var CV = { grey: { m: .2, pot: [.03, 3, 8, 99] }, staff: { m: .45, pot: [.03, 3, 8, 99] }, excise: { m: .35, pi: [.18, 2, 0] }, capex: { m: .65, pot: [-.12, 2, 7, 99] }, debt: { m: 0, risk: .12, ext: .15 } };
+function ramp(a, t) { if (!a) return 0; return t < a[1] ? 0 : t > a[3] ? Math.max(0, a[0] * (1 - (t - a[3]) / 4)) : a[0] * Math.min(1, (t - a[1] + 1) / (a[2] - a[1] + 1)); }
+function blank() { var o = {}; ['b', 'dem', 'pot', 'pi', 'risk', 'ext'].forEach(function (k) { o[k] = []; for (var t = 0; t <= N; t++) o[k][t] = 0; }); return o; }
+var PULSE = [0, .7, .5, .1, -.15, -.15]; /* търсенето идва бързо и после си взима част обратно */
+function add(v, l, q, b) { for (var t = 1; t <= N; t++) { var on = Math.min(1, t * .5), bb = (b || 0) * q * on; v.b[t] += bb; v.dem[t] += -(b || 0) * q * (l.m || 0) * (PULSE[t] || 0); v.pot[t] += ramp(l.pot, t) * q; if (l.pi) v.pi[t] += (t <= l.pi[1] ? l.pi[0] : l.pi[2]) * q; v.risk[t] += (l.risk || 0) * q; v.ext[t] += (l.ext || 0) * q; } return v; }
+
+function D(S) { return G.m(S, 'econ', { words: {}, spot: [], rv: {}, issues: [], pub: null, aff: {}, last: 0, next: 4, start: null, year: X.BASE_YEAR, mpub: null }); }
+X.data = D;
+/* Всички лостове на партия: [{kind,id,name,q,l,b,why}] */
+X.levers = function (S, pid, over) {
+  var d = D(S), P = S.parties[pid], o = [], md = pid === 'me' && G.Media ? G.Media.data(S) : null, iss = Object.assign({}, P.issues, over && over.issues);
+  G.ISSUE_IDS.forEach(function (i) { var v = iss[i] + (pid === 'me' ? cl(d.words[i] || 0, -1, 1) * .5 : 0); if (Math.abs(v) < .05) return; var s = v < 0 ? 'lo' : 'hi', l = ISS[i][s];
+    o.push({ kind: 'issue', id: i, name: G.byId(G.ISSUES, i).name + ': ' + G.byId(G.ISSUES, i)[s], icon: G.byId(G.ISSUES, i).icon, q: Math.abs(v), l: l, b: G.Media.issueCost(i, s === 'lo' ? -1 : 1) / GDP, why: l.why }); });
+  ((over && over.pledges) || (md ? md.pledges.map(function (p) { return p.id; }) : (d.rv[pid] || []))).forEach(function (id) { var p = G.Media.pledge(id); o.push({ kind: 'pledge', id: id, name: p.name, icon: p.icon, q: 1, l: PL[id], b: -p.cost / GDP }); });
+  ((over && over.covers) || (md ? md.covers : [])).forEach(function (id) { var c = G.byId(G.Media.COVERS, id); o.push({ kind: 'cover', id: id, name: c.name, icon: c.icon, q: 1, l: CV[id], b: c.debt ? 0 : c.v * (c.real || 1) / GDP }); });
+  if (pid === 'me') d.spot.forEach(function (x) { o.push({ kind: 'word', id: x.id, name: x.name, icon: 'message-square', q: 1, l: x.l, b: x.l.b || 0 }); });
+  return o;
+};
+function vec(ls, k) { var v = blank(); ls.forEach(function (x) { add(v, x.l, x.q * (k || 1), x.b); }); return v; }
+
+/* ---- Базова линия и смятане ---- */
+var G0 = [2.7, 2.1, 2.3], P0 = [4.6, 3.9, 3.3], B0 = [-4.1, -3.1, -3.8];
+function base0(t) { return { g: t < 3 ? G0[t] : 2.3 - (t - 2) / 18, p: t < 3 ? P0[t] : t < 6 ? 3.3 - (t - 2) * .27 : 2.45 - (t - 5) * .015, prim: t < 3 ? B0[t] : t < 8 ? -3.8 + (t - 2) * .4 : -1.4 - (t - 8) * .03 }; }
+function run(S, v, ref) {
+  var st = D(S).start || {}, o = { growth: [], infl: [], ext: [], debt: [], bal: [], yield: [], inc: [], gdp: [] }, debt = st.debt === undefined ? 33 : st.debt, ext = st.ext === undefined ? 56 : st.ext, imp = 2.8, inc = 100, gap = 0, y = 3.6, comp = 0, gdp = st.gdp || 128, t, def = 0;
+  for (t = 0; t <= N; t++) {
+    var z = base0(t + (st.el || 0)), f = Math.pow(.86, t), dem = v.dem[t], g = z.g + (st.g || 0) * f + v.pot[t] + dem - .01 * Math.max(0, debt - 60) - .14 * Math.max(0, y - 4.6);
+    gap = gap * .6 + dem; var pi = Math.max(-1, z.p + (st.p || 0) * f + v.pi[t] + .45 * gap), nom = (1 + g / 100) * (1 + pi / 100), prim = z.prim + (st.b || 0) * f + v.b[t] + .3 * gap;
+    if (t) { imp += (y - imp) * .16; var intr = imp * debt / nom / 100; debt = debt / nom + intr - prim; if (debt < 0) debt = 0; def = prim - intr; gdp *= nom; inc *= 1 + (g + .6) / 100; } else def = t === 0 && st.bal !== undefined ? st.bal : -5;
+    y = 3.6 + .022 * Math.max(0, debt - 45) + .13 * Math.max(0, -def - 3) + v.risk[t] + .25 * Math.max(0, pi - 3.9);
+    if (t && !ref) ext = Math.max(20, 56 + ((st.ext === undefined ? 56 : st.ext) - 56) * Math.pow(.95, t) - t * .35);
+    else if (t) { comp += pi - ref.infl[t]; ext += (ref.ext[t] - ref.ext[t - 1]) + v.ext[t] + .5 * ((ref.bal[t] - def)) + .4 * dem + .06 * comp - .03 * (inc / ref.inc[t] - 1) * 100 - (ext - ref.ext[t - 1]) * .02; ext = Math.max(15, ext); }
+    o.growth.push(r2(g)); o.infl.push(r2(pi)); o.debt.push(r1(debt)); o.ext.push(r1(ext)); o.bal.push(r2(def)); o.yield.push(r2(y)); o.inc.push(r1(inc)); o.gdp.push(Math.round(gdp));
+  }
+  return o;
+}
+/* Тежест на партията в очакванията: по последното проучване. Под прага почти не се брои */
+X.weights = function (S) { var p = S.polls && S.polls[0] ? S.polls[0].s : {}, o = {}, t = 0; S.order.forEach(function (k) { if (k === 'oth') return; if (S.phase !== 'campaign' && S.gov && S.gov.cab) { o[k] = k === S.gov.pm ? 1 : S.gov.cab.indexOf(k) >= 0 ? .6 : 0; } else { var s = p[k] || (k === 'me' ? 3 : 8); o[k] = s < 4 ? s * .4 : Math.pow(s, 1.25); } t += o[k]; }); for (var k in o) o[k] /= t || 1; return o; };
+/* who: 'base' (нищо не се променя) | 'me' и всяка партия (цялата програма, изпълнена) | 'market' (средно по шанс, 60% изпълнение).
+   → {growth:[21 години], infl, ext, debt, bal, yield, inc, gdp(млрд. €)}; индекс 0 е изходната година */
+X.path = function (S, who, over) {
+  var b = run(S, blank()); if (who === 'base') return b;
+  if (who !== 'market') return run(S, vec(X.levers(S, who, over)), b);
+  var w = X.weights(S), v = blank(); S.order.forEach(function (p) { if (!w[p]) return; var a = vec(X.levers(S, p, p === 'me' ? over : null), .6 * w[p]); for (var k in a) for (var t = 0; t <= N; t++) v[k][t] += a[k][t]; }); return run(S, v, b);
+};
+X.preview = function (S, over) { return X.path(S, 'me', over); };
+X.year = function (S, h) { return D(S).year + h; };
+/* Растеж, инфлация, баланс и лихва се показват като средно за последните (до) 5 години преди хоризонта, запасите – към края на годината */
+X.at = function (p, id, h) { if (['growth', 'infl', 'bal', 'yield'].indexOf(id) < 0) return p[id][h]; var a = Math.max(1, h - 4), s = 0; for (var t = a; t <= h; t++) s += p[id][t]; return r2(s / (h - a + 1)); };
+/* {ind:{5:Δ,10:Δ,20:Δ}} на a спрямо b */
+X.diff = function (a, b) { var o = {}; X.INDS.forEach(function (i) { o[i.id] = {}; X.HORIZONS.forEach(function (h) { o[i.id][h] = r2(X.at(a, i.id, h) - X.at(b, i.id, h)); }); }); return o; };
+/* Кой лост колко мести показателя: махаме ги един по един. → [{name, icon, kind, id, v, why}] по сила */
+X.why = function (S, who, ind, h, over) {
+  var ls = X.levers(S, who, over), b = run(S, blank()), full = X.at(run(S, vec(ls), b), ind, h);
+  return ls.map(function (l, i) { return { name: l.name, icon: l.icon, kind: l.kind, id: l.id, why: l.why || '', v: r2(full - X.at(run(S, vec(ls.filter(function (_, j) { return j !== i; })), b), ind, h)) }; }).filter(function (x) { return Math.abs(x.v) >= .01; }).sort(function (a, c) { return Math.abs(c.v) - Math.abs(a.v); });
+};
+/* Оценка 0–100: повече доход, без да се прехвърля сметката */
+X.grade = function (S, who, over) { var d = X.diff(X.path(S, who, over), X.path(S, 'base')); var x = d.inc[10] * 2.2 + d.inc[20] * 1.3 - Math.max(0, d.debt[10]) * .75 + Math.max(0, -d.debt[10]) * .3 - d.debt[20] * .12 - d.infl[5] * 9 - d.ext[10] * .3; return Math.round(50 + 48 * Math.tanh(x / 55)); };
+X.gradeText = function (n) { return n >= 70 ? 'икономистите кимат' : n >= 55 ? 'сметката излиза' : n >= 42 ? 'има въпроси' : n >= 25 ? 'сметката не излиза' : 'икономистите се хващат за главата'; };
+
+/* ---- Политически ефект: излиза с всеки брой на списанието, не веднага ---- */
+X.reaction = function (S, d) { var o = {
+    seniors: -1.5 * d.infl[5] - .03 * d.debt[10], families: -1.1 * d.infl[5] + .35 * d.inc[5] + .12 * d.inc[10], business: -.07 * d.debt[10] + .22 * d.inc[10] - .8 * d.yield[5], youth: .13 * d.inc[20] - .035 * d.debt[20],
+    'public': .15 * d.inc[10] - .04 * d.debt[10], regions: -1.1 * d.infl[5] + .15 * d.inc[5], lost: -.7 * d.infl[5], diaspora: .12 * d.inc[20] - .03 * d.ext[10] };
+  for (var g in o) o[g] = r1(cl(o[g], -2.5, 2)); return o; };
+function sync(S, want) { var d = D(S), me = S.parties.me, gain = G.Engine.diff(S).gain, g; for (g in d.aff) me.aff[g] = r2((me.aff[g] || 0) - d.aff[g]); d.aff = {}; for (g in want) { d.aff[g] = r2(want[g] * (want[g] > 0 ? gain : 1)); me.aff[g] = r2((me.aff[g] || 0) + d.aff[g]); } }
+
+/* Нов брой: пази снимка на прогнозата и дава текст. G.Press.article(S, ctx) → {rubric, head, dek, paras:[], line} */
+X.publish = function (S) {
+  var d = D(S), me = X.path(S, 'me'), b = X.path(S, 'base'), mk = X.path(S, 'market'), df = X.diff(me, b), n = X.grade(S, 'me'), old = d.pub, tops = {};
+  ['growth', 'infl', 'ext', 'debt', 'inc'].forEach(function (i) { tops[i] = X.why(S, 'me', i, i === 'infl' ? 5 : 10)[0] || null; });
+  var riv = S.order.filter(function (p) { return p !== 'me' && p !== 'oth'; }).map(function (p) { return { p: p, n: X.grade(S, p) }; }).sort(function (a, c) { return a.n - c.n; }), x = X.weights(S), front = riv.slice().sort(function (a, c) { return x[c.p] - x[a.p]; })[0];
+  var c = { me: me, base: b, market: mk, d: df, grade: n, prevGrade: old ? old.grade : null, prevD: old ? old.d : null, tops: tops, worst: riv[0], best: riv[riv.length - 1], front: front, no: d.issues.length + 1, hole: G.Media.programBudget(S).hole, levers: X.levers(S, 'me') };
+  var a = (G.Press && G.Press.article ? G.Press.article(S, c) : null) || { rubric: 'България', head: 'Сметката, моля', dek: 'Какво струват обещанията.', paras: ['Програмата получава ' + n + ' от 100.'], line: '' };
+  a.no = c.no; a.w = S.week; a.c = S.cycle; a.grade = n; a.prev = c.prevGrade; a.snap = {}; ['growth', 'infl', 'ext', 'debt'].forEach(function (i) { a.snap[i] = X.HORIZONS.map(function (h) { return [X.at(me, i, h), X.at(b, i, h), X.at(mk, i, h)]; }); });
+  a.react = X.reaction(S, df); var gn = G.Engine.diff(S).gain; for (var gk in a.react) if (a.react[gk] > 0) a.react[gk] = r1(a.react[gk] * gn); d.issues.unshift(a); if (d.issues.length > 8) d.issues.length = 8;
+  d.pub = { grade: n, d: df, w: S.week }; d.mpub = X.HORIZONS.map(function (h) { return ['growth', 'infl', 'ext'].map(function (i) { return X.at(mk, i, h); }); }); sync(S, X.reaction(S, df));
+  var fx = { trust: n >= 60 ? 1 : n < 35 ? -2 : 0 }, sal = {}; if (df.infl[5] > .25 || X.at(mk, 'infl', 5) > 3.8) { sal.welfare = .2; sal.tax = .2; } fx.sal = sal; G.fx.apply(S, fx); a.trust = fx.trust;
+  G.Engine.log(S, 'newspaper', 'Списание „' + X.MAG + '“: „' + a.head + '“. Оценка за програмата ти: ' + n + ' от 100.', n >= 55 ? 'up' : n < 42 ? 'down' : ''); return a;
+};
+/* Реакции на броя: [{id, label, text, icon, can}] */
+X.replies = function (S, a) { var good = a.grade >= 50, last = S.weeks - D(S).next < 1; return [
+  { id: 'use', icon: 'megaphone', label: good ? 'Цитирай списанието' : 'Поправи сметката', text: good ? 'Оценката влиза в речите ти. Бизнесът и учените кимат.' : 'Признаваш дупката и обещаваш промени в програмата до следващия брой.', fx: good ? { groups: { business: .8, 'public': .5, diaspora: .4 }, momentum: .3 } : last ? { groups: { 'public': .3 }, unity: -2 } : { trust: 1, unity: -2 }, promise: !good && !last },
+  { id: 'fight', icon: 'sword', label: 'Скарай се с тях', text: 'Хората без абонамент обичат да ги защитаваш от хората с абонамент.', fx: { groups: { lost: .9, regions: .5, business: -.8, 'public': -.5 }, trust: -1 } },
+  { id: 'quiet', icon: 'coffee', label: 'Прочети го и продължи', text: 'Без отговор. Седмицата е къса.', fx: { xp: 3 } }]; };
+X.reply = function (S, a, id) { var r = G.byId(X.replies(S, a), id); if (!r || a.reply) return null; a.reply = id; G.fx.apply(S, r.fx); S.stats.decisions++; if (r.promise) { D(S).owe = { w: S.week, g: a.grade }; } return r; };
+
+/* Думите от ситуациите: посоката по темата остава в очакванията, а econ добавя собствен лост */
+G.on('eventChoice', function (S, e) {
+  if (S.phase !== 'campaign' || !G.Events) return; var s = G.Events.get(e.id), o = s && s.options[e.option], d = D(S), k; if (!o) return;
+  for (k in o.dir || {}) d.words[k] = cl(r2((d.words[k] || 0) + .2 * o.dir[k]), -1, 1);
+  if (o.econ && e.won !== false) { d.spot = d.spot.filter(function (x) { return x.id !== e.id; }); d.spot.push({ id: e.id, name: o.econ.name || o.label, l: o.econ }); if (d.spot.length > 12) d.spot.shift(); }
+});
+/* Съперниците също обещават: веднъж на 2–4 седмици някой добавя скъпа мярка */
+var SAY = { 'pension': 'по-високи пенсии', teachers: 'учителски заплати', kinder: 'градини', hospital: 'нови болници', taxpeace: 'данъчен мир', phone: 'държава в телефона', audit: 'проверка на поръчките', homes: 'жилища' };
+function rivalPledge(S) {
+  var d = D(S), c = []; S.order.forEach(function (p) { if (p === 'me' || p === 'oth' || (G.Rivals && G.Rivals.isMerged && G.Rivals.isMerged(S, p))) return; var has = d.rv[p] || []; if (has.length >= 2) return; G.Media.PLEDGES.forEach(function (q) { var st = S.parties[p].issues[q.issue]; if (has.indexOf(q.id) < 0 && (q.side ? st >= 1 : st >= .5)) c.push([p, q.id, st]); }); });
+  if (!c.length) return; var x = G.weighted(S, c, function (y) { return y[2]; }), P = S.parties[x[0]], q = G.Media.pledge(x[1]), m0 = X.path(S, 'market'); (d.rv[x[0]] = d.rv[x[0]] || []).push(x[1]); var m1 = X.path(S, 'market'), dx = r1(X.at(m1, 'debt', 10) - X.at(m0, 'debt', 10));
+  G.Engine.log(S, q.icon, '„' + P.name + '“ обещава: ' + q.name.charAt(0).toLowerCase() + q.name.slice(1) + '.' + (Math.abs(dx) >= .1 ? ' Очакваният държавен дълг след 10 години се мести с ' + G.sign(dx, 1) + ' п.п.' : ''));
+}
+G.on('newGame', function (S) { D(S); });
+/* Нова кампания: икономиката тръгва оттам, където я остави управлението */
+G.on('beforeCampaign', function (S) { D(S).last = X.actual(S); });
+G.on('newCampaign', function (S) { var d = D(S), a = d.last, st = S.m.state; d.last = 0; if (st && a) { var y = Math.max(1, Math.round(a.q / 4)); d.year += y; var el = d.year - X.BASE_YEAR, z = base0(el); d.start = { el: el, g: r2(st.ind.growth - z.g), p: r2(st.ind.infl - z.p), b: r2(st.ind.bal + .028 * a.debt - z.prim), bal: st.ind.bal, debt: a.debt, ext: a.ext, gdp: a.gdp }; }
+  sync(S, {}); d.words = {}; d.spot = []; d.rv = {}; d.issues = []; d.pub = null; d.next = 4; d.owe = null; });
+G.on('weekStart', function (S) {
+  if (S.phase !== 'campaign' || S.week < 2) return; var d = D(S);
+  if (S.week % 3 === 0 && G.chance(S, .8)) rivalPledge(S);
+  if (S.week >= d.next && S.weeks - S.week >= 1) { d.next = S.week + 4; var a = X.publish(S);
+    if (d.owe) { if (a.grade <= d.owe.g + 3) { G.fx.apply(S, { trust: -3 }); a.owed = false; G.Engine.log(S, 'calculator', 'Обеща да поправиш сметката. „' + X.MAG + '“ проверява и не намира разлика.', 'down'); } else { G.fx.apply(S, { trust: 2 }); a.owed = true; G.Engine.log(S, 'calculator', '„' + X.MAG + '“ отбелязва поправената сметка.', 'up'); } d.owe = null; }
+    G.Engine.push(S, { type: 'economist', no: a.no }); }
+}, 40);
+
+/* ---- По време на управлението: какво обеща прогнозата и какво става ----
+   → {q, years:[{y, growth, infl, bal, debt, ext}], debt, ext, gdp} по тримесечната история */
+X.actual = function (S) {
+  var V = S.m.government; if (!V || !V.hist || !V.hist.length) return null; var st = D(S).start || {}, debt = st.debt === undefined ? 33 : st.debt, ext = st.ext === undefined ? 56 : st.ext, gdp = st.gdp || 128, base = X.path(S, 'base'), out = { q: V.hist.length - 1, rows: [] };
+  V.hist.forEach(function (h, i) { var I = h.ind; if (i) { var nom = 1 + (I.growth + I.infl) / 400; gdp *= nom; debt = debt / nom - I.bal / 4; var t = Math.min(N, Math.ceil(i / 4)); ext += (base.ext[t] - base.ext[t - 1]) / 4 + .5 * (base.bal[t] - I.bal) / 4 - .15 * (I.growth - base.growth[t]) / 4 + .1 * (I.infl - base.infl[t]) / 4; } out.rows.push({ q: h.q, growth: I.growth, infl: I.infl, bal: I.bal, debt: r1(debt), ext: r1(ext) }); });
+  out.debt = r1(debt); out.ext = r1(ext); out.gdp = Math.round(gdp); return out;
+};
+/* Очакванията дават тон на първите тримесечия */
+G.on('phase', function (S, ph) { if (ph !== 'government' || !S.gov) return; var d = D(S), V = S.m.government; if (!V || d.gov === S.cycle) return; d.gov = S.cycle; var m = X.diff(X.path(S, 'market'), X.path(S, 'base')); V.shock.growth += cl(m.growth[5] * .8, -.6, .6); V.shock.infl += cl(m.infl[5] * .8, -.6, .6); d.promise = X.path(S, S.gov.role === 'opposition' ? 'market' : 'me'); ['gdp', 'yield'].forEach(function (k) { delete d.promise[k]; }); }, 5); /* след Q.start (-5) */
+
+G.scenes.economist = { title: function (S, it) { return 'Списание „' + X.MAG + '“, брой ' + it.no; }, render: null,
+  auto: function (S, it, skill) { var a = G.byId(D(S).issues.map(function (x) { return Object.assign(x, { id: x.no }); }), it.no); if (a) X.reply(S, a, skill > .5 ? (a.grade >= 50 ? 'use' : 'quiet') : G.pick(S, ['use', 'fight', 'quiet'])); G.Engine.done(S); } };
+/* Умният бот маха най-вредната за оценката добавка веднъж на брой */
+G.bot = (G.bot || []).concat(function (S, skill) { if (S.phase !== 'campaign' || skill < .7 || S.week > 3) return; var m = G.Media.data(S), id, g = X.grade(S, 'me'); if (g < 45 && !m.covers.length) { id = 'staff'; G.Media.toggleCover(S, id); } });
+})();
