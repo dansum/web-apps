@@ -149,8 +149,8 @@
   var AR = { H: 1, C: 12, N: 14, O: 16, S: 32, Cl: 35.5 };
   function molAlt(m) { return Object.keys(m[3]).map(function (e) { return m[3][e] + " " + (m[3][e] === 1 ? "атом " : "атома ") + e; }).join(" и "); }
   GEN("chemistry.formulas.reading", "chePicCoefficient", function (rng) {
-    var m = pick(rng, MOLS), n = ri(rng, 2, 4), s = "", j, two = n === 4, W = two ? 250 : 118 * n + 10, H = two ? 190 : 110;
-    for (j = 0; j < n; j++) s += mol(two ? 66 + (j % 2) * 118 : 64 + j * 118, two ? 50 + Math.floor(j / 2) * 88 : 53, m[1], m[2]);
+    var m = pick(rng, MOLS), n = ri(rng, 2, 4), s = "", j, two = n === 4, W = two ? 250 : 118 * n + 10, H = two ? 210 : 110;
+    for (j = 0; j < n; j++) s += mol(two ? 66 + (j % 2) * 118 : 64 + j * 118, two ? 52 + Math.floor(j / 2) * 106 : 53, m[1], m[2]);
     var bare = m[0].replace(/[₀-₉]/g, ""), at = Object.keys(m[3]), tot = 0; at.forEach(function (e) { tot += m[3][e]; });
     var alt = "Модел на " + n + " еднакви отделни молекули. Във всяка има " + molAlt(m) + ".", pic = svg(W, H, s);
     if (rng() < 0.65) return cho(rng, "Кой запис отговаря на картинката?", n + m[0], [m[0], n + 1 + m[0], n + bare, (n === 2 ? 3 : 2) + m[0]].filter(function (x) { return x !== n + m[0]; }), alt, pic, ["Първо напиши формулата на една молекула. Броят на атомите е индекс.", "После преброй молекулите. Техният брой е коефициентът отпред."], "Една молекула е " + m[0] + ". Молекулите са " + n + ", затова записът е " + n + m[0] + ".");

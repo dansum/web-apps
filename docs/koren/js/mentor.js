@@ -535,7 +535,7 @@ window.KOREN = window.KOREN || {};
     ".mn-tag.mn-rev{background:var(--mn-rev-soft);color:var(--mn-rev-ink)}.mn-tag.mn-new{background:var(--mn-ok-soft);color:var(--mn-ok-ink)}.mn-tag.mn-done{background:var(--mn-done-soft);color:var(--mn-done-ink)}",
     ".mn-entry{background:var(--mn-soft);border-radius:10px;padding:10px 12px;margin:8px 0}.mn-entry p{margin:4px 0;white-space:pre-wrap;word-break:break-word}.mn-entry small{color:var(--mn-muted)}",
     ".mn-tip{border-left:4px solid var(--mn-accent);padding:6px 12px;margin:10px 0;background:var(--mn-soft);border-radius:0 10px 10px 0}.mn-tip p{margin:4px 0}.mn-tip small{color:var(--mn-muted)}",
-    ".mn-msg{min-height:1.3em;color:var(--mn-accent);font-weight:700}",
+    ".mn-msg{min-height:1.3em;color:var(--mn-accent);font-weight:700}.mn-msg.mn-err{color:var(--mn-danger)}",
     ".mn-demo{display:inline-block;background:var(--mn-warn-soft);color:var(--mn-warn-ink);border:2px dashed var(--mn-warn-line);border-radius:10px;padding:6px 12px;font-weight:700;letter-spacing:.04em;margin:0 0 10px}",
     ".mn-heat-wrap{overflow:auto;max-height:85vh;max-width:100%;border:1px solid var(--mn-line);border-radius:10px}",
     ".mn-heat{border-collapse:separate;border-spacing:2px;font-size:.82rem}",
@@ -546,6 +546,7 @@ window.KOREN = window.KOREN || {};
     ".mn-heat td.mn-p{min-width:44px;height:26px;border-radius:4px;text-align:center;font-variant-numeric:tabular-nums;padding:0 4px}",
     ".mn-heat th.mn-subjh{white-space:nowrap;padding:4px 6px;font-size:.8rem}",
     ".mn-heat tr.mn-me td.mn-name{font-weight:700;color:var(--mn-accent)}.mn-heat tr.mn-me td.mn-c,.mn-heat tr.mn-me td.mn-p{box-shadow:inset 0 0 0 2px var(--mn-rev-ink)}",
+    "@media print{.mn-heat-wrap{overflow:visible;max-height:none;border:0}.mn-heat{font-size:.68rem;border-spacing:1px}.mn-heat th,.mn-heat th.mn-name,.mn-heat td.mn-name{position:static}.mn-heat th.mn-subjh{writing-mode:vertical-rl;transform:rotate(180deg);padding:2px}.mn-heat td.mn-p{min-width:0;padding:0 2px}.mn-heat td.mn-name{white-space:normal;padding:0 4px 0 0}.mn-heat td,.mn-legend *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}",
     ".mn-heat tfoot td{font-size:.75rem;color:var(--mn-muted);text-align:center}",
     ".mn-heat tr.mn-unbacked td.mn-name{color:var(--mn-warn-ink);font-weight:700}.mn-heat td.mn-unb{box-shadow:inset 0 0 0 2px var(--mn-warn-line);color:var(--mn-warn-ink);font-weight:700}",
     ".mn-risk{color:var(--mn-danger);font-weight:700}",
@@ -1471,7 +1472,7 @@ window.KOREN = window.KOREN || {};
         go.disabled = true; msg.textContent = "Свързвам се…";
         C.join(c, n, p).then(function (res) {
           go.disabled = false;
-          if (!res.ok) { msg.textContent = res.error; return; }
+          if (!res.ok) { failMsg(msg, res.error); return; }
           if (!res.remote) { redraw("Готово. Вече си в класа. Учителят вижда напредъка ти."); return; }
           // Номерът вече има напредък от друго устройство.
           msg.textContent = "";
@@ -3098,7 +3099,7 @@ window.KOREN = window.KOREN || {};
   function loadOnline(el, key, note) {
     var C = CL();
     return C.fetchClass(key).then(function (res) {
-      if (!res.ok) { onlineNote = res.error; M.renderTeacherView(el); focusOnline(el); return; }
+      if (!res.ok) { onlineNote = res.error; onlineBad = true; M.renderTeacherView(el); focusOnline(el); return; }
       keyTry = "";
       var k = res.cls, n = 0;
       M.rosterClear();
@@ -3127,7 +3128,7 @@ window.KOREN = window.KOREN || {};
     function save(newList, okText) {
       msg.textContent = "Записвам…";
       C.setAssignments(oc.key, newList).then(function (r) {
-        if (!r.ok) { msg.textContent = r.error; return; }
+        if (!r.ok) { failMsg(msg, r.error); return; }
         oc.assignments = r.assignments; onlineNote = okText;
         M.renderTeacherView(el); focusOnline(el);
       });
@@ -3191,11 +3192,20 @@ window.KOREN = window.KOREN || {};
     var sk = (progress && progress.skills) || {}, from = (+a.created || 0) * 1000;
     return (a.skills || []).some(function (id) { return ((sk[id] && sk[id].history) || []).some(function (x) { return x && +x.t >= from; }); });
   }
+  // Грешка: в червено, докато текстът не се смени.
+  var onlineBad = false;
+  function failMsg(msg, text) {
+    msg.textContent = text; msg.classList.add("mn-err");
+    if (typeof MutationObserver !== "function") return;
+    var o = new MutationObserver(function () { o.disconnect(); msg.classList.remove("mn-err"); });
+    o.observe(msg, { childList: true, characterData: true, subtree: true });
+  }
   function classOnlineCard(el) {
     var C = CL();
     var card = h("section", { class: "mn-card", id: "mn-co", "aria-labelledby": "mn-h-co" }, h("h2", { id: "mn-h-co", text: "Клас онлайн" }));
-    var msg = h("p", { class: "mn-msg", id: "mn-co-msg", role: "status", "aria-live": "polite", tabindex: "-1" }, onlineNote);
-    onlineNote = "";
+    var msg = h("p", { class: "mn-msg", id: "mn-co-msg", role: "status", "aria-live": "polite", tabindex: "-1" });
+    if (onlineBad) failMsg(msg, onlineNote); else msg.textContent = onlineNote;
+    onlineNote = ""; onlineBad = false;
     card.appendChild(h("p", { class: "mn-muted", text: "Създай клас и кажи кода на учениците. Всеки се свързва от „Моят напредък“ → „Клас онлайн“ с номера си в класа. Така виждаш напредъка им без файлове." }));
     card.appendChild(h("p", { class: "mn-muted", text: "Не пиши имена на ученици и името на училището. Данните се трият сами на 31 август." }));
     // Нов клас
@@ -3215,7 +3225,7 @@ window.KOREN = window.KOREN || {};
       mk.disabled = true; msg.textContent = "Създавам класа…";
       C.createClass(t, parseInt(grade.value, 10) || null).then(function (res) {
         mk.disabled = false;
-        if (!res.ok) { msg.textContent = res.error; return; }
+        if (!res.ok) { failMsg(msg, res.error); return; }
         onlineNew = res.cls;
         loadOnline(el, res.cls.teacherKey, "Класът „" + res.cls.label + "“ е създаден. Кодът е " + C.fmtCode(res.cls.code) + ".");
       });
@@ -3258,7 +3268,7 @@ window.KOREN = window.KOREN || {};
             C.deleteClass(k.key).then(function (r) {
               if (r.ok && onlineClass && onlineClass.key === k.key) { onlineClass = null; M.rosterClear(); }
               if (r.ok && onlineNew && onlineNew.teacherKey === k.key) onlineNew = null;
-              onlineNote = r.ok ? "Класът „" + k.label + "“ е изтрит." : r.error;
+              onlineNote = r.ok ? "Класът „" + k.label + "“ е изтрит." : r.error; onlineBad = !r.ok;
               M.renderTeacherView(el); focusOnline(el);
             });
           });
@@ -3288,7 +3298,7 @@ window.KOREN = window.KOREN || {};
         free.disabled = true; free.textContent = "Освобождавам…"; msg.textContent = "Освобождавам номер " + n + "…";
         C.removeSeat(onlineClass.key, n).then(function (r) {
           free.disabled = false; free.textContent = "Освободи номера";
-          if (!r.ok) { msg.textContent = r.error; return; }
+          if (!r.ok) { failMsg(msg, r.error); return; }
           if (!r.deleted) { msg.textContent = "Номер " + n + " не е зает."; return; }
           loadOnline(el, onlineClass.key, "Номер " + n + " е освободен. Напредъкът му в класа е изтрит. Ученикът може да се свърже пак с нов ПИН.");
         });

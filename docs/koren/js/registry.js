@@ -77,7 +77,9 @@ window.KOREN = window.KOREN || {};
   /* ---------- Зареждане на предметите при нужда ----------
      K.loader.ensure(["math", "physics"]) / ensureSkill(id) / ensureAll() → Promise (true, ако всичко се зареди).
      Без каталог (напр. в проверките с Node) всичко е заредено и Promise-ът се изпълнява веднага. */
-  var loaded = {}, pending = {};
+  var loaded = {}, pending = {}, skipped = {};
+  // Без видеата и схемите уроците и задачите работят. Ако такъв файл не дойде, не спираме детето; опитваме пак при следващия предмет.
+  function optional(f) { return /^(resources|figures-)/.test(f); }
   function base() {
     var s = typeof document !== "undefined" && document.querySelector && document.querySelector('script[src$="data/catalog.js"]');
     return s ? s.getAttribute("src").replace(/catalog\.js$/, "") : "data/";
@@ -90,7 +92,7 @@ window.KOREN = window.KOREN || {};
       el.src = base() + f + (K.catalog && K.catalog.v ? "?v=" + K.catalog.v : "");
       el.async = false;
       el.onload = function () { loaded[f] = true; delete pending[f]; resolve(true); if (K.loader.onload) K.loader.onload(f); };
-      el.onerror = function () { delete pending[f]; resolve(false); };
+      el.onerror = function () { delete pending[f]; if (optional(f)) skipped[f] = true; resolve(optional(f)); };
       document.head.appendChild(el);
     });
     return pending[f];
@@ -103,7 +105,7 @@ window.KOREN = window.KOREN || {};
   function all(list) { return Promise.all(list.map(loadFile)).then(function (r) { return r.every(Boolean); }); }
   K.loader = {
     active: function () { return !!K.catalogMode; },
-    isLoaded: function (subjectId) { return !K.catalogMode || filesFor([subjectId]).every(function (f) { return loaded[f]; }); },
+    isLoaded: function (subjectId) { return !K.catalogMode || filesFor([subjectId]).every(function (f) { return loaded[f] || skipped[f]; }); },
     allLoaded: function () { return !K.catalogMode || Object.keys((K.catalog && K.catalog.files) || {}).every(K.loader.isLoaded); },
     loadedCount: function () { return Object.keys(loaded).length; },
     ensure: function (subjects) { return K.catalogMode ? all(filesFor(subjects || [])) : Promise.resolve(true); },

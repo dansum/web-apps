@@ -517,9 +517,13 @@ window.KOREN = window.KOREN || {};
 
   function setTitle(t) { document.title = (t ? t + " — " : "") + "Корен | Образование без раници"; }
 
-  function comingSoon(title) {
-    return '<h1 class="page-title">' + esc(title) + '</h1><div class="empty"><p><b>Скоро!</b></p><p>Този раздел се подготвя. Междувременно разгледай <a href="#/map">картата на знанието</a>.</p></div>';
+  // Всички раздели са готови. Ако някой липсва, файлът му не е дошъл.
+  function notLoaded(what) {
+    return '<div class="empty" role="alert"><p><b>' + esc(what) + " не се зареди.</b> Провери интернета.</p>" +
+      '<p><button class="btn btn-primary" type="button" data-hardreload>Опитай пак</button></p></div>';
   }
+  document.addEventListener("click", function (ev) { if (ev.target && ev.target.closest && ev.target.closest("[data-hardreload]")) location.reload(); });
+  function comingSoon(title) { return '<h1 class="page-title">' + esc(title) + "</h1>" + notLoaded("Този раздел"); }
 
   function notFound(what) {
     return '<div class="empty"><p><b>Не намерихме ' + esc(what) + '.</b></p><p><a class="btn btn-primary" href="#/">Към началото</a></p></div>';
@@ -987,7 +991,7 @@ window.KOREN = window.KOREN || {};
     function count(r) { var n = 0; Object.keys(r).forEach(function (k) { if (Array.isArray(r[k])) n += r[k].length; }); return n; }
     total = count(R);
     // Латиница без резултат → пробваме на кирилица.
-    if (/[a-z]/i.test(q)) {
+    if (/[a-z]/i.test(q.replace(/(^|\s)[ivx]+(?=\s|$)/gi, " "))) {
       var cy = sTranslit(q), R2 = cy !== q.toLowerCase() ? searchAll(cy, { mine: mine }) : null, t2 = R2 ? count(R2) : 0;
       if (t2 > total * 3) { R = R2; total = t2; note = '<p class="small muted">Показваме резултати за „' + esc(cy) + '“. Пиши на кирилица за по-точно търсене.</p>'; }
     }
@@ -2263,7 +2267,7 @@ window.KOREN = window.KOREN || {};
       var gf = api("gradeMastery");
       var gm = normMastery(gf ? safe(function () { return gf(subj.id, x); }, null) : null, ready);
       return '<a class="gp-item" href="#/subject/' + encodeURIComponent(subj.id) + qs({ g: x }) + '"' + (x === g ? ' aria-current="true"' : "") + ">" +
-        '<span class="gp-g">' + x + ' <span class="gp-kl">клас</span></span>' +
+        '<span class="gp-g">' + x + '. <span class="gp-kl">клас</span></span>' +
         (ready.length ? stackedBar(gm) + '<span class="gp-pct">' + Math.round(gm.percent) + "%</span>" : '<span class="gp-soon">скоро</span>') +
         '<span class="gp-n small muted">' + ready.length + "/" + sk.length + " с урок</span></a>";
     }).join("") + "</div></section>";
@@ -4849,7 +4853,8 @@ window.KOREN = window.KOREN || {};
   function examTimeLine(p) {
     var t = Array.isArray(p.partMinutes) ? p.partMinutes : [], N = ["първа", "втора", "трета"];
     if (!t.length) return "";
-    if (t.length === 1 && p.exam !== "nvo7") return "Истинският изпит е " + t[0] + " минути за всички задачи.";
+    if (t.length === 1 && p.exam === "nvo7") return "На истинския изпит първа част е " + t[0] + " минути за всички задачи. Има и втора част – преразказ. Тя не е тук. Времето за нея е в документа на МОН.";
+    if (t.length === 1) return "Истинският изпит е " + t[0] + " минути за всички задачи.";
     return "На истинския изпит: " + t.map(function (m, i) { return N[i] + " част " + m + " минути"; }).join(", ") + " – за всички задачи.";
   }
   function examResultLine(p) {
@@ -4970,7 +4975,7 @@ window.KOREN = window.KOREN || {};
         (classGoogle
           ? "<li><b>Къде са</b>: в Google Drive на ОбР (Google Workspace). Google е фирма от САЩ и може да обработва данните и извън ЕС. Google вижда адреса (IP) на устройството ти. Ние не го виждаме.</li>"
           : "<li><b>Къде са</b>: на сървър на ОбР в Европейския съюз. Сървърът вижда адреса (IP) на устройството ти, но не го записваме.</li>") +
-        "<li><b>Колко време</b>: до 31 август (края на учебната година). По-рано, ако учителят изтрие класа или ти натиснеш „Изтрий данните ми от класа“. " +
+        "<li><b>Колко време</b>: до 31 август, преди новата учебна година. По-рано, ако учителят изтрие класа или ти натиснеш „Изтрий данните ми от класа“. " +
           (classGoogle ? "Изтритите файлове остават в кошчето на Google до 30 дни.</li>" : "Резервните копия изчезват до 14 дни след това.</li>") +
         "<li><b>Ако си под 14 години</b>: попитай родител, преди да въведеш кода.</li></ul>" +
         "<p>Основание: твоето съгласие (под 14 години – на родителя). Оттегляш го с „Изтрий данните ми от класа“: данните се трият от сървъра. „Излез от класа“ само спира изпращането; изпратеното остава до 31 август, ако не го изтриеш. Бутонът за изтриване стои в „Моят напредък“ и след като излезеш.</p>") : "") +
@@ -5022,7 +5027,7 @@ window.KOREN = window.KOREN || {};
     var list = examList();
     var html = '<h1 class="page-title">Изпити</h1>' +
       '<p class="lead">Задачи от минали НВО и матури с отговорите от ключа. Взехме ги от копия на изпитите в интернет. Още не сме ги сверили с файловете на сайта на МОН. Ако видиш разлика, <a href="https://obr.education/kontakti/" target="_blank" rel="noopener">пиши ни<span class="sr-only"> (нов раздел)</span></a>.</p>';
-    if (!list.length) { app.innerHTML = html + '<div class="empty"><p><b>Изпитите се подготвят.</b></p><p><a href="#/branches">Към клончетата</a></p></div>'; return; }
+    if (!list.length) { app.innerHTML = html + notLoaded("Списъкът с изпитите"); return; }
     var groups = [], by = {};
     list.forEach(function (p) {
       if (!by[p.exam]) { by[p.exam] = []; groups.push(p.exam); }

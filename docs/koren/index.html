@@ -121,7 +121,21 @@
   <script src="js/tutor.js"></script>
   <script src="js/ui.js"></script>
   <script>
-    if (window.KOREN && KOREN.ui && KOREN.ui.start) { KOREN.ui.start(); }
+    (function () {
+      var K = window.KOREN || {}, c = K.content || {};
+      var ok = K.engine && K.catalog && K.mentor && K.ui && K.ui.start && (c.examPapers || []).length;
+      if (!ok) {   // някой файл не е дошъл: казваме го, вместо да показваме празна страница
+        var d = document.createElement("div"), b = document.createElement("button"), p = document.createElement("p");
+        d.className = "container"; d.setAttribute("role", "alert"); p.className = "card load-fail";
+        p.textContent = "Част от сайта не се зареди. Провери интернета. ";
+        b.type = "button"; b.className = "btn btn-primary"; b.textContent = "Опитай пак";
+        b.addEventListener("click", function () { location.reload(); });
+        p.appendChild(b); d.appendChild(p);
+        var a = document.getElementById("app"); a.parentNode.insertBefore(d, a);
+        var l = a.querySelector(".loading"); if (l) l.remove();
+      }
+      if (K.engine && K.catalog && K.ui && K.ui.start) { K.ui.start(); }
+    })();
   </script>
   <!-- Брояч Google Analytics на ОбР: зарежда се само след съгласие. Общ файл, не се променя. -->
   <script src="consent.js" defer></script>

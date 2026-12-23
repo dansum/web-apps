@@ -679,7 +679,7 @@
     { id: "bulgarian.g12.dve-dushi", subject: S, unitId: "bulgarian.g12.literature", grade: 12, order: 10.2,
       title: "„Две души“ – Пейо Яворов",
       summary: "Ще тълкуваш „Две души“: раздвоението между ангелското и демоничното у човека.",
-      prereqs: ["bulgarian.g12.essay-life", "bulgarian.g10.yavorov"],
+      prereqs: ["bulgarian.g12.choice-split", "bulgarian.g10.yavorov"],
       source: src("Изборът и раздвоението", "chitanka.info и bg.wikisource.org"),
       lesson: [
         { type: "text", html: "<p><b>Пейо Яворов</b> (1878–1914) започва с творби за народната мъка, като „Градушка“. После се обръща към вътрешния свят на човека. „Две души“ е отпечатано през 1907 г. и е от този втори, модернистичен период.</p>" },
@@ -734,7 +734,7 @@
     { id: "bulgarian.g12.potomka", subject: S, unitId: "bulgarian.g12.literature", grade: 12, order: 10.3,
       title: "„Потомка“ – Елисавета Багряна",
       summary: "Ще тълкуваш „Потомка“: наследството на свободния дух и изборът да бъдеш себе си.",
-      prereqs: ["bulgarian.g12.essay-life", "bulgarian.g10.dalchev-bagryana"],
+      prereqs: ["bulgarian.g12.choice-split", "bulgarian.g10.dalchev-bagryana"],
       source: src("Изборът и раздвоението", "chitanka.info"),
       lesson: [
         { type: "text", html: "<p><b>Елисавета Багряна</b> (1893–1991) внася в поезията ни гласа на свободната жена. „Потомка“ е в първата ѝ книга „Вечната и святата“ (1927). По това време от жената се очаква послушание и дом.</p>" },
@@ -789,7 +789,7 @@
     { id: "bulgarian.g12.chesten-krast", subject: S, unitId: "bulgarian.g12.literature", grade: 12, order: 10.4,
       title: "„Честен кръст“ – Борис Христов",
       summary: "Ще тълкуваш поемата „Честен кръст“: поетът избира между словото и мълчанието.",
-      prereqs: ["bulgarian.g12.essay-life", "bulgarian.g12.work-creativity"],
+      prereqs: ["bulgarian.g12.choice-split", "bulgarian.g12.work-creativity"],
       source: src("Изборът и раздвоението", "LiterNet (електронно издание, 2004)"),
       lesson: [
         { type: "text", html: "<p><b>Борис Христов</b> (роден през 1945 г.) е поет и писател. Поемата „Честен кръст“ е в едноименната му книга от 1982 г. Тогава много автори пишат угодни на властта стихове. Поемата търси честния изход.</p>" },
