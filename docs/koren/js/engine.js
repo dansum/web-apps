@@ -145,32 +145,41 @@ window.KOREN = window.KOREN || {};
     var w = (" " + u + " "), i = w.indexOf(" " + a + " ");
     if (i < 0) return false;
     var rest = (w.slice(0, i) + " " + w.slice(i + a.length + 2)).replace(/[.,!?–-]/g, " ").split(/\s+/).filter(Boolean);
-    var words = p.split(/[^а-яa-z]+/);
+    var words = p.split(/[^а-яa-z]+/), be = /(^| )(е|са|се) /.test(w.slice(0, i + 1));
     return rest.length > 0 && rest.length <= 4 && rest.every(function (x) {
-      if (/^(това|е|са|се|той|тя|то|те|казва|нарича)$/.test(x)) return true;
-      if (x.length < 4) return false;
+      if (/^(това|е|са|се|казва|нарича)$/.test(x)) return true;
+      if (/^(той|тя|то|те)$/.test(x)) return !!be;                   // „тя е точка“, но не „което то“
+      if (x.length < 4 || x === "през") return false;                // „през Ботев“ не е „Ботев“, макар че „през“ е от въпроса
       var st = x.slice(0, Math.max(4, x.length - 2));
       return words.some(function (y) { return y.indexOf(st) === 0; });
     });
   }
   /* М-12: въпросът започва с предлог („В кой град…“, „С какво…“, „Къде…“) – приема се и отговор със същия предлог („в Охрид“, „с игла“).
    * „на“ при „Къде…“ – само ако и някой от записаните отговори е с „на“. */
-  var Q_PREP = /(?:^|[.!?“)] ?)(къде|откъде|(в|във|на|от|с|със|до|за|при|към|през) (?:кой|коя|кое|кои|кого|какъв|каква|какво|какви))(?![а-я])/i;
-  function askedPrepOk(u, answers, prompt) {
-    var q = Q_PREP.exec(plainText(prompt, 2000)); if (!q) return false;
-    var w = q[1].toLowerCase(), p = q[2] ? q[2].toLowerCase() : w === "откъде" ? "от" : "в";
-    var P = p === "в" || p === "във" ? ["в", "във"] : p === "с" || p === "със" ? ["с", "със"] : [p];
-    if (w === "къде" && answers.some(function (a) { return /^на /.test(a); })) P.push("на");
-    var m = /^([а-я]+) (.+)$/.exec(u);
-    return !!m && P.indexOf(m[1]) >= 0 && answers.some(function (a) { return a.length > 2 && a === m[2]; });
+  var ASKS = "(къде|откъде|накъде|докъде|(в|във|на|от|с|със|до|за|при|към|през|по) (?:кой|коя|кое|кои|кого|какъв|каква|какво|какви))(?![а-я])";
+  var Q_PREP = new RegExp("(?:^|[.!?“)] ?)" + ASKS, "i"), Q_PREP_IN = new RegExp("(?:^|[^а-я])" + ASKS, "gi");   // второто – и вътре: „В долината на коя река…?“
+  function prepKey(p) { return p === "във" ? "в" : p === "със" ? "с" : p; }
+  function askedPreps(q, answers, x) { // q – съвпадение с Q_PREP, x – думата без предлога → предлозите, които отговарят на този въпрос
+    var w = q[1].toLowerCase();
+    if (q[2]) return [prepKey(q[2].toLowerCase())];
+    if (w !== "къде") return w === "откъде" ? ["от"] : w === "докъде" ? ["до"] : ["на", "към"];   // „Накъде…“
+    // „Къде…“: думата е записана с предлог („до прозореца“) → само с него; иначе „в“, а „на“ – ако и друг записан отговор е с „на“.
+    var own = answers.map(function (a) { var m = LEAD.exec(a); return m && a.replace(LEAD, "") === x ? prepKey(m[1]) : ""; }).filter(Boolean);
+    return own.length ? own : answers.some(function (a) { return /^на /.test(a); }) ? ["в", "на"] : ["в"];
   }
-  /* М-35: разликата е само член („точката“ = „точка“), предлог („във фурна“ = „фурна“) или „р.“, „гр.“ пред името („р. Дунав“).
+  function askedPrepOk(u, answers, prompt) {
+    var q = Q_PREP.exec(plainText(prompt, 2000)), m = q && /^([а-я]+) (.+)$/.exec(u);
+    return !!m && askedPreps(q, answers, m[2]).indexOf(prepKey(m[1])) >= 0 && answers.some(function (a) { return a.length > 2 && a === m[2]; });
+  }
+  /* М-35: разликата е само член („точката“ = „точка“), предлог („във фурната“ = „фурна“) или „р.“, „гр.“ пред името („р. Дунав“).
+   * М-38: предлогът сменя смисъла („до главата“ не е „в главата“). Затова се приема само без предлог, с предлога от записания отговор
+   * или с предлога от въпроса; „на“ при „Къде…“ – само ако и записан отговор е с „на“.
    * Думата е същата, затова отговорът е верен, а отдолу пише пълният отговор (loose).
    * Не важи, когато задачата пита за самата форма: член, предлог, число, правопис, допълване на изречение… */
   var FORM_ASKED = new RegExp("член|предлог|форма|окончани|представк|наставк|множествено|единствено|числ[оа] на|съглас|гласна|буква|букви|звук|сричк|ударени|правопис|правилно|поправ|препиш|" +
     "допълн|попълн|довърш|липсва|изпусн|постав|превърни|преобразув|образувай|замени|глагол|сказуем|подлог|определени|причасти|деепричаст|местоимени|наречи|прилагателн|съществителн|времето|наклонени|залог|степен|" +
     "сродн|корен|синоним|антоним|противополож|рима|рими|извади|от текста|от изречението|цитат|заглави|изговаря|дума|изречение в|съюз|запиши|надпис|_|…|\\.\\.\\.", "i");
-  var LEAD = /^(в|във|на|от|с|със|до|за|при|към|през|по) (?=[а-я]{2})/, KINDS = /^(?:р\.|река|гр\.|град|с\.|село|вр\.|връх|о\.|остров|ез\.|езеро|пл\.|планина) ?(?=[а-я]{3})/;
+  var LEAD = /^(в|във|на|от|с|със|до|за|при|към|през|по) (?=[а-я]{2}|[а-я]\. ?[а-я])/, KINDS = /^(?:р\.|река|гр\.|град|с\.|село|вр\.|връх|о\.|остров|ез\.|езеро|пл\.|планина) ?(?=[а-я]{3})/;
   function definite(w) { // всички възможни членувани форми на една дума
     if (w.length < 3 || !/^[а-я-]+$/.test(w)) return [];
     if (/[ая]$/.test(w)) return [w + "та"];
@@ -190,13 +199,18 @@ window.KOREN = window.KOREN || {};
     var p = plainText(prompt, 2000), pu = LEAD.exec(u);
     p = p.replace(/\(?(?:Напиши |с )?(?:една|само една|една сложна|две|2|1) дум[аи]\)?|Напиши (?:я|го) с една дума/gi, "");
     if (FORM_ASKED.test(p) || !/\?\s*(?:\([^)]*\)\s*)?(?:Напиши[^?]*|Отговори[^?]*)?[\s.]*$/.test(p)) return false;
-    // „Откъде…“ – „до София“ и „Докъде…“ – „от София“ са обратното, а не същото.
-    if (pu && (/откъде|(^|\s)от (кой|коя|кое|кои)/i.test(p) && /^(до|към)$/.test(pu[1]) || /докъде|накъде|(^|\s)(до|към) (кой|коя|кое|кои)/i.test(p) && pu[1] === "от")) return false;
+    var kp = pu ? prepKey(pu[1]) : "";
+    function asked(x) { // пита ли въпросът с този предлог
+      var q;
+      Q_PREP_IN.lastIndex = 0;
+      while ((q = Q_PREP_IN.exec(p))) { if (askedPreps(q, answers, x).indexOf(kp) >= 0) return true; Q_PREP_IN.lastIndex--; }
+      return false;
+    }
     var su = u.replace(LEAD, "").replace(KINDS, "");
     return answers.some(function (a) {
       var pa = LEAD.exec(a), sa = a.replace(LEAD, "").replace(KINDS, "");
       if (!/^[а-я][а-я -]{2,}$/.test(sa) || !/^[а-я][а-я -]{2,}$/.test(su)) return false;
-      if (pu && pa && pu[1].slice(0, 1) !== pa[1].slice(0, 1)) return false;                 // „от“ и „до“ не са едно и също
+      if (pu && (pa ? prepKey(pa[1]) !== kp : !asked(a))) return false;
       return su === sa || sameButArticle(sa, su) || sameButArticle(su, sa, true);
     });
   }
@@ -1647,10 +1661,19 @@ window.KOREN = window.KOREN || {};
     var want = [].concat(ex.answer).map(function (a) { return String(a).replace(/[^0-9]/g, ""); });
     return want.indexOf(got === "112" ? "116111" : "112") >= 0 ? got : "";
   }
+  /* „116-111“ и „116 - 111“ са телефонът 116 111, а не сметка. Само когато се пита за номер и цифрите са точно от верния отговор. */
+  function phoneAnswer(ex, ua) {
+    var s = String(ua == null ? "" : ua).trim();
+    if (!/^\d[\d\s‐‑–—−-]*\d[.!]?$/.test(s) || !/номер|телефон|обажда|обади|звън/i.test(String(ex.prompt || ""))) return ua;
+    s = s.replace(/[^0-9]/g, "");
+    var hit = [].concat(ex.answer).filter(function (a) { return /^\d[\d ]*$/.test(String(a)) && String(a).replace(/ /g, "") === s; });
+    return hit.length ? hit[0] : ua;
+  }
   function checkAnswer(ex, ua) {
     if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
     var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false, loose = false, sos = "";
     var ch = ex.choices || [];
+    if (ex.type === "number" || ex.type === "text") ua = phoneAnswer(ex, ua);
     switch (ex.type) {
       case "choice": {
         expected = String(ch[ex.answer]);

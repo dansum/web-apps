@@ -1558,10 +1558,14 @@ window.KOREN = window.KOREN || {};
   /* „Начало“: последното незавършено умение, планът без него и накъде води големият бутон.
      gapOf(id) → пропускът под заключено умение или null. → {last, lastFor, plan, goal} */
   M.homeNext = function (gapOf) {
-    var last = null, lastT = 0, lastFor = null;
+    var last = null, lastT = 0, lastFor = null, my = gradeNum(uiPrefs().grade), knows = {};
     allSkills().forEach(function (s) {
       var st = state(s.id), t = toMs(st.lastPracticed) || 0;
-      if (t > lastT && (st.level | 0) < 4) { lastT = t; last = s.id; }
+      if (!(t > lastT && (st.level | 0) < 4)) return;
+      // М-40: задача от тест за по-долен клас, който ученикът вече знае, не е „започнато“ умение.
+      var g = gradeNum(s.grade), k = s.subject + "|" + g;
+      if (my && g && g < my && !st.practicedAt && (k in knows ? knows[k] : (knows[k] = M.knowsGrade(s.subject, g)))) return;
+      lastT = t; last = s.id;
     });
     // Последното умение е заключено: продължаваме от пропуска под него (доклад 04, т. 4).
     if (last && !unlocked(last) && gapOf) {
@@ -1573,6 +1577,30 @@ window.KOREN = window.KOREN || {};
       return p && p.kind !== "retest" && p.skillId && p.skillId !== last && !!skillById(p.skillId);
     }).slice(0, 5);
     return { last: last, lastFor: lastFor, plan: plan, goal: M.homeGoal(last, plan) };
+  };
+  /* М-40: знае ли ученикът материала от този клас – тестван е поне 2/5 от него и поне 3/4 от пробваното е „Запознат“ или нагоре.
+     (Тест за ниво с 80 % верни стига; с 60 % – не.) */
+  M.knowsGrade = function (sid, g) {
+    var all = skillsOfGrade(sid, g).filter(practicable), t = all.filter(function (s) { return tried(s.id); });
+    return t.length > 0 && t.length >= all.length * 0.4 && t.filter(function (s) { return curLevel(s.id) >= 2; }).length >= t.length * 0.75;
+  };
+  /* М-40: „Следващо“ след упражнение – същият избор като големия бутон на „Начало“ (skip: умения, които да прескочи).
+     1.–4. клас: предметите се редуват. Умение от по-долен клас, който ученикът вече знае → материалът на неговия клас
+     (от 5. клас – в същия предмет, Г-21). null → решава engine.nextAfter. */
+  M.nextAfter = function (id, skip) {
+    var s = skillById(id), sg = gradeNum(uiPrefs().grade), g = s && gradeNum(s.grade);
+    if (!sg || !g || g > sg || (g === sg ? sg > 4 : !M.knowsGrade(s.subject, g))) return null;
+    var no = { }; [id].concat(skip || []).forEach(function (x) { no[x] = 1; });
+    var r = M.nextForGrade(sg, no, sg > 4 ? s.subject : undefined);
+    return r && r.stage < 3 ? r.skillId : null;
+  };
+  /* М-40: „Учи: …“ след тест за ниво по предмет: каквото дава големият бутон, но в предмета на теста. null, ако няма избран клас. */
+  M.nextAfterTest = function (sid, gapOf) {
+    var sg = gradeNum(uiPrefs().grade); if (!sg) return null;
+    var goal = M.homeNext(gapOf).goal;
+    if (goal && (skillById(goal.id) || {}).subject === sid) return goal.id;
+    var r = M.nextForGrade(sg, {}, sid);
+    return r && r.stage < 3 ? r.skillId : null;
   };
   M.homeGoal = function (last, plan) {
     var skills = (plan || []).filter(function (p) { return p && p.skillId && p.skillId !== last && p.kind !== "retest"; });

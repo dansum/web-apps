@@ -1804,8 +1804,7 @@ later.push(function () {
   function good(ex, u) { return E.checkAnswer(ex, u).correct; }
   var where = T("Къде се пече хляб?", ["хлебозавод", "пекарна"]), town = T("В кой град е столицата?", ["Охрид"]), who = T("Кой носи писма?", ["пощальон"]);
   eq([good(where, "в пекарна"), good(where, "на пекарна"), good(where, "във фурна"), good(town, "в Охрид"), good(town, "от Охрид"), good(who, "в пощальон"), good(T("С какво шием?", ["игла"]), "с игла"), good(T("Къде е?", ["на гарата", "пазара"]), "на пазара")],
-    [true, true, false, true, true, true, true, true], "М-12, М-35: разлика само в предлога не прави отговора грешен; друга дума – да");
-  eq([!!E.checkAnswer(where, "в пекарна").loose, !!E.checkAnswer(where, "на пекарна").loose, good(T("Откъде тръгва?", ["София"]), "до София")], [false, true, false], "М-35: при друг предлог показваме пълния отговор; обратната посока е грешна");
+    [true, false, false, true, false, false, true, true], "М-12: предлог от въпроса се приема, друг – не");
   x.K.registerSkills([{ id: "math.a.words", subject: "math", unitId: E.getSkill("math.a.one").unitId, grade: 4, title: "Думи", prereqs: [], lesson: [{ type: "text", html: "<p>Мелницата мели, а пекарят пече.</p>" }],
     exercises: [T("Кой мели?", ["мелничар"]), T("Кой пече?", ["пекарка"])] }]);
   var ms = [1, 2, 3, 4, 5, 6].map(function () { return M.onWrongAnswer(T("Кой пече хляб днес?", ["пекарка"]), "пекарят", 1, "math.a.words").message + M.onWrongAnswer(T("Кой пече хляб днес?", ["пекарка"]), "пекърка", 1, "math.a.words").message; }).join(" ");
@@ -2036,6 +2035,53 @@ later.push(function () {
   if (process.env.M34) console.log("М-34: " + (Date.now() - t0) + " ms");
   grade = 2; E.resetProgress(); E.storage.set("ui", { grade: 2 });
   ok(/^math\./.test(M.homeNext(gapNear).goal.id), "М-34: 2. клас започва с математика");
+
+  // v0.6.18, М-40: след тест за по-долен клас с почти всичко вярно „Учи“, „Следващо“ и големият бутон водят към класа на ученика.
+  function test(my, subj, g, share) {
+    grade = my; E.resetProgress(); E.storage.set("ui", { grade: my }); T = Date.UTC(2026, 10, 2, 8, 0, 0);
+    var s = E.startPlacement({ subject: subj, grade: g }, { seed: 77 + g }), i = 0;
+    while (s.index < s.items.length) {
+      var ex = s.items[s.index].exercise, right = i++ % 10 < share * 10;
+      E.submitAnswer(s, !right ? (ex.type === "choice" ? (ex.answer + 1) % ex.choices.length : "-99999") : ex.type === "text" ? [].concat(ex.answer)[0] : ex.type === "number" ? String([].concat(ex.answer)[0]).replace(".", ",") : ex.answer, { usedHint: false, ms: 9000, confident: true });
+      T += 20000;
+    }
+    return E.finishSession(s);
+  }
+  var badA = [], badN = [], runs = 0;
+  ["math", "bulgarian"].forEach(function (subj) {
+    for (var my = 2; my <= 12; my++) [1, 0.9].forEach(function (share) {
+      var r = test(my, subj, my - 1, share), learn = M.nextAfterTest(subj, gapNear), home = M.homeNext(gapNear).goal, who = my + ". клас, " + subj + ", " + r.correct + "/" + r.total + ": ";
+      runs++;
+      if (!learn || E.getSkill(learn).grade !== my || E.getSkill(learn).subject !== subj) badA.push(who + learn);
+      if (!home || E.getSkill(home.id).grade !== my || E.getSkill(home.id).subject === subj && home.id !== learn) badA.push(who + "голям бутон " + (home && home.id));
+      // всяко умение от по-долния клас, което детето упражни после, пак води към неговия клас
+      E.getSkills({ subject: subj, grade: my - 1 }).filter(function (s) { return E.isPracticable(s.id); }).forEach(function (s) {
+        var n = M.nextAfter(s.id); if (!n || E.getSkill(n).grade !== my || my > 4 && E.getSkill(n).subject !== subj) badN.push(who + s.id + " → " + n);
+      });
+    });
+  });
+  eq([runs, badA.slice(0, 5), badN.slice(0, 5)], [44, [], []], "М-40: след тест с 90–100 % верни „Учи“ и „Следващо“ водят към избрания клас, както големият бутон");
+  test(2, "math", 1, 1);
+  eq([M.nextAfterTest("math", gapNear), M.nextAfter("math.g1.add-sub-5")].map(function (id) { return E.getSkill(id).title; }), ["Числата до 100: десетици и единици", "Числата до 100: десетици и единици"], "М-40: 2. клас, 30 от 30 за 1. клас → „Числата до 100“");
+  test(4, "math", 3, 0.6);
+  eq([M.knowsGrade("math", 3), E.getSkill(M.nextAfterTest("math", gapNear)).grade, M.nextAfter(M.nextAfterTest("math", gapNear))], [false, 3, null], "М-40: при 60 % верни първо се оправя по-долният клас");
+  // М-39: истинската функция от ui.js с прости заместители – „Учи“ стои преди другите бутони, а списъците са накрая, свити.
+  var app = { innerHTML: "", querySelector: function () { return { textContent: "", addEventListener: function () {}, focus: function () {} }; } };
+  var stub = { app: app, K: ctx.KOREN, eng: function () { return E; }, getSkill: E.getSkill, skillState: E.getSkillState, canPractice: E.isPracticable, gapNear: gapNear, studentGrade: function () { return grade; },
+    validGrade: function (g) { return +g || null; }, safe: function (f, d) { try { return f(); } catch (e) { return d; } }, newsHtml: function () { return ""; }, setTitle: function () {}, setUiPref: function () {}, canSpeak: function () { return false; },
+    idsOf: function (l) { return (l || []).map(function (x) { return typeof x === "string" ? x : x && (x.skillId || x.id); }).filter(function (id) { return id && E.getSkill(id); }); }, esc: String, levelName: String, lvlPill: String, skillLink: String, skillChip: String,
+    qs: function () { return ""; }, branchHref: String, plural: String, speakRow: String, String: String, Array: Array, Math: Math, Date: FakeDate, encodeURIComponent: encodeURIComponent };
+  var show = new Function("stub", "with (stub) { " + src.slice(src.indexOf("  function showPlacementResult("), src.indexOf("  function viewPlacementPick(")) + "; return showPlacementResult; }")(stub);
+  var badS = [];
+  for (var sgr = 1; sgr <= 12; sgr++) [1, 0.6, 0.2].forEach(function (share) {
+    var r = test(sgr, "math", sgr, share); show(r, { title: "Тест", arg: { s: "math", g: sgr } }, { items: [], skillIds: [], untested: 3 });
+    var h = app.innerHTML, a = h.indexOf("data-place-next"), b = h.indexOf("practice-actions"), c = h.indexOf('<details class="place-more">'), d = h.indexOf("change-list");
+    if (!(a > 0 && a < b && a < c && a < h.indexOf("place-stats") && (sgr <= 2 || b < c) && (d < 0 || c < d))) badS.push(sgr + ". клас, " + share + ": " + [a, b, c, d]);
+  });
+  eq(badS.slice(0, 5), [], "М-39: „Учи: …“ е първият бутон след теста за 1.–12. клас, а списъците са под бутоните");
+
+  E.resetProgress(); E.storage.set("ui", {});
+  eq([M.nextAfterTest("math", gapNear), M.nextAfter("math.g1.add-sub-5")], [null, null], "М-40: без избран клас решава ядрото");
 })();
 
 // ---- v0.6.17, А-19 и У-34: всички генератори, по 200 пъти ----
@@ -2145,6 +2191,16 @@ later.push(function () {
     ["пълен", "да", "пълен", "пълен", "пълен", "пълен", "да", "пълен", "пълен"], "М-35: член, предлог и „р.“ не правят отговора грешен");
   eq([r(dot, "запетая"), r(river, "Марица"), r(river, "р. Марица"), r(bread, "пекар"), r(T("Как се нарича родът с чувствата?", ["лирика"]), "лирик"), r(T("Откъде тръгва влакът?", ["от София"]), "до София"), r(T("Как се нарича това?", ["вол"]), "вола"), r(dot, "точки"), r(T("Кой етнос е най-многоброен?", ["българи"]), "България"), r(T("Кой етнос е най-многоброен?", ["българи"]), "българите")],
     ["не", "не", "не", "не", "не", "не", "пълен", "не", "не", "пълен"], "М-35: друга дума, друго число и друг предлог пак са грешни");
+  // М-38: предлогът сменя смисъла – приема се само без предлог, с предлога от записания отговор или с предлога от въпроса.
+  var brain = T("Къде се намира мозъкът?", ["в главата", "главата", "глава"]), west = T("Накъде залязва Слънцето?", ["на запад", "запад"]), tooth = T("При кой лекар ходим за зъбите?", ["зъболекар", "зъболекаря"]);
+  var pot = T("Къде поставяме растението, за да има светлина?", ["до прозореца", "прозореца"]), valley = T("В долината на коя река е най-топло?", ["Струма"]), who = T("Кой носи писма?", ["пощальон"]);
+  eq(["до главата", "от главата", "към главата", "на главата", "при главата", "за глава", "през главата"].map(function (u) { return r(brain, u); }).concat(["до пекарната", "от пекарната", "към пекарна", "на пекарната"].map(function (u) { return r(bread, u); }),
+    ["от запад", "до запад", "в запад"].map(function (u) { return r(west, u); }), ["от зъболекаря", "до зъболекар", "в зъболекаря"].map(function (u) { return r(tooth, u); }), [r(pot, "в прозореца"), r(who, "на пощальона"), r(dot, "с точка"), r(mus, "до музея"), r(T("Кой поет загива през 1876 г.?", ["Ботев"]), "през Ботев")]),
+    Array(22).fill("не"), "М-38: друг предлог – друг смисъл");
+  eq([r(brain, "в главата"), r(brain, "глава"), r(brain, "в глава"), r(west, "на запад"), r(west, "запад"), r(west, "към запад"), r(tooth, "при зъболекаря"), r(tooth, "при зъболекарят"), r(pot, "до прозореца"), r(T("На какво се возят малките деца?", ["столче", "в столче"]), "на столче"), r(T("В кое село е роден?", ["Жеравна"]), "в с. Жеравна"), r(valley, "на Струма"), r(valley, "на р. Струма"), r(bread, "във пекарната")],
+    ["да", "да", "да", "да", "да", "да", "да", "пълен", "да", "да", "пълен", "пълен", "пълен", "пълен"], "М-38: без предлог или с искания предлог – вярно");
+  var which = T("Коя дума свързва двете изречения? Напиши една дума.", ["което"]);
+  eq([r(which, "което"), r(which, "което то"), r(which, "това е което"), r(T("Как се казва знакът?", ["точка"]), "тя е точка")], ["да", "не", "да", "да"], "М-38: „което то“ не е отговор");
   eq([r(T("Членувай думата „град“ с пълен член.", ["градът"]), "града"), r(T("Напиши „град“ с кратък член?", ["града"]), "градът"), r(T("Допълни: „Отивам … морето.“", ["на"]), "на морето"), r(T("Как се изговаря „град“?", ["грат"]), "грата"),
     r(T("Каква е формата за множествено число на „стол“?", ["столове"]), "столовете"), r(T("Кой предлог липсва?", ["във"]), "в"), r(T("Коя дума е излишна?", ["обратно"]), "обратното"), r(T("Как се казва?", ["Рила"], { caseSensitive: true }), "Рилата")],
     ["не", "не", "не", "не", "не", "не", "не", "не"], "М-35: където се пита за самата форма, нищо не е разхлабено");
@@ -2154,6 +2210,10 @@ later.push(function () {
   function so(ex, u) { var c = E.checkAnswer(ex, u); return [c.correct, !!c.invalid, c.sos || ""]; }
   eq([so(kid, "112"), so(kidT, "112"), so(sos, "116 111"), so(sos, "116111"), so(kid, "113"), so(sos, "112"), so({ type: "number", prompt: "Колко грама CaO?", answer: 112 }, "116111")],
     [[false, true, "112"], [false, true, "112"], [false, true, "116111"], [false, true, "116111"], [false, false, ""], [true, false, ""], [false, false, ""]], "М-36: 112 и 116 111 не се броят за грешка, когато са разменени");
+  eq([kid, kidT].map(function (ex) { return ["116-111", "116 - 111", "116 – 111", "116 111", "116111"].every(function (u) { return E.checkAnswer(ex, u).correct; }); })
+    .concat(E.checkAnswer(kid, "116-112").correct, E.checkAnswer(kidT, "111-116").correct, so(sos, "116-111")[2],
+      ["5", 5].map(function (a) { return E.checkAnswer({ type: a === 5 ? "number" : "text", prompt: "Колко е разликата?", answer: a }, "9-4").correct; }), E.checkAnswer({ type: "number", prompt: "Колко е 12?", answer: 12 }, "1-2").correct),
+    [true, true, false, false, "116111", false, false, false], "„116-111“ и „116 - 111“ са телефонът 116 111");
   var ses = E.startPractice("math.a.one", 6); ses.items[0].exercise = kid;
   var sr = E.submitAnswer(ses, "112", {});
   eq([sr.invalid, sr.sos, ses.index, ses.answers.length], [true, "112", 0, 0], "М-36: 112 не е опит – задачата остава, нищо не се записва");
