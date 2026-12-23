@@ -63,6 +63,8 @@ window.KOREN = window.KOREN || {};
     keyEmpty: "Въведи ключ.",
     keyBad: "Ключът изглежда грешно. Копирай го целия, без интервали.",
     forget: "Забрави ключа",
+    wipe: "Изтрий разговора",
+    wiped: "Разговорите с ментора в този раздел са изтрити.",
     forgotten: "Ключът е изтрит.",
     close: "Затвори",
     model: "Модел",
@@ -464,6 +466,17 @@ window.KOREN = window.KOREN || {};
     for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
     return "koren.tutor.chat." + (h >>> 0).toString(36);
   }
+  // Маха текста на всички разговори в раздела. Броят реплики остава, за да не се заобикаля ограничението.
+  function wipeChats() {
+    try {
+      Object.keys(sessionStorage).forEach(function (k) {
+        if (k.indexOf("koren.tutor.chat.") !== 0) return;
+        var o = null;
+        try { o = JSON.parse(sessionStorage.getItem(k)); } catch (e) { o = null; }
+        sessionStorage.setItem(k, JSON.stringify({ history: [], turns: o && o.turns > 0 ? o.turns : 0, wiped: true }));
+      });
+    } catch (e) { /* без запис */ }
+  }
   function cleanInput(s) {
     return String(s).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\n{3,}/g, "\n\n").trim();
   }
@@ -514,6 +527,7 @@ window.KOREN = window.KOREN || {};
     var student = studentText(ex, opts.studentAnswer);
     var history = [];   // [{role, content}] без системното съобщение
     var turns = 0;      // изпратени реплики на ученика (без първата, автоматичната)
+    var wiped = false;  // А-24: изтрит разговор – броят реплики остава, а първата не се праща пак сама
     // Разговорът за задачата се пази в sessionStorage: затваряне и ново отваряне не нулира репликите.
     var CHAT = chatKey(ctx);
     try {
@@ -522,10 +536,11 @@ window.KOREN = window.KOREN || {};
         history = saved.history.filter(function (m) { return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"; });
         if (history.length && history[history.length - 1].role === "user") history.pop();
         turns = Math.max(0, Math.min(LIMITS.turns, saved.turns));
+        wiped = saved.wiped === true;
       }
     } catch (e) { /* без запис */ }
     function save() {
-      try { sessionStorage.setItem(CHAT, JSON.stringify({ history: history, turns: turns })); } catch (e) { /* без запис */ }
+      try { sessionStorage.setItem(CHAT, JSON.stringify({ history: history, turns: turns, wiped: wiped })); } catch (e) { /* без запис */ }
     }
     var helpShown = false;
     function showHelp() {
@@ -587,12 +602,22 @@ window.KOREN = window.KOREN || {};
     mLab.appendChild(sel);
     var forgetBtn = el("button", "tutor-forget", T.forget);
     forgetBtn.type = "button";
-    foot.appendChild(mLab); foot.appendChild(forgetBtn);
+    var wipeBtn = el("button", "tutor-forget", T.wipe);
+    wipeBtn.type = "button"; wipeBtn.hidden = true;
+    foot.appendChild(mLab); foot.appendChild(wipeBtn); foot.appendChild(forgetBtn);
     root.appendChild(head); root.appendChild(note); root.appendChild(body); root.appendChild(foot);
 
     sel.addEventListener("change", function () { saveModel(sel.value); });
     closeBtn.addEventListener("click", function () { self.close(); });
     forgetBtn.addEventListener("click", function () { api.forget(); });
+    // А-24: на общ компютър следващият не бива да чете разговора. Трие текста и за другите задачи в раздела.
+    wipeBtn.addEventListener("click", function () {
+      if (busy) return;
+      wipeChats();
+      history = []; wiped = true; self.pendingText = "";
+      save(); buildChat(); setStatus(turns >= LIMITS.turns ? T.wiped + " " + T.limit : T.wiped);
+      if (!ta.disabled) ta.focus(); else h.focus();
+    });
 
     /* --- изглед „ключ“ --- */
     function showKeyForm(msg, isErr) {
@@ -722,6 +747,7 @@ window.KOREN = window.KOREN || {};
       sendBtn.hidden = busy;
       stopBtn.hidden = !busy;
       log.setAttribute("aria-busy", busy ? "true" : "false");
+      wipeBtn.hidden = busy || !history.length;
       if (rest <= 0 && !busy) setStatus(T.limit);
     }
 
@@ -738,6 +764,7 @@ window.KOREN = window.KOREN || {};
         updateLeft();
         return;
       }
+      if (wiped) return;
       var first = student ? "Моят отговор беше: " + student + ". " + T.start : "Още нямам отговор. " + T.start;
       var shown = T.start;
       history.push({ role: "user", content: first, shown: shown });
