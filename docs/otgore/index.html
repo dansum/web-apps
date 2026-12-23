@@ -129,6 +129,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
 .tour .links:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.tour .links a{border:1px solid var(--link);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;font-weight:700}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid var(--navy)}
 .hero-grid>*,.ctrls>*{min-width:0}
+@media (min-width:760px){.qn{display:none}}
 @media (max-width:759px){.hero h1{font-size:25px}.hero .hide-m{display:none}.hero-grid{gap:12px}.hero{padding-bottom:14px}.hseg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.hseg button{flex:none}main{padding-top:10px}}
 @media (min-width:860px){.hero-grid{grid-template-columns:1fr 380px;align-items:center}}
 </style>
@@ -169,6 +170,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
   <div class="panel">
     <div class="toolbar">
       <label class="find" for="q">Намери сграда по име, вид или адрес<input type="search" id="q" autocomplete="off" placeholder="напр. Моят свят"></label>
+      <button class="back qn" id="qn" type="button" hidden></button>
       <span class="seg" role="group" aria-label="Снимка">
         <button data-layer="s25" aria-pressed="true">Сателит 2025</button>
         <button data-layer="s18" aria-pressed="false">Сателит 2018</button>
@@ -269,6 +271,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
   var COL = { school: v('--school'), kindergarten: v('--kg'), hospital: v('--hosp'), public: v('--pub') };
   var C = { tree: v('--tree'), navy: v('--navy') };
   var KIND = { school: 'Училище', kindergarten: 'Детска градина', hospital: 'Болница или клиника', public: 'Обществена сграда' };
+  var KINDS = { school: 'училища', kindergarten: 'детски градини', hospital: 'болници клиники', public: 'обществени сгради' };
   var CITY = { byala: 'Бяла', varna: 'Варна', sofia: 'София' };
   var IN = { byala: 'в Бяла', varna: 'във Варна', sofia: 'в София' };
   var VL = { branch: 'Оглед на клони', lost: 'Проверка на зеленина', green: 'Зелено до сградата', none: 'Няма сигнал' };
@@ -283,7 +286,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
   function verdict(b) { return b.signal; }
   function title(b) { return b.name + (b.part ? ' (сграда ' + b.part[0] + ' от ' + b.part[1] + ')' : ''); }
   function norm(t) { return String(t || '').toLowerCase().replace(/[„“"'.,№]/g, ' ').replace(/\s+/g, ' ').trim(); }
-  function match(b) { return !S.q || S.q.split(' ').every(function (w) { return norm(KIND[b.kind] + ' ' + b.name + ' ' + (b.addr || '') + ' ' + (b.osm_name || '')).indexOf(w) >= 0; }); }
+  function match(b) { return !S.q || S.q.split(' ').every(function (w) { return norm(KIND[b.kind] + ' ' + KINDS[b.kind] + ' ' + b.name + ' ' + (b.addr || '') + ' ' + (b.osm_name || '')).indexOf(w) >= 0; }); }
   function mid(b) { var a = 0, o = 0; b.poly.forEach(function (p) { a += p[0]; o += p[1]; }); return [a / b.poly.length, o / b.poly.length]; }
   function shown() { return D.buildings.map(function (b, i) { return i; }).filter(function (i) { return S.kinds[D.buildings[i].kind]; }); }
   function treeLine(b) {
@@ -324,11 +327,13 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
         .catch(function () {}).then(function () { loading[c] = false; });
     });
     return others.map(function (c) {
-      var n = cache[c] ? cache[c].buildings.filter(function (b) { return S.kinds[b.kind] && match(b); }).length : 0;
+      var n = cache[c] ? cache[c].buildings.filter(match).length : 0;
       return n ? '<button class="back" type="button" data-goto="' + c + '">Виж ' + IN[c] + ': ' + n + (n === 1 ? ' сграда' : ' сгради') + ' →</button>' : '';
     }).filter(Boolean).join(' ');
   }
   function noMatch() {
+    var off = D.buildings.filter(match).length;
+    if (off) return '<p class="empty" role="status">' + (off === 1 ? 'Има 1 сграда, но видът ѝ е изключен.' : 'Има ' + off + ' сгради, но видът им е изключен.') + '</p><p><button class="back" type="button" data-goto="' + S.city + '">Покажи всички видове</button></p>';
     var other = elsewhere();
     return '<p class="empty" role="status">Няма такава сграда в центъра на ' + CITY[S.city] + '. ' +
       (other ? 'Има в друг град:</p><p>' + other : 'Опитай с номер, име или улица. Засега имаме само центъра на Бяла, Варна и София.') + '</p>';
@@ -347,7 +352,12 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
     });
     return h + '</ul>';
   }
-  function renderSide() { side.innerHTML = S.sel == null ? listView() : card(D.buildings[S.sel]); }
+  function renderSide() {
+    side.innerHTML = S.sel == null ? listView() : card(D.buildings[S.sel]);
+    var n = shown().filter(function (i) { return match(D.buildings[i]); }).length, qn = document.getElementById('qn');
+    qn.hidden = !S.q; qn.textContent = (n ? n + (n === 1 ? ' сграда' : ' сгради') : 'Няма в списъка') + ' – виж долу ↓';
+  }
+  function toSide() { side.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); }
   function style(i) {
     var b = D.buildings[i], on = S.kinds[b.kind], c = COL[b.kind];
     return on ? { color: c, fillColor: c, opacity: 1, weight: i === S.sel ? 5 : 2, fillOpacity: i === S.sel ? 0.35 : 0.12 } : { opacity: 0, fillOpacity: 0, weight: 0 };
@@ -366,7 +376,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
   side.addEventListener('click', function (e) {
     if (e.target.closest('#back')) { select(null, false, true); fill(); return; }
     var g = e.target.closest('button[data-goto]');
-    if (g) { whenCity(g.dataset.goto, function () { document.getElementById('bt').focus({ preventScroll: true }); }); return; }
+    if (g) { whenCity(g.dataset.goto, function () { allKinds(); restyle(); texts(); renderSide(); document.getElementById('bt').focus({ preventScroll: true }); }); return; }
     var b = e.target.closest('button[data-i]'); if (b) select(+b.dataset.i, true, true);
   });
 
@@ -416,6 +426,9 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
     navigator.clipboard.writeText(t.value).then(function () { s.textContent = 'Копирано.'; }, function () { t.select(); s.textContent = 'Маркирахме текста. Копирай го сам.'; });
   });
   document.getElementById('q').addEventListener('input', function (e) { S.q = norm(e.target.value); if (S.sel != null) select(null); else renderSide(); });
+
+  document.getElementById('q').addEventListener('keydown', function (e) { if (e.key === 'Enter' && window.innerWidth < 760) { e.target.blur(); toSide(); } });
+  document.getElementById('qn').addEventListener('click', toSide);
 
   function setBase(name) {
     S.layer = name;
@@ -516,7 +529,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
   var tour = document.getElementById('tour'), bar = document.getElementById('tBar');
   function tick() {
     if (tour.hidden) return;
-    var f = T.play ? Math.min(1, (Date.now() - T.t0) / T.dur) : bar._f || 0;
+    var f = T.wait ? 0 : T.play ? Math.min(1, (Date.now() - T.t0) / T.dur) : bar._f || 0;
     bar.style.width = (f * 100) + '%'; bar._f = f;
     if (T.play && f >= 1) { if (T.i < STEPS.length - 1) step(T.i + 1); else setPlay(false); }
     T.timer = requestAnimationFrame(tick);
@@ -529,7 +542,8 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
     document.getElementById('tourL').hidden = i !== STEPS.length - 1;
     document.getElementById('tPrev').disabled = i === 0;
     document.getElementById('tNext').textContent = i === STEPS.length - 1 ? 'Отначало' : 'Напред →';
-    s.go(function () { T.t0 = Date.now(); bar._f = 0; });
+    T.wait = true; bar._f = 0; /* времето тръгва, когато стъпката се зареди */
+    s.go(function () { if (T.i !== i) return; T.wait = false; T.t0 = Date.now(); bar._f = 0; });
   }
   function setPlay(v) { T.play = v; document.getElementById('tPlay').textContent = v ? '⏸ Пауза' : '▶ Пусни'; if (v) T.t0 = Date.now() - (bar._f || 0) * T.dur; }
   var back = null;
