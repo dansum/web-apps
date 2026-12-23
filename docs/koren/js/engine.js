@@ -195,7 +195,7 @@ window.KOREN = window.KOREN || {};
     for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (diff >= 0) return false; diff = i; }
     return diff < 0 || definite(a[diff]).filter(function (w) { return !clear || /(ът|ят|та|то|те)$/.test(w); }).indexOf(b[diff]) >= 0;
   }
-  function looseOk(u, answers, prompt) {
+  function looseOk(u, answers, prompt, only) { // only – сравнява само с този записан отговор
     var p = plainText(prompt, 2000), pu = LEAD.exec(u);
     p = p.replace(/\(?(?:Напиши |с )?(?:една|само една|една сложна|две|2|1) дум[аи]\)?|Напиши (?:я|го) с една дума/gi, "");
     if (FORM_ASKED.test(p) || !/\?\s*(?:\([^)]*\)\s*)?(?:Напиши[^?]*|Отговори[^?]*)?[\s.]*$/.test(p)) return false;
@@ -207,7 +207,7 @@ window.KOREN = window.KOREN || {};
       return false;
     }
     var su = u.replace(LEAD, "").replace(KINDS, "");
-    return answers.some(function (a) {
+    return (only ? [only] : answers).some(function (a) {
       var pa = LEAD.exec(a), sa = a.replace(LEAD, "").replace(KINDS, "");
       if (!/^[а-я][а-я -]{2,}$/.test(sa) || !/^[а-я][а-я -]{2,}$/.test(su)) return false;
       if (pu && (pa ? prepKey(pa[1]) !== kp : !asked(a))) return false;
@@ -1766,7 +1766,11 @@ window.KOREN = window.KOREN || {};
           var fu = fracOf(u) || (/смесен|неправилн/i.test(String(ex.prompt || "")) ? null : mixedParts(u));
           if (fu) correct = answers.some(function (a) { var fa = fracOf(normalizeText(a)); return fa && fa[0] * fu[1] === fu[0] * fa[1]; });
         }
-        if (!correct && u && !latin && !ex.caseSensitive && !Array.isArray(ex.roots)) loose = correct = looseOk(u, answers.map(normalizeText), ex.prompt);
+        if (!correct && u && !latin && !ex.caseSensitive && !Array.isArray(ex.roots)) {
+          // Показваме записания отговор, който е най-близо до написаното („в пекарната“ → „пекарна“, а не „хлебозавод“).
+          var near = answers.filter(function (a) { return looseOk(u, answers.map(normalizeText), ex.prompt, normalizeText(a)); })[0];
+          if (near !== undefined) { loose = correct = true; expected = String(near); }
+        }
         if (latin && !correct) invalid = true; else latin = false;
         break;
       }
