@@ -1593,6 +1593,9 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   function q(ex, u) { var c = E.checkAnswer(ex, u); return c.correct ? "вярно" : c.needDecimal ? "десетична" : c.invalid ? "бележка" : "грешно"; }
   var fr = { type: "text", prompt: "Каква част е оцветена?", answer: ["1/2", "0,5"] };
   eq([q(fr, "0.5"), q(fr, "0,5"), q(fr, "2/4"), q(fr, "0.6"), q({ type: "text", prompt: "Коя част?", answer: ["1/3"] }, "0.3")], ["вярно", "вярно", "вярно", "грешно", "грешно"], "v0.7.0: точка вместо запетая в отговор дроб");
+  eq([q(fr, "1:2"), E.checkAnswer(fr, "1:2").needSlash, q({ type: "text", prompt: "Отношението?", answer: ["2:3"] }, "3:2")], ["бележка", true, "грешно"], "v0.7.0: дроб с две точки е бележка");
+  var xe = { type: "number", prompt: "Реши x + 2 = −4. Колко е x?", answer: -6 };
+  eq([q(xe, "x = -6"), q(xe, "минус 6"), q(xe, "—6"), q(xe, "x=6"), q(xe, "k = -6"), q(xe, "-6")], ["вярно", "вярно", "вярно", "грешно", "бележка", "вярно"], "v0.7.0: „x = …“, „минус …“ и дълго тире");
   var de = { type: "number", prompt: "Запиши оцветената част с <b>десетична</b> дроб.", answer: 0.6 };
   eq([q(de, "3/5"), q(de, "0.6"), q(de, "0,5"), q({ type: "number", prompt: "Запиши 3/5 като десетична дроб.", answer: 0.6 }, "3/5"), q({ type: "number", prompt: "Колко е 3 : 5?", answer: 0.6 }, "3/5")], ["десетична", "вярно", "грешно", "десетична", "вярно"], "v0.7.0: искана десетична дроб");
   eq([q({ type: "number", prompt: "Скорост?", answer: 20, unit: "km/h" }, "20 км в час"), q({ type: "number", prompt: "Дял?", answer: 24, unit: "%" }, "24 на сто"), q({ type: "number", prompt: "Скорост?", answer: 20, unit: "km/h" }, "20 м в час")], ["вярно", "вярно", "грешно"], "v0.7.0: единици с думи");

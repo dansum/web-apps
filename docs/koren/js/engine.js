@@ -237,7 +237,7 @@ window.KOREN = window.KOREN || {};
     if (typeof v === "number") return isFinite(v) ? v : NaN;
     var mixed = mixedParts(v);
     if (mixed) return mixed[0] / mixed[1];
-    var s = String(v == null ? "" : v).trim().replace(/[\s  ]/g, "").replace(/[−–]/g, "-");
+    var s = String(v == null ? "" : v).trim().replace(/[\s  ]/g, "").replace(/[−–—]/g, "-");
     if (!s) return NaN;
     var frac = /^(-?\d+(?:[.,]\d+)?)\/(-?\d+(?:[.,]\d+)?)$/.exec(s);
     if (frac) {
@@ -1674,7 +1674,7 @@ window.KOREN = window.KOREN || {};
   }
   function checkAnswer(ex, ua) {
     if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
-    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false, needDecimal = false, loose = false, sos = "";
+    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false, needDecimal = false, needSlash = false, loose = false, sos = "";
     var ch = ex.choices || [];
     if (ex.type === "number" || ex.type === "text") ua = phoneAnswer(ex, ua);
     switch (ex.type) {
@@ -1695,6 +1695,12 @@ window.KOREN = window.KOREN || {};
       case "number": {
         var nAns = (Array.isArray(ex.answer) ? ex.answer : [ex.answer]).filter(function (a) { return typeof a === "number" && isFinite(a); });
         expected = (nAns.length ? formatNumber(shownNumber(ex, nAns[0])) : "") + (ex.unit ? (/^[°′″]/.test(ex.unit) ? "" : " ") + ex.unit : "");
+        // v0.7.0: „x = 10,8“ и „минус 6“ са същото число. Буквата трябва да е от условието.
+        if (typeof ua === "string") {
+          var eq = /^\s*([a-zа-я])\s*[₀-₉0-9]?\s*=\s*(.+)$/i.exec(ua);
+          if (eq && String(ex.prompt || "").replace(/<[^>]*>/g, " ").toLowerCase().indexOf(eq[1].toLowerCase()) >= 0) ua = eq[2];
+          ua = ua.replace(/^\s*минус\s+(?=[\d.,])/i, "-");
+        }
         var parts = splitUnit(ua);
         var v = parseNumber(parts.num);
         var tol = typeof ex.tolerance === "number" ? ex.tolerance : 1e-9;
@@ -1784,6 +1790,9 @@ window.KOREN = window.KOREN || {};
           if (near !== undefined) { loose = correct = true; expected = String(near); }
         }
         if (latin && !correct) invalid = true; else latin = false;
+        // „4:6“ вместо „4/6“: не е опит, а бележка за записа.
+        if (!correct && /^\s*\d+\s*:\s*\d+\s*$/.test(String(ua == null ? "" : ua)) && answers.some(function (a) { return /^\s*\d+\/\d+\s*$/.test(String(a)); })
+          && !answers.some(function (a) { return String(a).indexOf(":") >= 0; })) { invalid = true; needSlash = true; }
         break;
       }
     }
@@ -1793,6 +1802,7 @@ window.KOREN = window.KOREN || {};
     if (latin) out.latin = true;
     if (thousands) out.thousands = true;
     if (needDecimal) out.needDecimal = true;
+    if (needSlash) out.needSlash = true;
     if (loose) out.loose = true;
     sos = !correct ? sosMixup(ex, ua) : "";
     if (sos) { out.sos = sos; out.invalid = true; }
@@ -1822,7 +1832,7 @@ window.KOREN = window.KOREN || {};
     // Нечислов текст в числова задача: не е опит. Задачата остава текуща, нищо не се записва,
     // а верният отговор не се издава.
     if (res.invalid) {
-      return { correct: false, invalid: true, noUnit: !!res.noUnit, latin: !!res.latin, thousands: !!res.thousands, needDecimal: !!res.needDecimal, sos: res.sos || "", expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
+      return { correct: false, invalid: true, noUnit: !!res.noUnit, latin: !!res.latin, thousands: !!res.thousands, needDecimal: !!res.needDecimal, needSlash: !!res.needSlash, sos: res.sos || "", expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
     }
     var hinted = !!opts.usedHint;
     var timeMs = typeof opts.timeMs === "number" && isFinite(opts.timeMs) && opts.timeMs > 0 ? opts.timeMs : 0;
