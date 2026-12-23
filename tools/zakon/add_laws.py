@@ -48,7 +48,7 @@ def refit(a):
             t = next((v['text'] for v in reversed(a['files'].get(k, [])) if v['ci'] <= ci), None)
             if t is not None:
                 units.append((k, t))
-        units = B.fix_units(units)
+        units = B.fix_units(B.fix_articles(units))
         keys = [k for k, _ in units]
         for i, k in enumerate(order):  # the units of the older versions keep their places
             if k not in keys:

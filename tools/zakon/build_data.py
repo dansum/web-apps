@@ -115,8 +115,11 @@ def local_text(path):
         if n.endswith('.md'):
             fs[n] = open(os.path.join(d, n), encoding='utf-8').read()
     if 'full-text.md' not in fs:
-        return per_article_text(fs)
-    return re.sub(r'(?m)^Чл\.\n(\d+[а-я]?)\.\n', r'Чл. \1. ', fs['full-text.md'])  # the number on a line of its own
+        t = per_article_text(fs) or ''
+    else:
+        t = re.sub(r'(?m)^Чл\.\n(\d+[а-я]?)\.\n', r'Чл. \1. ', fs['full-text.md'])  # the number on a line of its own
+    return re.sub(r'((?:[Чч]л\.|[Чч]лен|,|\sи|-)\s*\d+[а-лн-я])([¹²³⁴-⁹⁰]+)',  # "чл. 143я³" is "чл. 143я3"
+                  lambda m: m[1] + m[2].translate(str.maketrans('¹²³⁴⁵⁶⁷⁸⁹⁰', '1234567890')), t)
 
 
 # ---------------------------------------------------------------- splitting
@@ -128,7 +131,52 @@ def norm_head(s):
 HEAD = re.compile(r'^(Част|ЧАСТ|Дял|ДЯЛ|Глава|ГЛАВА|Раздел|РАЗДЕЛ|Подраздел|ПОДРАЗДЕЛ)(\s+[^.\s]+){1,3}\.?$')
 PART = re.compile(r'^(ОБЩА ЧАСТ|ОСОБЕНА ЧАСТ|Обща част|Особена част)\.?$')
 FINAL = re.compile(r'^(ДОПЪЛНИТЕЛН|ПРЕХОДН|ЗАКЛЮЧИТЕЛН|Допълнителн|Преходн|Заключителн)\S*(\s.*)?$')
-ART = re.compile(r'^Чл\.\s*(\d+)\s*([абвгдежзиклмнопрстуфхцчшщюя]?)\s*\.\s*(.*)$')
+# "Чл. 5.", "Чл. 5а.", "Чл. 94а1." (the source also writes "Чл. 94а.1. (Нов" and "Чл. 94т. 1. (Нов")
+ART = re.compile(r'^Чл\.\s*(\d+)\s*([абвгдежзиклмнопрстуфхцчшщюя]?)((?<=[а-я])\d{1,2}|(?<=[а-я])\.\s?\d{1,2}(?=\.\s*\((?:Нов|Предиш)))?\s*\.\s*(.*)$')
+OLD_ED = re.compile(r'^Редакция към ДВ, бр\. ?\d+ от .{6,30}$')
+
+
+def art_key(num):
+    """'94' -> art-094, '94а' -> art-094-01, '94а1' -> art-094-01-01"""
+    m = re.match(r'^(\d+)(?:([а-я])(\d{1,2})?)?$', num)
+    return 'art-%03d' % int(m[1]) + ('-%02d' % (LET.index(m[2]) + 1) if m[2] else '') + ('-%02d' % int(m[3]) if m[3] else '')
+
+
+def art_num(key):
+    """The other way round; None when the key is not of an article."""
+    m = re.match(r'^art-(\d+)(?:-(\d+)(?:-(\d+))?)?(?:-d)*$', key)
+    return m and str(int(m[1])) + (LET[int(m[2]) - 1] if m[2] else '') + (str(int(m[3])) if m[3] else '')
+
+
+def drop_old(lines):
+    """The source keeps the former wording of some articles right after the current one, under a line
+    "Редакция към ДВ, бр. 36 от 23 Април 2024 г.". Only the current wording is the text of the act."""
+    if not any(OLD_ED.match(l.strip()) for l in lines):
+        return lines
+    out, i, n = [], 0, len(lines)
+    num = lambda s: (lambda a, p: a and ('a', a[1], a[2], a[3]) or p and ('p', p[1], p[2]))(ART.match(s), PAR.match(s))
+    while i < n:
+        if not OLD_ED.match(lines[i].strip()):
+            out.append(lines[i])
+            i += 1
+            continue
+        j = i + 1
+        while j < n and not num(lines[j].strip()):
+            j += 1
+        was = next((num(l.strip()) for l in reversed(out) if num(l.strip())), None)
+        if j == n or j - i > 3 or num(lines[j].strip()) != was:  # not the same article again: leave it as it is
+            i += 1
+            continue
+        cap, k = j - i > 1, j + 1
+        while k < n:
+            s = lines[k].strip()
+            if OLD_ED.match(s) or HEAD.match(s) or PART.match(s) or num(s) not in (None, was) or FINAL.match(s) and 'РАЗПОРЕДБ' in s.upper():
+                break
+            k += 1
+        if cap and k < n and ART.match(lines[k].strip()):
+            k -= 1  # the caption of the next article
+        i = k
+    return out
 PAR = re.compile(r'^§\s*(\d+)\s*([абвгдежзиклмнопрстуфхцчшщюя]?)\s*\.\s*(.*)$')
 
 
@@ -139,7 +187,7 @@ def is_caps(s):
 
 
 def split(text):
-    lines = [l.rstrip() for l in text.replace('\r', '').split('\n')]
+    lines = drop_old([l.rstrip() for l in text.replace('\r', '').split('\n')])
     units, intro, cur, seen = [], [], None, set()
     started, ctx, cap, sec = False, {'part': '', 'chap': ''}, None, 'x'
 
@@ -188,8 +236,9 @@ def split(text):
         m = ART.match(s)
         if m:
             started = True
-            n, l, rest = m.groups()
-            new('art-%03d' % int(n) + ('-%02d' % (LET.index(l) + 1) if l else ''), '# Чл. %s%s' % (n, l))
+            n, l, sub, rest = m.groups()
+            num = n + l + (sub or '').strip('. ')
+            new(art_key(num), '# Чл. ' + num)
             if cap:
                 cur[1].append('## ' + cap)
                 cap = None
@@ -224,6 +273,41 @@ MARK = re.compile(r'^(?:\(\d|\d+[а-я]?\.|[а-я]\)|"|„|-)')
 def no_notes(s):
     """The line without "(Изм. - ДВ, бр. …)"."""
     return re.sub(r'\s*\((?:[^()]|\([^()]*\))*(?:ДВ|бр\.)(?:[^()]|\([^()]*\))*\)\s*\.?', '', s).strip()
+
+
+def fix_articles(units):
+    """The same two repairs that split() makes, for units that were split before it knew them: an article such as
+    "Чл. 94а1." inside the one before it, and the former wording of an article kept as a second unit ("-d")."""
+    arts = [t.split('\n') for k, t in units if k.startswith('art-')]
+    named = sum(len(ls) > 1 and ls[1].startswith('## ') for ls in arts) > .5 * max(1, len(arts))
+    out, seen = [], {k for k, _ in units}
+    for k, t in units:
+        ls = t.rstrip('\n').split('\n')
+        at = [i for i, l in enumerate(ls) if i and (m := ART.match(l)) and m[3] and k[:4] != 'par-']
+        for a, b in zip([0] + at, at + [len(ls)]):
+            part = ls[a:b]
+            if a:
+                m = ART.match(part[0])
+                num, cap = m[1] + m[2] + m[3].strip('. '), None
+                prev = out[-1][1]
+                if named and len(prev) > 2 and not MARK.match(prev[-1]) and not prev[-1].endswith(('.', ';', ':', ',')) and len(prev[-1]) < 300:
+                    cap = prev.pop()
+                k = art_key(num)
+                while k in seen:
+                    k += '-d'
+                seen.add(k)
+                part = ['# Чл. ' + num] + (['## ' + cap] if cap else []) + ([m[4]] if m[4] else []) + part[1:]
+            out.append((k, part))
+    res, old = [], None
+    for k, ls in out:
+        base = re.sub(r'(-d)+$', '', k)
+        drop = old == base and k != base
+        old = base if OLD_ED.match(ls[-1].strip()) else None
+        if old:
+            ls = ls[:-1]
+        if not drop:
+            res.append((k, '\n'.join(ls) + '\n'))
+    return res
 
 
 def fix_units(units):
@@ -490,7 +574,7 @@ def excerpt_for(text, gen, whole):
 Q1, Q2 = '[„"“]', '[“"”]'
 REPL = re.compile(r'(?:думите|думата|текстът|текста|числото|цифрата|изразът|абревиатурата|съкращението|буквата)\s+'
                   + Q1 + r'([^"“”„]{1,300})' + Q2 + r'\s+се\s+заменя(?:т)?\s+с\s+' + Q1 + r'([^"“”„]{1,300})' + Q2)
-TARGET = re.compile(r'(?:чл\.|[Чч]лен)\s*(\d+)([а-я]{0,2})(?![а-я\d])')
+TARGET = re.compile(r'(?:чл\.|[Чч]лен)\s*(\d+)([а-я]{0,2}(?:(?<=[а-я])\d{1,2})?)(?![а-я\d])')
 BEFORE = re.compile(r'["„“”].*', re.S)  # the instruction itself, without the new text
 
 
@@ -538,6 +622,8 @@ def art_label(a):
 
 
 def unit_label(k):
+    if art_num(k):
+        return 'чл. ' + art_num(k)
     m = re.match(r'^art-(\d+)(?:-(\d+))?', k)
     if m:
         return 'чл. ' + str(int(m.group(1))) + (LET[int(m.group(2)) - 1] if m.group(2) else '')
