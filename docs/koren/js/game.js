@@ -343,6 +343,8 @@ window.KOREN = window.KOREN || {};
         s.counts.tasks++; day().t++;
         // Доклад 15, т. 2: задачите в изпит носят ✦ само накрая (10 + 2 за вярна), не и след всяка задача.
         if (data.examTask) { out.reason = "exam-task"; break; }
+        // Г-03: тестът за напредъка дава ✦ за верните задачи накрая и само при поне 40 % верни (checkup-done, earned).
+        if (data.atEnd) { out.reason = "at-end"; break; }
         award(data.usedHint ? rule("taskHint", 1) : rule("task", 2), "task", out);
         break;
       }
@@ -379,6 +381,8 @@ window.KOREN = window.KOREN || {};
         var t = today(), already = t in s.checkups;
         markDay();
         s.counts.bestCheckupUp = Math.max(s.counts.bestCheckupUp, up);
+        if (data.low) { out.reason = "low-score"; break; }
+        award(rule("task", 2) * int(data.earned, 0, total, 0), "task", out);
         if (total < rule("checkupMin", 10)) { out.reason = "short"; break; }
         // Молба на Б (T06-6): тест само с „Не знам“ или без нито един верен отговор не дава ✦.
         var ansd = data.answered == null ? total : int(data.answered, 0, total, 0);
@@ -593,7 +597,7 @@ window.KOREN = window.KOREN || {};
     return [
       "Вярна задача, решена за първи път: " + rule("task", 2) + " ✦ (с подсказка: " + rule("taskHint", 1) + " ✦).",
       "Ново ниво на умение: „Запознат“ " + (L[2] || 0) + " ✦, „Владее“ " + (L[3] || 0) + " ✦, „Усвоено“ " + (L[4] || 0) + " ✦. Само първия път.",
-      "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден (ако отговориш на поне половината и имаш поне един верен отговор).",
+      "Тест за напредъка с поне " + rule("checkupMin", 10) + " задачи: " + rule("checkup", 5) + " ✦, веднъж на ден (ако отговориш на поне половината). ✦ за верните задачи идват накрая. При под 40% верни отговори няма ✦ и нивата не се вдигат.",
       "Истински изпит: " + rule("examFirst", 10) + " ✦ и по " + rule("examTask", 2) + " ✦ за всяка вярна задача – само първия път, когато отговориш на поне половината задачи. После вече знаеш отговорите и ✦ няма.",
       "Ново 3D преживяване: " + rule("experience", 3) + " ✦, когато се върнеш след поне " + Math.round(rule("experienceMinSec", 60) / 60) + " минута в него. Брои се по една сцена наведнъж.",
       "Повторение на същите задачи не дава ✦. Времето в приложението не дава ✦.",
@@ -746,20 +750,28 @@ window.KOREN = window.KOREN || {};
     if (!r) { r = h("div", { id: "kg-toasts", className: "kg-toasts", role: "status", "aria-live": "polite" }); document.body.appendChild(r); }
     return r;
   }
+  // М-30: едно съобщение наведнъж; следващите чакат реда си. waiting: [{msg, opts}], shown – видимото сега.
+  var waiting = [], shown = null;
   function toast(msg, opts) {
     opts = opts || {};
     toastLog.push({ msg: String(msg), emoji: opts.emoji || "" });
     if (typeof document === "undefined" || !document.body) return null;
-    var root = toastRoot();
-    while (root.children.length >= 3) root.removeChild(root.firstChild);
+    waiting.push({ msg: String(msg), opts: opts });
+    return shown ? shown.el : nextToast();
+  }
+  function nextToast() {
+    var t = waiting.shift();
+    if (!t) { document.body.classList.remove("kg-has-toast"); return null; }
+    var opts = t.opts;
     var close = h("button", { type: "button", className: "kg-toast-x", "aria-label": "Затвори", text: "✕" });
-    var body = h("div", { className: "kg-toast-body" }, [h("span", { text: String(msg) })]);
+    var body = h("div", { className: "kg-toast-body" }, [h("span", { text: t.msg })]);
     if (opts.href) body.appendChild(h("a", { href: opts.href, className: "kg-toast-link", text: opts.linkText || "Виж" }));
     var el = h("div", { className: "kg-toast" + (opts.big ? " kg-toast-big" : "") }, [
       opts.emoji ? h("span", { className: "kg-toast-emoji", "aria-hidden": "true", text: opts.emoji }) : null, body, close]);
     // T06-5: съобщение с връзка стои по-дълго (15 с); спира, докато мишката или фокусът са върху него; Escape го затваря.
     var timer = null, ms = opts.timeout == null ? (opts.href ? 15000 : 6000) : opts.timeout, hover = false, focus = false;
-    function hide() { if (timer) clearTimeout(timer); timer = null; if (el.parentNode) el.parentNode.removeChild(el); }
+    function gone() { if (timer) clearTimeout(timer); timer = null; if (el.parentNode) el.parentNode.removeChild(el); shown = null; }
+    function hide() { if (shown && shown.el === el) { gone(); nextToast(); } }
     function arm() { if (timer) clearTimeout(timer); timer = ms > 0 && !hover && !focus ? setTimeout(hide, ms) : null; }
     close.addEventListener("click", hide);
     el.addEventListener("mouseenter", function () { hover = true; arm(); });
@@ -767,31 +779,48 @@ window.KOREN = window.KOREN || {};
     el.addEventListener("focusin", function () { focus = true; arm(); });
     el.addEventListener("focusout", function (ev) { if (!el.contains(ev.relatedTarget)) { focus = false; arm(); } });
     el.addEventListener("keydown", function (ev) { if (ev.key === "Escape" || ev.key === "Esc") { hide(); } });
-    root.appendChild(el);
+    shown = { el: el, item: t, gone: gone };
+    toastRoot().appendChild(el);
+    document.body.classList.add("kg-has-toast"); // на телефон: място в края на страницата, за да не закрива последните бутони
     arm();
     return el;
   }
+  // По време на упражнение или изпит наградите чакат до резултата (тестери 03, 07): не закриват задачата.
+  // М-30: и вече показаното съобщение се прибира, щом започне задача, и чака края ѝ.
+  var held = null; // [{msg, opts}]
+  function hold(on) {
+    if (on) {
+      if (!held) held = [];
+      if (shown) { held.push(shown.item); shown.gone(); }
+      held = held.concat(waiting); waiting = [];
+      if (typeof document !== "undefined" && document.body) document.body.classList.remove("kg-has-toast");
+      return;
+    }
+    var q = held; held = null;
+    if (q) q.forEach(function (t) { toast(t.msg, t.opts); });
+  }
+  // takeHeld() → [{text, emoji, href, linkText}] за страницата с резултата: наградите са част от нея, а не съобщение отгоре.
+  function takeHeld() {
+    var q = held || [], u = []; held = null;
+    q.forEach(function (t) { u = u.concat(t.opts.unlocked || []); });
+    if (u.length > 1) { // няколко постижения от едно упражнение – един ред
+      var first = q.filter(function (t) { return t.opts.unlocked; })[0];
+      q = q.filter(function (t) { return t === first || !t.opts.unlocked; }).map(function (t) { return t === first ? { msg: unlockedNews(u), opts: t.opts } : t; });
+    }
+    return q.map(function (t) { return { text: t.msg, emoji: t.opts.emoji || "", href: t.opts.href || "", linkText: t.opts.linkText || "" }; });
+  }
+  function say(msg, opts) { if (held) held.push({ msg: msg, opts: opts }); else toast(msg, opts); }
+  function unlockedNews(u) {
+    if (u.length > 1) return "Нови постижения: " + u.map(function (a) { return a.title; }).join(", ") + ".";
+    return "Ново постижение: " + u[0].title + "." + (u[0].avatar ? " За аватара: " + u[0].avatar.categoryTitle.toLowerCase() + " „" + u[0].avatar.label + "“." : "");
+  }
   function grandToast() {
     var g = catalog().grand; if (!g) return;
-    toast("Голяма награда: " + g.title + "! Виж кода в албума.", { emoji: g.emoji, big: true, timeout: 0, href: cfg.albumHref, linkText: "Към албума" });
-  }
-  // По време на упражнение или изпит наградите чакат до резултата (тестери 03, 07): не закриват задачата.
-  var held = null;
-  function hold(on) {
-    if (on) { if (!held) held = []; return; }
-    var q = held; held = null;
-    if (q) q.forEach(announce);
+    say("Голяма награда: " + g.title + "! Виж кода в албума.", { emoji: g.emoji, big: true, timeout: 0, href: cfg.albumHref, linkText: "Към албума" });
   }
   function announce(out) {
-    if (held) { held.push(out); return; }
-    out.messages.forEach(function (m) { toast(m, { emoji: "✦" }); });
-    var u = out.unlocked;
-    if (u.length === 1) {
-      toast("Ново постижение: " + u[0].title + "." + (u[0].avatar ? " За аватара: " + u[0].avatar.categoryTitle.toLowerCase() + " „" + u[0].avatar.label + "“." : ""),
-        { emoji: u[0].emoji, href: cfg.albumHref, linkText: "Виж албума" });
-    } else if (u.length > 1) {
-      toast("Нови постижения: " + u.map(function (a) { return a.title; }).join(", ") + ".", { emoji: u[0].emoji, href: cfg.albumHref, linkText: "Виж албума" });
-    }
+    out.messages.forEach(function (m) { say(m, { emoji: "✦" }); });
+    if (out.unlocked.length) say(unlockedNews(out.unlocked), { emoji: out.unlocked[0].emoji, unlocked: out.unlocked, href: cfg.albumHref, linkText: "Виж албума" });
     if (out.grand) grandToast();
   }
 
@@ -981,7 +1010,7 @@ window.KOREN = window.KOREN || {};
     var ul2 = h("ul", { className: "kg-rules" });
     rulesText().forEach(function (t) { ul2.appendChild(h("li", { text: t })); });
     det.appendChild(ul2);
-    det.appendChild(h("p", { className: "kg-muted", text: "Няма случайни награди, покупки, реклами и класиране между деца. Всичко се пази само в този браузър." }));
+    det.appendChild(h("p", { className: "kg-muted", text: "Няма случайни награди, покупки, реклами и класиране между деца. Наградите се пазят само в този браузър." }));
     var sel = h("select", { id: "kg-cap", className: "kg-select" });
     (rule("capOptions", [null, 100, 200, 300])).forEach(function (v) {
       var o = h("option", { value: v == null ? "" : String(v), text: v == null ? "Без таван" : v + " ✦ на ден" });
@@ -1007,10 +1036,11 @@ window.KOREN = window.KOREN || {};
   /* ---------------- Публично API ---------------- */
   K.game = {
     KEY: KEY,
+    streakDays: function () { return streakInfo().days; },   // едно и също число в Албума, началото и „Моят напредък“ (М-08)
     state: state, onEvent: onEvent, achievements: achievements, rules: rulesText,
     exportState: exportState, importState: importState, reset: reset,
     setDailyCap: setDailyCap, setAvatar: setAvatar, unlockedParts: function () { return Object.keys(unlockedParts()); },
-    avatarSVG: avatarSVG, renderAvatar: renderAvatar, renderAlbum: renderAlbum, renderMini: renderMini, toast: toast, hold: hold,
+    avatarSVG: avatarSVG, renderAvatar: renderAvatar, renderAlbum: renderAlbum, renderMini: renderMini, toast: toast, hold: hold, takeHeld: takeHeld,
     attach: attach, sync: function () { return syncFromEngine(false); },
     config: function (o) { if (isObj(o)) Object.keys(o).forEach(function (k) { if (k in cfg) cfg[k] = o[k]; }); return clone(cfg); },
     // Само за тестове

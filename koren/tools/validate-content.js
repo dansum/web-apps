@@ -17,12 +17,12 @@ var FILTER = (process.argv[2] || "").replace(/\.js$/, "").toLowerCase();
 // Файл → предмети в него. Някои файлове (v0.4) носят по два предмета.
 var FILE_SUBJECTS = {
   "math.js": ["math"], "math-hs.js": ["math"], "nature.js": ["nature"], "physics.js": ["physics"], "chemistry.js": ["chemistry"],
-  "biology.js": ["biology"], "history.js": ["history"], "bulgarian.js": ["bulgarian"], "bulgarian-hs.js": ["bulgarian"], "geography.js": ["geography"],
+  "biology.js": ["biology"], "history.js": ["history"], "bulgarian.js": ["bulgarian"], "bulgarian-hs.js": ["bulgarian"], "bulgarian-works7.js": ["bulgarian"], "bulgarian-works7b.js": ["bulgarian"], "bulgarian-works12.js": ["bulgarian"], "bulgarian-works12b.js": ["bulgarian"], "geography.js": ["geography"],
   "world.js": ["homeland"], "society.js": ["society"], "it.js": ["it"], "tech.js": ["tech"],
   "philosophy.js": ["philosophy", "civics"], "arts.js": ["music", "art"]
 };
 // Втори файл на предмета (8.–12. клас): НЕ вика registerSubject — предметът идва от основния файл.
-var SECOND_FILE = { "math-hs.js": "math.js", "bulgarian-hs.js": "bulgarian.js" };
+var SECOND_FILE = { "math-hs.js": "math.js", "bulgarian-hs.js": "bulgarian.js", "bulgarian-works7.js": "bulgarian.js", "bulgarian-works7b.js": "bulgarian.js", "bulgarian-works12.js": "bulgarian.js", "bulgarian-works12b.js": "bulgarian.js" };
 var SUBJECT_FILE = {}; Object.keys(FILE_SUBJECTS).forEach(function (f) { if (!SECOND_FILE[f]) FILE_SUBJECTS[f].forEach(function (s) { SUBJECT_FILE[s] = f; }); });
 // Имената са по спецификацията. Цветът и иконата на предмета в интерфейса идват от style.css (--subj-<id>) и ui.js
 // (раздел 13.4), затова цветът в registerSubject не се сравнява със спецификацията.
@@ -177,7 +177,7 @@ load("js/registry.js");
 if (!load("js/engine.js")) { report(); }
 
 // Ред на зареждане както в index.html; останалите файлове след тях по азбучен ред.
-var known = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "geography.js",
+var known = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js", "bulgarian-hs.js", "bulgarian-works7.js", "bulgarian-works7b.js", "bulgarian-works12.js", "bulgarian-works12b.js", "geography.js",
   "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js", "textbooks.js", "branches.js",
   "exams.js", "experiences.js", "resources.js", "rewards.js"];
 // catalog.js е производен файл (koren/tools/build-catalog.js): проверяваме само дали е актуален, не го зареждаме.
@@ -327,7 +327,7 @@ C.skills.forEach(function (s) {
     } else if (s.source.page !== undefined && !(typeof s.source.page === "number" && s.source.page >= 1 && s.source.page % 1 === 0)) err(w, "source.page трябва да е цяло число ≥ 1, null с note, или да липсва — не измисляйте страници");
     if (s.source.topic != null && typeof s.source.topic !== "string" && typeof s.source.topic !== "number") err(w, "source.topic трябва да е текст");
     if (s.source.note != null && typeof s.source.note !== "string") err(w, "source.note трябва да е текст");
-    Object.keys(s.source).forEach(function (k) { if (["doc", "page", "topic", "note"].indexOf(k) < 0) wrn(w, "непознато поле source." + k); });
+    Object.keys(s.source).forEach(function (k) { if (["doc", "page", "topic", "note", "info"].indexOf(k) < 0) wrn(w, "непознато поле source." + k); });
     var pc = checkSourcePage(s);
     if (pc && pc.level === "warn") wrn(w, pc.msg);
     else if (pc) aggr(pc.msg, s.id);
@@ -369,7 +369,7 @@ C.skills.forEach(function (s) {
   (s.lesson || []).forEach(function (b, i) {
     if (!b || ["text", "example", "tip"].indexOf(b.type) < 0) err(w, "урок, блок " + (i + 1) + ": тип трябва да е text/example/tip");
     if (!b || typeof b.html !== "string" || !b.html.trim()) err(w, "урок, блок " + (i + 1) + ": празен html");
-    else E.checkHtml(b.html).forEach(function (m) { err(w, "урок, блок " + (i + 1) + ": " + m); });
+    else E.checkHtml(b.html).concat(cyrUnits(s.grade, s.subject, [b.html])).forEach(function (m) { err(w, "урок, блок " + (i + 1) + ": " + m); });
   });
   // Задачи
   var ex = Array.isArray(s.exercises) ? s.exercises : [];
@@ -385,12 +385,19 @@ C.skills.forEach(function (s) {
     if (!e) return;
     types[e.type] = 1;
     if (e.type === "choice" && typeof e.answer === "number") choiceIdx.push(e.answer);
-    badText(e).forEach(function (m) { err(w, "задача " + (i + 1) + ": " + m); });
+    badText(e).concat(cyrUnits(s.grade, s.subject, exTexts(e), e.unit)).forEach(function (m) { err(w, "задача " + (i + 1) + ": " + m); });
     if (e.type === "text") {
       (Array.isArray(e.answer) ? e.answer : [e.answer]).forEach(function (a) {
         if (typeof a === "string" && a.trim().split(/\s+/).length > 3) wrn(w, "задача " + (i + 1) + ": текстовият отговор „" + a + "“ е над 3 думи — трудно се въвежда точно");
       });
     }
+    // У-34: подсказка, която е самият верен отговор („265.“, „Март.“, „Земно …“), не помага да се сетиш.
+    var given = hintGives(e);
+    if (given) err(w, "задача " + (i + 1) + ": подсказката „" + given + "“ е самият отговор");
+    // М-36: 112 никога не е „грешен“ избор, а въпросът за 116 111 казва ясно, че е за телефона за деца.
+    var sosText = [].concat(e.answer).join(" ").replace(/ /g, ""), phone = /номер|телефон|звън|обад/i.test(e.prompt || "");
+    if (phone && e.type === "choice" && (e.choices || []).some(function (c, k) { return k !== e.answer && /^(112|116 ?111)$/.test(String(c).trim()); })) err(w, "задача " + (i + 1) + ": истински номер за помощ е даден като грешен отговор (М-36)");
+    if (/116111/.test(sosText) && !/(телефон|линия)[^?]* за деца/i.test(e.prompt || "")) err(w, "задача " + (i + 1) + ": въпросът не казва ясно, че пита за телефона за деца (М-36)");
     if (Array.isArray(e.hints) && e.hints.length > 4) wrn(w, "задача " + (i + 1) + ": " + e.hints.length + " подсказки (препоръка: 2–3)");
     var firstNum = e && e.type === "number" ? [].concat(e.answer)[0] : null;
     if (e && e.type === "number" && e.unit && typeof firstNum === "number" &&
@@ -492,14 +499,72 @@ var extraSummary = null;
   vx.errors.forEach(function (e) { err(FILE[e.where] + (e.id ? " › " + e.id : ""), e.msg); });
   vx.warnings.forEach(function (e) { wrn(FILE[e.where] + (e.id ? " › " + e.id : ""), e.msg); });
   var papers = E.examPapers ? E.examPapers() : [];
+  // А-19: „в“/„с“ пред дума със същия звук – „във вода“, „със Сърбия“. Генераторите ги оправя ядрото (prep); тук са готовите текстове.
+  // По БЕЛ има примери за грешки и задачи точно за тези предлози, затова там не проверяваме.
+  Object.keys(skillIds).forEach(function (id) {
+    var s = skillIds[id];
+    if (s.subject === "bulgarian") return;
+    var bits = [s.title, s.summary].concat((s.lesson || []).map(function (l) { return l.html; }));
+    (s.exercises || []).forEach(function (x) { bits = bits.concat([x.prompt, x.explanation], x.hints || [], x.choices || []); });
+    bits.forEach(function (t) {
+      if (typeof t !== "string") return;
+      var p = E._prep(t);
+      if (p !== t) { var i = 0; while (p[i] === t[i]) i++; err(id, "предлог: „…" + t.slice(Math.max(0, i - 10), i + 20) + "…“ → „във“/„със“"); }
+      var rev = /(^|[\s(])(във (?=[„(]?[а-я])(?![„(]?[вф])|със (?=[„(]?[а-я])(?![„(]?[сз]))/i.exec(t);
+      if (rev && !/^\W*със или без/.test(t.slice(rev.index))) err(id, "предлог: „" + t.slice(rev.index, rev.index + 25) + "“ → „в“/„с“");
+    });
+  });
+  // А-30: урок или задача, в които се говори за самоубийство, иска предупреждение и насока за помощ (SENSITIVE в js/ui.js).
+  // Търсим думите без HTML; „жертва живота си“ и „слага край на робството“ не са това. Генераторите не се проверяват.
+  var SUI = new RegExp("самоуби|самоубий|уби[а-я]*[^.!?]{0,30}себе си|себе си[^.!?]{0,15}уби|кра[йя] на живота (?:си|ѝ|му)|посяг[а-я]* на живота си|отне(?:ма|л)?[а-я]* (?:сам[а-я]* )?живота си" +
+    "|(?:пробожда|пробод|прониз|обес|застрел|удав|отров|хвърл)[а-я]* се (?:сам|от|в |под|с )|(?<![а-я])се (?:пробожда|пробод|прониз|обесва|обеси|застрел|удав|отрови|самоуби)[а-я]*" +
+    "|хвърл[а-я]* се (?:от|под)|изпи(?:ва)? отрова|не намира сили да живее|не иска да живее|избира смъртта", "i");
+  var uiFile = path.join(ROOT, "js/ui.js"), uiSrc = fs.readFileSync(fs.existsSync(uiFile) ? uiFile : path.join(__dirname, "../../docs/koren/js/ui.js"), "utf8"), sens = (/var SENSITIVE = \{([\s\S]*?)\n  \};/.exec(uiSrc) || [])[1] || "";
+  if (!sens) err("ui.js", "не намирам SENSITIVE (А-30)");
+  function suiHit(t) { return SUI.exec(String(t).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")); }
+  ["Бунтовникът го убива, а после убива и себе си.", "сам е сложил край на живота си", "Героят се самоубива.", "Момата хвърля се от скалата.", "Хемон се пробожда с меча си.", "изпива отрова"]
+    .forEach(function (t) { if (!suiHit(t)) err("А-30", "правилото за самоубийство не лови: " + t); });
+  Object.keys(skillIds).forEach(function (id) {
+    var s = skillIds[id], bits = [s.title, s.summary].concat((s.lesson || []).map(function (l) { return l.html; }));
+    (s.exercises || []).forEach(function (x) { bits = bits.concat([x.prompt, x.explanation], x.hints || [], x.choices || []); });
+    var m = null; bits.some(function (t) { m = typeof t === "string" ? suiHit(t) : null; return m; });
+    if (m && sens.indexOf('"' + id + '":') < 0) err(id, "говори за самоубийство („" + m[0] + "“), а няма предупреждение – добави умението в SENSITIVE (js/ui.js)");
+  });
+  // А-07: бележката „Още липсва“ в клончето трябва да е вярна – творба от нея да не е вече в уменията.
+  var bgText = Object.keys(skillIds).filter(function (id) { return skillIds[id].subject === "bulgarian"; }).map(function (id) { return JSON.stringify(skillIds[id]); }).join("\n");
+  // „Отделни уроци за …“ (А-25): творбата може да се споменава, но да няма свое умение в класовете на клончето.
+  (C.branches || []).forEach(function (b) {
+    if (b && /^Отделни уроци/.test(b.missing || "")) {
+      var g = (b.select && b.select.grades) || [1, 12];
+      (b.missing.split(" тук още няма")[0].match(/„[^“]+“/g) || []).forEach(function (t) {
+        Object.keys(skillIds).forEach(function (id) {
+          var s = skillIds[id];
+          if (s.subject === "bulgarian" && s.grade >= g[0] && s.grade <= g[1] && String(s.title).indexOf(t.slice(0, -1)) >= 0) err("branches.js › " + b.id, "„Още липсва“ сочи " + t + ", а вече има умение " + id);
+        });
+      });
+      return;
+    }
+    var first = b && typeof b.missing === "string" ? b.missing.split(". ")[0] : "";
+    (first.match(/„[^“]+“/g) || []).forEach(function (t) { if (bgText.indexOf(t) >= 0) err("branches.js › " + b.id, "„Още липсва“ сочи " + t + ", а вече го има в уменията"); });
+  });
   // Ядрото върху всеки изпит: сесия с всички задачи, без промяна на нивата; бележките за сверка не стигат до ученика.
   papers.forEach(function (p) {
     var ses = E.startExam(p.id, { seed: 3 });
     if (!ses || ses.items.length !== p.taskCount) err("ядро", "startExam(" + p.id + ") не дава всички задачи");
     if (!p.source || !p.source.publisher || !p.source.title) err("exams.js › " + p.id, "липсва официален източник");
-    // Връзка към документа се показва само към mon.bg; изпит, сверен с копие, е без връзка, но трябва да е „Не е сверено“.
-    if (!p.doc && p.verified !== false) wrn("exams.js › " + p.id, "няма връзка към mon.bg (сверен с копие)");
+    // Връзка към документа се показва само към mon.bg. Без връзка страницата на изпита го казва (А-27).
+    if (/един и същ файл/.test((C.examPapers.filter(function (x) { return x.id === p.id; })[0] || {}).note || "") && p.verified) err("exams.js › " + p.id, "копията са един и същ файл – verified трябва да е false, а sameCopy – true");
     if (JSON.stringify(p).indexOf("mirrors") >= 0) err("ядро", "examPapers показва mirrors за " + p.id);
+    // А-01, А-10: точките тук + точките на пропуснатите = целият изпит. Така се хваща сбъркана точка или забравена задача.
+    var omPts = p.omitted.reduce(function (a, o) { return a + o.points; }, 0), all = Math.round(100 * (p.maxPoints + omPts)) / 100;
+    if (p.officialMaxPoints && all !== p.officialMaxPoints) err("exams.js › " + p.id, "точките тук (" + p.maxPoints + ") + пропуснатите (" + omPts + ") = " + all + ", а изпитът е " + p.officialMaxPoints);
+    var omTxt = {};
+    p.omitted.forEach(function (o) {
+      var m = /^(\d+)[А-Г]?(?:–(\d+)[А-Г]?)?$/.exec(o.n);
+      if (m) for (var q = +m[1]; q <= +(m[2] || m[1]); q++) omTxt[q] = 1;
+      if (!{ draw: 1, solve: 1, read: 1, edit: 1, free: 1, essay: 1, retell: 1, expr: 1, poem: 1 }[o.why]) err("exams.js › " + p.id, "непозната причина „" + o.why + "“ за пропусната задача " + o.n);
+    });
+    p.missing.forEach(function (q) { if (!omTxt[parseInt(q, 10)]) err("exams.js › " + p.id, "задача " + q + " липсва, но не е в omitted"); });
     var b = E.branch(p.branchId);
     if (b && /огледал|сверено с две/i.test(b.note || "")) err("ядро", "клончето " + p.branchId + " показва бележка за сверка на ученика");
   });
@@ -524,6 +589,9 @@ function dfs(id) {
 Object.keys(skillIds).forEach(function (id) { if (!color[id]) dfs(id); });
 
 // ---- 5. Генератори: всеки по GEN_RUNS пъти ----
+// Най-ниският клас, в който се ползва генераторът (името на генератора → умение).
+var GEN_GRADE = {};
+C.skills.forEach(function (s) { [].concat(s.generator || []).forEach(function (g) { if (!GEN_GRADE[g] || +s.grade < +GEN_GRADE[g].grade) GEN_GRADE[g] = s; }); });
 var genStats = {};
 Object.keys(C.generators).forEach(function (name) {
   var fn = C.generators[name], w = (genOrigin[name] ? genOrigin[name] + " › " : "") + "генератор " + name, bad = 0, seen = {};
@@ -537,7 +605,7 @@ Object.keys(C.generators).forEach(function (name) {
     var rng = E.makeRng(1000 + i * 7919);
     try {
       var ex = fn(rng);
-      var m = E.validateExercise(ex).concat(badText(ex));
+      var m = E.validateExercise(ex).concat(badText(ex), cyrUnits(GEN_GRADE[name] && GEN_GRADE[name].grade, GEN_GRADE[name] && GEN_GRADE[name].subject, exTexts(ex), ex.unit));
       if (m.length) { bad++; if (bad <= 2) err(w, "пускане " + (i + 1) + ": " + m.join("; ")); }
       else {
         seen[ex.prompt] = 1;
@@ -721,6 +789,30 @@ function report() {
   process.exit(0);
 }
 
+// А-03: в 5.–12. клас мерните единици са с латиница (cm, kg, m/s, N, J…); в 1.–4. клас – с кирилица.
+// БЕЛ и историята не се проверяват: там има „1 л. ед. ч.“, „10 ч.“ и години. Приетите текстови отговори може да са и с кирилица.
+var CYR_UNIT = "мкм|мм|см|дм|км|нм|мкг|мг|кг|мл|кН|мН|Дж|кДж|МДж|мДж|Вт|кВт|МВт|кВт[.·]ч|Па|кПа|хПа|МПа|Хц|кХц|МХц|мА|мВ|кВ|Ом|кОм|Кл|мкКл|Тл|Вб|еВ|МеВ|ккал|ха|мин";
+function cyrUnits(grade, subject, texts, unit) {
+  if (!(+grade >= 5) || /^(bulgarian|history|music|philosophy)$/.test(subject)) return [];
+  var out = [], end = "(?![а-яА-Яa-zA-Zѝ])", ab = "м|Н|В|А|К|л|ч(?!\\.)|т(?!\\.\\s?[а-я])";
+  var num = new RegExp("\\d\\s?(?:" + CYR_UNIT + "|" + ab + ")(?:[²³]|\\d)?" + end), frac = new RegExp("(^|[^а-яА-Я])(?:" + CYR_UNIT + "|м|г|т|л|Н|В|А)[²³]?\\s?/\\s?(?:" + CYR_UNIT + "|м|с|ч|л|г|Кл)[²³]?" + end);
+  texts.forEach(function (t) {
+    var s = String(t == null ? "" : t).replace(/<[^>]*>/g, " "), m = num.exec(s) || frac.exec(s);
+    if (m) out.push("мерна единица с кирилица („" + m[0].trim() + "“) в " + grade + ". клас: " + s.slice(Math.max(0, m.index - 30), m.index + 25));
+  });
+  if (unit && new RegExp("^(?:" + CYR_UNIT + "|м|г|т|л|с|ч|Н|В|А|К)[²³]?(?:/.*)?$").test(unit)) out.push("полето unit е с кирилица: „" + unit + "“");
+  return out;
+}
+function hintNorm(t) { return String(t).replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/−/g, "-").toLowerCase().replace(/[„“"'.!?…]/g, "").replace(/,(?=\s)/g, "").replace(/\s+/g, " ").trim(); }
+function hintGives(e) {
+  var a = e.type === "choice" ? [(e.choices || [])[e.answer]] : e.type === "text" ? [].concat(e.answer) : e.type === "number" ? [] : null;
+  if (!a) return null;
+  if (e.type === "number") [].concat(e.answer).forEach(function (x) { var c = String(x).replace(".", ","); a.push(c, c + " " + (e.unit || ""), c.replace(/\B(?=(\d{3})+(?!\d))/g, " ")); });
+  a = a.map(function (x) { return hintNorm(x == null ? "" : x); }).filter(Boolean);
+  return (e.hints || []).filter(function (h) { return a.indexOf(hintNorm(h)) >= 0; })[0] || null;
+}
+function exTexts(ex) { return ex ? [ex.prompt, ex.explanation].concat(ex.hints || [], ex.choices || []) : []; }
+
 // Текст, който издава бъг в данните: undefined, NaN, null, [object Object].
 function badText(ex) {
   var out = [];
@@ -731,6 +823,24 @@ function badText(ex) {
     var m = /\b(undefined|NaN|null)\b|\[object Object\]|Infinity/.exec(String(t));
     if (m) out.push("текстът съдържа „" + m[0] + "“: " + String(t).slice(0, 60));
   });
+  function strip2(s) { return String(s == null ? "" : s).replace(/<[^>]*>/g, ""); }
+  // Г-12: изборите се разбъркват при показване, затова „Верни са първото и третото“ сочи друг отговор.
+  if (ex.type === "choice" || ex.type === "multi") {
+    var ORD = "(?:първ|втор|трет|четвърт|последн)", strip = function (s) { return String(s == null ? "" : s).replace(/<[^>]*>/g, ""); };
+    var bare = new RegExp("(?:^|[.!?] |вярн[а-я]+ (?:са|е) |верн[а-я]+ (?:са|е) |само |остава(?:т)? |сочи )" + ORD + "(?:(?:ото|ите|ият)\\s*(?:\\.|,\\s*" + ORD + "|и\\s+" + ORD + ")|(?:ото|ите)\\s+(?:са|е|не)\\s|(?:ите)\\s+(?:две|три)(?:\\.|\\s+(?:са|твърден|изречен|двойки|отговор))|(?:ото|ите)\\s+(?:изречени|твърдени|отговор))", "i");
+    // Във въпроса има номерирани неща (две тела, изречения от цитат) → редът е от въпроса, а не от изборите.
+    var numbered = new RegExp("(?:първ|втор|трет|последн)|“[^„]*„|\\. [А-Я].*“|: [а-я]", "i").test(strip(ex.prompt)) || /първ|втор/i.test((ex.choices || []).map(strip).join(" "));
+    [ex.explanation].concat(ex.hints || []).forEach(function (t) { var m = bare.exec(strip(t)); if (m && !numbered && !/от двете|\bдвете части/.test(strip(t))) out.push("сочи избор по ред („" + m[0].trim() + "“), а изборите се разбъркват: " + strip(t).slice(0, 70)); });
+  }
+  // Г-19: и „Верни са 1, 3 и 4“, „Верни са първата, втората и…“, „последното твърдение“, „отговор 2“, „А)“ – каквото и да има във въпроса.
+  if (ex.type === "choice" || ex.type === "multi") {
+    var bareQ = strip2(ex.prompt), inQ = /(^|\s)([1-6]|[А-Га-г])\)|(^|\s)[1-6]\. /.test(bareQ);
+    [ex.explanation].concat(ex.hints || []).forEach(function (t) {
+      var s = strip2(t), O2 = "(?:първ|втор|трет|четвърт|пет|последн|предпоследн)(?:ото|ата|ите|ият|ия)";
+      if ((new RegExp("(?:верн|вярн|грешн|правилн)[а-я]* (?:е|са) (?:само )?(?:твърдени[ея]та? )?(?:[1-6](?:, [1-6])* и [1-6](?![\\d,])|" + O2 + "(?=,| и |:|\\.|$))|(?:^|[^а-я])" + O2 + " (?:твърдени|отговор|вариант|избор)|(?:^|[^а-я])(?:твърдение|отговор|вариант|избор) (?:номер |№ ?)?(?:[1-6]|[А-Г])(?![а-яА-Я\\d,])|(?:^|[.!?] )" + O2 + " (?:е|са) (?:измислен|грешн|вярн|верн|невярн|неверн)", "i").test(s) || /(^|\s)[А-Г]\)/.test(s.replace(/\([^)]{2,}\)/g, ""))) && !inQ)
+        out.push("сочи избор по номер, а изборите се разбъркват: " + s.slice(0, 80));
+    });
+  }
   if (ex.type === "number" && [].concat(ex.answer).some(function (a) { return typeof a === "number" && !isFinite(a); })) out.push("отговорът не е крайно число");
   if (ex.type === "number" && Array.isArray(ex.answer) && ex.answer.length > 1) {
     var tl = typeof ex.tolerance === "number" ? ex.tolerance : 0;
