@@ -15,7 +15,7 @@
   <div class="brand"><span aria-hidden="true">🗳️</span> <span class="brand-name">Политически цели и избори</span></div>
   <div id="turnBadge" class="turn-badge" hidden>Ход <span id="turnNow">1</span>/10</div>
   <div class="topbar-right">
-    <button id="statsBtn" class="text-btn" hidden aria-label="Статистика"><span aria-hidden="true">📊</span> Статистика</button>
+    <button id="statsBtn" class="text-btn" hidden aria-label="Статистика"><span aria-hidden="true">📊</span> <span class="stats-word">Статистика</span></button>
     <button id="themeBtn" class="icon-btn" aria-label="Светла тема"><span id="themeIcon" aria-hidden="true">☀️</span></button>
   </div>
 </header>
@@ -30,18 +30,18 @@
     Всяко решение вдига рейтинга ти при едни хора и го сваля при други.
     Няма отговор, който харесва всички. Точно това е работата.
   </p>
-  <div class="intro-cards">
-    <div class="intro-card"><span aria-hidden="true">👥</span><h3>Шест групи избиратели</h3><p>Пенсионери, млади, семейства, бизнес, учители и лекари, малките градове. Всяка тежи различно.</p></div>
-    <div class="intro-card"><span aria-hidden="true">🤝</span><h3>Доверие</h3><p>Отделна мярка. Ако го загубиш, хората просто не излизат да гласуват за теб.</p></div>
-    <div class="intro-card"><span aria-hidden="true">🧭</span><h3>Компас</h3><p>Бутонът „Статистика“ показва къде са ви извели решенията: повече пазар или повече държава, повече свободи или повече ред.</p></div>
-    <div class="intro-card"><span aria-hidden="true">🏛️</span><h3>240 места</h3><p>На финала се броят гласове, прагът е 4%, а после започват истинските преговори за мнозинство.</p></div>
-    <div class="intro-card"><span aria-hidden="true">📰</span><h3>94 ситуации</h3><p>Четирийсет и една от тях са истински истории от 2021–2026 в България. Към всяка има източник. Избирате с какви да играете.</p></div>
-    <div class="intro-card"><span aria-hidden="true">🙋</span><h3>Режим за клас</h3><p>Един екран за всички. Учениците гласуват с вдигане на ръка, а учителят отбелязва гласовете.</p></div>
-  </div>
   <p id="bestLine" class="best-line" hidden></p>
   <div class="end-buttons">
     <button id="startBtn" class="big-btn">Играя самостоятелно</button>
     <button id="classBtn" class="ghost-btn"><span aria-hidden="true">🙋</span> Играем с класа</button>
+  </div>
+  <div class="intro-cards">
+    <div class="intro-card"><span aria-hidden="true">👥</span><h3>Шест групи избиратели</h3><p>Пенсионери, млади, семейства, бизнес, учители и лекари, малките градове. Всяка тежи различно.</p></div>
+    <div class="intro-card"><span aria-hidden="true">🤝</span><h3>Доверие</h3><p>Отделна мярка. Ако го загубиш, хората просто не излизат да гласуват за теб.</p></div>
+    <div class="intro-card"><span aria-hidden="true">🧭</span><h3>Компас</h3><p>Бутонът 📊 „Статистика“ показва накъде води всяко твое решение: повече пазар или повече държава, повече свободи или повече ред.</p></div>
+    <div class="intro-card"><span aria-hidden="true">🏛️</span><h3>240 места</h3><p>На финала се броят гласове, прагът е 4%, а после започват истинските преговори за мнозинство.</p></div>
+    <div class="intro-card"><span aria-hidden="true">📰</span><h3>94 ситуации</h3><p>41 от тях са истински истории от 2021–2026 в България. Към всяка има източник. Ти избираш с какви да играеш.</p></div>
+    <div class="intro-card"><span aria-hidden="true">🙋</span><h3>Режим за клас</h3><p>Един екран за всички. Учениците гласуват с вдигане на ръка, а учителят отбелязва гласовете.</p></div>
   </div>
   <p class="fineprint">Партиите в играта са измислени. Истинските истории са отбелязани. Правилата и институциите са истински.</p>
 </section>
@@ -58,6 +58,7 @@
       <li>Партията прави това, което реши мнозинството.</li>
     </ol>
     <p>Имена не се записват. Играта не казва кой възглед е правилен.</p>
+    <p>Групите са опростени. В живота хората в една група мислят различно.</p>
   </div>
 
   <label class="field">
@@ -81,16 +82,17 @@
   </fieldset>
 
   <fieldset class="field">
-    <legend>Какви истории да играеш?</legend>
+    <legend>Какви истории да има в играта?</legend>
     <div id="modeRow" class="cause-row" role="radiogroup" aria-label="Вид на ситуациите"></div>
   </fieldset>
 
   <fieldset class="field">
-    <legend>Основна кауза <em>— с нея започваш по-силно при две групи</em></legend>
+    <legend>Основна кауза <em>— тя дава по-силно начало при две групи</em></legend>
     <div id="causeRow" class="cause-row" role="radiogroup" aria-label="Основна кауза"></div>
   </fieldset>
 
-  <button id="foundBtn" class="big-btn" disabled>Учредяваме партията</button>
+  <button id="foundBtn" class="big-btn" disabled aria-describedby="foundHint">Учредяваме партията</button>
+  <p id="foundHint" class="found-hint"></p>
 </section>
 
 <!-- ============ ИГРАТА ============ -->
@@ -167,7 +169,7 @@
       <ul id="learnedList"></ul>
     </div>
     <div class="check" aria-labelledby="checkTitle">
-      <h4 id="checkTitle">Проверка: три въпроса</h4>
+      <h4 id="checkTitle">Проверка: четири въпроса</h4>
       <p class="check-lead">Какво научи за изборите? Избери отговор и прочети обяснението.</p>
       <div id="checkList"></div>
       <p id="checkScore" class="check-score" hidden aria-live="polite"></p>
