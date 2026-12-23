@@ -721,14 +721,18 @@ window.KOREN = window.KOREN || {};
     return true;
   }
 
+  // Г-18: последният запис, който този раздел е прочел или написал. По него pull() познава чужд запис.
+  var lastRaw = null;
   function load() {
     detectStorage();
     state = emptyState();
+    lastRaw = null;
     if (!ls) { loadProfiles(); return; }
     var raw = null;
     loadProfiles();
     try { raw = ls.getItem(storageKey()); } catch (e) { raw = null; }
     if (!raw) return;
+    lastRaw = raw;
     var parsed = null;
     try { parsed = sanitizeState(JSON.parse(raw)); } catch (e) { parsed = null; }
     if (parsed) { state = parsed; return; }
@@ -739,7 +743,7 @@ window.KOREN = window.KOREN || {};
 
   function save() {
     if (!ls) return;
-    try { ls.setItem(storageKey(), JSON.stringify(state)); }
+    try { var raw = JSON.stringify(state); ls.setItem(storageKey(), raw); lastRaw = raw; }
     catch (e) { memoryOnly = true; warn("Не мога да запиша напредъка (" + e.message + ") — продължавам в паметта."); }
   }
 
@@ -749,10 +753,26 @@ window.KOREN = window.KOREN || {};
   if (typeof window !== "undefined" && window.addEventListener) {
     window.addEventListener("storage", function (ev) {
       if (!ev || !ls || ev.storageArea !== ls || ev.key !== storageKey() || ev.newValue == null) return;
-      var parsed = null;
-      try { parsed = sanitizeState(JSON.parse(ev.newValue)); } catch (e) { parsed = null; }
-      if (parsed) { state = parsed; try { emit("sync", {}); } catch (e2) { /* без слушатели */ } }
+      if (adopt(ev.newValue)) emit("sync", {});
     });
+    // Г-18: „замразен“ раздел (телефон, „Назад“ в браузъра) може да изпусне събитието – проверяваме при връщане.
+    var back = function () { if (typeof document === "undefined" || document.visibilityState !== "hidden") { if (pull()) emit("sync", {}); } };
+    window.addEventListener("pageshow", back);
+    if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", back);
+  }
+  function adopt(raw) {
+    var parsed = null;
+    try { parsed = sanitizeState(JSON.parse(raw)); } catch (e) { parsed = null; }
+    if (!parsed) return false;
+    state = parsed; lastRaw = raw;
+    return true;
+  }
+  // Взима записа от localStorage, ако друг раздел го е сменил. Връща true при промяна.
+  function pull() {
+    if (!ls || memoryOnly || !state) return false;
+    var raw = null;
+    try { raw = ls.getItem(storageKey()); } catch (e) { return false; }
+    return raw != null && raw !== lastRaw ? adopt(raw) : false;
   }
 
   function skillState(id, create) {
@@ -1389,6 +1409,20 @@ window.KOREN = window.KOREN || {};
   }
 
   // T04-9: „започнато“ е умение с упражнение, верен отговор или ниво над „Опитано“ – не само задача от теста.
+  // Г-21: nextAfter(id) → следващото умение за учене след id, или null.
+  // Само от същия предмет и под „Владее“. Първо същият клас, после по-горните, накрая по-долните (най-близкият клас).
+  // В класа: отключените преди заключените, при заключените – с най-малко липсващи предпоставки; своят раздел е пръв.
+  function nextAfter(id) {
+    var sk = getSkill(id); if (!sk) return null;
+    var all = getSkills({ subject: sk.subject }), at = -1, g0 = sk.grade || 0;
+    all.forEach(function (x, i) { if (x.id === id) at = i; });
+    var list = all.map(function (x, i) {
+      if (x.id === id || !isPracticable(x.id) || levelOf(x.id) >= 3) return null;
+      var d = (x.grade || 0) - g0, miss = isUnlocked(x.id) ? 0 : prereqsOf(x.id).filter(function (p) { return isPracticable(p) && levelOf(p) < 2; }).length;
+      return { id: x.id, g: d >= 0 ? d : 100 - d, miss: miss, unit: x.unitId === sk.unitId ? 0 : 1, pos: i > at ? i : i + all.length };
+    }).filter(Boolean).sort(function (a, b) { return a.g - b.g || a.miss - b.miss || a.unit - b.unit || a.pos - b.pos; });
+    return list.length ? list[0].id : null;
+  }
   function begun(id) {
     var s = skillState(id);
     return levelOf(id) >= 2 || !!s.practicedAt || (+s.correct || 0) > 0;
@@ -1697,7 +1731,8 @@ window.KOREN = window.KOREN || {};
       addActivity(1, res.correct ? 1 : 0, timeMs);
       // Г-01: недовършеният изпит се пази отделно – друго упражнение не го изтрива.
       var XO = examsOpen();
-      XO[session.paperId] = { at: now(), mode: session.mode === "real" ? "real" : "learn", ms: 0, repeat: !!session.repeat, a: examAnswers(session) };
+      session.savedAt = now();
+      XO[session.paperId] = { at: session.savedAt, mode: session.mode === "real" ? "real" : "learn", ms: 0, repeat: !!session.repeat, a: examAnswers(session) };
       save();
       touchActive(session);
       var evx = { correct: res.correct, session: session.id, exam: session.paperId };
@@ -1831,6 +1866,27 @@ window.KOREN = window.KOREN || {};
     if (typeof x.startedAt !== "number" || !isFinite(x.startedAt)) x.startedAt = now();
     x.result = null;
     return x;
+  }
+  // Г-22: до v0.6.14 недовършеният изпит стоеше само в ACTIVE_KEY и следващото упражнение го презаписваше.
+  // При първото зареждане го преместваме в examsOpen (EXAM_KEEP_DAYS дни). Отговорите се сверяват по номера на задачата.
+  function moveOldExam() {
+    var ss = sessStore(), rec = null;
+    if (!ss) return false;
+    try { rec = JSON.parse(ss.getItem(ACTIVE_KEY) || "null"); } catch (e) { rec = null; }
+    var x = isObj(rec) && rec.v === 1 && typeof rec.at === "number" && rec.profile === currentProfile() && isObj(rec.session) ? rec.session : null;
+    if (!x || x.kind !== "exam" || x.finished || typeof x.paperId !== "string" || !Array.isArray(x.answers) || !x.answers.length || !Array.isArray(x.items)) return false;
+    var p = xx().paperById[x.paperId]; if (!p || examsOpen()[x.paperId]) return false;
+    var tasks = p.tasks.filter(usableTask), a = [];
+    for (var i = 0; i < x.answers.length && i < tasks.length; i++) {
+      var it = x.items[i], r = x.answers[i];
+      if (!isObj(it) || !isObj(r) || !isObj(it.exercise) || String(it.n) !== String(tasks[i].n) || it.exercise.type !== tasks[i].exercise.type) break;
+      a.push({ userAnswer: r.userAnswer, usedHint: r.usedHint, timeMs: r.timeMs });
+    }
+    if (!a.length) return false;
+    examsOpen()[x.paperId] = { at: Math.min(rec.at, now()), mode: x.mode === "real" ? "real" : "learn", ms: 0, repeat: x.repeat === true, a: examAnswers({ answers: a }) };
+    if (!examOpen(x.paperId)) { delete examsOpen()[x.paperId]; return false; }
+    save(); forgetSession();
+    return true;
   }
   function resumeSession(route) {
     var ss = sessStore();
@@ -1996,6 +2052,7 @@ window.KOREN = window.KOREN || {};
     // Г-03: тест на раздел или предизвикателство с под 40 % верни – колкото при налучкване.
     var goodAll = session.answers.filter(function (a) { return a.correct && !a.usedHint; }).length;
     var lowScore = (kind === "quiz" || kind === "challenge") && (session.items || []).length > 0 && goodAll / session.items.length < LOW_SCORE;
+    var remembered = null;                                    // Г-20: всичко е вярно, но с вече видени отговори
     var held = 0;                                             // верни умения, чието ниво не се вдигна (още не е доказано)
     var oldLevels = {};                                       // за result.unlocked
     var changes = [], attempted = [], sessionPoints = 0;
@@ -2045,7 +2102,14 @@ window.KOREN = window.KOREN || {};
         var target = ratio >= 1 ? 3 : ratio >= 0.7 ? 2 : 1;
         // Доклад 15, т. 3: повторени същите задачи или вярно на задача, чийто отговор е бил показан
         // (в последните 7 дни) – най-много „Запознат“. „Владее“ иска нови задачи.
-        if (target > 2 && (session.noPoints || p.seen)) target = 2;
+        if (target > 2 && (session.noPoints || p.seen)) {
+          target = 2;
+          // Г-20: казваме защо и докога. Видян отговор важи 7 дни (вж. submitAnswer), т.е. на осмия ден вече не пречи.
+          if (old < 3) {
+            var dn = Math.floor(now() / DAY), last = (Array.isArray(s.seenAns) ? s.seenAns : []).reduce(function (m, x) { return Math.max(m, +String(x).split(":")[1] || 0); }, 0);
+            remembered = { skillId: id, seen: p.seen, days: last && p.seen ? Math.max(1, last + 8 - dn) : 0 };
+          }
+        }
         lv = Math.max(old, target);
         if (lv > old && lv >= 2) scheduleSuccess(s);    // „Опитано“ не е успех; за ниво ≥ 3 срокът е на препитването (по-долу)
         else if (ratio >= 0.7 && old === 2 && lv === 2 && s.nextReview != null && s.nextReview <= now()) scheduleSuccess(s);
@@ -2148,6 +2212,7 @@ window.KOREN = window.KOREN || {};
     if (kind === "retest" || kind === "review") session.result.retest = rt;
     if (lowScore && correct) session.result.lowScore = true;
     if (held) session.result.held = held;
+    if (remembered) session.result.remembered = remembered;
     save();
     changes.forEach(function (c) { if (c.newLevel > c.oldLevel && !c.inferred) emit("levelup", c); });
     emit("progress", { session: session.id, finished: true });
@@ -3231,7 +3296,7 @@ window.KOREN = window.KOREN || {};
     var ses = startExam(paperId, { mode: x.mode });
     if (!ses) return null;
     ses.repeat = x.repeat === true;
-    ses.startedAt = x.at;
+    ses.startedAt = ses.savedAt = x.at;
     fillExam(ses, x.a);
     if (x.draft) { ses.draft = clone(x.draft); ses.draftCur = Math.min(x.cur || 0, ses.items.length - 1); ses.draftMs = x.ms || 0; }
     return ses;
@@ -3246,10 +3311,29 @@ window.KOREN = window.KOREN || {};
   // Режим „като на изпита“: чернова на отговорите до предаването. {номер на задача от 0: отговор}, cur – къде е, ms – изминало време.
   function saveExamDraft(session, draft, cur, ms) {
     if (!session || session.kind !== "exam" || session.finished) return false;
-    examsOpen()[session.paperId] = { at: now(), mode: "real", ms: Math.max(0, Math.round(+ms || 0)), repeat: !!session.repeat, a: [],
+    session.savedAt = now();
+    examsOpen()[session.paperId] = { at: session.savedAt, mode: "real", ms: Math.max(0, Math.round(+ms || 0)), repeat: !!session.repeat, a: [],
       cur: Math.max(0, Math.floor(+cur || 0)), draft: clone(draft || {}) };
     save();
     return true;
+  }
+  // Г-18: същият изпит в друг раздел. examSync(session) → null, ако никой друг не го е пипал, иначе:
+  //   {type:"newer", draft, ms, done}  – другият раздел има по-нови отговори (session.savedAt вече сочи техния запис);
+  //   {type:"mode"}                    – там изпитът е започнат наново в другия режим;
+  //   {type:"closed", submitted}       – там е предаден (submitted) или отговорите са изтрити.
+  function examSync(session) {
+    if (!session || session.kind !== "exam" || session.finished) return null;
+    pull();
+    var x = examsOpen()[session.paperId], rec = st().exams[session.paperId];
+    if (!x) {
+      var submitted = !!rec && rec.at >= (session.savedAt || session.startedAt);
+      return session.savedAt || submitted ? { type: "closed", submitted: submitted } : null;
+    }
+    if (x.at === session.savedAt) return null;
+    if (session.mode === "real" && x.mode === "real" && !x.draft && x.a.length) return null; // предава се в момента
+    session.savedAt = x.at;
+    if (x.mode !== session.mode) return { type: "mode" };
+    return { type: "newer", draft: clone(x.draft || {}), ms: x.ms || 0, done: x.draft ? Object.keys(x.draft).length : x.a.length };
   }
   function dropExam(paperId) { if (examsOpen()[paperId]) { delete examsOpen()[paperId]; save(); return true; } return false; }
   // examLast(paperId) → последният завършен опит {at, mode, ms, correct, total, points, maxPoints, tasks:[… + given, exercise]} или null.
@@ -3283,7 +3367,9 @@ window.KOREN = window.KOREN || {};
     });
     // T05-1: изпит, чийто ключ вече е бил показан (решаван или започнат преди), не дава ✦ и не брои задачи за наградата.
     var seenX = !!st().exams[p.id] || (st().examsSeen || []).indexOf(p.id) >= 0;
-    return newSession("exam", { paperId: p.id, exam: p.exam, title: plainText(p.title, 300), repeat: seenX, mode: opts && opts.mode === "real" ? "real" : "learn" }, items, seed);
+    var ses = newSession("exam", { paperId: p.id, exam: p.exam, title: plainText(p.title, 300), repeat: seenX, mode: opts && opts.mode === "real" ? "real" : "learn" }, items, seed);
+    if (ses && examsOpen()[p.id]) ses.savedAt = examsOpen()[p.id].at;
+    return ses;
   }
   function finishExam(session) {
     var tasks = examTasks(session);
@@ -3576,6 +3662,7 @@ window.KOREN = window.KOREN || {};
     var vx = validateExtras();
     vx.errors.forEach(function (e) { warn(e.where + " " + e.id + ": " + e.msg); });
     applyDecay();
+    moveOldExam();
     K.engine._initialized = true;
     return { errors: v.errors, warnings: v.warnings, persistent: !memoryOnly };
   }
@@ -3610,8 +3697,8 @@ window.KOREN = window.KOREN || {};
     validateBranches: validateBranches,
     // v0.6: изпити (16.1), видеа и статии (15.2), 3D преживявания (15.3), тест за напредъка (15.4)
     EXAM_TITLES: clone(EXAM_TITLES), CHECKUP: clone(CHECKUP),
-    examPapers: examPapers, examPaper: examPaper, startExam: startExam, examOpen: examOpen, resumeExam: resumeExam, saveExamDraft: saveExamDraft,
-    dropExam: dropExam, examLast: examLast, paperOfBranch: paperOfBranch,
+    examPapers: examPapers, examPaper: examPaper, startExam: startExam, examOpen: examOpen, examSync: examSync, resumeExam: resumeExam, saveExamDraft: saveExamDraft,
+    dropExam: dropExam, nextAfter: nextAfter, examLast: examLast, paperOfBranch: paperOfBranch,
     resourcesFor: resourcesFor,
     experiences: experiences, experience: experience, experiencesFor: experiencesFor, openExperience: openExperience,
     keepSession: keepSession, resumeSession: resumeSession, forgetSession: forgetSession,

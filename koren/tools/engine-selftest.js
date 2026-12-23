@@ -1822,6 +1822,100 @@ later.push(function () {
   eq(nt.sort(), ["две", "едно", "същ"], "А-27: еднакъв файл на два сайта не е „две копия“");
 })();
 
+// ---- Рояк 3, Г-18: един изпит в два раздела ----
+(function () {
+  console.log("Рояк 3: един изпит в два раздела (Г-18)");
+  var ls = fakeStorage(false), c = Date.now(), P = "paper.t.two";
+  function tab() { // два раздела: отделни контексти с общ localStorage
+    var x = makeCtx(ls); x.E._setNow(function () { return ++c; });
+    x.K.registerExamPaper({ id: P, exam: "nvo4", subject: "math", grade: 4, year: 2021, title: "Т", source: { publisher: "МОН", title: "Т", url: null, page: null },
+      tasks: ["1", "2", "3"].map(function (n) { return { n: n, skill: "math.a.one", points: 1, exercise: { type: "number", prompt: n + " + 1", answer: +n + 1, hints: ["а", "б"], explanation: "Събираме." } }; }) });
+    x.E.init(); return x.E;
+  }
+  var A = tab(), a = A.startExam(P, { mode: "real" }); A.saveExamDraft(a, { 0: 2 }, 0, 1000);
+  eq(A.examSync(a), null, "Г-18: собственият запис не е чужд");
+  var B = tab(), b = B.resumeExam(P); B.saveExamDraft(b, { 0: 2, 1: 3 }, 1, 5000);
+  var z = A.examSync(a);
+  eq(z && [z.type, JSON.stringify(z.draft), z.ms], ["newer", '{"0":2,"1":3}', 5000], "Г-18: първият раздел вижда отговорите от втория");
+  eq(A.examSync(a), null, "Г-18: веднъж взето, не се повтаря");
+  A.saveExamDraft(a, Object.assign(z.draft, { 2: 4 }), 2, 6000);
+  eq(tab().examOpen(P).done, 3, "Г-18: след презареждане са и трите отговора");
+  B.examSync(b); [2, 3, 4].forEach(function (u) { B.submitAnswer(b, u, {}); });
+  eq(A.examSync(a), null, "Г-18: докато другият предава, не пречим");
+  B.finishSession(b);
+  z = A.examSync(a);
+  eq(z && [z.type, z.submitted], ["closed", true], "Г-18: предаден в другия раздел – няма второ предаване");
+  eq(JSON.parse(ls._data["koren.v1"]).exams[P].times, 1, "Г-18: резултатът е записан веднъж");
+  // „Учи“: другият раздел е напред с един отговор
+  var l1 = A.startExam(P), l2 = B.startExam(P); A.submitAnswer(l1, 2, {}); B.examSync(l2);
+  var l3 = B.resumeExam(P); B.submitAnswer(l3, 3, {});
+  z = A.examSync(l1); eq(z && [z.type, z.done], ["newer", 2], "Г-18: и в режим „Учи“ се вижда по-новият запис");
+  B.dropExam(P); z = A.examSync(l1); eq(z && [z.type, z.submitted], ["closed", false], "Г-18: изтритите отговори не се връщат");
+})();
+
+// ---- Рояк 3, Г-21: „Следващо“ остава в предмета и класа ----
+(function () {
+  console.log("Рояк 3: „Следващо“ за всеки клас и предмет (Г-21)");
+  var ctx = { localStorage: fakeStorage(false), console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
+  ctx.window = ctx; vm.createContext(ctx);
+  ["js/registry.js", "js/engine.js", "data/catalog.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f }); });
+  var E = ctx.KOREN.engine; E.init();
+  var by = {}, n = 0, bad = [];
+  E.getSkills().forEach(function (s) { if (E.isPracticable(s.id)) ((by[s.subject] = by[s.subject] || {})[s.grade || 0] = by[s.subject][s.grade || 0] || []).push(s.id); });
+  Object.keys(by).forEach(function (sub) {
+    var gs = Object.keys(by[sub]).map(Number);
+    gs.forEach(function (g) {
+      by[sub][g].forEach(function (id) {
+        var nx = E.getSkill(E.nextAfter(id)), others = gs.filter(function (x) { return x !== g; });
+        var up = others.filter(function (x) { return x > g; }), want = by[sub][g].length > 1 ? g : up.length ? Math.min.apply(null, up) : others.length ? Math.max.apply(null, others) : null;
+        n++;
+        if (want === null ? nx : !nx || nx.id === id || nx.subject !== sub || (nx.grade || 0) !== want) bad.push(id + " → " + (nx && nx.id));
+      });
+    });
+  });
+  ok(n > 1500 && !bad.length, "Г-21: след " + n + " умения следващото е в същия предмет и клас (или в най-близкия); грешни: " + bad.slice(0, 3).join("; "));
+})();
+
+// ---- Рояк 3, Г-20: упражнение без грешка с вече видян отговор ----
+(function () {
+  console.log("Рояк 3: видян отговор и ниво (Г-20)");
+  var x = makeCtx(fakeStorage(false)), E = x.E, c = t0; E._setNow(function () { return c; }); E.init();
+  var r = answerAll(E, E.startPractice("math.a.one"), function (i) { return i > 0; }); eq(E.getSkillState("math.a.one").level, 2, "Г-20: 1 грешка → „Запознат“");
+  ok(!r.remembered, "Г-20: при грешка няма бележка");
+  r = answerAll(E, E.startPractice("math.a.one"), "right");
+  eq([E.getSkillState("math.a.one").level, r.remembered && r.remembered.seen, r.remembered && r.remembered.days], [2, 1, 8], "Г-20: без грешка – нивото остава и казваме след колко дни");
+  c += 7 * DAY; r = answerAll(E, E.startPractice("math.a.one"), "right"); eq([E.getSkillState("math.a.one").level, r.remembered && r.remembered.days], [2, 1], "Г-20: на седмия ден остава още един");
+  c += DAY; r = answerAll(E, E.startPractice("math.a.one"), "right"); eq([E.getSkillState("math.a.one").level, !!r.remembered], [3, false], "Г-20: в обещания ден нивото се вдига");
+})();
+
+// ---- Рояк 3, Г-22: изпит, започнат в старата версия ----
+(function () {
+  console.log("Рояк 3: пренасяне на стар недовършен изпит (Г-22)");
+  function T(n, type) { return { n: n, skill: "math.a.one", points: 1, exercise: type === "choice" ? { type: "choice", prompt: "З " + n, choices: ["а", "б", "в"], answer: 1, hints: ["а", "б"], explanation: "Така е." } :
+    { type: "number", prompt: n + " + 1", answer: +n + 1, hints: ["а", "б"], explanation: "Събираме." } }; }
+  function tab(ls, tasks) {
+    var x = makeCtx(ls);
+    x.K.registerExamPaper({ id: "paper.t.old", exam: "nvo4", subject: "math", grade: 4, year: 2020, title: "Т", source: { publisher: "МОН", title: "Т", url: null, page: null }, tasks: tasks || [T("1"), T("2", "choice"), T("3")] });
+    x.E.init(); return x.E;
+  }
+  function old(hours, change) { // запис като от v0.6.14: само koren.active.v1, без examsOpen
+    var ls = fakeStorage(false), E = tab(ls), s = E.startExam("paper.t.old"); E.keepSession(s, { kind: "exam", arg: "paper.t.old", route: "#/exam/paper.t.old/go" });
+    E.submitAnswer(s, 2, {}); E.submitAnswer(s, 0, {});
+    var st = JSON.parse(ls._data["koren.v1"]); delete st.examsOpen; ls._data["koren.v1"] = JSON.stringify(st);
+    var rec = JSON.parse(ls._data["koren.active.v1"]); rec.at -= hours * 3600000; if (change) change(rec); ls._data["koren.active.v1"] = JSON.stringify(rec);
+    return ls;
+  }
+  var ls = old(1), E = tab(ls), o = E.examOpen("paper.t.old");
+  eq(o && [o.done, o.total, o.mode], [2, 3, "learn"], "Г-22: старият изпит се вижда като недовършен");
+  E.keepSession(E.startPractice("math.a.two"), { kind: "practice", arg: "math.a.two", route: "#/practice/math.a.two" });
+  var E2 = tab(ls), r = E2.resumeExam("paper.t.old");
+  eq(r && [r.index, r.answers[0].correct, r.answers[1].correct, r.answers[1].userAnswer], [2, true, false, 0], "Г-22: след друго упражнение и презареждане отговорите са там");
+  eq((tab(old(48)).examOpen("paper.t.old") || {}).done, 2, "Г-22: и ако е прекъснат преди два дни");
+  eq((tab(old(1), [T("1"), T("2"), T("3")]).examOpen("paper.t.old") || {}).done, 1, "Г-22: ако задача се е сменила, пазим само отговорите преди нея");
+  eq(tab(old(1, function (x) { x.profile = "p2"; })).examOpen("paper.t.old"), null, "Г-22: чужд профил не се пипа");
+  ls = old(1); E = tab(ls); E.dropExam("paper.t.old"); eq(tab(ls).examOpen("paper.t.old"), null, "Г-22: изтрит изпит не се връща");
+})();
+
 later.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).catch(function (e) { ok(false, "грешка в проверка: " + (e && e.stack)); }).then(function () {
   console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
   process.exit(failed ? 1 : 0);

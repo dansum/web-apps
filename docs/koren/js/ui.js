@@ -3143,6 +3143,7 @@ window.KOREN = window.KOREN || {};
       marks[i] = a && a.correct ? (a.usedHint ? "hint" : "ok") : "bad";
     });
     var resumedNote = !!(meta.resumed && cur > 0);
+    var plg = meta.kind === "placement" ? validGrade(meta.arg && meta.arg.g) || studentGrade() : 0, smallPl = !!(plg && plg <= 2);
 
     // М-02: „hint“ е и карето с подсказка в style.css – за чертичката името е друго.
     function dotClass(m) { return m === "hint" ? "helped" : m || ""; }
@@ -3156,7 +3157,9 @@ window.KOREN = window.KOREN || {};
         '<div class="breadcrumbs"><a href="' + esc(meta.back) + '">← Назад</a></div>' +
         '<h1 class="page-title" style="font-size:1.5rem">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + "</h1>" +
         (meta.kind === "practice" ? sensitiveNote(meta.arg) : "") +
-        (meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
+        // М-32: 1.–2. клас – едно изречение, само преди първата задача, с „Прочети“.
+        (smallPl ? (cur === startCur ? '<p class="calm-note" data-place-intro>Реши каквото знаеш, а ако не знаеш, натисни „Не знам“.' + (askConfidence() ? " Ако си сигурен в отговора, натисни и „Знам го“." : "") + "</p>" : "") :
+        meta.kind === "placement" && meta.arg && meta.arg.why === "learn"
           ? '<p class="calm-note" role="note">Първо да видим какво вече знаеш. Така „Учи“ ще те пусне направо там, където ти е мястото. Грешките тук не свалят нивото.</p>'
           : (KIND_NOTE[meta.kind] ? '<p class="calm-note">' + esc(KIND_NOTE[meta.kind] +
             (meta.kind === "exam" && meta.paper ? " Отговорите ти се пазят: можеш да спреш и да продължиш по-късно." : "") +
@@ -3176,6 +3179,7 @@ window.KOREN = window.KOREN || {};
       if (cur >= session.items.length) return finish();
       holdToasts(true);
       app.innerHTML = shell();
+      var pin = app.querySelector("[data-place-intro]"); if (pin) speakMini(pin);
       resumedNote = false;
       // „← Назад“ към същия адрес (тест за напредъка): забравяме сесията и показваме страницата наново.
       var bl = app.querySelector(".practice > .breadcrumbs a");
@@ -3467,6 +3471,7 @@ window.KOREN = window.KOREN || {};
       // Първата проверка се записва в ядрото (оценява се); следващите опити са само за учене.
       function check() {
         if (state.checked) return;
+        clearInvalid(); // М-25: старото съобщение не остава под новото
         var ans = readAnswer();
         if (ans === null) {
           fb.className = "feedback bad pop"; fb.textContent = "";
@@ -3554,6 +3559,7 @@ window.KOREN = window.KOREN || {};
       function showInvalid(r) {
         var note = card.querySelector(".input-note");
         var inp = card.querySelector(".answer-input input");
+        fb.className = "feedback"; fb.textContent = "";
         if (note) { note.textContent = invalidText(r); note.hidden = false; }
         if (inp) {
           inp.setAttribute("aria-invalid", "true");
@@ -3685,20 +3691,22 @@ window.KOREN = window.KOREN || {};
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
+  // М-30: наградите от упражнението са ред в „Готово!“, а не съобщение върху бутоните.
+  function newsHtml() {
+    var g = K.game, list = g && typeof g.takeHeld === "function" ? safe(function () { return g.takeHeld(); }, []) || [] : [], linked = {};
+    return !list.length ? "" : '<ul class="kg-news">' + list.map(function (n) {
+      var link = n.href && !linked[n.href]; if (link) linked[n.href] = 1;
+      return "<li>" + (n.emoji ? '<span aria-hidden="true">' + esc(n.emoji) + "</span> " : "") + esc(n.text) + (link ? ' <a href="' + esc(n.href) + '">' + esc(n.linkText || "Виж") + "</a>" : "") + "</li>";
+    }).join("") + "</ul>";
+  }
   function holdToasts(on) { var g = K.game; if (g && typeof g.hold === "function") safe(function () { g.hold(on); }); }
-  // Следващото умение след усвоено: първо в същия раздел, после в класа по ред; само отключени и още неовладени.
+  // Следващото умение след успех (Г-21): същият предмет, същият или най-близкият клас – вж. engine.nextAfter.
   function nextAfter(sk) {
-    var all = getSkillsF({ subject: sk.subject }).filter(function (x) { return x.grade === sk.grade; });
-    var at = -1; all.forEach(function (x, i) { if (x.id === sk.id) at = i; });
-    var ring = all.slice(at + 1).concat(all.slice(0, Math.max(0, at)));
-    ring = ring.filter(function (x) { return x.unitId === sk.unitId; }).concat(ring.filter(function (x) { return x.unitId !== sk.unitId; }));
-    for (var i = 0; i < ring.length; i++) if (canPractice(ring[i].id) && (skillState(ring[i].id).level | 0) < 3 && isUnlocked(ring[i].id)) return ring[i];
-    var nu = safe(function () { return eng().nextUp(sk.subject, 3); }, []) || [];
-    nu = nu.filter(function (n) { return n.skillId !== sk.id && getSkill(n.skillId); })[0];
-    return nu ? getSkill(nu.skillId) : null;
+    var f = api("nextAfter"), id = f ? safe(function () { return f(sk.id); }, null) : null;
+    return id && canPractice(id) ? getSkill(id) : null;
   }
   function showResult(res, meta, hinted, session) {
-    holdToasts(false);
+    var news = newsHtml();
     hinted = hinted | 0;
     if (res && typeof res === "object") res.hinted = hinted; // за KOREN.mentor.celebrate
     var e = eng();
@@ -3715,7 +3723,7 @@ window.KOREN = window.KOREN || {};
       (small ? "" : hinted ? correct + "/" + total + " верни · " + hinted + " с подсказка" : pct + "% верни") +
       "</p>" +
       '<p class="celebrate" aria-live="polite"></p>' + (small && canSpeak() ? speakRow("data-speak-result") : "") +
-      (res.repeatNote && !(session && session.repeatNote) ? '<p class="calm-note" role="note">' + esc(res.repeatNote) + "</p>" : "") + "</div>";
+      (res.repeatNote && !(session && session.repeatNote) ? '<p class="calm-note" role="note">' + esc(res.repeatNote) + "</p>" : "") + news + "</div>";
 
     html += '<section class="card" style="margin-top:16px"><h2>Промени в нивата</h2>';
     if (changes.length) {
@@ -3727,7 +3735,7 @@ window.KOREN = window.KOREN || {};
       }).join("") + "</ul>";
     } else {
       var note = (K.mentor && typeof K.mentor.levelChangesNote === "function") ? safe(function () { return K.mentor.levelChangesNote(res); }, "") : "";
-      if (small) note = total && correct === total && !hinted ? "Нивото се вдига постепенно. Опитай пак и в друг ден." : "Този път нивото остана същото.";
+      if (small) note = res.remembered && res.remembered.days ? "Виждал си отговорите на някои от тези задачи. Опитай пак след " + plural(res.remembered.days, "ден", "дни") + "." : total && correct === total && !hinted ? "Нивото се вдига постепенно. Опитай пак и в друг ден." : "Този път нивото остана същото.";
       html += '<p class="muted">' + esc(note || "Този път нивата не се промениха. Всеки нов опит помага.") + "</p>";
     }
     if (res.lowScore) html += '<p class="calm-note" role="note">Под 40% верни отговори. Толкова може да излезе и с налучкване, затова нивата не се качиха.</p>';
@@ -3783,8 +3791,8 @@ window.KOREN = window.KOREN || {};
     if (rsk && total && correct === total && !hinted) {
       var lvNow = skillState(meta.arg).level | 0, rose = changes.some(function (c) { return c.skillId === meta.arg && c.newLevel > c.oldLevel; });
       var nx = nextAfter(rsk);
-      fwdMain = lvNow >= 3;
-      var toQuiz = lvNow === 3 && !rose && rsk.unitId;
+      fwdMain = lvNow >= 3 || !!res.remembered;
+      var toQuiz = (lvNow === 3 && !rose || res.remembered) && rsk.unitId;
       if (toQuiz) fwd += '<a class="btn btn-primary" href="#/quiz/' + encodeURIComponent(rsk.unitId) + '">Тест на раздела</a>';
       if (nx) fwd += '<a class="btn ' + (fwdMain && !toQuiz ? "btn-primary" : "btn-secondary") + '" href="#/' + (small ? "practice" : "skill") + "/" + encodeURIComponent(nx.id) + '">Следващо: ' + esc(nx.title) + "</a>";
       fwdMain = fwdMain && !!fwd;
@@ -3825,7 +3833,7 @@ window.KOREN = window.KOREN || {};
   }
 
   function showPlacementResult(res, meta, session) {
-    holdToasts(false);
+    var news = newsHtml();
     res = res || {};
     setTitle("Резултат от теста за ниво");
     var changes = (res.changes || []).filter(function (c) { return c && getSkill(c.skillId); });
@@ -3863,7 +3871,7 @@ window.KOREN = window.KOREN || {};
       '<div class="stat"><div class="stat-value">' + raised.length + '</div><div class="stat-label">' + (raised.length === 1 ? "доказано умение" : "доказани умения") + "</div></div>" +
       (inferred.length ? '<div class="stat"><div class="stat-value">' + inferred.length + '</div><div class="stat-label">' + (inferred.length === 1 ? "умение отдолу" : "умения отдолу") + " – „" + esc(levelName(2)) + "“</div></div>" : "") +
       '<div class="stat"><div class="stat-value">' + unlocked.length + '</div><div class="stat-label">' + (unlocked.length === 1 ? "ново умение за учене" : "нови умения за учене") + "</div></div>" +
-      '</div><p class="celebrate" aria-live="polite"></p></div>';
+      '</div><p class="celebrate" aria-live="polite"></p>' + news + "</div>";
 
     html += '<section class="card" style="margin-top:16px"><h2 class="h-small">Доказани умения</h2>' +
       (raised.length ? '<p class="small muted">Всички задачи за умението са верни и без подсказка — умението е поне „' + esc(levelName(3)) + '“.</p><ul class="change-list">' + raised.map(li).join("") + "</ul>" :
@@ -3937,6 +3945,27 @@ window.KOREN = window.KOREN || {};
       (subjId ? '<a class="btn btn-primary" href="#/subject/' + encodeURIComponent(subjId) + qs({ g: meta.arg.g }) + '">Към предмета</a>' : "") +
       '<a class="btn btn-secondary" href="#/placement' + qs({ s: subjId, g: lowerG || (meta.arg && meta.arg.g) }) + '">Нов тест</a>' +
       '<a class="btn btn-ghost" href="#/map' + qs({ g: meta.arg && meta.arg.g, s: subjId }) + '">Виж на картата</a></div></div>';
+    // М-32: 1.–2. клас – кратък край, „Прочети“ и един голям бутон. Подробностите са за възрастния.
+    var pgr = pg || studentGrade();
+    if (pgr && pgr <= 2 && !brId) {
+      var nid = startId;
+      if (!nid && subjId) nid = idsOf(safe(function () { return eng().nextUp(subjId, 6); }, []) || []).concat(unlocked)
+        .filter(function (id) { var gk = getSkill(id).grade | 0; return gk && gk <= Math.max(pgr, 1) + 1 && canPractice(id); })
+        .sort(function (x, y) { return Math.abs((getSkill(x).grade | 0) - pgr) - Math.abs((getSkill(y).grade | 0) - pgr); })[0] || null;
+      var say2 = correct + " от " + total + "! " + (total && correct === total ? "Браво! Всичко е вярно." : total && correct / total >= 0.5 ? "Добре се справяш." : "Няма нищо. Ще учим заедно.");
+      app.innerHTML = '<div class="practice"><div class="card result-hero pop"><h1 class="page-title" tabindex="-1">Готово!</h1><div class="result-score">' + correct + "/" + total + "</div>" +
+        '<p class="celebrate" aria-live="polite">' + esc(say2) + "</p>" + (canSpeak() ? speakRow("data-speak-result") : "") +
+        '<p style="margin-top:16px"><a class="btn btn-primary btn-big" data-place-next href="' + (nid ? "#/practice/" + encodeURIComponent(nid) + '">Учи: ' + esc(getSkill(nid).title) : '#/">Начало') + "</a></p>" + news + "</div>" +
+        '<details class="place-more"><summary>За възрастния: какво показа тестът</summary>' + html + "</details></div>";
+      app.querySelector(".place-more .result-hero").classList.remove("pop");
+      app.querySelector(".place-more h1").outerHTML = '<h2 class="h-small">Резултатът от теста</h2>';
+      var c2 = app.querySelector(".place-more .celebrate"); if (c2) c2.remove();
+      var n2 = app.querySelector(".place-more .kg-news"); if (n2) n2.remove();
+      var sb = app.querySelector("[data-speak-result]");
+      if (sb) sb.addEventListener("click", function () { speak(sayable("Готово! " + say2 + " Натисни: " + app.querySelector("[data-place-next]").textContent + "."), sb); });
+      app.querySelector("h1").focus({ preventScroll: true });
+      return;
+    }
     app.innerHTML = html;
     var cel = "";
     if (K.mentor && typeof K.mentor.celebrate === "function") cel = safe(function () { return K.mentor.celebrate(res, session); }, "") || "";
@@ -4858,7 +4887,7 @@ window.KOREN = window.KOREN || {};
         "<li>Преди да излезе, всяка реплика се проверява. Често срещаните лични данни (имейл, телефон, ЕГН, име след „казвам се“ или „името ми е“, адрес с „ул.“ и номер на училище) се заменят със „[скрито]“. Проверката не хваща всичко. Затова не пиши име, адрес и училище.</li>" +
         "<li>Искаме от OpenRouter само доставчици, които не пазят и не обучават модели върху разговорите. При европейския модел искаме и нулево запазване на данните.</li>" +
         "<li>Разговорът минава през OpenRouter, компания от САЩ. Подробности има в „Лични данни“.</li>" +
-        "<li>„Корен“ не пази разговорите. Когато затвориш ментора, разговорът изчезва.</li></ul>") +
+        "<li>Разговорът се пази само в този раздел на браузъра, докато го затвориш. Можеш да го изтриеш и по-рано с „Изтрий разговора“ под ментора. На общ компютър го направи, преди да станеш.</li></ul>") +
       sec("Правилата на ментора", "<p>Всеки разговор започва с едни и същи правила. Правилата за безопасност са първи и са с най-висок приоритет.</p><ol>" +
         "<li>Менторът казва, че е изкуствен интелект, а не човек, и че може да греши.</li>" +
         "<li>Ако ученикът пише, че го е страх, че някой го наранява или че е в опасност, менторът отговаря кратко и топло. Насочва го към възрастен, на когото има доверие, и към Националната телефонна линия за деца 116 111. При опасност – 112.</li>" +
@@ -5037,7 +5066,7 @@ window.KOREN = window.KOREN || {};
       var b = app.querySelector(".exam-modes a"); if (b) b.focus();
     });
   }
-  function viewExamGo(id) {
+  function viewExamGo(id, other) {
     var p = examGet(id), fn = api("startExam");
     if (!p || !fn) { setTitle("Няма такъв изпит"); app.innerHTML = '<div class="breadcrumbs"><a href="#/exams">Изпити</a></div>' + notFound("такъв изпит"); return; }
     setTitle("Изпит: " + p.title);
@@ -5050,17 +5079,60 @@ window.KOREN = window.KOREN || {};
     if (!ses) ses = safe(function () { return fn(p.id, { mode: Q.m === "real" ? "real" : "learn" }); }, null);
     if (!ses || !ses.items || !ses.items.length) { app.innerHTML = '<h1 class="page-title">' + esc(p.title) + '</h1><div class="empty">В този изпит още няма задачи.</div>'; return; }
     var emeta = { kind: "exam", title: "Изпит", subtitle: p.title, back: examHref(p.id), arg: p.id, subject: p.subject, grade: p.grade, paper: p, resumed: resumed };
-    if (ses.mode === "real") runRealExam(ses, emeta); else runSession(ses, emeta);
+    emeta.other = other === true;
+    if (ses.mode === "real") { runRealExam(ses, emeta); return; }
+    runSession(ses, emeta);
+    if (emeta.other) { var pr = app.querySelector(".practice"), bc = pr && pr.querySelector("h1"); if (bc) bc.insertAdjacentHTML("afterend", OTHER_TAB); }
+    // Г-18: в „Учи“ отговорите вървят поред; ако другият раздел е напред, продължаваме оттам.
+    var ex18 = api("examSync"), en = eng(), off = ex18 && en.on ? en.on("sync", function () {
+      var z = safe(function () { return ex18(ses); }, null);
+      if (!z) return;
+      off();
+      if (z.type === "closed") return examClosed(p, z.submitted ? "done" : "dropped");
+      if (z.type === "newer" && z.done >= ses.items.length) return examClosed(p, "full");
+      viewExamGo(id, true);
+    }) : null;
+    if (off) { var prevC = mapCleanup; mapCleanup = function () { off(); if (prevC) prevC(); }; }
+  }
+  var OTHER_TAB = '<p class="calm-note" role="status" data-other-tab>Изпитът е отворен и в друг раздел. Отговорите от двата се събират. Най-добре продължи само в единия.</p>';
+  // Г-18: другият раздел е предал изпита (или е изтрил отговорите) – тук вече няма какво да се предава.
+  function examClosed(p, why) {
+    holdToasts(false);
+    var ff = api("forgetSession"); if (ff) safe(function () { return ff(); });
+    app.innerHTML = '<div class="practice"><div class="breadcrumbs"><a href="' + examHref(p.id) + '">← Към изпита</a></div><h1 class="page-title" tabindex="-1">' + esc(p.title) + "</h1>" +
+      '<div class="card" data-exam-closed><p>' + (why === "done" ? "Предаде този изпит в друг раздел. Резултатът е записан веднъж." :
+        why === "full" ? "В другия раздел вече има отговор на всички задачи. Виж резултата там." : "Започнатите отговори бяха изтрити в друг раздел.") + "</p>" +
+      '<p><a class="btn btn-primary" href="' + examHref(p.id) + (why === "done" ? '/review">Виж резултата' : '">Към изпита') + "</a></p></div></div>";
+    var h = app.querySelector("h1"); if (h) h.focus({ preventScroll: true });
   }
 
   /* ---------- Режим „Като на изпита“ (Г-09): часовник, връщане назад, резултат накрая ---------- */
   function runRealExam(session, meta) {
     var p = meta.paper, e = eng(), n = session.items.length, draft = session.draft || {}, cur = session.draftCur | 0, base = session.draftMs || 0, t0 = Date.now();
-    var saveFn = api("saveExamDraft"), timer = null;
+    var saveFn = api("saveExamDraft"), syncFn = api("examSync"), timer = null, dirty = false, offSync = null;
     function elapsed() { return base + (Date.now() - t0); }
     function isBlank(v) { return v == null || v === "" || v === -1 || (Array.isArray(v) && !v.length) || (typeof v === "string" && !v.trim()); }
     function count() { var c = 0; for (var i = 0; i < n; i++) if (!isBlank(draft[i])) c++; return c; }
-    function keep() { if (saveFn) safe(function () { return saveFn(session, draft, cur, elapsed()); }); }
+    function keep() { if (saveFn) safe(function () { return saveFn(session, draft, cur, elapsed()); }); dirty = false; }
+    // Г-18: друг раздел е записал отговори на същия изпит. Взимаме ги; текстът, който се пише тук в момента, остава.
+    // Връща false, ако изпитът вече е предаден или изтрит там.
+    function sync() {
+      if (session.finished) return false;
+      var z = syncFn ? safe(function () { return syncFn(session); }, null) : null;
+      if (!z) return true;
+      if (z.type === "newer") {
+        if (dirty) { read(); if (isBlank(draft[cur])) delete z.draft[cur]; else z.draft[cur] = draft[cur]; }
+        draft = z.draft;
+        if (z.ms > elapsed()) base += z.ms - elapsed();
+        if (!app.querySelector("[data-other-tab]")) form.insertAdjacentHTML("beforebegin", OTHER_TAB);
+        if (dirty) nav(); else show(false);
+        return true;
+      }
+      stop(); session.finished = true;
+      if (z.type === "mode") viewExamGo(p.id, true); else examClosed(p, z.submitted ? "done" : "dropped");
+      return false;
+    }
+    function stop() { clearInterval(timer); if (offSync) { offSync(); offSync = null; } }
     app.innerHTML = '<div class="practice real-exam"><div class="breadcrumbs"><a href="' + esc(meta.back) + '">← Към изпита</a></div>' +
       '<h1 class="page-title" style="font-size:1.5rem">' + esc(p.title) + "</h1>" +
       '<p class="calm-note">' + (meta.resumed ? "Продължаваш оттам, докъдето стигна. " : "") + "Отговорите излизат накрая. Можеш да се връщаш и да сменяш отговор. " + esc(examTimeLine(p)) + "</p>" +
@@ -5119,10 +5191,12 @@ window.KOREN = window.KOREN || {};
     }
     function go(i) { if (i < 0 || i >= n) return; read(); cur = i; keep(); show(true); }
     function end() {
+      if (!sync()) return;
       read(); keep();
       var left = n - count();
       if (!window.confirm(left ? (left === 1 ? "Една задача е без отговор." : left + " задачи са без отговор.") + " Да предам ли изпита?" : "Да предам ли изпита? После ще видиш резултата.")) return;
-      clearInterval(timer);
+      if (!sync()) return;
+      stop();
       session.spentMs = elapsed();
       for (var i = session.index; i < n; i++) {
         var ex = session.items[i].exercise, v = draft[i];
@@ -5137,16 +5211,18 @@ window.KOREN = window.KOREN || {};
     }
     form.addEventListener("submit", function (ev) { ev.preventDefault(); if (cur + 1 < n) go(cur + 1); else end(); });
     form.addEventListener("change", function () { read(); keep(); nav(); });
-    form.addEventListener("input", function () { read(); nav(); });
+    form.addEventListener("input", function () { dirty = true; read(); nav(); });
     app.querySelector(".real-nav").addEventListener("click", function (ev) { var b = ev.target.closest("[data-go]"); if (b) go(+b.getAttribute("data-go")); });
     form.addEventListener("click", function (ev) {
       if (ev.target.closest("[data-prev]")) go(cur - 1);
       else if (ev.target.closest("[data-end]")) end();
     });
+    holdToasts(true);
     keep(); show(false); tick();
     timer = setInterval(tick, 1000);
+    if (syncFn && e.on) offSync = e.on("sync", sync);
     // Времето и отговорът се пазят и при излизане от страницата.
-    mapCleanup = function () { clearInterval(timer); if (!session.finished) { safe(read); keep(); } };
+    mapCleanup = function () { stop(); if (!session.finished) { safe(read); keep(); } };
   }
 
   // Прегледът на последния опит (Г-07): стига се от страницата на изпита по всяко време.
@@ -5176,7 +5252,7 @@ window.KOREN = window.KOREN || {};
     return esc(expected || "");
   }
   function showExamResult(res, meta, session) {
-    holdToasts(false);
+    var news = newsHtml();
     res = res || {};
     var p = meta.paper || examGet(session.paperId) || { title: meta.subtitle, source: {}, id: session.paperId };
     setTitle("Резултат: " + p.title);
@@ -5195,7 +5271,7 @@ window.KOREN = window.KOREN || {};
       (res.answered < res.total ? '<p class="small muted">Отговорени: ' + (res.answered | 0) + " от " + (res.total | 0) + ".</p>" : "") +
       (res.game && res.game.reason === "not-tried" && !res.repeat ? '<p class="small calm">За ✦ отговори на поне половината задачи. „Не знам“ не се брои за отговор.</p>' : "") +
       (res.repeat || (session && session.repeat) ? '<p class="small calm">Вече си виждал отговорите на този изпит, затова няма ✦. Резултатът се пази.</p>' : "") +
-      '<p class="small exam-partial">' + esc(examPartial(p)) + "</p>" +
+      news + '<p class="small exam-partial">' + esc(examPartial(p)) + "</p>" +
       (rev ? examResultLine(p) : '<p class="small">' + (res.first ? "Това е първото ти решаване на този изпит." : "Най-добър резултат досега: " + (res.best | 0) + " от " + (res.total | 0) + ".") + "</p>") + "</div>";
     html += '<section class="card"><h2 class="h-small">Отговорите спрямо официалния ключ</h2><p class="small muted">Отвори „Задачата и защо“, за да видиш условието и обяснението. Прегледът се пази на страницата на изпита.</p><ol class="exam-review">';
     tasks.forEach(function (t, i) {

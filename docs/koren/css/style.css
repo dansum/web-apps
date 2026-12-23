@@ -233,7 +233,8 @@ select { max-width: 100%; min-width: 0; }
   .main-nav .nav-donate { display: block; }
   .main-nav .nav-donate a { color: var(--orange-text); }
 }
-@media (max-width: 350px) {
+/* М-31: под 372 px името, логото, аватарът и менюто не се събират на един ред (мерено на всеки 5 px). */
+@media (max-width: 372px) {
   .brand-name { display: none; }
 }
 
@@ -992,6 +993,9 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .res-type { display: inline-block; font-size: .78rem; font-weight: 700; color: var(--navy); background: var(--navy-soft); border-radius: 999px; padding: 1px 8px; margin-right: 4px; }
 .learn-more-card, .xp-card { margin-top: 16px; }
 .speak-row { margin: 8px 0 4px; }
+.btn-big { font-size: 1.15rem; padding: 14px 24px; white-space: normal; }
+.place-more { margin-top: 24px; }
+.place-more > summary { cursor: pointer; color: var(--link); font-weight: 700; padding: 10px 0; }
 .profiles-card { margin-top: 20px; }
 .pf-list { margin: 8px 0 12px; }
 .pf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
