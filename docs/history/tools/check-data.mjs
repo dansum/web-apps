@@ -7,6 +7,10 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ALL = ['3', '4', '5', '6', '7', '8', '9', '10'];
 const SHAPES = new Set(['box', 'sphere', 'cylinder', 'cone', 'torus', 'capsule', 'ring', 'plane']);
+// Моделите и средите на опростените сцени — от js/lowfi-models.js и js/lowfi-settings.js.
+const modelsSrc = readFileSync(join(root, 'js/lowfi-models.js'), 'utf8');
+const MODEL_NAMES = new Set([...modelsSrc.matchAll(/^  ([a-zA-Z][a-zA-Z0-9]*): (?:\{ make|\[')/gm)].map((m) => m[1]));
+const SETTING_NAMES = new Set((readFileSync(join(root, 'js/lowfi-settings.js'), 'utf8').match(/const SETTINGS = \{([^}]*)\}/)?.[1] || '').split(',').map((x) => x.trim()).filter(Boolean));
 const TYPES = new Set(['mcq', 'multi', 'sort', 'order', 'number', 'pick', 'source']);
 
 // Уменията от плана: редовете „| … | 5.1.1 Заглавие | …“ в раздел 7.
@@ -24,7 +28,8 @@ let errors = 0, warns = 0;
 const err = (where, msg) => { errors++; console.log(`  ✗ ${where}: ${msg}`); };
 const warn = (where, msg) => { warns++; console.log(`  ! ${where}: ${msg}`); };
 
-function checkObjects(where, objs, { needNote = true } = {}) {
+function checkObjects(where, objs, { needNote = true, setting = null } = {}) {
+  if (setting && !SETTING_NAMES.has(setting)) err(where, `непозната среда ${setting}`);
   if (!Array.isArray(objs) || objs.length < 3 || objs.length > 7) err(where, `сцената трябва да има 3–7 обекта (има ${objs?.length ?? 0})`);
   const ids = new Set();
   for (const o of objs || []) {
@@ -34,6 +39,8 @@ function checkObjects(where, objs, { needNote = true } = {}) {
     ids.add(o.id);
     if (!o.label) err(w, 'липсва label');
     if (!SHAPES.has(o.shape)) err(w, `непозната форма ${o.shape}`);
+    if (o.model && !MODEL_NAMES.has(o.model)) err(w, `непознат модел ${o.model}`);
+    if (o.place && !['table', 'ground'].includes(o.place)) err(w, `place трябва да е table или ground`);
     if (!/^#[0-9a-fA-F]{6}$/.test(o.color || '')) err(w, 'color трябва да е #rrggbb');
     if (o.pos && (!Array.isArray(o.pos) || o.pos.length !== 3 || o.pos.some((v) => typeof v !== 'number' || Math.abs(v) > 4.5))) err(w, 'pos трябва да е [x,y,z] в −4…4');
     if (needNote && !o.note) err(w, 'липсва note');
@@ -114,7 +121,7 @@ async function checkGrade(g, plan) {
     else {
       if (a.id !== `${u.id}-a`) err(uw, `статията трябва да има id ${u.id}-a`);
       if (!a.title) err(uw, 'статията няма title');
-      const ids = checkObjects(`${uw} статия`, a.scene?.objects);
+      const ids = checkObjects(`${uw} статия`, a.scene?.objects, { setting: a.scene?.setting });
       if (!Array.isArray(a.steps) || a.steps.length < 3 || a.steps.length > 6) err(uw, 'статията трябва да има 3–6 стъпки');
       for (const st of a.steps || []) {
         if (!ids.has(st.focus)) err(uw, `стъпка с непознат focus ${st.focus}`);
@@ -135,7 +142,7 @@ async function checkGrade(g, plan) {
       else if (s.mon && !s.mon.pages.length) noPages.push(s.id);
       if (!s.mon && !s.assumption) err(sw, 'без mon трябва да има assumption');
       if (s.quality !== 'low' && !s.experience) err(sw, 'quality "high" изисква experience');
-      const ids = checkObjects(sw, s.scene?.objects);
+      const ids = checkObjects(sw, s.scene?.objects, { setting: s.scene?.setting });
       const qs = s.questions || [];
       if (qs.length < 6 || qs.length > 8) err(sw, `трябва да има 6–8 въпроса (има ${qs.length})`);
       qs.forEach((q, i) => checkQuestion(`${sw} въпрос ${i + 1}`, q, ids));

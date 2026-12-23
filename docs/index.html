@@ -23,18 +23,19 @@
     --games: #e2572b;
     --learn: #1f8a5b;
     --tools: #7a4fd6;
+    --physical: #0f7f96;
     --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #121418; --card: #1b1e24; --ink: #eceef2; --muted: #9aa0ad;
-      --line: #2a2e36; --accent: #7d9bff; --games: #ff8a5c; --learn: #4fd09a; --tools: #b394ff;
+      --line: #2a2e36; --accent: #7d9bff; --games: #ff8a5c; --learn: #4fd09a; --tools: #b394ff; --physical: #5fd0e6;
       --shadow: none;
     }
   }
   :root[data-theme="dark"] {
     --bg: #121418; --card: #1b1e24; --ink: #eceef2; --muted: #9aa0ad;
-    --line: #2a2e36; --accent: #7d9bff; --games: #ff8a5c; --learn: #4fd09a; --tools: #b394ff;
+    --line: #2a2e36; --accent: #7d9bff; --games: #ff8a5c; --learn: #4fd09a; --tools: #b394ff; --physical: #5fd0e6;
     --shadow: none;
   }
   * { box-sizing: border-box; }
@@ -99,6 +100,8 @@
   .tag { font-size: 12px; font-weight: 600; color: var(--c); text-transform: uppercase; letter-spacing: .06em; }
   .card p { margin: 0; color: var(--muted); font-size: 15px; flex: 1; }
   body.short .card p { font-size: 17px; color: var(--ink); }
+  body.title-only .grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  body.title-only .card { padding: 14px 16px; gap: 0; }
   .meta { display: flex; flex-wrap: wrap; gap: 6px; }
   .meta span { font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; color: var(--muted); }
   .open { font-weight: 600; font-size: 14px; color: var(--accent); }
@@ -107,9 +110,11 @@
   .games { --c: var(--games); }
   .learn { --c: var(--learn); }
   .tools { --c: var(--tools); }
+  .physical { --c: var(--physical); }
   [hidden] { display: none !important; }
   footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 14px; }
   footer a { color: var(--accent); }
+  footer .donate { font-weight: 700; }
   footer .ck { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 </style>
 </head>
@@ -126,6 +131,7 @@
       <select id="len" aria-label="Текст">
         <option value="short"></option>
         <option value="full"></option>
+        <option value="title"></option>
       </select>
       <button class="theme" id="theme" type="button"></button>
     </div>
@@ -140,6 +146,7 @@
       <button class="chip" type="button" data-f="all" aria-pressed="true"><span class="t"></span><span class="n"></span></button>
       <button class="chip" type="button" data-f="games" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
       <button class="chip" type="button" data-f="learn" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
+      <button class="chip" type="button" data-f="physical" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
       <button class="chip" type="button" data-f="tools" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
     </div>
 
@@ -154,39 +161,40 @@
   /* ---------- Interface text ---------- */
   var UI = {
     bg: {
-      brand: 'ДЧ', updated: 'Обновено', langLabel: 'Език', lenLabel: 'Текст', full: 'Пълен', short: 'Кратък',
-      filterLabel: 'Филтър по вид', all: 'Всички', games: 'Игри', learn: 'Учене', tools: 'Инструменти',
+      brand: 'ДЧ', updated: 'Обновено', langLabel: 'Език', lenLabel: 'Текст', full: 'Пълен', short: 'Кратък', title: 'Само заглавие',
+      filterLabel: 'Филтър по вид', all: 'Всички', games: 'Игри', learn: 'Учене', physical: 'Физически свят', tools: 'Инструменти',
       open: 'Отвори →', theme: { auto: 'Тема: автоматична', light: 'Тема: светла', dark: 'Тема: тъмна' },
       lede: {
         full: 'Игри, симулации и учебни приложения, които работят направо в браузъра — без инсталация и без регистрация. Избери проект и започни.',
         short: 'Тук има игри и уроци. Избери си едно и го отвори. Не трябва да сваляш нищо.'
       },
-      footer: 'ДЧ · проекти на <a href="https://github.com/dansum/web-apps">dansum/web-apps</a> в GitHub · <button type="button" class="ck" onclick="d4Consent.reset()">Бисквитки</button>'
+      footer: '<a class="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител на „Образование без раници“</a> · ДЧ · проекти на <a href="https://github.com/dansum/web-apps">dansum/web-apps</a> в GitHub · <button type="button" class="ck" onclick="d4Consent.reset()">Бисквитки</button>'
     },
     en: {
-      brand: 'D4', updated: 'Updated', langLabel: 'Language', lenLabel: 'Text', full: 'Full', short: 'Short',
-      filterLabel: 'Filter by type', all: 'All', games: 'Games', learn: 'Learning', tools: 'Tools',
+      brand: 'D4', updated: 'Updated', langLabel: 'Language', lenLabel: 'Text', full: 'Full', short: 'Short', title: 'Title only',
+      filterLabel: 'Filter by type', all: 'All', games: 'Games', learn: 'Learning', physical: 'Physical world', tools: 'Tools',
       open: 'Open →', theme: { auto: 'Theme: auto', light: 'Theme: light', dark: 'Theme: dark' },
       lede: {
         full: 'Games, simulations and learning apps that run right in the browser — nothing to install, no sign-up. Pick a project and get started.',
         short: 'Here are games and lessons. Pick one and open it. You don’t need to download anything.'
       },
-      footer: 'D4 · projects from <a href="https://github.com/dansum/web-apps">dansum/web-apps</a> on GitHub · <button type="button" class="ck" onclick="d4Consent.reset()">Cookies</button>'
+      footer: '<a class="donate" href="https://obr.education/en/donate/" target="_blank" rel="noopener">Donate to Education Without Backpacks</a> · D4 · projects from <a href="https://github.com/dansum/web-apps">dansum/web-apps</a> on GitHub · <button type="button" class="ck" onclick="d4Consent.reset()">Cookies</button>'
     },
     de: {
-      brand: 'D4', updated: 'Aktualisiert', langLabel: 'Sprache', lenLabel: 'Text', full: 'Lang', short: 'Kurz',
-      filterLabel: 'Nach Art filtern', all: 'Alle', games: 'Spiele', learn: 'Lernen', tools: 'Werkzeuge',
+      brand: 'D4', updated: 'Aktualisiert', langLabel: 'Sprache', lenLabel: 'Text', full: 'Lang', short: 'Kurz', title: 'Nur Titel',
+      filterLabel: 'Nach Art filtern', all: 'Alle', games: 'Spiele', learn: 'Lernen', physical: 'Physische Welt', tools: 'Werkzeuge',
       open: 'Öffnen →', theme: { auto: 'Design: automatisch', light: 'Design: hell', dark: 'Design: dunkel' },
       lede: {
         full: 'Spiele, Simulationen und Lern-Apps, die direkt im Browser laufen — ohne Installation und ohne Anmeldung. Wähle ein Projekt und leg los.',
         short: 'Hier gibt es Spiele und Lernsachen. Such dir eins aus und öffne es. Du musst nichts herunterladen.'
       },
-      footer: 'D4 · Projekte aus <a href="https://github.com/dansum/web-apps">dansum/web-apps</a> auf GitHub · <button type="button" class="ck" onclick="d4Consent.reset()">Cookies</button>'
+      footer: '<a class="donate" href="https://obr.education/en/donate/" target="_blank" rel="noopener">Spenden für „Education Without Backpacks“</a> · D4 · Projekte aus <a href="https://github.com/dansum/web-apps">dansum/web-apps</a> auf GitHub · <button type="button" class="ck" onclick="d4Consent.reset()">Cookies</button>'
     }
   };
 
   /* ---------- Projects ---------- */
-  // kind: games | learn | tools.  tag/title/full/short/meta per language.
+  // kind: games | learn | physical | tools.  tag/title/full/short/meta per language.
+  // physical = Физически свят: walks through real places and experiments with physical AI.
   var PROJECTS = [
     { href: 'bum/', icon: '💥', kind: 'learn',
       bg: { tag: 'Учене', title: 'БУМ – Български успехи с математика', meta: ['БГ', '110 истории'],
@@ -198,6 +206,16 @@
       de: { tag: 'Lernen', title: 'BUM – Bulgarische Erfolge mit Mathematik', meta: ['BG', '110 Geschichten'],
         full: 'Geschichten über Bulgarinnen und Bulgaren, die die Welt mit Mathematik und Wissenschaft verändert haben: die zehn wichtigsten Beiträge, hundert Erfolgsgeschichten mit Filtern und Interviews.',
         short: 'Kurze Geschichten über Menschen aus Bulgarien, die mit Mathe etwas Großes geschafft haben. Jeden Tag gibt es einen neuen „BUM des Tages“.' } },
+    { href: 'koren/', icon: '🌳', kind: 'learn',
+      bg: { tag: 'Учене', title: 'Корен – учи стъпка по стъпка', meta: ['17 предмета', '1.–12. клас', 'БГ'],
+        full: 'Платформа за учене с дърво на знанието по стандартите на МОН: 1699 умения по 17 предмета за 1.–12. клас. Тест за ниво, който отключва много умения наведнъж, препитване на наученото с времето, учене по реда на учебник, ментор и напредък като в Кан Академия. „Клончета“ събират уменията по предмет, клас, тема, изпит (НВО, ДЗИ) и стандарт на МОН. Има истински изпити, тест за напредъка, видеа и статии при затруднение, 3D преживявания, Сократов ментор с ИИ и игра с точки „Успех“ и аватар.',
+        short: 'Учиш умение след умение по 17 предмета или по клончета: тема, изпит, учебник. Решаваш истински изпити, гледаш видеа и 3D сцени и събираш точки „Успех“.' },
+      en: { tag: 'Learning', title: 'Koren – learn step by step', meta: ['17 subjects', 'Grades 1–12', 'BG'],
+        full: 'A learning platform with a knowledge tree based on the Bulgarian national standards: 1,699 skills in 17 subjects for grades 1–12. Placement tests that unlock many skills at once, spaced re-checks of what you learned, study in textbook order, a mentor and Khan Academy-style progress. “Branches” group skills by subject, grade, topic, exam (national exams) and standard. Real past exams, a progress check, videos and articles when you get stuck, 3D experiences, a Socratic AI mentor and a game with “Success” points and an avatar.',
+        short: 'Learn skill by skill in 17 subjects or by branch: topic, exam, textbook. Solve real past exams, watch videos and 3D scenes and collect “Success” points.' },
+      de: { tag: 'Lernen', title: 'Koren – Schritt für Schritt lernen', meta: ['17 Fächer', '1.–12. Klasse', 'BG'],
+        full: 'Eine Lernplattform mit Wissensbaum nach den bulgarischen Bildungsstandards: 1.699 Fähigkeiten in 17 Fächern für die Klassen 1–12. Einstufungstests, die viele Fähigkeiten auf einmal freischalten, Wiederholungsprüfungen mit der Zeit, Lernen in der Reihenfolge eines Schulbuchs, ein Mentor und Fortschritt wie bei Khan Academy. „Zweige“ bündeln Fähigkeiten nach Fach, Klasse, Thema, Prüfung (nationale Prüfungen) und Standard. Dazu echte frühere Prüfungen, ein Fortschrittstest, Videos und Artikel bei Schwierigkeiten, 3D-Erlebnisse, ein sokratischer KI-Mentor und ein Spiel mit „Erfolg“-Punkten und Avatar.',
+        short: 'Lerne Fähigkeit für Fähigkeit in 17 Fächern oder nach Zweigen: Thema, Prüfung, Schulbuch. Löse echte Prüfungen, schau Videos und 3D-Szenen und sammle „Erfolg“-Punkte.' } },
     { href: 'chp/', icon: '🌍', kind: 'learn',
       bg: { tag: 'Учене', title: 'Човекът и природата в 3D', meta: ['3.–6. клас', 'БГ'],
         full: 'Курсове по „Човекът и природата“ за 3.–6. клас по учебните програми на МОН, с 3D интерактивни упражнения.',
@@ -307,6 +325,28 @@
         full: 'Eine interaktive Waldbrand-Simulation: Bäume wachsen, Blitze lösen Feuer aus und die Feuerwehr löscht sie. Die Einstellungen lassen sich ändern.',
         short: 'Ein Blitz setzt den Wald in Brand. Schau zu, wie das Feuer von Baum zu Baum springt und die Feuerwehr es löscht.' } },
 
+    { href: 'gaiasky/', icon: '🌌', kind: 'learn',
+      bg: { tag: 'Учене', title: 'Звезден полет', meta: ['Cardboard', '3D', 'БГ / EN / DE'],
+        full: '109 401 истински звезди с реалните им разстояния, в 3D за очила Google Cardboard или само на телефона. Огледай се и лети между звездите с джойпад, с копчето на очилата или с бутоните на екрана. Пише името на звездата, която гледаш, и колко е далеч. Може да покаже съзвездията: западните и тези на 29 култури от цял свят.',
+        short: 'Слагаш телефона в очила и летиш между истинските звезди. Можеш да стигнеш до Сириус.' },
+      en: { tag: 'Learning', title: 'Star Flight', meta: ['Cardboard', '3D', 'BG / EN / DE'],
+        full: '109,401 real stars at their real distances, in 3D for Google Cardboard or just on your phone. Look around and fly between the stars with a gamepad, the headset button or the buttons on the screen. It shows the name of the star you look at and how far away it is. It can show the constellations: the Western ones and those of 29 cultures from around the world.',
+        short: 'Put your phone in the headset and fly between real stars. You can reach Sirius.' },
+      de: { tag: 'Lernen', title: 'Sternenflug', meta: ['Cardboard', '3D', 'BG / EN / DE'],
+        full: '109.401 echte Sterne in ihren echten Entfernungen, in 3D für Google Cardboard oder nur auf dem Handy. Schau dich um und flieg mit einem Gamepad, dem Knopf an der Brille oder den Knöpfen auf dem Bildschirm zwischen den Sternen. Du siehst den Namen des Sterns, den du anschaust, und wie weit er entfernt ist. Es kann die Sternbilder zeigen: die westlichen und die von 29 Kulturen aus aller Welt.',
+        short: 'Steck dein Handy in die Brille und flieg zwischen echten Sternen. Du kannst bis zum Sirius fliegen.' } },
+
+    { href: 'kub/', icon: '🧊', kind: 'learn',
+      bg: { tag: 'Симулация', title: 'Хиляда кубчета', meta: ['3D', 'БГ / EN / DE'],
+        full: 'Построй фигура от 20 до 20 000 кубчета: кула, пирамида, замък, лабиринт и още 11. Избери масата на кубчетата и на топката и удари фигурата. Има звук, два изгледа едновременно и запис на 10-секунден клип.',
+        short: 'Строиш кула или замък от кубчета и ги събаряш с топка. Избираш колко тежат кубчетата.' },
+      en: { tag: 'Simulation', title: 'A Thousand Cubes', meta: ['3D', 'BG / EN / DE'],
+        full: 'Build a figure from 20 to 20,000 cubes: a tower, a pyramid, a castle, a maze and 11 more. Choose the mass of the cubes and of the ball, then hit the figure. With sound, two views at once and a 10-second clip you can save.',
+        short: 'Build a tower or a castle from cubes and knock it down with a ball. You choose how heavy the cubes are.' },
+      de: { tag: 'Simulation', title: 'Tausend Würfel', meta: ['3D', 'BG / EN / DE'],
+        full: 'Bau eine Figur aus 20 bis 20.000 Würfeln: Turm, Pyramide, Burg, Labyrinth und 11 weitere. Wähle die Masse der Würfel und des Balls und triff die Figur. Mit Ton, zwei Ansichten gleichzeitig und einem 10-Sekunden-Clip zum Speichern.',
+        short: 'Bau einen Turm oder eine Burg aus Würfeln und wirf sie mit einem Ball um. Du bestimmst, wie schwer die Würfel sind.' } },
+
     { href: 'сал_202610/', icon: '📊', kind: 'learn',
       bg: { tag: 'Изследване', title: 'Доказателства за добро ползване на технологии в клас', meta: ['БГ / EN'],
         full: 'Интерактивна графика на размера на ефекта от изследвания на технологии и други интервенции в образованието, по статията на Сал Кан.',
@@ -318,7 +358,18 @@
         full: 'Ein interaktives Diagramm der Effektstärken aus Studien zu Technik und anderen Maßnahmen in der Bildung, nach dem Artikel von Sal Khan.',
         short: 'Ein Diagramm, das zeigt, was Kindern beim Lernen hilft.' } },
 
-    { href: 'whatif/', icon: '⚙️', kind: 'learn',
+    { href: 'robolab/', icon: '🦾', kind: 'physical',
+      bg: { tag: 'Симулация', title: 'Робо-лаборатория', meta: ['Физика MuJoCo', 'Джойпад', 'ИИ', 'БГ / EN / DE'],
+        full: 'Стая с истинска физика (MuJoCo): количка и ръка, която взима кубчета. Управляваш ги с клавиатура, джойпад или пръст. Или оставяш Claude или друг езиков модел да ги води само по снимките от камерите им.',
+        short: 'Караш робот-количка и ръка в стая с истинска физика. Или оставяш изкуствен интелект да ги води.' },
+      en: { tag: 'Simulation', title: 'Robot Lab', meta: ['MuJoCo physics', 'Gamepad', 'AI', 'BG / EN / DE'],
+        full: 'A room with real physics (MuJoCo): a robot car and an arm that picks up blocks. Drive them with the keyboard, a gamepad or touch. Or let Claude or another language model drive them from their camera images alone.',
+        short: 'Drive a robot car and an arm in a room with real physics. Or let an AI drive them.' },
+      de: { tag: 'Simulation', title: 'Roboterlabor', meta: ['MuJoCo-Physik', 'Gamepad', 'KI', 'BG / EN / DE'],
+        full: 'Ein Raum mit echter Physik (MuJoCo): ein Roboterwagen und ein Arm, der Klötze greift. Steuere sie mit Tastatur, Gamepad oder Finger. Oder lass Claude oder ein anderes Sprachmodell sie nur nach ihren Kamerabildern steuern.',
+        short: 'Fahr einen Roboterwagen und einen Arm in einem Raum mit echter Physik. Oder lass eine KI steuern.' } },
+
+    { href: 'whatif/', icon: '⚙️', kind: 'physical',
       bg: { tag: 'Изследване', title: 'Какво би станало, ако…?', meta: ['500 опита', 'БГ / EN'],
         full: '50 индустриални машини и 10 мисловни опита: нагряване до 1000 °C, удар с чук, течен азот, мълния, падане, Луната и др. За всеки опит има картинка, описание и оценка. Данните служат и за обучение на физически изкуствен интелект.',
         short: 'Какво става с багер на Луната или с робот в пещ? Гледаш 500 опита с машини.' },
@@ -329,47 +380,36 @@
         full: '50 Industriemaschinen und 10 Gedankenexperimente: Erhitzen auf 1000 °C, ein Schlag mit dem Vorschlaghammer, flüssiger Stickstoff, Blitz, ein Sturz, der Mond und mehr. Zu jedem Versuch gibt es ein Bild, eine Beschreibung und eine Bewertung. Die Daten eignen sich auch zum Training physischer KI.',
         short: 'Was passiert mit einem Bagger auf dem Mond oder einem Roboter im Ofen? Schau dir 500 Versuche mit Maschinen an.' } },
 
-    { href: 'ul_serdika_maistora/', icon: '🍎', kind: 'tools',
-      bg: { tag: 'Инструмент', title: 'ул. „Сердика“ 20 по Майстора', meta: ['БГ / EN'],
-        full: 'Разходката около ул. „Сердика“ 20, нарисувана в духа на Владимир Димитров – Майстора: ярки плоски цветове, плътни контури, шевици по фасадите, ябълки и цветя. Вечер небето се обсипва с осмолъчни звезди.',
-        short: 'Разхождаш се из София, нарисувана като картина на Майстора: ярки цветове, шевици и ябълки.' },
-      en: { tag: 'Tool', title: '20 Serdika St after the Master', meta: ['BG / EN'],
-        full: 'The walk around 20 Serdika Street, painted in the spirit of Vladimir Dimitrov – the Master: bright flat colours, firm outlines, folk embroidery on the facades, apples and flowers. In the evening the sky fills with eight-pointed stars.',
-        short: 'Walk through Sofia painted like a picture by the Bulgarian painter Vladimir Dimitrov: bright colours, embroidery and apples.' },
-      de: { tag: 'Werkzeug', title: 'Serdika-Straße 20 nach dem Meister', meta: ['BG / EN'],
-        full: 'Der Spaziergang um die Serdika-Straße 20, gemalt im Geist von Wladimir Dimitrow – dem Meister: leuchtende flache Farben, kräftige Umrisse, Volksstickerei an den Fassaden, Äpfel und Blumen. Am Abend füllt sich der Himmel mit achtstrahligen Sternen.',
-        short: 'Lauf durch Sofia, gemalt wie ein Bild des bulgarischen Malers Wladimir Dimitrow: leuchtende Farben, Stickerei und Äpfel.' } },
+    { href: 'razhodka/', icon: '🏘️', kind: 'physical',
+      bg: { tag: 'Разходка', title: 'Разходка около бл. 142, Варна', meta: ['БГ / EN'],
+        full: 'Разходка пеша в радиус 1 км около блок 142 в ж.к. „Младост“, Варна, по реалните данни на OpenStreetMap. Три стила: истински, по Ван Гог и по Майстора. С адреси над сградите, дъжд, звуци и джойпад.',
+        short: 'Разхождаш се из ж.к. „Младост“ във Варна в 3D. Избираш стил: истински, Ван Гог или Майстора.' },
+      en: { tag: 'Walk', title: 'A walk around Block 142, Varna', meta: ['BG / EN'],
+        full: 'A walk within 1 km of Block 142 in the Mladost district of Varna, from real OpenStreetMap data. Three styles: realistic, after Van Gogh and after the Master. With addresses over the buildings, rain, sounds and gamepad support.',
+        short: 'Walk around the Mladost district of Varna in 3D. Pick a style: realistic, Van Gogh or the Master.' },
+      de: { tag: 'Spaziergang', title: 'Spaziergang um Block 142, Warna', meta: ['BG / EN'],
+        full: 'Ein Spaziergang im Umkreis von 1 km um Block 142 im Viertel Mladost in Warna, nach echten OpenStreetMap-Daten. Drei Stile: echt, nach Van Gogh und nach dem Meister. Mit Adressen über den Gebäuden, Regen, Geräuschen und Gamepad.',
+        short: 'Lauf in 3D durch das Viertel Mladost in Warna. Du wählst den Stil: echt, Van Gogh oder der Meister.' } },
 
-    { href: 'ul_serdika_vangogh/', icon: '🌻', kind: 'tools',
-      bg: { tag: 'Инструмент', title: 'ул. „Сердика“ 20 по Ван Гог', meta: ['БГ / EN'],
-        full: 'Същата разходка около ул. „Сердика“ 20, нарисувана в стила на Винсент ван Гог: накривени стени, вихрено небе, мазки по всичко, кипариси и кафенета с жълти тенти. Вечер става звездна нощ.',
-        short: 'Разхождаш се из София, нарисувана като картина на Ван Гог. Вечер небето е звездно.' },
-      en: { tag: 'Tool', title: '20 Serdika St after Van Gogh', meta: ['BG / EN'],
-        full: 'The same walk around 20 Serdika Street, painted in the style of Vincent van Gogh: leaning walls, a swirling sky, brush strokes on everything, cypresses and cafés with yellow awnings. In the evening it turns into a starry night.',
-        short: 'Walk through Sofia painted like a Van Gogh picture. In the evening the sky is full of stars.' },
-      de: { tag: 'Werkzeug', title: 'Serdika-Straße 20 nach Van Gogh', meta: ['BG / EN'],
-        full: 'Derselbe Spaziergang um die Serdika-Straße 20, gemalt im Stil von Vincent van Gogh: schiefe Wände, ein wirbelnder Himmel, Pinselstriche überall, Zypressen und Cafés mit gelben Markisen. Am Abend wird daraus eine Sternennacht.',
-        short: 'Lauf durch Sofia, gemalt wie ein Bild von Van Gogh. Am Abend ist der Himmel voller Sterne.' } },
+    { href: 'ul_serdika/', icon: '🏛️', kind: 'physical',
+      bg: { tag: 'Разходка', title: 'ул. „Сердика“ 20 в 3D', meta: ['3 стила', 'Джойпад', 'БГ / EN'],
+        full: 'Разходка пеша в радиус 200 м около ул. „Сердика“ 20 в центъра на София, по реалните данни на OpenStreetMap: Баня баши джамия, синагогата, Минералната баня, Халите и ЦУМ. Три стила: истински, по Ван Гог и по Майстора. С трамваи, дъжд, звуци и адреси над сградите.',
+        short: 'Разхождаш се по истинските улици около ул. „Сердика“ 20 в София. Избираш стил: истински, Ван Гог или Майстора.' },
+      en: { tag: 'Walk', title: '20 Serdika St in 3D', meta: ['3 styles', 'Gamepad', 'BG / EN'],
+        full: 'A walk within 200 m of 20 Serdika Street in central Sofia, from real OpenStreetMap data: the Banya Bashi Mosque, the Synagogue, the Mineral Bath, the Market Hall and TSUM. Three styles: realistic, after Van Gogh and after the Master. With trams, rain, sounds and addresses over the buildings.',
+        short: 'Walk the real streets around 20 Serdika Street in Sofia. Pick a style: realistic, Van Gogh or the Master.' },
+      de: { tag: 'Spaziergang', title: 'Serdika-Straße 20 in 3D', meta: ['3 Stile', 'Gamepad', 'BG / EN'],
+        full: 'Ein Spaziergang im Umkreis von 200 m um die Serdika-Straße 20 im Zentrum von Sofia, nach echten OpenStreetMap-Daten: Banja-Baschi-Moschee, Synagoge, Mineralbad, Markthalle und ZUM. Drei Stile: echt, nach Van Gogh und nach dem Meister. Mit Straßenbahnen, Regen, Geräuschen und Adressen über den Gebäuden.',
+        short: 'Lauf durch die echten Straßen um die Serdika-Straße 20 in Sofia. Du wählst den Stil: echt, Van Gogh oder der Meister.' } },
 
-    { href: 'ul_serdika/', icon: '🏛️', kind: 'tools',
-      bg: { tag: 'Инструмент', title: 'ул. „Сердика“ 20 в 3D', meta: ['БГ / EN'],
-        full: 'Разходка пеша в радиус 200 м около ул. „Сердика“ 20 в центъра на София. Сградите, улиците, магазините, адресите и дърветата са от реалните данни на OpenStreetMap: Баня баши джамия, синагогата, Минералната баня, Халите и ЦУМ.',
-        short: 'Разхождаш се по истинските улици около ул. „Сердика“ 20 в София. Ходиш с клавишите.' },
-      en: { tag: 'Tool', title: '20 Serdika St in 3D', meta: ['BG / EN'],
-        full: 'A walk within 200 m of 20 Serdika Street in central Sofia. Buildings, streets, shops, addresses and trees come from real OpenStreetMap data: the Banya Bashi Mosque, the Synagogue, the Mineral Bath, the Market Hall and TSUM.',
-        short: 'Walk the real streets around 20 Serdika Street in Sofia. Move with the keys.' },
-      de: { tag: 'Werkzeug', title: 'Serdika-Straße 20 in 3D', meta: ['BG / EN'],
-        full: 'Ein Spaziergang im Umkreis von 200 m um die Serdika-Straße 20 im Zentrum von Sofia. Gebäude, Straßen, Läden, Adressen und Bäume stammen aus echten OpenStreetMap-Daten: Banja-Baschi-Moschee, Synagoge, Mineralbad, Markthalle und ZUM.',
-        short: 'Lauf durch die echten Straßen um die Serdika-Straße 20 in Sofia. Du gehst mit den Tasten.' } },
-
-    { href: 'walk/', icon: '🚶', kind: 'tools',
-      bg: { tag: 'Инструмент', title: 'Разходки по улиците', meta: ['EN'],
+    { href: 'walk/', icon: '🚶', kind: 'physical',
+      bg: { tag: 'Разходка', title: 'Разходки по улиците', meta: ['EN'],
         full: 'Разходка из известни градове в 3D модела на Google Earth с клавиатура и мишка. Избери място от списъка или въведи координати.',
         short: 'Разхождаш се по улиците на големи градове в 3D. Ходиш с клавишите.' },
-      en: { tag: 'Tool', title: 'Street Walks', meta: ['EN'],
+      en: { tag: 'Walk', title: 'Street Walks', meta: ['EN'],
         full: 'Walk through famous cities in Google Earth’s 3D model, with keyboard and mouse. Pick a place from the list or enter coordinates anywhere in the world.',
         short: 'Walk the streets of big cities in 3D. Move with the keys.' },
-      de: { tag: 'Werkzeug', title: 'Stadtspaziergänge', meta: ['EN'],
+      de: { tag: 'Spaziergang', title: 'Stadtspaziergänge', meta: ['EN'],
         full: 'Spaziere mit Tastatur und Maus durch berühmte Städte im 3D-Modell von Google Earth. Wähle einen Ort aus der Liste oder gib Koordinaten ein.',
         short: 'Lauf in 3D durch die Straßen großer Städte. Du gehst mit den Tasten.' } },
 
@@ -382,7 +422,51 @@
         short: 'A lesson for people who look after sick or elderly people at home. Watch a video and take a test.' },
       de: { tag: 'Werkzeug', title: 'Jährliche Pflegeschulung', meta: ['EN', 'Zertifikat'],
         full: 'Schulung für die häusliche Pflege: Video ansehen, Test mit 10 Fragen machen und nach dem Bestehen ein Zertifikat als PDF herunterladen.',
-        short: 'Ein Kurs für Menschen, die kranke oder alte Menschen zu Hause pflegen. Video schauen und Test machen.' } }
+        short: 'Ein Kurs für Menschen, die kranke oder alte Menschen zu Hause pflegen. Video schauen und Test machen.' } },
+
+    { href: 'openrouter/', icon: '⚖️', kind: 'tools',
+      bg: { tag: 'Инструмент', title: 'Пет модела, един въпрос', meta: ['OpenRouter', 'ИИ', 'БГ'],
+        full: 'Изпраща една и съща заявка към пет евтини езикови модела през OpenRouter. Отговорите идват едновременно и стоят един до друг, с време, токени и цена. Нужен е твой ключ за OpenRouter.',
+        short: 'Задаваш един въпрос на пет изкуствени интелекта и виждаш кой как отговаря.' },
+      en: { tag: 'Tool', title: 'Five Models, One Question', meta: ['OpenRouter', 'AI', 'BG'],
+        full: 'Sends the same request to five low-cost language models through OpenRouter. The answers arrive at once and sit side by side, with time, tokens and cost. You need your own OpenRouter key.',
+        short: 'Ask five AIs the same question and see how each one answers.' },
+      de: { tag: 'Werkzeug', title: 'Fünf Modelle, eine Frage', meta: ['OpenRouter', 'KI', 'BG'],
+        full: 'Schickt dieselbe Anfrage über OpenRouter an fünf günstige Sprachmodelle. Die Antworten kommen gleichzeitig und stehen nebeneinander, mit Zeit, Tokens und Kosten. Du brauchst einen eigenen OpenRouter-Schlüssel.',
+        short: 'Stell fünf KIs dieselbe Frage und sieh, wie jede antwortet.' } },
+
+    { href: 'otgore/', icon: '🌳', kind: 'tools',
+      bg: { tag: 'Инструмент', title: 'Отгоре', meta: ['Проба', '3 града', 'БГ'],
+        full: 'Проба с истински снимки на центъра на Бяла, Варна и София: дървета до покривите на училища, детски градини, болници и обществени сгради. 10 сгради с клони над покрива, подробен пример и 10 места с изчезнала зеленина.',
+        short: 'Повече дървета, по-малко риск за покривите. Виж го отгоре.' },
+      en: { tag: 'Tool', title: 'From Above', meta: ['Pilot', '3 cities', 'BG'],
+        full: 'A pilot with real images of central Byala, Varna and Sofia: trees by the roofs of schools, kindergartens, hospitals and public buildings. 10 buildings with branches over the roof, a detailed example and 10 places where greenery disappeared.',
+        short: 'More trees, less risk for roofs. See it from above.' },
+      de: { tag: 'Werkzeug', title: 'Von oben', meta: ['Pilot', '3 Städte', 'BG'],
+        full: 'Ein Pilot mit echten Bildern der Innenstädte von Bjala, Warna und Sofia: Bäume an den Dächern von Schulen, Kindergärten, Krankenhäusern und öffentlichen Gebäuden. 10 Gebäude mit Ästen über dem Dach, ein ausführliches Beispiel und 10 Orte, an denen Grün verschwand.',
+        short: 'Mehr Bäume, weniger Risiko für Dächer. Sieh es von oben.' } },
+
+    { href: 'zakon/', icon: '📜', kind: 'tools',
+      bg: { tag: 'Инструмент', title: 'Законите във времето', meta: ['25 акта', 'Право', 'БГ'],
+        full: 'Как се променят Конституцията, 14 кодекса и 10 закона: времева лента на измененията, кратко описание на всяка промяна, история на всеки член, сравнение на редакции като в Уикипедия и връзки между законите.',
+        short: 'Виждаш кога и как е променен един закон. Не е правен съвет.' },
+      en: { tag: 'Tool', title: 'Laws Through Time', meta: ['25 acts', 'Law', 'BG'],
+        full: 'How the Bulgarian Constitution, 14 codes and 10 laws change: a timeline of amendments, a short summary of each change, the history of every article, Wikipedia-style comparison of versions and links between laws.',
+        short: 'See when and how a Bulgarian law was changed. Not legal advice.' },
+      de: { tag: 'Werkzeug', title: 'Gesetze im Wandel der Zeit', meta: ['25 Rechtsakte', 'Recht', 'BG'],
+        full: 'Wie sich die bulgarische Verfassung, 14 Gesetzbücher und 10 Gesetze ändern: Zeitleiste der Änderungen, kurze Beschreibung jeder Änderung, Geschichte jedes Artikels, Vergleich der Fassungen wie bei Wikipedia und Verweise zwischen Gesetzen.',
+        short: 'Sieh, wann und wie ein bulgarisches Gesetz geändert wurde. Keine Rechtsberatung.' } },
+
+    { href: '4ETA/', icon: '📖', kind: 'learn',
+      bg: { tag: 'Учене', title: '4ETA – чета и разбирам', meta: ['300 задачи', 'ИИ', 'БГ'],
+        full: 'Четене с разбиране в епохата на изкуствения интелект. Ученикът проверява дали преразказът на чатбот е верен спрямо текста и обяснява със свои думи. 20 умения с по три вида упражнения и случайни примери.',
+        short: 'Учиш се да четеш внимателно и да хващаш грешките на изкуствения интелект.' },
+      en: { tag: 'Learning', title: '4ETA – Read and Understand', meta: ['300 tasks', 'AI', 'BG'],
+        full: 'Reading comprehension in the age of artificial intelligence. Students check whether a chatbot summary matches the text and explain it in their own words. 20 skills, each with three kinds of exercises and random examples.',
+        short: 'Learn to read carefully and catch the mistakes AI makes.' },
+      de: { tag: 'Lernen', title: '4ETA – Lesen und Verstehen', meta: ['300 Aufgaben', 'KI', 'BG'],
+        full: 'Leseverstehen im Zeitalter der künstlichen Intelligenz. Schüler prüfen, ob die Zusammenfassung eines Chatbots zum Text passt, und erklären ihn mit eigenen Worten. 20 Fähigkeiten mit je drei Übungsarten und zufälligen Beispielen.',
+        short: 'Lerne, genau zu lesen und die Fehler der KI zu finden.' } }
   ];
 
   /* ---------- State ---------- */
@@ -394,7 +478,7 @@
 
   var state = {
     lang: load('d4-lang', ['bg', 'en', 'de'], 'bg'),
-    len: load('d4-len', ['full', 'short'], 'short'),
+    len: load('d4-len', ['full', 'short', 'title'], 'short'),
     filter: 'all',
     theme: load('d4-theme', ['auto', 'light', 'dark'], 'auto')
   };
@@ -435,6 +519,7 @@
       box.appendChild(el('h2', null, d.title));
       head.appendChild(box);
       a.appendChild(head);
+      if (state.len === 'title') { a.title = d.short; grid.appendChild(a); return; }  // title only: no text, no labels
       a.appendChild(el('p', null, d[state.len]));
       var meta = el('div', 'meta');
       d.meta.forEach(function (m) { meta.appendChild(el('span', null, m)); });
@@ -456,18 +541,20 @@
     var t = UI[state.lang];
     document.documentElement.lang = state.lang;
     document.body.classList.toggle('short', state.len === 'short');
+    document.body.classList.toggle('title-only', state.len === 'title');
 
     document.getElementById('lang').setAttribute('aria-label', t.langLabel);
     var lenSel = document.getElementById('len');
     lenSel.setAttribute('aria-label', t.lenLabel);
     lenSel.querySelector('[value="full"]').textContent = t.full;
     lenSel.querySelector('[value="short"]').textContent = t.short;
+    lenSel.querySelector('[value="title"]').textContent = t.title;
     document.getElementById('lang').value = state.lang;
     lenSel.value = state.len;
 
     document.title = t.brand;
     document.getElementById('logo').textContent = t.brand;
-    document.getElementById('lede').textContent = t.lede[state.len];
+    document.getElementById('lede').textContent = t.lede[state.len === 'full' ? 'full' : 'short'];
     document.getElementById('footer').innerHTML = t.footer;
     document.getElementById('filters').setAttribute('aria-label', t.filterLabel);
     chips.forEach(function (c) {

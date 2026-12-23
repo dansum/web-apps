@@ -1,0 +1,318 @@
+[
+ {
+  "subject": "БЪЛГАРСКИ ЕЗИК КОМПОНЕНТ БЪЛГАРСКИ ЕЗИК",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 1,
+  "file": "standards/naredba5-balgarski-ezik-komponent-balgarski-ezik.md",
+  "page_from": 11,
+  "page_to": 29,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / НАЧАЛЕН",
+    "page": 11
+   },
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 14
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 17
+   },
+   {
+    "etap": "СРЕДНА / ВТОРИ",
+    "page": 19
+   },
+   {
+    "etap": "ОСНОВНА / НАЧАЛЕН",
+    "page": 21
+   },
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 23
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 25
+   },
+   {
+    "etap": "СРЕДНА / ВТОРИ",
+    "page": 27
+   }
+  ]
+ },
+ {
+  "subject": "МАТЕМАТИКА",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 3,
+  "file": "standards/naredba5-matematika.md",
+  "page_from": 43,
+  "page_to": 57,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / НАЧАЛЕН",
+    "page": 43
+   },
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 45
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 49
+   },
+   {
+    "etap": "СРЕДНА / ВТОРИ",
+    "page": 54
+   }
+  ]
+ },
+ {
+  "subject": "КОМПЮТЪРНО МОДЕЛИРАНЕ",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 4,
+  "file": "standards/naredba5-kompyutarno-modelirane.md",
+  "page_from": 58,
+  "page_to": 60,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "НАЧАЛНА / НАЧАЛЕН",
+    "page": 58
+   }
+  ]
+ },
+ {
+  "subject": "КОМПЮТЪРНО МОДЕЛИРАНЕ И ИНФОРМАЦИОННИ ТЕХНОЛОГИИ",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 5,
+  "file": "standards/naredba5-kompyutarno-modelirane-i-informatsionni-tehnologii.md",
+  "page_from": 61,
+  "page_to": 63,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 61
+   }
+  ]
+ },
+ {
+  "subject": "ИНФОРМАЦИОННИ ТЕХНОЛОГИИ",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 7,
+  "file": "standards/naredba5-informatsionni-tehnologii.md",
+  "page_from": 67,
+  "page_to": 69,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 67
+   }
+  ]
+ },
+ {
+  "subject": "ЧОВЕКЪТ И ОБЩЕСТВОТО",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 8,
+  "file": "standards/naredba5-chovekat-i-obshtestvoto.md",
+  "page_from": 70,
+  "page_to": 72,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / НАЧАЛЕН",
+    "page": 70
+   }
+  ]
+ },
+ {
+  "subject": "ИСТОРИЯ И ЦИВИЛИЗАЦ ИИ",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 9,
+  "file": "standards/naredba5-istoriya-i-tsivilizats-ii.md",
+  "page_from": 73,
+  "page_to": 77,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 73
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 75
+   }
+  ]
+ },
+ {
+  "subject": "ГЕОГРАФИЯ И ИКОНОМИКА",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 10,
+  "file": "standards/naredba5-geografiya-i-ikonomika.md",
+  "page_from": 78,
+  "page_to": 82,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 78
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 80
+   }
+  ]
+ },
+ {
+  "subject": "ФИЛОСОФИЯ",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 11,
+  "file": "standards/naredba5-filosofiya.md",
+  "page_from": 83,
+  "page_to": 87,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "СРЕДНА / ГИМНАЗИАЛЕН",
+    "page": 83
+   }
+  ]
+ },
+ {
+  "subject": "РОДИНОЗНАНИЕ",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 13,
+  "file": "standards/naredba5-rodinoznanie.md",
+  "page_from": 91,
+  "page_to": 92,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / НАЧАЛЕН",
+    "page": 91
+   }
+  ]
+ },
+ {
+  "subject": "ЧОВЕКЪТ И ПРИРОДАТА",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 14,
+  "file": "standards/naredba5-chovekat-i-prirodata.md",
+  "page_from": 93,
+  "page_to": 99,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / НАЧАЛЕН",
+    "page": 93
+   },
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 95
+   }
+  ]
+ },
+ {
+  "subject": "БИОЛОГИЯ И ЗДРАВНО ОБРАЗОВАНИЕ",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 15,
+  "file": "standards/naredba5-biologiya-i-zdravno-obrazovanie.md",
+  "page_from": 100,
+  "page_to": 104,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 100
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 102
+   }
+  ]
+ },
+ {
+  "subject": "ХИМИЯ И ОПАЗВАНЕ НА ОКОЛНАТА СРЕДА",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 17,
+  "file": "standards/naredba5-himiya-i-opazvane-na-okolnata-sreda.md",
+  "page_from": 112,
+  "page_to": 117,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 112
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 114
+   }
+  ]
+ },
+ {
+  "subject": "ПО МУЗИКА",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 18,
+  "file": "standards/naredba5-po-muzika.md",
+  "page_from": 118,
+  "page_to": 125,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 120
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 122
+   }
+  ]
+ },
+ {
+  "subject": "ИЗОБРАЗИТЕЛНО ИЗКУСТВО",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 19,
+  "file": "standards/naredba5-izobrazitelno-izkustvo.md",
+  "page_from": 126,
+  "page_to": 132,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / НАЧАЛЕН",
+    "page": 126
+   },
+   {
+    "etap": "ОСНОВНА / ПРОГИМНАЗИАЛЕН",
+    "page": 128
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 130
+   }
+  ]
+ },
+ {
+  "subject": "ТЕХНОЛОГИИ И ПРЕДПРИЕМАЧЕСТВО",
+  "naredba": "Наредба № 5 от 30.11.2015 г. за общообразователната подготовка (изм. ДВ бр. 12 от 2026 г.)",
+  "appendix": 20,
+  "file": "standards/naredba5-tehnologii-i-predpriemachestvo.md",
+  "page_from": 133,
+  "page_to": 141,
+  "source_pdf": "nrdb5-2015_oop_izm012026_30012026.pdf",
+  "etap_pages": [
+   {
+    "etap": "ОСНОВНА / НАЧАЛЕН",
+    "page": 133
+   },
+   {
+    "etap": "СРЕДНА / ПЪРВИ",
+    "page": 139
+   }
+  ]
+ }
+]

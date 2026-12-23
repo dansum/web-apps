@@ -38,17 +38,18 @@ export function ask(el, q, { lowfi = null, objects = [], onDone, nextLabel = 'Н
     const multi = type === 'multi';
     const order = shuffle(q.choices.map((_, i) => i));
     const sel = new Set();
-    body.innerHTML = `<div class="choices">${order.map((i) =>
-      `<button class="choice" data-i="${i}"><span class="mark">${multi ? '☐' : '○'}</span>${esc(q.choices[i])}</button>`).join('')}</div>
+    // data-i е мястото на екрана, а не номерът на отговора: така верният отговор не личи в кода.
+    body.innerHTML = `<div class="choices">${order.map((i, k) =>
+      `<button class="choice" data-i="${k}"><span class="mark">${multi ? '☐' : '○'}</span>${esc(q.choices[i])}</button>`).join('')}</div>
       ${multi ? '<p class="hint">Може да има повече от един верен отговор.</p>' : ''}`;
     if (src) {
       body.insertAdjacentHTML('afterbegin', `<blockquote class="q-source"><p>${esc(src.text)}</p>${src.from ? `<cite>${esc(src.from)}</cite>` : ''}</blockquote>`);
     }
     body.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => {
-      const i = +b.dataset.i;
+      const i = order[+b.dataset.i];
       if (multi) { sel.has(i) ? sel.delete(i) : sel.add(i); } else { sel.clear(); sel.add(i); }
       body.querySelectorAll('.choice').forEach((c) => {
-        const on = sel.has(+c.dataset.i);
+        const on = sel.has(order[+c.dataset.i]);
         c.classList.toggle('on', on);
         c.querySelector('.mark').textContent = multi ? (on ? '☑' : '☐') : (on ? '●' : '○');
       });
@@ -59,7 +60,7 @@ export function ask(el, q, { lowfi = null, objects = [], onDone, nextLabel = 'Н
       const want = multi ? q.answer.slice().sort() : [q.answer];
       const got = a.slice().sort();
       body.querySelectorAll('.choice').forEach((c) => {
-        const i = +c.dataset.i;
+        const i = order[+c.dataset.i];
         if (want.includes(i)) c.classList.add('right');
         else if (sel.has(i)) c.classList.add('wrong');
         c.disabled = true;

@@ -20,13 +20,17 @@
   - `docs/index.html` – началната страница. Текстовете на интерфейса са в `UI`,
     а картите на проектите – в `PROJECTS` (БГ, EN, DE; пълен и кратък текст).
   - `docs/consent.js` – Google Analytics с прозорче за съгласие, общ за всички страници.
+  - `docs/ai-note.js` – бележка „Съдържанието е направено с изкуствен интелект“, обща за всички страници. Слага се до `consent.js`: `<script src="../ai-note.js" defer></script>`.
   - `docs/updated.json` – датите „Обновено“ под всяка карта. След промяна в
     проект пусни `python3 tools/update-dates.py` и добави файла в commit-а.
   - `docs/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` – иконката „ДЧ“.
   - `docs/<проект>/` – отделните приложения: `bum`, `chp`, `history`, `Varna`,
     `vot`, `chesslearn`, `blackhole`, `shooter`, `forest-fire-sim_202511`,
-    `сал_202610`, `ul_serdika`, `ul_serdika_vangogh`, `ul_serdika_maistora`, `walk`, `care-training`, `kosmos-vr`, `whatif`. `availability` не е в
-    списъка: в нея има само изходен код, а не готова страница. `aktivni` също не е в
+    `сал_202610`, `ul_serdika`, `ul_serdika_vangogh`, `ul_serdika_maistora`, `razhodka`, `walk`, `care-training`, `kosmos-vr`, `whatif`, `kub`, `robolab`, `openrouter`, `koren`, `zakon`, `4ETA`, `otgore`. Данните на `zakon` се правят с `tools/zakon/build_data.py`, текстът към минали дати и датите на влизане в сила – с `tools/zakon/consolidate.py` (и `inforce.py`), емисиите RSS и темите – с `tools/zakon/feeds.py`, а статистиките – с `tools/zakon/stats.py`. В `zakon` няма лого и връзки на ОбР (по изрично искане; общото правило за логото не важи), а връзката за подкрепа води към „Данни за добро“: <https://data-for-good.bg/about/> (те нямат страница за дарения). Същото важи за `otgore`: логото е знакът на „Данни за добро“ (`docs/otgore/dfg.css`), а връзките за подкрепа водят към <https://data-for-good.bg/about/>. Работните файлове на роя
+    агенти за `koren` (спецификация, бележки, „История“, „Сигурност“, проверки)
+    са в `koren/` в корена и не се публикуват. `availability` не е в
+    списъка: в нея има само изходен код, а не готова страница. `ul_serdika_vangogh` и `ul_serdika_maistora`
+    също не са в списъка: до тях се стига с превключвателя „Стил“ в `ul_serdika`. `aktivni` също не е в
     списъка на началната страница: тя е вътрешна и защитена с парола.
 - Изключение: общите правила от този файл не се прилагат за самата начална
   страница „ДЧ“ (`docs/index.html`). Важат за отделните приложения.

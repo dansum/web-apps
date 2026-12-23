@@ -1,0 +1,17 @@
+/* Знакът на „Данни за добро“ – пресъздаден по заглавката на data-for-good.bg */
+:root{--dfg-ink:#000000;--dfg-blue:#125DB0;--dfg-bg:#FFFFFF}
+header.top{background:var(--dfg-bg)!important;color:var(--dfg-ink)!important;border-bottom:1px solid var(--line)}
+.dfg{display:block;width:220px;max-width:58vw;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;font-size:13px;line-height:1.35;color:var(--dfg-ink);text-decoration:none;border-top:3px solid var(--dfg-ink)}
+.dfg .r{display:flex;justify-content:space-between;gap:8px;border-bottom:3px solid var(--dfg-ink);padding:1px 0}
+.dfg .r span{white-space:nowrap}
+.dfg .g{border-bottom-color:var(--dfg-blue)}
+.dfg .g b{color:var(--dfg-blue)}
+.top a.support{color:var(--dfg-blue);border:2px solid var(--dfg-blue);border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+footer .dfg{width:200px}
+@media (max-width:380px){.dfg .r span{display:none}}
+/* Навигация между страниците */
+nav.snav{background:var(--navy)}
+.snav-in{max-width:1100px;margin:0 auto;padding:8px 4px 0;display:flex;flex-wrap:wrap;gap:4px}
+.snav a{color:var(--on-navy);text-decoration:none;padding:6px 12px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.snav a:hover{text-decoration:underline}
+.snav a[aria-current="page"]{background:var(--on-navy);color:var(--navy)}

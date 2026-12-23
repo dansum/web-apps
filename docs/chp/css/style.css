@@ -180,6 +180,14 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px; min-height: 70vh; }
 .side { display: flex; flex-direction: column; gap: 10px; }
 .video { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
 .video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; }
+.yt-wrap iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; display: block; }
+.yt-play { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; background: var(--navy); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px;
+  font: inherit; font-weight: 700; cursor: pointer; text-align: center; }
+.yt-play:hover, .yt-play:focus-visible { background: var(--blue-d); }
+.yt-play:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.yt-icon { font-size: 2rem; line-height: 1; }
+.yt-note { font-weight: 400; font-size: .85rem; max-width: 34ch; }
 .video.empty { border: 1px dashed var(--warn-line); background: #fffdf3; text-align: center; padding: 14px 12px; }
 .video .vnote { margin: 4px 0 0; }
 .picture { margin: 0 0 10px; }

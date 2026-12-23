@@ -13,7 +13,8 @@ export const pick = (a) => a[Math.floor(rnd() * a.length) % a.length];
 export function canvas(w, h = w) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  return [c, c.getContext('2d')];
+  // CPU canvas: thousands of brush strokes are drawn at once instead of being queued for the GPU
+  return [c, c.getContext('2d', { willReadFrequently: true })];
 }
 export function tex(c, { repeat = true, srgb = true, aniso = 8 } = {}) {
   const t = new THREE.CanvasTexture(c);
