@@ -85,13 +85,14 @@ p { margin: 0 0 1rem; }
 .icon-btn {
   background: var(--bg-soft); color: var(--text);
   border: 1px solid var(--line); border-radius: 10px;
-  width: 36px; height: 36px; font-size: 1.1rem; cursor: pointer;
+  width: 44px; height: 44px; flex: none; font-size: 1.1rem; cursor: pointer;
 }
 .icon-btn:hover { border-color: var(--accent); }
 .text-btn {
   background: var(--bg-soft); color: var(--text); border: 1px solid var(--line);
-  border-radius: 10px; padding: .35rem .7rem; font-size: .88rem; cursor: pointer; white-space: nowrap;
+  border-radius: 10px; padding: .35rem .7rem; min-height: 44px; min-width: 44px; font-size: .88rem; cursor: pointer; white-space: nowrap;
 }
+@media (max-width: 420px) { .stats-word { display: none; } }
 .text-btn:hover { border-color: var(--accent); }
 .topbar-right { margin-left: auto; display: flex; gap: .5rem; align-items: center; }
 .topbar-right + .turn-badge, .turn-badge:not([hidden]) + .topbar-right { margin-left: .5rem; }
@@ -289,9 +290,11 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 .c-plot { fill: var(--plot); stroke: var(--line); }
 .c-grid { stroke: var(--line); stroke-width: .5; opacity: .6; }
 .c-axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
-.c-quad { fill: var(--muted); font-size: 9px; opacity: .75; letter-spacing: .3px; }
-.c-axis-label { fill: var(--muted); font-size: 9px; }
-.c-rival { fill: var(--muted); font-size: 8px; }
+.c-quad { fill: var(--muted); font-size: 11px; }
+.c-axis-label { fill: var(--muted); font-size: 11px; }
+.c-rival { fill: var(--strong); font-size: 11px; }
+@media (max-width: 400px) { .c-quad, .c-axis-label, .c-rival { font-size: 13px; } }
+.found-hint { color: var(--muted); font-size: .95rem; margin: .5rem 0 0; }
 .c-path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; opacity: .55; }
 .c-step { fill: var(--accent); opacity: .5; }
 .c-me { stroke: var(--card); stroke-width: 2; }
