@@ -15,3 +15,13 @@ nav.snav{background:var(--navy)}
 .snav a{color:var(--on-navy);text-decoration:none;padding:6px 12px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
 .snav a:hover{text-decoration:underline}
 .snav a[aria-current="page"]{background:var(--on-navy);color:var(--navy)}
+@media (max-width:759px){.snav-in{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:36px}.snav a{flex:none}}
+/* Уголемяване на снимки */
+.zoomb{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.zoomb:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+dialog.zoom{border:0;padding:12px;background:var(--navy);color:var(--on-navy);width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0}
+dialog.zoom[open]{display:flex;flex-direction:column;align-items:center;gap:8px}
+dialog.zoom img{flex:1;min-height:0;width:100%;object-fit:contain}
+dialog.zoom p{margin:0;font-size:14px;text-align:center}
+dialog.zoom div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+dialog.zoom button{font:inherit;font-weight:700;min-height:44px;border:1px solid var(--on-navy);background:none;color:var(--on-navy);border-radius:999px;padding:6px 14px;cursor:pointer}
