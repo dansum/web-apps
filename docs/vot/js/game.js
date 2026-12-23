@@ -3,7 +3,7 @@
 'use strict';
 
 var EMOJIS = ['🌱', '⭐', '🐝', '🔧', '📚', '🏔️', '🧭', '☀️', '🦉', '🚲'];
-var COLORS = ['#e0663a', '#3f9ae0', '#59b36b', '#b45fd1', '#d9a441', '#e05a7d', '#3fb8ad', '#8d8fe0'];
+var COLORS = ['#FA961E', '#28AAE1', '#3CB44B', '#14BF96', '#B45FD1', '#E05A7D', '#8D8FE0', '#A9744F'];
 var TURNS = 10;
 var SEATS = 240;
 var MAJORITY = 121;
@@ -15,10 +15,11 @@ var AXIS_RANGE = 20;    /* докъде стига компасът по вся�
 var STORE_KEY = 'tvoyata-partiya.best';
 var THEME_KEY = 'tvoyata-partiya.theme';
 
+var REAL_COUNT = EVENTS.filter(function (e) { return e.real; }).length;
 var MODES = [
-  { id: 'mix', icon: '🔀', name: 'Микс', line: 'Истински и измислени ситуации заедно — всичките 83.' },
-  { id: 'real', icon: '📰', name: 'Само истински', line: '30 истории от 2021–2026 в България.' },
-  { id: 'fiction', icon: '🎭', name: 'Само измислени', line: '53 ситуации, които спокойно биха могли да се случат.' }
+  { id: 'mix', icon: '🔀', name: 'Микс', line: 'Истински и измислени ситуации заедно — всичките ' + EVENTS.length + '.' },
+  { id: 'real', icon: '📰', name: 'Само истински', line: REAL_COUNT + ' истории от 2021–2026 в България.' },
+  { id: 'fiction', icon: '🎭', name: 'Само измислени', line: (EVENTS.length - REAL_COUNT) + ' ситуации, които спокойно биха могли да се случат.' }
 ];
 
 var QUADRANTS = [
@@ -35,13 +36,9 @@ var state = null;
 
 function clamp(n, lo, hi) { return n < lo ? lo : n > hi ? hi : n; }
 
-/* Върху светъл цвят пишем тъмно, върху тъмен — светло. */
+/* Цветът на партията е само за знака, лентите и компаса. Бутоните и текстът са в цветовете на ОбР. */
 function setAccent(color) {
-  var r = parseInt(color.substr(1, 2), 16), g = parseInt(color.substr(3, 2), 16), b = parseInt(color.substr(5, 2), 16);
-  var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  var root = document.documentElement.style;
-  root.setProperty('--accent', color);
-  root.setProperty('--btn-text', lum > 0.62 ? '#12151d' : '#ffffff');
+  document.documentElement.style.setProperty('--accent', color);
 }
 
 function groupById(id) {
@@ -163,7 +160,7 @@ function positionWords(e, p) {
 
 /* ---------------- създаване на партия ---------------- */
 
-var draft = { name: '', slogan: '', emoji: EMOJIS[0], color: COLORS[0], cause: null, mode: 'mix' };
+var draft = { name: '', slogan: '', emoji: EMOJIS[0], color: COLORS[0], cause: null, mode: 'mix', klass: false };
 
 function radioRow(host, items, current, onPick, render) {
   host.innerHTML = '';
@@ -179,6 +176,7 @@ function radioRow(host, items, current, onPick, render) {
 }
 
 function buildCreateScreen() {
+  el('classIntro').hidden = !draft.klass;
   var row = el('emojiRow');
   row.innerHTML = '';
   EMOJIS.forEach(function (e) {
@@ -254,6 +252,7 @@ function startGame() {
       emoji: draft.emoji, color: draft.color, cause: cause
     },
     mode: draft.mode,
+    klass: draft.klass,
     ratings: {}, trust: 50, turn: 0,
     econ: 0, pers: 0, path: [{ e: 0, p: 0, label: 'учредяване' }],
     events: pickEvents(draft.mode), log: []
@@ -284,6 +283,19 @@ function renderEvent() {
   badge.hidden = !ev.real;
   if (ev.real) badge.textContent = 'истинска история · ' + ev.when;
 
+  el('voteBar').hidden = !state.klass;
+  el('voteHint').hidden = !state.klass;
+  if (state.klass) startVote(ev);
+  else renderOptions(ev);
+
+  el('newsCard').hidden = false;
+  el('outcomeCard').hidden = true;
+  scrollToCard(el('newsCard'));
+}
+
+function optionKey(ev, i) { return i === ev.options.length - 1 ? '–' : String(i + 1); }
+
+function renderOptions(ev) {
   var list = el('optionList');
   list.innerHTML = '';
   ev.options.forEach(function (opt, i) {
@@ -295,13 +307,156 @@ function renderEvent() {
     b.onclick = function () { choose(ev, opt, i); };
     list.appendChild(b);
   });
-
-  el('newsCard').hidden = false;
-  el('outcomeCard').hidden = true;
-  scrollToCard(el('newsCard'));
 }
 
-function choose(ev, opt, index) {
+/* ---------------- гласуване в клас ---------------- */
+
+/* Учителят отбелязва вдигнатите ръце. При равенство има втори тур само между
+   изравнените отговори, а при ново равенство избира водещият. */
+var vote = null;
+
+function startVote(ev) {
+  vote = { ev: ev, round: 1, counts: ev.options.map(function () { return 0; }),
+    open: ev.options.map(function () { return true; }), first: null };
+  drawVote('Гласувайте с вдигане на ръка. Всеки има един глас.');
+}
+
+function drawVote(hint) {
+  var list = el('optionList');
+  list.innerHTML = '';
+  el('voteHint').textContent = hint;
+  vote.ev.options.forEach(function (opt, i) {
+    var row = document.createElement('div');
+    row.className = 'vote-row' + (i === vote.ev.options.length - 1 ? ' option-skip' : '') + (vote.open[i] ? '' : ' vote-closed');
+    row.innerHTML = '<span class="option-key" aria-hidden="true">' + optionKey(vote.ev, i) + '</span>' +
+      '<span class="vote-label">' + esc(opt.label) + '</span>';
+    if (vote.open[i]) {
+      var box = document.createElement('span');
+      box.className = 'vote-count';
+      if (vote.round === 3) {
+        var pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'ghost-btn';
+        pick.textContent = 'Избери';
+        pick.setAttribute('aria-label', 'Избери: ' + opt.label);
+        pick.onclick = function () { finishVote(i, true); };
+        box.appendChild(pick);
+      } else {
+        box.appendChild(voteButton('−', 'Един глас по-малко за: ' + opt.label, i, -1));
+        var n = document.createElement('b');
+        n.id = 'vote-' + i;
+        n.setAttribute('aria-live', 'polite');
+        n.textContent = vote.counts[i];
+        box.appendChild(n);
+        box.appendChild(voteButton('+', 'Още един глас за: ' + opt.label, i, 1));
+      }
+      row.appendChild(box);
+    }
+    list.appendChild(row);
+  });
+  el('voteBar').hidden = vote.round === 3;
+  updateVoteBar();
+}
+
+function voteButton(sign, label, i, step) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'vote-btn';
+  b.textContent = sign;
+  b.setAttribute('aria-label', label);
+  b.onclick = function () { addVote(i, step); };
+  return b;
+}
+
+function addVote(i, step) {
+  if (!vote || vote.round === 3 || !vote.open[i]) return;
+  vote.counts[i] = clamp(vote.counts[i] + step, 0, 999);
+  el('vote-' + i).textContent = vote.counts[i];
+  updateVoteBar();
+}
+
+function sum(list) { return list.reduce(function (s, n) { return s + n; }, 0); }
+
+function votesWord(n) { return n + (n === 1 ? ' глас' : ' гласа'); }
+
+function updateVoteBar() {
+  var total = sum(vote.counts);
+  el('countBtn').disabled = !total;
+  el('voteTotal').textContent = 'Общо: ' + votesWord(total);
+}
+
+function countVotes() {
+  var top = Math.max.apply(null, vote.counts);
+  if (!top) return;
+  var leaders = [];
+  vote.counts.forEach(function (n, i) { if (n === top && vote.open[i]) leaders.push(i); });
+  if (leaders.length === 1) { finishVote(leaders[0], false); return; }
+
+  if (!vote.first) vote.first = vote.counts.slice();
+  vote.open = vote.open.map(function (_, i) { return leaders.indexOf(i) >= 0; });
+  vote.counts = vote.counts.map(function () { return 0; });
+  vote.round++;
+  drawVote(vote.round === 2 ? 'Равенство! Гласувайте пак, само за тези отговори.'
+    : 'Пак равенство. Сега избира водещият.');
+}
+
+function finishVote(index, byHost) {
+  var ev = vote.ev;
+  var ballot = { counts: vote.first || vote.counts.slice(), tie: !!vote.first, byHost: byHost };
+  vote = null;
+  choose(ev, ev.options[index], index, ballot);
+}
+
+/* Разликата между първия и втория отговор, в дял от всички гласове. */
+function voteMargin(counts) {
+  var s = counts.slice().sort(function (a, b) { return b - a; });
+  return (s[0] - s[1]) / sum(counts);
+}
+
+function renderVoteResult(ev, ballot, index) {
+  var box = el('voteResult');
+  box.hidden = !ballot;
+  if (!ballot) return;
+  var total = sum(ballot.counts);
+  box.innerHTML = '<h4>Как гласува класът</h4>' + ev.options.map(function (opt, i) {
+    var pct = Math.round(ballot.counts[i] / total * 100);
+    return '<div class="vote-line' + (i === index ? ' won' : '') + '"><span class="vote-line-top"><span>' +
+      optionKey(ev, i) + (i === ev.options.length - 1 ? ' ' : '. ') + esc(opt.label) + '</span><b>' + ballot.counts[i] + '</b></span>' +
+      '<span class="bar"><i style="width:' + pct + '%"></i></span></div>';
+  }).join('') + (ballot.tie ? '<p class="compass-note">Имаше равенство. ' +
+    (ballot.byHost ? 'Накрая избра водещият.' : 'Реши вторият тур.') + '</p>' : '');
+}
+
+function discussQuestion(deltas) {
+  var losers = deltas.filter(function (d) { return d.value < 0; });
+  if (!losers.length) return 'Кой печели от това решение? Кой плаща за него?';
+  var worst = losers[losers.length - 1].group;
+  return 'Най-много загубихте при група „' + worst.name + '“. Защо? Какво бихте им казали?';
+}
+
+function classSummaryHTML() {
+  var rows = state.log.map(function (l) {
+    return { headline: l.headline, m: voteMargin(l.ballot.counts), tie: l.ballot.tie, total: sum(l.ballot.counts) };
+  });
+  var byMargin = rows.slice().sort(function (a, b) { return a.m - b.m; });
+  var ties = rows.filter(function (r) { return r.tie; }).length;
+  return '<h4>Как гласува класът</h4><ul>' +
+    '<li>Най-оспорваното решение: „' + esc(byMargin[0].headline) + '“.</li>' +
+    '<li>Най-единното решение: „' + esc(byMargin[byMargin.length - 1].headline) + '“.</li>' +
+    '<li>Средно на ход: ' + votesWord(Math.round(sum(rows.map(function (r) { return r.total; })) / rows.length)) + '.</li>' +
+    (ties ? '<li>Ходове с равенство: ' + ties + '.</li>' : '') +
+    '</ul><p class="compass-note">За обсъждане: щеше ли партията да изглежда така, ако решаваше само един човек?</p>';
+}
+
+/* ---------------- какво се случи ---------------- */
+
+function sourceLinks(src) {
+  return (src.length > 1 ? 'Източници: ' : 'Източник: ') + src.map(function (s) {
+    return '<a href="' + s.url + '" target="_blank" rel="noopener noreferrer">' + esc(s.name) + '</a>';
+  }).join(' · ');
+}
+
+function choose(ev, opt, index, ballot) {
   var deltas = [];
   Object.keys(opt.eff || {}).forEach(function (gid) {
     var before = state.ratings[gid];
@@ -321,6 +476,8 @@ function choose(ev, opt, index) {
     headline: ev.headline,
     choice: opt.label,
     real: !!ev.real,
+    src: ev.src,
+    ballot: ballot || null,
     skipped: index === ev.options.length - 1
   });
 
@@ -328,8 +485,13 @@ function choose(ev, opt, index) {
 
   el('outcomeText').textContent = opt.result;
   el('factText').textContent = ev.fact;
-  el('factLabel').textContent = ev.real ? 'Какво стана наистина' : 'Знаеш ли?';
-  el('factText').textContent = ev.real ? ev.fact.replace(/^Какво стана наистина:\s*/, '') : ev.fact;
+  el('factLabel').textContent = ev.real ? 'Какво стана наистина:' : 'Знаеш ли?';
+  el('factText').textContent = ev.real ? ev.fact.replace(/^Какво стана наистина:\s*(.)/, function (_, c) { return c.toUpperCase(); }) : ev.fact;
+  el('factSource').hidden = !ev.src;
+  el('factSource').innerHTML = ev.src ? sourceLinks(ev.src) : '';
+  renderVoteResult(ev, ballot, index);
+  el('discuss').hidden = !state.klass;
+  el('discuss').textContent = state.klass ? '💬 За обсъждане: ' + discussQuestion(deltas) : '';
   el('outcomeTitle').textContent = index === ev.options.length - 1 ? 'Не реагирахте' : 'Какво се случи';
 
   var dl = el('deltaList');
@@ -616,6 +778,7 @@ function offerCoalition(me, place, parties) {
   var candidates = leadsTalks ? withSeats : workable;
 
   el('coalitionBox').hidden = false;
+  el('coalitionClass').hidden = !state.klass;
   el('coalitionTitle').textContent = leadsTalks
     ? 'Мандатът е ваш. Сега трябва мнозинство: 121 места.'
     : 'Без вас мнозинство не се събира.';
@@ -711,7 +874,7 @@ function ending(title, kind, partner) {
   if (state.trust >= 70) learned.push('Високото доверие изкара повече хора до урните. То се гради бавно и се губи с едно решение.');
   if (state.trust <= 35) learned.push('Ниското доверие свали резултата ви: хора, които ви харесват, просто не отидоха да гласуват.');
   var reals = state.log.filter(function (l) { return l.real; }).length;
-  if (reals) learned.push(reals + ' от ситуациите бяха истински — случили са се в България през последните пет години.');
+  if (reals) learned.push(reals + ' от ситуациите бяха истински — случили са се в България между 2021 и 2026 г.');
 
   var ul = el('learnedList');
   ul.innerHTML = '';
@@ -720,6 +883,9 @@ function ending(title, kind, partner) {
     li.textContent = t;
     ul.appendChild(li);
   });
+
+  el('classSummary').hidden = !state.klass;
+  if (state.klass) el('classSummary').innerHTML = classSummaryHTML();
 
   renderCheck();
   el('endingBox').hidden = false;
@@ -810,7 +976,9 @@ function renderLog() {
     var d = document.createElement('div');
     d.className = 'log-row' + (l.skipped ? ' skipped' : '');
     d.innerHTML = '<b>' + (i + 1) + '. ' + esc(l.headline) +
-      (l.real ? ' <i class="real-mark">истинско</i>' : '') + '</b><span>' + esc(l.choice) + '</span>';
+      (l.real ? ' <i class="real-mark">истинско</i>' : '') + '</b><span>' + esc(l.choice) + '</span>' +
+      (l.ballot ? '<small class="source">Гласове: ' + l.ballot.counts.join(' : ') + '</small>' : '') +
+      (l.src ? '<small class="source">' + sourceLinks(l.src) + '</small>' : '');
     box.appendChild(d);
   });
 }
@@ -818,6 +986,7 @@ function renderLog() {
 /* ---------------- свързване ---------------- */
 
 function toIntro() {
+  setClassMode(false);
   el('backBtn').hidden = true;
   el('turnBadge').hidden = true;
   el('statsBtn').hidden = true;
@@ -830,10 +999,24 @@ function toIntro() {
   show('screen-intro');
 }
 
-el('startBtn').onclick = function () {
+/* В клас текстът е по-едър, за да се чете от последния чин. */
+function setClassMode(on) {
+  draft.klass = on;
+  document.documentElement.classList.toggle('class-mode', on);
+}
+
+function toCreate(klass) {
+  setClassMode(klass);
   el('backBtn').hidden = false;
   buildCreateScreen();
   show('screen-create');
+};
+el('startBtn').onclick = function () { toCreate(false); };
+el('classBtn').onclick = function () { toCreate(true); };
+el('countBtn').onclick = countVotes;
+el('clearVotes').onclick = function () {
+  vote.counts = vote.counts.map(function () { return 0; });
+  drawVote(el('voteHint').textContent);
 };
 el('pName').oninput = buildCreateScreen;
 el('foundBtn').onclick = startGame;
@@ -864,11 +1047,17 @@ document.addEventListener('keydown', function (e) {
   if (!el('screen-play').classList.contains('active')) return;
   if (e.key === 's' || e.key === 'S') { openStats(); return; }
   if (!el('newsCard').hidden) {
+    /* В клас цифрите добавят глас, а Shift + цифра маха. */
+    if (state.klass) {
+      var digit = /^Digit([1-4])$/.exec(e.code || '');
+      if (digit && !e.ctrlKey && !e.metaKey && !e.altKey) addVote(+digit[1] - 1, e.shiftKey ? -1 : 1);
+      return;
+    }
     var n = parseInt(e.key, 10);
     var btns = el('optionList').children;
     if (n >= 1 && n <= 3 && btns[n - 1]) btns[n - 1].click();
     if (e.key === '0' || e.key === '-') btns[btns.length - 1].click();
-  } else if (e.key === 'Enter' || e.key === ' ') {
+  } else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('a, button')) {
     e.preventDefault();
     el('nextBtn').click();
   }
