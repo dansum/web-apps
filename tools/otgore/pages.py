@@ -9,7 +9,7 @@ S = json.load(open(os.path.join(D, 'showcase.json')))
 W = json.load(open(os.path.join(D, 'wind.json')))
 CITY = {'sofia': 'София', 'varna': 'Варна', 'byala': 'Бяла'}
 KIND = {'school': 'Училище', 'kindergarten': 'Детска градина', 'hospital': 'Болница', 'public': 'Обществена сграда'}
-NAV = [('./', 'Начална'), ('./#demo', 'Демо'), ('sgradi.html', '10 сгради'), ('primer.html', 'Подробен пример'),
+NAV = [('./', 'Начална'), ('./?demo=1', 'Демо'), ('sgradi.html', '10 сгради'), ('primer.html', 'Подробен пример'),
        ('deca.html', 'Деца'), ('stroezh.html', 'Строеж'), ('zelenina.html', 'Зеленина'), ('ogledi.html', 'Огледи'), ('postignato.html', 'Напредък'), ('versii.html', 'Версии')]
 SITE = 'https://dansum.github.io/web-apps/otgore/'
 OG = {'sgradi.html': 'og-sgradi.jpg', 'zelenina.html': 'og-zelenina.jpg'}
@@ -81,6 +81,7 @@ def page(cur, title, desc, badge, h1, lead, body):
 </div></footer>
 
 <script src="zoom.js" defer></script>
+<script src="tour.js" defer></script>
 <script src="../ai-note.js" defer></script>
 <script src="../consent.js" defer></script>
 </body>

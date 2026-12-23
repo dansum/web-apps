@@ -90,6 +90,12 @@ def main():
                     continue
                 why = dict((i, w) for i, w in h['why'].get(k, []))
                 bad = set(h['confl'].get(k, []))
+                moved = {i for i, _ in v[1:]}
+                for i in ok:  # changed, but the text is not known before and after: no step in the history
+                    if i not in moved and k in am[i]['touched']:
+                        t = next((t for j, t in reversed(v) if j <= i), 0)
+                        if t is None or t and UNK in t:
+                            put(i, (0, 0, 0, 1))
                 for (_, t0), (i, t) in zip(v, v[1:]):
                     if i not in res or k not in am[i]['touched']:
                         continue
@@ -99,6 +105,7 @@ def main():
                     else:
                         put(i, count(UNK if t0 is None else t0 or '', t or '', rew))
         else:  # the Constitution: the official versions themselves
+            seen, gone = set(), lambda t: 'Източникът не дава текста' in (t or '')
             for ci, c in enumerate(a['commits']):
                 g = re.search(r'бр\. (\d+/\d+)', c['label'])
                 i = next((j for j in ok if g and am[j]['dv'] == g[1]), None)
@@ -109,9 +116,17 @@ def main():
                         continue
                     new = [x for x in vs if x['ci'] == ci]
                     old = [x for x in vs if x['ci'] < ci]
-                    if new:
+                    if new and (gone(new[0]['text']) or old and gone(old[-1]['text'])):
+                        seen.add((i, k))
+                        put(i, (0, 0, 0, 1))
+                    elif new:
+                        seen.add((i, k))
                         strip = lambda t: re.sub(r'\((?=[^()]*ДВ)(?:[^()]|\([^()]*\))*\)\s*', '', t or '')
                         put(i, count(strip(old[-1]['text']) if old else '', strip(new[0]['text']), False))
+            for i in ok:
+                for k in am[i]['touched']:
+                    if (i, k) not in seen:
+                        put(i, (0, 0, 0, 1))
         ev[s] = [[am[i]['dv'], *res[i]] for i in ok]
     json.dump({'from': frm, 'to': to, 'nodata': nodata, 'ev': ev},
               open(os.path.join(data, 'stat.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

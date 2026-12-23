@@ -17,6 +17,7 @@
 - прави кратко описание на всяко изменение по шаблон (без езиков модел).
 """
 import hashlib
+import difflib
 import json
 import os
 import re
@@ -113,7 +114,9 @@ def local_text(path):
     for n in os.listdir(d):
         if n.endswith('.md'):
             fs[n] = open(os.path.join(d, n), encoding='utf-8').read()
-    return fs['full-text.md'] if 'full-text.md' in fs else per_article_text(fs)
+    if 'full-text.md' not in fs:
+        return per_article_text(fs)
+    return re.sub(r'(?m)^Чл\.\n(\d+[а-я]?)\.\n', r'Чл. \1. ', fs['full-text.md'])  # the number on a line of its own
 
 
 # ---------------------------------------------------------------- splitting
@@ -214,6 +217,81 @@ def split(text):
     return intro, [(k, '\n'.join(v) + '\n') for k, v in units]
 
 
+HEAD2 = re.compile(r'^(?:Част|ЧАСТ|Дял|ДЯЛ|Глава|ГЛАВА|Раздел|РАЗДЕЛ)\s+[^.;:,]{1,45}$')
+MARK = re.compile(r'^(?:\(\d|\d+[а-я]?\.|[а-я]\)|"|„|-)')
+
+
+def no_notes(s):
+    """The line without "(Изм. - ДВ, бр. …)"."""
+    return re.sub(r'\s*\((?:[^()]|\([^()]*\))*(?:ДВ|бр\.)(?:[^()]|\([^()]*\))*\)\s*\.?', '', s).strip()
+
+
+def fix_units(units):
+    """The source writes the caption of an article, the number and the name of a chapter as plain lines, so that the
+    splitter can put them in the unit before or after. Moves them where they belong; a second run changes nothing."""
+    units = [[k, t.rstrip('\n').split('\n')] for k, t in units]
+    arts = [u for u in units if u[0].startswith('art-')]
+    capped = sum(1 for _, ls in arts if len(ls) > 1 and ls[1].startswith('## '))
+    named = capped > .5 * max(1, len(arts))  # the articles of this act have captions
+    out, keys = [], {k for k, _ in units}
+
+    def head(label, name):
+        k = 'h-' + h(norm_head(label) + '|' + norm_head(name or ''))
+        while k in keys:
+            k += 'x'
+        keys.add(k)
+        out.append([k, ['# ' + label] + ([name] if name else [])])
+
+    for i, (k, ls) in enumerate(units):
+        if k.startswith('art-') and len(ls) > 1 and ls[1].startswith('## '):
+            cap, prev = ls[1][3:], out[-1] if out else None
+            bare = no_notes(cap)
+            m = re.match(r'^((?:Глава|Раздел|Дял|Част)\s+[IVXІХ]+[а-я]?|(?:Глава|Раздел|Дял|Част)\s+\S+)\.?\s+(\S.*)$', cap)
+            if m and not named:  # "Раздел II Национална здравноосигурителна каса"
+                del ls[1]
+                head(m[1], m[2])
+            elif not bare and named and prev and prev[0].startswith('art-') and len(prev[1]) > 2 and not MARK.match(prev[1][-1]) \
+                    and not prev[1][-1].endswith(('.', ';', ':', ',', ')')):
+                ls[1:2] = ['## ' + prev[1].pop(), cap]  # only a note: the caption is the line before it
+            elif prev and prev[0][:4] in ('art-', 'par-') and (
+                    not bare and not named or bare.endswith('.') and (not named or re.search(r'\s(?:отговарят|могат|имат|следва|трябва)\s', bare))):
+                del ls[1]
+                prev[1].append(cap)  # the last paragraph of the article before
+            elif not named and bare:  # the name of a section
+                del ls[1]
+                if prev and prev[0].startswith('h-') and len(prev[1]) == 1:
+                    prev[1].append(cap)
+                else:
+                    head(cap, None)
+        out.append([k, ls])
+        if not k.startswith('art-'):
+            continue
+        # a chapter heading with a note at the end of the article: "Глава двадесет и пета (Нова - ДВ, …) / ИНВЕСТИЦИИ"
+        at = next((j for j in range(max(2, len(ls) - 6), len(ls)) if HEAD2.match(no_notes(ls[j])) and '(' in ls[j]), None)
+        if at is not None and all(not MARK.match(x) for x in ls[at:]):
+            tail, ls[at:] = ls[at:], []
+            n = [j for j, x in enumerate(tail) if HEAD2.match(no_notes(x))] + [len(tail)]
+            for a, b in zip(n, n[1:]):
+                head(tail[a], ' '.join(tail[a + 1:b]))
+    if named:  # the caption stands before "Раздел IV" and so in the article before it
+        for i, (k, ls) in enumerate(out):
+            j = i + 1
+            while j < len(out) and out[j][0].startswith('h-'):
+                j += 1
+            if not k.startswith('art-') or j == i + 1 or j == len(out) or not out[j][0].startswith('art-'):
+                continue
+            nx = out[j][1]
+            free = lambda x: not MARK.match(x) and len(x) < 200 and not x.endswith(('.', ';', ':', ',', ')')) and not x.startswith('#')
+            if len(nx) > 1 and nx[1].startswith('## ') or len(ls) < 3 or not free(ls[-1]) or not (free(ls[-2]) or ls[-2].endswith(('.', ')'))):
+                continue
+            nx.insert(1, '## ' + ls.pop())
+            if len(ls) > 2 and free(ls[-1]) and ls[-2].endswith(('.', ')')):
+                name = ls.pop()
+                if len(out[j - 1][1]) == 1:
+                    out[j - 1][1].append(name)
+    return [(k, '\n'.join(ls) + '\n') for k, ls in out]
+
+
 # ---------------------------------------------------------------- gazette events and notes
 def gazette_line(intro):
     j = ' '.join(intro)
@@ -229,6 +307,24 @@ def gazette_line(intro):
                        'date': f'{m.group(4)}-{mon:02d}-{int(m.group(2)):02d}'})
         prev = m.end()
     return ev
+
+
+def gazette_line_short(intro):
+    """The other way to write it: "Обн., ДВ, бр. 70 от 19.06.1998 г., изм., бр. 93 от 11.08.1998 г., бр. 153 от …"."""
+    m = re.search(r'Обн\.,\s*ДВ.*', ' '.join(intro))
+    if not m:
+        return []
+    out, prev, what = [], 0, 'изм.'
+    for x in re.finditer(r'бр\.\s*(\d+)\s*от\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*г', m.group(0)):
+        w = re.search(r'Решение № \d+|обн\.|попр\.|изм\. и доп\.|изм\.|доп\.', m.group(0)[prev:x.start()], re.I)
+        what = w.group(0).lower().replace('решение', 'Решение') if w else what
+        out.append({'what': what, 'dv': f'{int(x[1])}/{x[4]}', 'date': f'{x[4]}-{int(x[3]):02d}-{int(x[2]):02d}'})
+        prev = x.end()
+    have = {e['dv'] for e in out}
+    for x in re.finditer(r'бр\.\s*(\d+)(?=(?:(?:,| и)\s*бр\.\s*\d+)*\s+от\s+(\d{4})\s*г)', m.group(0)):  # "изм., бр. 16, бр. 25 и бр. 27 от 2026 г."
+        if f'{int(x[1])}/{x[2]}' not in have:
+            out.append({'what': 'изм.', 'dv': f'{int(x[1])}/{x[2]}', 'date': None})
+    return out
 
 
 NOTE_DV = re.compile(r'бр\.\s*(\d+)\s*от\s*(?:\d{1,2}\.\d{1,2}\.|\d{1,2}\s+[а-я]+\s+)?(\d{4})\s*г\.')
@@ -325,7 +421,8 @@ TEXT_CACHE = {}
 
 def amender_text(path):
     if path not in TEXT_CACHE:
-        TEXT_CACHE[path] = local_text(path) or ''
+        # "1.В чл. 283": the space after the number is missing in some acts
+        TEXT_CACHE[path] = re.sub(r'(?m)^(§?\s*\d+[а-я]?\.)(?=[А-Я])', r'\1 ', local_text(path) or '')
     return TEXT_CACHE[path]
 
 
@@ -333,7 +430,44 @@ def other_act(block, gen):
     """A § of an amending act that changes some other act: "§ 13. В Административнопроцесуалния кодекс (обн., ..."."""
     m = re.match(r'^\s*§\s*\d+[а-я]?\.\s*(?:В|Във)\s+(?!чл\.|§|ал\.|т\.|глава|раздел|наименованието|заглавието|'
                  r'допълнителн|преходн|заключителн|приложение|целия|текста)(.{0,400})', block, re.S)
-    return bool(m and re.search(r'\((?:обн|ДВ)', m.group(1)[:400]) and gen not in m.group(1)[:250])
+    return bool(m and re.search(r'\((?:обн|ДВ)', m.group(1)[:400]) and not named(m.group(1)[:250], gen))
+
+
+# earlier names of the acts and names that the amending acts use by mistake
+ALIAS = {
+    'Закона за българските лични документи': ['Закона за българските документи за самоличност'],
+    'Закона за защита от домашното насилие': ['Закона за защита срещу домашното насилие'],
+    'Закона за защита от дискриминация': ['Закона за защита срещу дискриминацията', 'Закона за защита срещу дискриминация', 'Закона за защита от дискриминацията'],
+}
+
+
+def name_rx(gen):
+    return '(?:' + '|'.join(re.escape(g) for g in [gen] + ALIAS.get(gen, [])) + ')'
+
+
+def named(text, gen):
+    return any(g in text for g in [gen] + ALIAS.get(gen, []))
+
+
+def own_zid(title, gen):
+    """An act for the amendment of the act `gen` ("Законо за" is a misprint in the source)."""
+    return bool(named(title, gen) and re.match(r'^Законо? за (изменение|допълнение)', title))
+
+
+BORN = {}  # {name of the act: its first issue}: an instruction can also name the act by "(обн., ДВ, бр. 42 от 2005 г."
+
+
+def named_by_issue(block, gen):
+    if gen not in BORN:
+        return False
+    n, y = BORN[gen].split('/')
+    m = re.match(r'^§\s*\d+[а-я]?\.\s*В(?:ъв)?\s+(?:(?:чл|ал|т|§)[^"„“\n(]{0,90}?\s(?:от|на)\s+)?([А-Я][^"„“\n(]{8,160}?)\s*\(\s*обн\.,?\s*(?:-\s*)?ДВ,?\s*бр\.\s*'
+                 + n + r'\s+от\s+(?:\d{1,2}\.\d{1,2}\.)?' + y, block.strip())
+    return bool(m) and difflib.SequenceMatcher(None, m[1].lower(), gen.lower()).ratio() > .8
+
+
+def names_act(text, gen):
+    return named(text, gen) or gen in BORN and any(named_by_issue(b, gen) for b in re.findall(r'(?m)^§[^\n]*', text))
 
 
 def excerpt_for(text, gen, whole):
@@ -345,15 +479,19 @@ def excerpt_for(text, gen, whole):
         blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + cut[0])
         return '\n'.join(b.strip('\n') for b in blocks if not other_act(b, gen)).strip()
     blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + text)
-    keep = [b.strip() for b in blocks
-            if re.search(r'(?:^|\s)[Вв]ъ?\s+' + re.escape(gen) + r'(?:\s|\s*\(|,)', b[:1500])]
+    rx = re.compile(r'(?:^|\s)[Вв]ъ?\s+' + name_rx(gen) + r'(?:\s|\s*\(|,)')
+    r2 = re.compile(r'^§\s*\d+[а-я]?\.\s*В\s+(?:чл|ал|т|§)[^"„“\n]{0,90}?\s(?:от|на)\s+' + name_rx(gen) + r'(?:\s|\s*\(|,)')
+    # the name must be in the instruction itself, not in the quoted new text of another act
+    unquoted = lambda t: t.count('"') % 2 == 0 and len(re.findall('[„“”]', t)) % 2 == 0
+    keep = [b.strip() for b in blocks if r2.search(b.strip()) or named_by_issue(b, gen) or any(unquoted(b[:m.start()]) for m in rx.finditer(b[:1500]))]
     return '\n'.join(keep)
 
 
 Q1, Q2 = '[„"“]', '[“"”]'
 REPL = re.compile(r'(?:думите|думата|текстът|текста|числото|цифрата|изразът|абревиатурата|съкращението|буквата)\s+'
                   + Q1 + r'([^"“”„]{1,300})' + Q2 + r'\s+се\s+заменя(?:т)?\s+с\s+' + Q1 + r'([^"“”„]{1,300})' + Q2)
-TARGET = re.compile(r'(?:чл\.|[Чч]лен)\s*(\d+)\s*([а-к]?)(?![\d])')
+TARGET = re.compile(r'(?:чл\.|[Чч]лен)\s*(\d+)([а-я]{0,2})(?![а-я\d])')
+BEFORE = re.compile(r'["„“”].*', re.S)  # the instruction itself, without the new text
 
 
 def parse_ops(excerpt):
@@ -362,17 +500,20 @@ def parse_ops(excerpt):
     last_art = None
     for it in items:
         s = it.strip()
+        if s.startswith('§'):
+            last_art = None
         if not s or re.search(r'се правят следните (изменения|допълнения)', s[:400]) and len(s) < 400:
-            m = TARGET.search(s)
+            m = TARGET.search(BEFORE.sub('', s))
             if m:
                 last_art = m.group(1) + m.group(2)
             continue
-        m = TARGET.search(s[:200])
+        m = TARGET.search(BEFORE.sub('', re.sub(r'\(обн[^()]*(?:\([^()]*\)[^()]*)*\)', '', s))[:300])  # not in the quoted new text
         art = (m.group(1) + m.group(2)) if m else last_art
         if re.match(r'^(§\s*\d+[а-я]?\.\s*)?(В |Член|Чл\.|Създава|Отменя|Наименованието|Заглавието)', s) and m:
             last_art = art
         kind = None
-        head = s[:500]
+        bare = re.sub(r'\(обн[^()]*(?:\([^()]*\)[^()]*)*\)', '', s)  # without the long list of issues
+        head = bare[:500]
         if REPL.search(head):
             kind = 'replace'
         elif re.search(r'се\s+отменя(т)?\b|Отменя(т)? се', head):
@@ -385,7 +526,7 @@ def parse_ops(excerpt):
             kind = 'rewrite'
         if not kind:
             continue
-        op = {'k': kind, 'a': art, 't': s[:700]}
+        op = {'k': kind, 'a': art, 't': bare[:700]}
         if kind == 'replace':
             op['p'] = [list(x) for x in REPL.findall(s)][:6]
         ops.append(op)
@@ -435,7 +576,9 @@ def summary(ev, ops, touched):
         s += f'. Например {where}„{ex["p"][0][0]}“ става „{ex["p"][0][1]}“'
     if not s and touched:
         names = [unit_label(k) for k in touched]
-        s = ('Засегнат' if len(names) == 1 else 'Засегнати') + ' според бележките в текста: ' + ', '.join(names[:6]) +             (f' и още {len(names) - 6}' if len(names) > 6 else '')
+        s = ('Променен е ' if len(names) == 1 else 'Променени са ') + ', '.join(names[:6]) + \
+            (f' и още {len(names) - 6}' if len(names) > 6 else '') + '. Какво точно, не е известно: ' + \
+            ('указанията не са разчетени' if ev.get('by') else 'изменящият закон не е в източника')
     return (s[:1].upper() + s[1:] + '.') if s else ''
 
 
@@ -484,8 +627,40 @@ def constitution_units(text, key):
     return text
 
 
-def build_act(path, kind, acts, issues, cat):
-    commits = act_versions_from_git(path)
+def read_event(rec, gen, path, issues):
+    """Fills by/also/ops/ex/sum of the amendment `rec` from the acts in its issue."""
+    is_zid = lambda a: own_zid(a['title'], gen)
+    # every act in this issue that changes the act: its own amending act and the transitional and final
+    # provisions of other acts ("§ 11. В Кодекса за ... се правят следните изменения")
+    found, seen = [], set()
+    for a in sorted(issues.get(rec['dv'], []), key=lambda a: 0 if is_zid(a) else 1):
+        if a['path'] in seen or a['path'] == path:
+            continue
+        seen.add(a['path'])
+        tx = amender_text(a['path'])
+        if not tx:
+            continue
+        if is_zid(a):
+            ex = excerpt_for(tx, gen, True)
+        elif names_act(tx, gen):
+            ex = excerpt_for(tx, gen, False)
+        else:
+            ex = ''
+        if ex:
+            found.append((a, ex))
+    if found:
+        a, ex = found[0]
+        ops = [o for _, x in found for o in parse_ops(x)]
+        rec['by'] = {'title': a['title'], 'path': a['path']}
+        if len(found) > 1:
+            rec['also'] = [{'title': b['title'], 'path': b['path']} for b, _ in found[1:]]
+        rec['ops'] = ops
+        rec['ex'] = '\n\n'.join(x for _, x in found)[:6000]
+        rec['sum'] = summary(rec, ops, rec['touched'])
+
+
+def build_act(path, kind, acts, issues, cat, commits=None):
+    commits = commits or act_versions_from_git(path)
     cs, files, order, intros = [], {}, [], []
     for ci, (sha, author, t, subj, cfiles) in enumerate(commits):
         law = dv_ref(subj) or dv_ref(t.get('Law', ''))
@@ -496,6 +671,7 @@ def build_act(path, kind, acts, issues, cat):
             units = sorted(((k, v[-1]['text']) for k, v in const_state(ci).items()), key=lambda u: const_ord(u[0]))
         else:
             intro, units = split(text_at(sha, path, cfiles))
+            units = fix_units(units)
         intros.append(intro)
         keys = [k for k, _ in units]
         if not order:
@@ -518,6 +694,10 @@ def build_act(path, kind, acts, issues, cat):
     latest = {k: vs[-1]['text'] for k, vs in files.items()}
     nidx = notes_index(latest)
     gaz = gazette_line(intros[-1])
+    if not gaz and gazette_line_short(intros[-1]):  # the line has the dates, the notes have more issues
+        line = {e['dv']: e for e in gazette_line_short(intros[-1])}
+        gaz = [line.get(dv, {'what': 'изм.', 'dv': dv, 'date': None}) for dv in sorted(
+            set(line) | {d for d in nidx if int(d.split('/')[1]) >= 1991}, key=lambda d: (int(d.split('/')[1]), int(d.split('/')[0])))]
     if not gaz:  # the Constitution: the events are the notes themselves
         seen = sorted((dv for dv in nidx if int(dv.split('/')[1]) >= 1991), key=lambda dv: (dv.split('/')[1], int(dv.split('/')[0])))
         gaz = [{'what': 'изм.', 'dv': dv, 'date': KRB_DATES.get(dv)} for dv in seen]
@@ -528,39 +708,12 @@ def build_act(path, kind, acts, issues, cat):
         title = 'Конституция на Република България'
     title = re.sub(r'\s*\(ДВ.*', '', title)
     gen = 'Конституцията на Република България' if path == 'konstitutsiya' else genitive(title)
-    is_zid = lambda a: gen in a['title'] and re.match(r'^Закон за (изменение|допълнение|изменение и допълнение)', a['title'])
     amend = []
     for ev in gaz:
         y = int(ev['dv'].split('/')[1])
         rec = {**ev, 'touched': nidx.get(ev['dv'], [])}
         if y >= 2003:
-            # every act in this issue that changes the act: its own amending act and the transitional and final
-            # provisions of other acts ("§ 11. В Кодекса за ... се правят следните изменения")
-            found, seen = [], set()
-            for a in sorted(issues.get(ev['dv'], []), key=lambda a: 0 if is_zid(a) else 1):
-                if a['path'] in seen or a['path'] == path:
-                    continue
-                seen.add(a['path'])
-                tx = amender_text(a['path'])
-                if not tx:
-                    continue
-                if is_zid(a):
-                    ex = excerpt_for(tx, gen, True)
-                elif re.search(r'(?:^|\s)[Вв]ъ?\s+' + re.escape(gen), tx):
-                    ex = excerpt_for(tx, gen, False)
-                else:
-                    ex = ''
-                if ex:
-                    found.append((a, ex))
-            if found:
-                a, ex = found[0]
-                ops = [o for _, x in found for o in parse_ops(x)]
-                rec['by'] = {'title': a['title'], 'path': a['path']}
-                if len(found) > 1:
-                    rec['also'] = [{'title': b['title'], 'path': b['path']} for b, _ in found[1:]]
-                rec['ops'] = ops
-                rec['ex'] = '\n\n'.join(x for _, x in found)[:6000]
-                rec['sum'] = summary(ev, ops, rec['touched'])
+            read_event(rec, gen, path, issues)
         if 'sum' not in rec and rec['touched']:
             rec['sum'] = summary(ev, [], rec['touched'])
         amend.append(rec)
@@ -594,40 +747,31 @@ def const_ord(k):
     return int(m.group(1)) * 1000 + (-10 + int(m.group(3)) if m.group(3) else int(m.group(2) or 0))
 
 
-def main():
-    global KRB
-    KRB = json.load(open(os.environ['KRB_JSON'], encoding='utf-8'))
-    KRB['ci'] = {c['sha']: i for i, c in enumerate(KRB['commits'])}
-    acts = json.load(open(os.environ.get('ACTS_JSON') or os.path.join(LEX, 'data', 'acts.json'), encoding='utf-8'))['acts']
-    issues = issue_index(acts)
-    cat = catalogue(acts)
-    os.makedirs(OUT, exist_ok=True)
-    index = []
-    jobs = [('konstitutsiya', '')] + [('kodeks/' + d, 'kodeks') for d in CODES] + [('zakon/' + d, 'zakon') for d in LAWS]
-    for path, kind in jobs:
-        a = build_act(path, kind, acts, issues, cat)
-        cat[a['gen']] = a['path']
-        fn = a['slug'] + '.json'
-        json.dump(a, open(os.path.join(OUT, fn), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-        arts = sum(1 for k in a['order'] if k.startswith('art-'))
-        found = sum(1 for e in a['amend'] if e.get('by'))
-        last = max((e for e in a['amend'] if e.get('date')), key=lambda e: e['date'], default=None)
-        index.append({'slug': a['slug'], 'title': a['title'], 'gen': a['gen'], 'kind': kind or 'konstitutsiya',
-                      'path': a['path'], 'versions': len(a['commits']), 'arts': arts,
-                      'from': a['commits'][0]['date'], 'latest': a['commits'][-1]['date'],
-                      'amend': len(a['amend']), 'found': found,
-                      'last': {k: last[k] for k in ('date', 'dv', 'sum') if k in last} if last else None,
-                      'kb': os.path.getsize(os.path.join(OUT, fn)) // 1024})
-        print(f"{a['title'][:45]:45} | версии {len(a['commits']):2} | членове {arts:4} | изменения {len(a['amend']):3}, "
-              f"намерени {found:3} | {index[-1]['kb']} KB", flush=True)
+def dv_order(dv):
+    n, y = map(int, dv.split('/'))
+    return y, n
+
+
+def index_entry(a, kind, kb):
+    last = max(a['amend'], key=lambda e: dv_order(e['dv']), default=None)
+    return {'slug': a['slug'], 'title': a['title'], 'gen': a['gen'], 'kind': kind or 'konstitutsiya', 'path': a['path'],
+            'versions': len(a['commits']), 'arts': sum(1 for k in a['order'] if k.startswith('art-')),
+            'from': a['commits'][0]['date'], 'latest': a['commits'][-1]['date'],
+            'amend': len(a['amend']) - (a['slug'] != 'konstitutsiya'),  # the first one is the act itself
+            'found': sum(1 for e in a['amend'] if e.get('by')),
+            'last': {k: last[k] for k in ('date', 'dv', 'sum') if k in last} if last else None, 'kb': kb}
+
+
+def finish_index(index, cat):
+    """Adds the links between the acts to `index`; returns the latest amendments of all acts."""
     recent = []
     for it in index:
         a = json.load(open(os.path.join(OUT, it['slug'] + '.json'), encoding='utf-8'))
         for e in a['amend']:
-            if e.get('date') and e.get('sum'):
-                recent.append({'slug': it['slug'], 'title': it['title'], 'date': e['date'], 'dv': e['dv'],
+            if e.get('sum'):
+                recent.append({'slug': it['slug'], 'title': it['title'], 'date': e.get('date'), 'dv': e['dv'],
                                'sum': e['sum'], 'by': e.get('by', {}).get('title')})
-    recent.sort(key=lambda r: r['date'], reverse=True)
+    recent.sort(key=lambda r: dv_order(r['dv']), reverse=True)
     # links between acts: how often each act names another one in its latest text
     names = sorted(cat.items(), key=lambda x: -len(x[0]))
     rx = re.compile('|'.join(re.escape(g) for g, _ in names if len(g) > 12) + '|Конституцията')
@@ -646,6 +790,28 @@ def main():
     for it in index:
         it['in'] = sorted(([o['slug'], dict(o['out']).get(it['path'], 0)] for o in index
                            if dict(o['out']).get(it['path'])), key=lambda x: -x[1])
+    return recent
+
+
+def main():
+    global KRB
+    KRB = json.load(open(os.environ['KRB_JSON'], encoding='utf-8'))
+    KRB['ci'] = {c['sha']: i for i, c in enumerate(KRB['commits'])}
+    acts = json.load(open(os.environ.get('ACTS_JSON') or os.path.join(LEX, 'data', 'acts.json'), encoding='utf-8'))['acts']
+    issues = issue_index(acts)
+    cat = catalogue(acts)
+    os.makedirs(OUT, exist_ok=True)
+    index = []
+    jobs = [('konstitutsiya', '')] + [('kodeks/' + d, 'kodeks') for d in CODES] + [('zakon/' + d, 'zakon') for d in LAWS]
+    for path, kind in jobs:
+        a = build_act(path, kind, acts, issues, cat)
+        cat[a['gen']] = a['path']
+        fn = a['slug'] + '.json'
+        json.dump(a, open(os.path.join(OUT, fn), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        index.append(index_entry(a, kind, os.path.getsize(os.path.join(OUT, fn)) // 1024))
+        print(f"{a['title'][:45]:45} | версии {len(a['commits']):2} | членове {index[-1]['arts']:4} | изменения {len(a['amend']):3}, "
+              f"намерени {index[-1]['found']:3} | {index[-1]['kb']} KB", flush=True)
+    recent = finish_index(index, cat)
     links = sorted(([g, p] for g, p in cat.items() if len(g) > 12), key=lambda x: -len(x[0]))
     json.dump({'acts': index, 'recent': recent[:40], 'links': links, 'gh': GH, 'built': __import__('datetime').date.today().isoformat()},
               open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

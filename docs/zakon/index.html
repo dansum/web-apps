@@ -12,7 +12,7 @@
 :root{
   --navy:#0A2A66;--accent:#FA961E;--teal:#14BF96;--green:#3CB44B;--sky:#28AAE1;
   --text:#333333;--mute:#666666;--bg:#F7F7F7;--card:#FFFFFF;--line:#E6E6E6;
-  --link:#0B7A60;--btn:#267A34;--orange:#C76A00;
+  --link:#0B7A60;--btn:#267A34;--orange:#C76A00;--orange-text:#8A4700;
   --del:#FFF1D6;--delw:#FFD48A;--ins:#DDF5EC;--insw:#9FE3CB;--hi:#FFF6E0;--navy-soft:#E8EDF7;
   --h1:#DCEBF8;--h2:#A9CEEC;--h3:#6FAEDD;--h4:#2467A5;--h5:#0A2A66;
 }
@@ -22,11 +22,17 @@ body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Lato,system-u
 a{color:var(--link)}
 button,select,input{font:inherit;color:inherit}
 h1,h2,h3{color:var(--navy);line-height:1.15;margin:0}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:8px;z-index:20;background:var(--card);padding:8px 14px;border-radius:8px}
+.tabs a{flex:none}
+.links a,.tch a{display:inline-block;padding:3px 0;min-height:24px}
+.note.warn{border-left:4px solid var(--orange);margin-bottom:12px}
+.dim{margin:16px 0}.dim summary{cursor:pointer}
+.found li{padding:6px 0}
 .site{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:10px max(4vw,16px);flex-wrap:wrap}
 .site .app{color:#fff;text-decoration:none;font-weight:700;font-size:17px}
 .site .donate{margin-left:auto;background:var(--accent);color:var(--navy);font-weight:700;font-size:14px;text-decoration:none;padding:7px 14px;border-radius:999px;white-space:nowrap}
 .ai{background:var(--card);border-bottom:1px solid var(--line);padding:9px max(4vw,16px);font-size:15px;display:flex;gap:10px;align-items:baseline}
-.ai b{color:var(--orange);flex:none}
+.ai b{color:var(--orange-text);flex:none}
 .wrap{max-width:1320px;margin:0 auto;padding:24px max(4vw,16px) 40px}
 .lead{max-width:68ch;color:var(--mute);margin:8px 0 20px;font-size:17px}
 .home h1{font-size:clamp(30px,5vw,44px)}
@@ -70,11 +76,11 @@ h1,h2,h3{color:var(--navy);line-height:1.15;margin:0}
 .toc .h{font-size:13px;color:var(--mute);margin:12px 0 2px;line-height:1.3}
 .toc a{display:block;padding:3px 8px;border-radius:4px;text-decoration:none;color:var(--text);font-size:15px}
 .toc a.on{background:var(--navy);color:#fff}
-.toc a.ch::after{content:" •";color:var(--orange);font-weight:700}
+.toc a.ch::after{content:" •";color:var(--orange-text);font-weight:700}
 .toc a.gone{color:var(--mute);text-decoration:line-through}
-.toc a.unk::after{content:" ?";color:var(--orange);font-weight:700}
-.toc a.prt::after{content:" ½";color:var(--orange)}
-.unkt{display:inline-block;border:1px dashed var(--orange);color:var(--orange);border-radius:4px;padding:0 6px;font-size:14px}
+.toc a.unk::after{content:" ?";color:var(--orange-text);font-weight:700}
+.toc a.prt::after{content:" ½";color:var(--orange-text)}
+.unkt{display:inline-block;border:1px dashed var(--orange);color:var(--orange-text);border-radius:4px;padding:0 6px;font-size:14px}
 .atbar{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .atbar label{color:var(--text);font-weight:700}
 .note.rb{border-left-color:var(--sky);font-size:14px;color:var(--mute)}
@@ -90,21 +96,23 @@ details.tocd{display:none}
 .p.tgt,.it.tgt{background:var(--hi)}
 .it{padding-left:1.7em;text-indent:-1.7em;margin:2px 0}
 .struck{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--orange)}
-.void{display:block;font-size:13px;color:var(--orange);font-weight:700}
+.void{display:block;font-size:13px;color:var(--orange-text);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:4px 6px;margin:2px 0 4px;font-size:13px;line-height:1.3}
 .chip{border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--mute);white-space:nowrap;text-decoration:none;background:var(--card)}
-.chip.court{border-color:var(--orange);color:var(--orange)}
+.chip.court{border-color:var(--orange);color:var(--orange-text)}
 a.chip:hover{border-color:var(--link);color:var(--link)}
 .ref{text-decoration:underline dotted;text-underline-offset:3px}
 .lawref{text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:3px;color:inherit}
 .cite{position:absolute;right:-4px;top:4px;opacity:0;border:1px solid var(--line);background:var(--card);border-radius:6px;font-size:13px;padding:2px 8px;cursor:pointer}
 .p:hover .cite,.cite:focus{opacity:1}
 .note{border-left:3px solid var(--accent);background:var(--card);padding:10px 14px;margin:10px 0;font-size:15px}
+.chip{overflow-wrap:anywhere}
+@media(max-width:760px){.chip{white-space:normal;border-radius:12px}}
 .chips.teme{font-size:15px;gap:8px;margin:6px 0 14px}
 .chips.teme .chip{padding:6px 14px;color:var(--navy)}
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .chips.teme .chip.on{color:#fff}
-.rss{font-size:13px;font-weight:700;color:var(--orange);margin-left:8px;vertical-align:middle}
+.rss{font-size:13px;font-weight:700;color:var(--orange-text);margin-left:8px;vertical-align:middle}
 .pick{margin:4px 0 14px}
 .pick .btn{display:inline-block;text-decoration:none;color:var(--navy);font-weight:700}
 .fol .hist li.nw{border-left:3px solid var(--accent);padding-left:10px}
@@ -156,7 +164,7 @@ table.wd tr.gap td{text-align:center;color:var(--mute);font-size:13px;background
 .bars .b i{display:block;height:100%;background:var(--sky);border-radius:3px}
 .bars .n{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
-.ainote{font-size:14px;color:var(--orange);margin:0 0 8px}
+.ainote{font-size:14px;color:var(--orange-text);margin:0 0 8px}
 .tt{display:block;color:var(--navy)}
 .am .dv{margin:2px 0;font-size:15px;color:var(--mute)}
 .aip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--navy-soft);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:15px}
@@ -216,7 +224,7 @@ table.wd tr.gap td{text-align:center;color:var(--mute);font-size:13px;background
   table.wd,table.wd tbody,table.wd tr,table.wd td{display:block;width:auto}
   table.wd thead{display:none}
   table.wd td.mk{display:none}
-  table.wd td.l::before{content:"Беше: ";font-weight:700;color:var(--orange)}
+  table.wd td.l::before{content:"Беше: ";font-weight:700;color:var(--orange-text)}
   table.wd td.r::before{content:"Стана: ";font-weight:700;color:var(--link)}
   table.wd td.l:empty,table.wd td.r:empty{display:none}
   table.wd td.ctx.r{display:none}table.wd td.ctx.l::before{content:""}
@@ -228,14 +236,15 @@ table.wd tr.gap td{text-align:center;color:var(--mute);font-size:13px;background
 </style>
 </head>
 <body>
+<button class="skip" onclick="document.getElementById('view').focus()">Към съдържанието</button>
 <header class="site">
   <a class="app" href="#">Законите във времето</a>
   <a class="donate" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи „Данни за добро“</a>
 </header>
-<div class="ai" role="note"><b>Важно:</b><span>Не съм адвокат. Правено е с ИИ и може да има грешки. Проверявайте в официалния текст на „Държавен вестник“.</span></div>
-<main class="wrap" id="view"><p class="load">Зареждане…</p></main>
+<div class="ai" role="note"><b>Важно:</b><span>Не съм адвокат. Това не е официален текст. Правено е с ИИ и може да има грешки. Проверявайте в официалния текст на „Държавен вестник“.</span></div>
+<main class="wrap" id="view" tabindex="-1"><p class="load">Зареждане…</p></main>
 <footer class="foot">
-  <p>Не съм адвокат. Правено е с ИИ и може да има грешки. Това не е правен съвет и не е официален текст.</p>
+  <p>Не съм адвокат. Това не е официален текст. Правено е с ИИ и може да има грешки. Това не е правен съвет.</p>
   <p>Текстовете са от <a href="https://github.com/lexifina/bulgaria-law" target="_blank" rel="noopener">lexifina/bulgaria-law</a> („Държавен вестник“, Народното събрание, министерствата). <a href="#za">Как е направено</a> · <a href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи „Данни за добро“</a></p>
 </footer>
 <div class="pop" id="pop" role="tooltip"></div>
