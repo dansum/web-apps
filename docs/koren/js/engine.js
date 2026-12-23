@@ -164,6 +164,42 @@ window.KOREN = window.KOREN || {};
     var m = /^([а-я]+) (.+)$/.exec(u);
     return !!m && P.indexOf(m[1]) >= 0 && answers.some(function (a) { return a.length > 2 && a === m[2]; });
   }
+  /* М-35: разликата е само член („точката“ = „точка“), предлог („във фурна“ = „фурна“) или „р.“, „гр.“ пред името („р. Дунав“).
+   * Думата е същата, затова отговорът е верен, а отдолу пише пълният отговор (loose).
+   * Не важи, когато задачата пита за самата форма: член, предлог, число, правопис, допълване на изречение… */
+  var FORM_ASKED = new RegExp("член|предлог|форма|окончани|представк|наставк|множествено|единствено|числ[оа] на|съглас|гласна|буква|букви|звук|сричк|ударени|правопис|правилно|поправ|препиш|" +
+    "допълн|попълн|довърш|липсва|изпусн|постав|превърни|преобразув|образувай|замени|глагол|сказуем|подлог|определени|причасти|деепричаст|местоимени|наречи|прилагателн|съществителн|времето|наклонени|залог|степен|" +
+    "сродн|корен|синоним|антоним|противополож|рима|рими|извади|от текста|от изречението|цитат|заглави|изговаря|дума|изречение в|съюз|запиши|надпис|_|…|\\.\\.\\.", "i");
+  var LEAD = /^(в|във|на|от|с|със|до|за|при|към|през|по) (?=[а-я]{2})/, KINDS = /^(?:р\.|река|гр\.|град|с\.|село|вр\.|връх|о\.|остров|ез\.|езеро|пл\.|планина) ?(?=[а-я]{3})/;
+  function definite(w) { // всички възможни членувани форми на една дума
+    if (w.length < 3 || !/^[а-я-]+$/.test(w)) return [];
+    if (/[ая]$/.test(w)) return [w + "та"];
+    if (/[ое]$/.test(w)) return /е$/.test(w) ? [w + "то", w + "те"] : [w + "то"];
+    if (/и$/.test(w)) return [w + "те", w + "я", w + "ят"];
+    if (/й$/.test(w)) return [w.slice(0, -1) + "я", w.slice(0, -1) + "ят"];
+    if (/[ую]$/.test(w)) return [w + "то"];
+    return [w + "а", w + "ът", w + "я", w + "ят", w + "та"].concat(/(ен|ов|ев|ин|ск)$/.test(w) ? [w + "ия", w + "ият", w.replace(/ен$/, "н") + "ия", w.replace(/ен$/, "н") + "ият"] : []);
+  }
+  function sameButArticle(x, y, clear) { // y е x с един член (в коя да е от думите); clear – без „-а/-я“ („лирик“ не е „лирика“ без член)
+    var a = x.split(" "), b = y.split(" "), diff = -1;
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (diff >= 0) return false; diff = i; }
+    return diff < 0 || definite(a[diff]).filter(function (w) { return !clear || /(ът|ят|та|то|те)$/.test(w); }).indexOf(b[diff]) >= 0;
+  }
+  function looseOk(u, answers, prompt) {
+    var p = plainText(prompt, 2000), pu = LEAD.exec(u);
+    p = p.replace(/\(?(?:Напиши |с )?(?:една|само една|една сложна|две|2|1) дум[аи]\)?|Напиши (?:я|го) с една дума/gi, "");
+    if (FORM_ASKED.test(p) || !/\?\s*(?:\([^)]*\)\s*)?(?:Напиши[^?]*|Отговори[^?]*)?[\s.]*$/.test(p)) return false;
+    // „Откъде…“ – „до София“ и „Докъде…“ – „от София“ са обратното, а не същото.
+    if (pu && (/откъде|(^|\s)от (кой|коя|кое|кои)/i.test(p) && /^(до|към)$/.test(pu[1]) || /докъде|накъде|(^|\s)(до|към) (кой|коя|кое|кои)/i.test(p) && pu[1] === "от")) return false;
+    var su = u.replace(LEAD, "").replace(KINDS, "");
+    return answers.some(function (a) {
+      var pa = LEAD.exec(a), sa = a.replace(LEAD, "").replace(KINDS, "");
+      if (!/^[а-я][а-я -]{2,}$/.test(sa) || !/^[а-я][а-я -]{2,}$/.test(su)) return false;
+      if (pu && pa && pu[1].slice(0, 1) !== pa[1].slice(0, 1)) return false;                 // „от“ и „до“ не са едно и също
+      return su === sa || sameButArticle(sa, su) || sameButArticle(su, sa, true);
+    });
+  }
   function normalizeText(s) {
     s = String(s == null ? "" : s);
     if (s.normalize) s = s.normalize("NFC");
@@ -989,14 +1025,18 @@ window.KOREN = window.KOREN || {};
   function getSkill(id) { return ix().skills[id] || null; }
   function getSkills(filter) {
     filter = filter || {};
-    var I = ix();
-    return Object.keys(I.skills).filter(function (id) {
+    var I = ix(), plain = !filter.unitId && filter.grade == null, key = "s:" + (filter.subject || "");
+    // Списъкът по предмет се подрежда веднъж за всеки индекс (страницата „Начало“ го иска стотици пъти).
+    if (plain && I.lists && I.lists[key]) return I.lists[key].slice();
+    var out = Object.keys(I.skills).filter(function (id) {
       var s = I.skills[id];
       if (filter.subject && s.subject !== filter.subject) return false;
       if (filter.unitId && s.unitId !== filter.unitId) return false;
       if (filter.grade != null && s.grade !== filter.grade) return false;
       return true;
     }).sort(skillCmp).map(function (id) { return I.skills[id]; });
+    if (plain) { if (!I.lists) I.lists = {}; I.lists[key] = out.slice(); }
+    return out;
   }
 
   // grades(subjectId?) → [1, 2, …] — класовете, в които предметът има умения (с planned).
@@ -1412,13 +1452,15 @@ window.KOREN = window.KOREN || {};
   // Г-21: nextAfter(id) → следващото умение за учене след id, или null.
   // Само от същия предмет и под „Владее“. Първо същият клас, после по-горните, накрая по-долните (най-близкият клас).
   // В класа: отключените преди заключените, при заключените – с най-малко липсващи предпоставки; своят раздел е пръв.
+  // М-34: липсваща предпоставка от същия клас тежи повече от всички липсващи от по-долните (в 2. клас те липсват на почти всяко умение).
   function nextAfter(id) {
     var sk = getSkill(id); if (!sk) return null;
     var all = getSkills({ subject: sk.subject }), at = -1, g0 = sk.grade || 0;
     all.forEach(function (x, i) { if (x.id === id) at = i; });
     var list = all.map(function (x, i) {
       if (x.id === id || !isPracticable(x.id) || levelOf(x.id) >= 3) return null;
-      var d = (x.grade || 0) - g0, miss = isUnlocked(x.id) ? 0 : prereqsOf(x.id).filter(function (p) { return isPracticable(p) && levelOf(p) < 2; }).length;
+      var d = (x.grade || 0) - g0, miss = isUnlocked(x.id) ? 0 : prereqsOf(x.id).filter(function (p) { return isPracticable(p) && levelOf(p) < 2; })
+        .reduce(function (n, p) { return n + (((getSkill(p) || {}).grade || 0) < (x.grade || 0) ? 1 : 100); }, 0);
       return { id: x.id, g: d >= 0 ? d : 100 - d, miss: miss, unit: x.unitId === sk.unitId ? 0 : 1, pos: i > at ? i : i + all.length };
     }).filter(Boolean).sort(function (a, b) { return a.g - b.g || a.miss - b.miss || a.unit - b.unit || a.pos - b.pos; });
     return list.length ? list[0].id : null;
@@ -1596,9 +1638,18 @@ window.KOREN = window.KOREN || {};
     }
     return Math.abs(r - a) <= (typeof ex.tolerance === "number" ? ex.tolerance : 0) + 1e-9 ? r : a;
   }
+  /* М-36: 112 и 116 111 са истински номера за помощ. Ако детето напише единия, когато питаме за другия,
+     не е грешка и не е опит – казваме за какво е всеки (sos: кой номер е написан). */
+  function sosMixup(ex, ua) {
+    if (ex.type !== "number" && ex.type !== "text") return "";
+    var got = String(ua == null ? "" : ua).replace(/[^0-9]/g, "");
+    if ((got !== "112" && got !== "116111") || !/номер|телефон|обажда|обади|звън/i.test(String(ex.prompt || ""))) return "";
+    var want = [].concat(ex.answer).map(function (a) { return String(a).replace(/[^0-9]/g, ""); });
+    return want.indexOf(got === "112" ? "116111" : "112") >= 0 ? got : "";
+  }
   function checkAnswer(ex, ua) {
     if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
-    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false;
+    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false, loose = false, sos = "";
     var ch = ex.choices || [];
     switch (ex.type) {
       case "choice": {
@@ -1692,6 +1743,7 @@ window.KOREN = window.KOREN || {};
           var fu = fracOf(u) || (/смесен|неправилн/i.test(String(ex.prompt || "")) ? null : mixedParts(u));
           if (fu) correct = answers.some(function (a) { var fa = fracOf(normalizeText(a)); return fa && fa[0] * fu[1] === fu[0] * fa[1]; });
         }
+        if (!correct && u && !latin && !ex.caseSensitive && !Array.isArray(ex.roots)) loose = correct = looseOk(u, answers.map(normalizeText), ex.prompt);
         if (latin && !correct) invalid = true; else latin = false;
         break;
       }
@@ -1701,6 +1753,9 @@ window.KOREN = window.KOREN || {};
     if (noUnit) out.noUnit = true;
     if (latin) out.latin = true;
     if (thousands) out.thousands = true;
+    if (loose) out.loose = true;
+    sos = !correct ? sosMixup(ex, ua) : "";
+    if (sos) { out.sos = sos; out.invalid = true; }
     return out;
   }
 
@@ -1727,7 +1782,7 @@ window.KOREN = window.KOREN || {};
     // Нечислов текст в числова задача: не е опит. Задачата остава текуща, нищо не се записва,
     // а верният отговор не се издава.
     if (res.invalid) {
-      return { correct: false, invalid: true, noUnit: !!res.noUnit, latin: !!res.latin, thousands: !!res.thousands, expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
+      return { correct: false, invalid: true, noUnit: !!res.noUnit, latin: !!res.latin, thousands: !!res.thousands, sos: res.sos || "", expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
     }
     var hinted = !!opts.usedHint;
     var timeMs = typeof opts.timeMs === "number" && isFinite(opts.timeMs) && opts.timeMs > 0 ? opts.timeMs : 0;
@@ -1756,7 +1811,7 @@ window.KOREN = window.KOREN || {};
       return {
         correct: res.correct, expected: res.expected, wrongUnit: res.wrongUnit, invalid: false, item: item,
         explanation: item.exercise.explanation || "", pointsDelta: 0, done: session.index >= session.items.length,
-        guessing: guessingSignal(session), game: gx
+        loose: !!res.loose, guessing: guessingSignal(session), game: gx
       };
     }
     // v0.6, 15.4: тест за напредъка — без точки за задача, решавана в предишен тест.
@@ -1809,6 +1864,7 @@ window.KOREN = window.KOREN || {};
       explanation: item.exercise.explanation || "",
       pointsDelta: res.correct ? pts : 0,
       done: session.index >= session.items.length,
+      loose: !!res.loose,                                   // М-35: разлика само в члена или предлога
       guessing: guessingSignal(session),
       game: g
     };
@@ -2712,7 +2768,8 @@ window.KOREN = window.KOREN || {};
   // Трие всички ключове koren.* в localStorage (вкл. koren.v1.backup).
   // Ключовете се събират първо и после се трият, за да не се разместват индексите.
   // Остава само чакащото искане за изтриване от „Клас онлайн“ (А-23, js/classroom.js) – без него данните на сървъра не се трият.
-  var KEEP_KEY = "koren.class.pending-delete";
+  // Също и копията от класове, от които ученикът е излязъл (А-31).
+  var KEEP_KEYS = { "koren.class.pending-delete": 1, "koren.class.left": 1 };
   function clearOwnKeys() {
     if (!ls) return;
     var keys = [storageKey() + ".backup"];
@@ -2720,7 +2777,7 @@ window.KOREN = window.KOREN || {};
       if (typeof ls.length === "number" && typeof ls.key === "function") {
         for (var i = 0; i < ls.length; i++) {
           var k = ls.key(i);
-          if (k && k.indexOf("koren.") === 0 && k !== KEEP_KEY && keys.indexOf(k) < 0) keys.push(k);
+          if (k && k.indexOf("koren.") === 0 && !KEEP_KEYS[k] && keys.indexOf(k) < 0) keys.push(k);
         }
       }
     } catch (e) { /* няма списък с ключове — трием поне резервното копие */ }
@@ -3722,7 +3779,7 @@ window.KOREN = window.KOREN || {};
     startPractice: startPractice, startQuiz: startQuiz, startCourseChallenge: startCourseChallenge, startReview: startReview,
     startPlacement: startPlacement, startRetest: startRetest,
     dueForRetest: dueForRetest, upcomingRetests: upcomingRetests, levelDrops: levelDrops,
-    checkAnswer: checkAnswer, submitAnswer: submitAnswer, _prep: prep, finishSession: finishSession,
+    checkAnswer: checkAnswer, submitAnswer: submitAnswer, _prep: prep, _runGenerator: runGenerator, finishSession: finishSession,
     nextUp: nextUp, dueForReview: dueForReview,
     paths: paths, getPath: getPath, activePath: activePath, setActivePath: setActivePath,
     saveCustomPath: saveCustomPath, deleteCustomPath: deleteCustomPath, pathMastery: pathMastery,

@@ -122,7 +122,7 @@
     if (l.expires && l.expires * 1000 < Date.now()) { lsSet(studentKey(), null); return null; }
     return l;
   };
-  function saveLink(l) { lsSet(studentKey(), l); if (l && !l.pending) dropPending(function (x) { return sameSeat(x, l); }); }
+  function saveLink(l) { lsSet(studentKey(), l); if (l && !l.pending) { var same = function (x) { return sameSeat(x, l); }; dropPending(same); dropLeft(same); } }
   var listeners = [];
   C.onChange = function (cb) { if (typeof cb === "function") listeners.push(cb); };
   function changed() { listeners.slice().forEach(function (cb) { try { cb(); } catch (e) { /* пропускаме */ } }); }
@@ -165,7 +165,44 @@
     try { ok = e.importProgress(JSON.stringify(remote)) !== false; } catch (x) { ok = false; }
     return ok;
   };
-  C.leave = function () { lsSet(studentKey(), null); changed(); };
+  /* А-31: „Излез от класа“ само спира изпращането. Копието остава на сървъра, затова помним знака за достъп до него –
+     иначе ученикът вече не може да го изтрие, а сайтът ще твърди, че данните са само в браузъра. Само не се трие.
+     Запис: [{profile, token, code, number, label, expires, at}]. Маха се при изтриване или при ново влизане на същото място. */
+  var LEFT_KEY = "koren.class.left";
+  function leftAll() {
+    var a = lsGet(LEFT_KEY);
+    return (Array.isArray(a) ? a : []).filter(function (x) { return x && typeof x.token === "string" && !(x.expires && x.expires * 1000 < Date.now()); });
+  }
+  function leftOf(id) { id = id || profile(); return leftAll().filter(function (x) { return x.profile === id; }); }
+  function dropLeft(test) {
+    if (!lsGet(LEFT_KEY)) return;
+    var a = leftAll().filter(function (x) { return !test(x); });
+    lsSet(LEFT_KEY, a.length ? a : null);
+  }
+  C.leave = function () {
+    var l = C.link();
+    if (l) {
+      var a = leftAll().filter(function (x) { return !sameSeat(x, l); });
+      a.push({ profile: profile(), token: l.token, code: l.code, number: l.number, label: l.label, expires: l.expires, at: Date.now() });
+      lsSet(LEFT_KEY, a.slice(-20));
+    }
+    lsSet(studentKey(), null); changed();
+  };
+  // Копията от класове, от които ученикът е излязъл (без знаците за достъп).
+  C.left = function (id) { return leftOf(id).map(function (x) { return { code: x.code, number: x.number, label: x.label, expires: x.expires }; }); };
+  // Има ли профилът данни на сървъра – в клас, в който е, или в клас, от който е излязъл.
+  C.hasCopy = function (id) { return !!C.linkOf(id) || leftOf(id).length > 0; };
+  function deleteLeftOf(id) {
+    var a = leftOf(id), ps = a.map(deleteSeat);              // първо искането за изтриване, после махаме записа
+    dropLeft(function (x) { return a.some(function (y) { return y.token === x.token; }); });
+    return ps;
+  }
+  function allDone(ps) {
+    return Promise.all(ps).then(function (rs) { return rs.filter(function (r) { return !r.ok; })[0] || { ok: true }; });
+  }
+  C.deleteLeft = function () { var p = allDone(deleteLeftOf(profile())); changed(); return p; };
+  // „Изтрий моите данни“: мястото в класа и всички останали копия на профила.
+  C.deleteAll = function () { return allDone(deleteLeftOf(profile()).concat(C.deleteRemote())); };
 
   /* А-23: изтриването от сървъра не бива да се губи, ако мрежата или сървърът откаже. Искането се записва в браузъра
      преди заявката и се маха чак когато сървърът потвърди (или каже, че мястото го няма – 401). Нов опит: при всяко
@@ -192,11 +229,12 @@
   }
   function sendDelete(token) {
     return new Promise(function (done) {
-      var t = setTimeout(function () { done({ ok: false, error: "Сървърът не отговори навреме." }); }, DEL_WAIT);
+      var late = false, t = setTimeout(function () { late = true; done({ ok: false, error: "Сървърът не отговори навреме." }); }, DEL_WAIT);
       api("DELETE", "/api/progress", undefined, token, true).then(function (res) {
         clearTimeout(t);
         var ok = res.ok || res.status === 401;
         if (ok) dropPending(function (x) { return x.token === token; });
+        if (ok && late) changed();                            // А-33: екранът вече е казал „още не са изтрити“
         done(ok ? { ok: true } : { ok: false, error: errText(res) });
       });
     });
@@ -219,16 +257,17 @@
   C.dropProfile = function (id) {
     var l = lsGet(studentKey(id));
     lsSet(studentKey(id), null); lsSet("koren.class.gone." + id, null);
-    if (!l || typeof l.token !== "string" || !C.enabled()) return Promise.resolve({ ok: true });
-    return deleteSeat(l);
+    if (!C.enabled()) return Promise.resolve({ ok: true });
+    return allDone(deleteLeftOf(id).concat(l && typeof l.token === "string" ? deleteSeat(l) : []));
   };
   // А-26: къде е напредъкът – едно и също вярно изречение навсякъде (долу на страницата, „Моят напредък“).
   C.whereText = function () {
     if (C.enabled() && C.link()) return "Напредъкът ти се пази в този браузър и в „Клас онлайн“. Учителят го вижда.";
     if (C.enabled() && pendList().length) return "Напредъкът ти се пази в този браузър. В „Клас онлайн“ още има данни, които чакат изтриване.";
+    if (C.enabled() && leftOf().length) return "Напредъкът ти се пази в този браузър. В „Клас онлайн“ остана копие отпреди да излезеш от класа.";
     return "Напредъкът ти се пази само в този браузър.";
   };
-  C.linkOf = function (id) { var l = lsGet(studentKey(id)); return l && typeof l.token === "string" && !l.pending ? l : null; };
+  C.linkOf = function (id) { var l = lsGet(studentKey(id)); return l && typeof l.token === "string" && !l.pending && !(l.expires && l.expires * 1000 < Date.now()) ? l : null; };
   // Трие мястото на сървъра. Връзката на това устройство се маха веднага (дори без интернет); при неуспех искането остава.
   C.deleteRemote = function () {
     var l = C.link();

@@ -391,6 +391,13 @@ C.skills.forEach(function (s) {
         if (typeof a === "string" && a.trim().split(/\s+/).length > 3) wrn(w, "задача " + (i + 1) + ": текстовият отговор „" + a + "“ е над 3 думи — трудно се въвежда точно");
       });
     }
+    // У-34: подсказка, която е самият верен отговор („265.“, „Март.“, „Земно …“), не помага да се сетиш.
+    var given = hintGives(e);
+    if (given) err(w, "задача " + (i + 1) + ": подсказката „" + given + "“ е самият отговор");
+    // М-36: 112 никога не е „грешен“ избор, а въпросът за 116 111 казва ясно, че е за телефона за деца.
+    var sosText = [].concat(e.answer).join(" ").replace(/ /g, ""), phone = /номер|телефон|звън|обад/i.test(e.prompt || "");
+    if (phone && e.type === "choice" && (e.choices || []).some(function (c, k) { return k !== e.answer && /^(112|116 ?111)$/.test(String(c).trim()); })) err(w, "задача " + (i + 1) + ": истински номер за помощ е даден като грешен отговор (М-36)");
+    if (/116111/.test(sosText) && !/(телефон|линия)[^?]* за деца/i.test(e.prompt || "")) err(w, "задача " + (i + 1) + ": въпросът не казва ясно, че пита за телефона за деца (М-36)");
     if (Array.isArray(e.hints) && e.hints.length > 4) wrn(w, "задача " + (i + 1) + ": " + e.hints.length + " подсказки (препоръка: 2–3)");
     var firstNum = e && e.type === "number" ? [].concat(e.answer)[0] : null;
     if (e && e.type === "number" && e.unit && typeof firstNum === "number" &&
@@ -795,6 +802,14 @@ function cyrUnits(grade, subject, texts, unit) {
   });
   if (unit && new RegExp("^(?:" + CYR_UNIT + "|м|г|т|л|с|ч|Н|В|А|К)[²³]?(?:/.*)?$").test(unit)) out.push("полето unit е с кирилица: „" + unit + "“");
   return out;
+}
+function hintNorm(t) { return String(t).replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/−/g, "-").toLowerCase().replace(/[„“"'.!?…]/g, "").replace(/,(?=\s)/g, "").replace(/\s+/g, " ").trim(); }
+function hintGives(e) {
+  var a = e.type === "choice" ? [(e.choices || [])[e.answer]] : e.type === "text" ? [].concat(e.answer) : e.type === "number" ? [] : null;
+  if (!a) return null;
+  if (e.type === "number") [].concat(e.answer).forEach(function (x) { var c = String(x).replace(".", ","); a.push(c, c + " " + (e.unit || ""), c.replace(/\B(?=(\d{3})+(?!\d))/g, " ")); });
+  a = a.map(function (x) { return hintNorm(x == null ? "" : x); }).filter(Boolean);
+  return (e.hints || []).filter(function (h) { return a.indexOf(hintNorm(h)) >= 0; })[0] || null;
 }
 function exTexts(ex) { return ex ? [ex.prompt, ex.explanation].concat(ex.hints || [], ex.choices || []) : []; }
 

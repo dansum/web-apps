@@ -1804,7 +1804,8 @@ later.push(function () {
   function good(ex, u) { return E.checkAnswer(ex, u).correct; }
   var where = T("Къде се пече хляб?", ["хлебозавод", "пекарна"]), town = T("В кой град е столицата?", ["Охрид"]), who = T("Кой носи писма?", ["пощальон"]);
   eq([good(where, "в пекарна"), good(where, "на пекарна"), good(where, "във фурна"), good(town, "в Охрид"), good(town, "от Охрид"), good(who, "в пощальон"), good(T("С какво шием?", ["игла"]), "с игла"), good(T("Къде е?", ["на гарата", "пазара"]), "на пазара")],
-    [true, false, false, true, false, false, true, true], "М-12: предлог от въпроса се приема, друг – не");
+    [true, true, false, true, true, true, true, true], "М-12, М-35: разлика само в предлога не прави отговора грешен; друга дума – да");
+  eq([!!E.checkAnswer(where, "в пекарна").loose, !!E.checkAnswer(where, "на пекарна").loose, good(T("Откъде тръгва?", ["София"]), "до София")], [false, true, false], "М-35: при друг предлог показваме пълния отговор; обратната посока е грешна");
   x.K.registerSkills([{ id: "math.a.words", subject: "math", unitId: E.getSkill("math.a.one").unitId, grade: 4, title: "Думи", prereqs: [], lesson: [{ type: "text", html: "<p>Мелницата мели, а пекарят пече.</p>" }],
     exercises: [T("Кой мели?", ["мелничар"]), T("Кой пече?", ["пекарка"])] }]);
   var ms = [1, 2, 3, 4, 5, 6].map(function () { return M.onWrongAnswer(T("Кой пече хляб днес?", ["пекарка"]), "пекарят", 1, "math.a.words").message + M.onWrongAnswer(T("Кой пече хляб днес?", ["пекарка"]), "пекърка", 1, "math.a.words").message; }).join(" ");
@@ -1979,6 +1980,183 @@ later.push(function () {
   eq((tab(old(1), [T("1"), T("2"), T("3")]).examOpen("paper.t.old") || {}).done, 1, "Г-22: ако задача се е сменила, пазим само отговорите преди нея");
   eq(tab(old(1, function (x) { x.profile = "p2"; })).examOpen("paper.t.old"), null, "Г-22: чужд профил не се пипа");
   ls = old(1); E = tab(ls); E.dropExam("paper.t.old"); eq(tab(ls).examOpen("paper.t.old"), null, "Г-22: изтрит изпит не се връща");
+})();
+
+// ---- v0.6.17, М-34: големият бутон на „Начало“ винаги води напред ----
+// Истинското съдържание. Дете от всеки клас натиска само големия бутон 40 пъти: всичко вярно или 4–6 верни от 7;
+// всички натискания в един ден или по 5 на ден. Изборът е същият код, който ползва страницата (mentor.homeNext + gapNear от ui.js).
+(function () {
+  console.log("v0.6.17: големият бутон за 1.–12. клас");
+  var T = Date.UTC(2026, 10, 2, 8, 0, 0), FakeDate = function () { return arguments.length ? new (Function.prototype.bind.apply(Date, [null].concat([].slice.call(arguments))))() : new Date(T); };
+  FakeDate.now = function () { return T; }; FakeDate.UTC = Date.UTC; FakeDate.parse = Date.parse; FakeDate.prototype = Date.prototype;
+  var ctx = { localStorage: fakeStorage(false), console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: FakeDate };
+  ctx.window = ctx; vm.createContext(ctx);
+  ["js/registry.js", "js/engine.js"].concat(fs.readdirSync(path.join(ROOT, "data")).filter(function (f) { return /\.js$/.test(f) && f !== "catalog.js"; }).sort().map(function (f) { return "data/" + f; }), ["js/mentor.js"])
+    .forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f }); });
+  var E = ctx.KOREN.engine, M = ctx.KOREN.mentor, src = fs.readFileSync(path.join(ROOT, "js/ui.js"), "utf8"), grade = 1;
+  E._setNow(function () { return T; }); E.init();
+  var gapNear = new Function("eng", "getSkill", "isUnlocked", "canPractice", "skillState", "studentGrade", "validGrade", "safe",
+    src.slice(src.indexOf("  function gradeFloor("), src.indexOf("  function hwStates(")) + "; return gapNear;")(
+    function () { return E; }, E.getSkill, E.isUnlocked, E.isPracticable, E.getSkillState, function () { return grade; }, function (g) { return +g || null; }, function (f, d) { try { return f(); } catch (e) { return d; } });
+  function missing(id, g) { // предпоставка от класа на детето, която не е готова, или пробвана и слаба от по-долен
+    return E.prereqsOf(id).filter(function (p) { var s = E.getSkillState(p); return E.isPracticable(p) && s.level < 2 && (E.getSkill(p).grade >= g || s.attempts > 0); });
+  }
+  function press(g, mixed, perDay) {
+    var bad = [], seq = [], prev = null, seen = {}, n = 0, first = {};
+    grade = g; E.resetProgress(); E.storage.set("ui", { grade: g }); T = Date.UTC(2026, 10, 2, 8, 0, 0);
+    for (var i = 0; i < 40; i++) {
+      var h = M.homeNext(gapNear), id = h.goal && h.goal.id;
+      if (!id) { bad.push("няма следващо при " + (i + 1)); break; }
+      var sk = E.getSkill(id), st = E.getSkillState(id), due = E.dueForRetest().concat(E.dueForReview()).map(function (x) { return x.id || x; }).indexOf(id) >= 0;
+      if (id === prev && st.level >= 3 && !due) bad.push(id + " пак, а е „Владее“");
+      if (id !== prev && seen[id] && !due) bad.push("връща се в " + id);
+      if (sk.grade > g) bad.push(id + " е над класа");
+      if (id !== prev && missing(id, g).length) bad.push(id + " иска " + missing(id, g)[0]);
+      if (!(sk.subject in first)) first[sk.subject] = i + 1;
+      seen[id] = 1; prev = id; seq.push(id);
+      var c = mixed ? 4 + (i * 7 + g) % 3 : 7, s = E.startPractice(id, 7, { seed: 1000 * g + i });
+      while (s.index < s.items.length) {
+        var ex = s.items[s.index].exercise, right = s.index < s.items.length - (7 - c);
+        E.submitAnswer(s, !right ? (ex.type === "choice" ? (ex.answer + 1) % ex.choices.length : "-99999") : ex.type === "text" ? [].concat(ex.answer)[0] : ex.type === "number" ? String([].concat(ex.answer)[0]).replace(".", ",") : ex.answer, { usedHint: false, timeMs: 9000 });
+      }
+      var res = E.finishSession(s); if (!mixed && res.correct !== res.total) bad.push(id + ": проверката не отговори вярно на всичко");
+      T += perDay && (i + 1) % perDay === 0 ? DAY : 6 * 60000;
+    }
+    ["math", "bulgarian"].forEach(function (x) { if (!(first[x] <= 6)) bad.push(x + ": " + (first[x] || "никога")); });
+    // Предметите се редуват: в първите 12 натискания без грешка няма два поредни от един предмет.
+    if (!mixed) seq.slice(0, 12).forEach(function (id, i, l) { if (i && E.getSkill(id).subject === E.getSkill(l[i - 1]).subject) bad.push("два поредни от един предмет: " + id); });
+    if (process.env.M34) console.log(g, mixed ? "смесено" : "вярно", perDay || "-", seq.join(" "));
+    return bad.map(function (x) { return g + ". клас: " + x; });
+  }
+  var t0 = Date.now();
+  [[false, 0, "всичко вярно, в един ден"], [false, 5, "всичко вярно, по 5 на ден"], [true, 0, "4–6 от 7, в един ден"], [true, 5, "4–6 от 7, по 5 на ден"]].forEach(function (v) {
+    var bad = []; for (var g = 1; g <= 12; g++) bad = bad.concat(press(g, v[0], v[1]));
+    eq(bad.slice(0, 6), [], "М-34: " + v[2] + " – без кръг, без повторение, с математика и български до 6-ото натискане");
+  });
+  if (process.env.M34) console.log("М-34: " + (Date.now() - t0) + " ms");
+  grade = 2; E.resetProgress(); E.storage.set("ui", { grade: 2 });
+  ok(/^math\./.test(M.homeNext(gapNear).goal.id), "М-34: 2. клас започва с математика");
+})();
+
+// ---- v0.6.17, А-19 и У-34: всички генератори, по 200 пъти ----
+(function () {
+  console.log("v0.6.17: генераторите – предлози и подсказки");
+  var ctx = { localStorage: fakeStorage(false), console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
+  ctx.window = ctx; vm.createContext(ctx);
+  ["js/registry.js", "js/engine.js"].concat(fs.readdirSync(path.join(ROOT, "data")).filter(function (f) { return /\.js$/.test(f) && f !== "catalog.js"; }).sort().map(function (f) { return "data/" + f; }))
+    .forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f }); });
+  var K = ctx.KOREN, E = K.engine, names = Object.keys(K.content.generators), n = 0, bad = {}, given = {};
+  var re = /(?:^|[^а-яё])(?:в\s+[„(«]*[вф][а-я]|с\s+[„(«]*[сз][а-я])/i;
+  // Задачи, в които грешният предлог е самото упражнение: там се гледат само подсказките и обяснението.
+  var ABOUT = { belPrep: 1, belErrors: 1 };
+  function plain(t) { return String(t == null ? "" : t).replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " "); }
+  function norm(t) { return plain(t).toLowerCase().replace(/[„“"'.!?…]/g, "").replace(/\s+/g, " ").trim(); }
+  function seeded(s) { return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  ok(re.test("граничи с Сърбия") && re.test("потопено в вода") && re.test("в „вятър“") && !re.test("във вода") && !re.test("в т. А"), "А-19: търсенето лови грешните предлози");
+  names.forEach(function (g) {
+    for (var i = 0; i < 200; i++) {
+      var ex = E._runGenerator(g, seeded(i * 7919 + 1)); if (!ex) { bad[g] = "няма задача"; continue; }
+      n++;
+      var shown = E.checkAnswer(ex, "").expected, parts = [ex.explanation].concat(ex.hints || []);
+      if (!ABOUT[g]) parts = parts.concat([ex.prompt, shown], ex.choices || []);
+      parts.forEach(function (t) { var m = re.exec(plain(t)); if (m && !bad[g]) bad[g] = plain(t).slice(Math.max(0, m.index - 20), m.index + 25); });
+      (ex.hints || []).forEach(function (h) { if (ex.type !== "multi" && ex.type !== "order" && norm(h) && norm(h) === norm(shown)) given[g] = plain(h) + " | " + plain(ex.prompt).slice(0, 60); });
+    }
+  });
+  eq([n, bad], [names.length * 200, {}], "А-19: няма „в в…“, „в ф…“, „с с…“, „с з…“ в нито една от " + names.length * 200 + " задачи от генератори");
+  eq(given, {}, "У-34: никоя подсказка от генератор не е самият отговор");
+})();
+
+// ---- v0.6.17, А-31 и А-33: „Излез от класа“ не лъже и не губи правото на изтриване ----
+later.push(function () {
+  console.log("v0.6.17: излизане от класа");
+  var st = fakeStorage(false), mode = "ok", calls = [];
+  Object.defineProperty(st, "length", { get: function () { return Object.keys(st._data).length; } });
+  st.key = function (i) { return Object.keys(st._data)[i]; };
+  var x = makeCtx(st), ctx = x.ctx, EXP = Math.floor(Date.now() / 1000) + 9e6, LEFT = "koren.class.left", PEND = "koren.class.pending-delete", ONLY = "Напредъкът ти се пази само в този браузър.";
+  ctx.setTimeout = setTimeout; ctx.clearTimeout = clearTimeout;
+  ctx.fetch = function (url, o) {
+    var b = JSON.parse(o.body); calls.push(b.action + ":" + (b.token || b.code || ""));
+    if (mode === "net") return Promise.reject(new Error("няма мрежа"));
+    var j = b.action === "join" ? { status: 200, data: { label: "5. а", grade: 5, number: 7, expires: EXP, token: "S-nov", "new": true } } : { status: 200, data: {} };
+    return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve(j); } });
+  };
+  x.K.config = { classServer: "https://script.google.com/macros/s/AAAAAAAAAAAAAAAAAAAAAAAA/exec" };
+  ["js/classroom.js", "js/mentor.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f }); });
+  var C = x.K.classroom, M = x.K.mentor;
+  function link(tok, code, n) { st.setItem("koren.class.student.p1", JSON.stringify({ code: code || "ABC234", label: "5. а", grade: 5, number: n || 7, expires: EXP, token: tok })); }
+  function dels() { return calls.filter(function (c) { return /^deleteProgress/.test(c); }); }
+  x.E.init(); link("S-1"); C.leave();
+  eq([C.link(), C.left().length, "token" in C.left()[0], C.hasCopy()], [null, 1, false, true], "А-31: след излизане помним, че копието е останало (без да показваме знака)");
+  ok(/остана копие/.test(C.whereText()) && !/само в този браузър/.test(C.whereText()), "А-31: долу не пише „само в този браузър“");
+  return C.flushDeletes().then(function () {
+    eq([dels(), C.pendingDeletes().length], [[], 0], "А-31: само от излизане нищо не се трие");
+    return C.deleteLeft();
+  }).then(function (r) {
+    eq([r.ok, dels(), st.getItem(LEFT), C.whereText()], [true, ["deleteProgress:S-1"], null, ONLY], "А-31: бутонът след излизане трие копието");
+    calls = []; link("S-2"); C.leave();
+    var d = M.deleteMyData(); ok(d.cls && d.cls.then, "А-31: „Изтрий моите данни“ чака отговора на сървъра");
+    return d.cls;
+  }).then(function (r) {
+    eq([r.ok, dels(), st.getItem(LEFT)], [true, ["deleteProgress:S-2"], null], "А-31: „Изтрий моите данни“ праща искане и за напуснатия клас");
+    mode = "net"; link("S-3"); C.leave(); link("S-4", "XYZ567", 3);
+    return M.deleteMyData().cls;
+  }).then(function (r) {
+    eq([r.ok, C.pendingDeletes().map(function (p) { return p.number; }).sort(), st.getItem(LEFT)], [false, [3, 7], null], "А-31: без мрежа и двете места чакат изтриване");
+    mode = "ok"; return C.flushDeletes();
+  }).then(function (r) {
+    eq([r.ok, st.getItem(PEND)], [true, null], "А-31: след връзка и двете са изтрити");
+    link("S-5"); C.leave(); return C.join("ABC-234", 7, "1234");
+  }).then(function (j) {
+    eq([j.ok, st.getItem(LEFT)], [true, null], "А-31: ново влизане на същото място маха записа");
+    C.leave(); calls = []; return C.dropProfile("p1");
+  }).then(function (r) {
+    eq([r.ok, dels(), C.hasCopy("p1")], [true, ["deleteProgress:S-nov"], false], "А-31: изтриване на профил трие и копието в напуснатия клас");
+    st.setItem(LEFT, JSON.stringify([{ profile: "p1", token: "S-9", code: "ABC234", number: 7, expires: 1000 }]));
+    eq([C.left().length, C.whereText()], [0, ONLY], "А-31: след края на учебната година копието вече го няма");
+    // А-33: съобщението „още не са изтрити“ се сменя, щом сървърът потвърди.
+    var node = { on: 1, textContent: "Данните в класа още не са изтрити.", c: { "mn-warn": 1 }, removeAttribute: function () { this.on = 0; } };
+    node.classList = { contains: function (k) { return !!node.c[k]; }, add: function (k) { node.c[k] = 1; }, remove: function (k) { delete node.c[k]; } };
+    ctx.document = { querySelectorAll: function () { return node.on ? [node] : []; } };
+    st.setItem(PEND, JSON.stringify([{ token: "S-8", code: "ABC234", number: 7, expires: EXP, at: Date.now() }]));
+    M.classWaitDone(); ok(/още не са/.test(node.textContent), "А-33: докато чака, съобщението остава");
+    return C.flushDeletes().then(function () { M.classWaitDone(); delete ctx.document; eq([/вече са изтрити/.test(node.textContent), Object.keys(node.c)], [true, ["mn-done"]], "А-33: след потвърждение съобщението се сменя само"); });
+  });
+});
+
+// ---- v0.6.17, У-33: „Не знам“ не е налучкване; М-35, М-36: член, предлог, 112 ----
+(function () {
+  console.log("v0.6.17: „Не знам“, член и предлог, 112");
+  var x = makeCtx(fakeStorage(false)), E = x.E; E.init();
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/mentor.js"), "utf8"), x.ctx, { filename: "js/mentor.js" });
+  var M = x.ctx.KOREN.mentor;
+  function file(dk) {
+    var h = []; for (var i = 0; i < 14; i++) { h.push({ t: 1700000000000 + i, correct: i < 2, ms: i < 2 ? 9000 : 1500 }); if (dk && i >= 2) h[i].dk = 1; }
+    var o = JSON.parse(E.exportProgress()); o.skills["math.a.one"] = { level: 1, attempts: 14, correct: 2, points: 0, history: h, lastPracticed: 1700000000100 };
+    return M.parseStudentFile(JSON.stringify(o), "Ученик").student.guessy;
+  }
+  eq([file(true), file(false)], [false, true], "У-33: 12 бързи „Не знам“ не са „бързо и грешно“, а 12 бързи грешки са");
+
+  function T(p, a, more) { return Object.assign({ type: "text", prompt: p, answer: a }, more || {}); }
+  function r(ex, u) { var c = E.checkAnswer(ex, u); return c.correct ? (c.loose ? "пълен" : "да") : "не"; }
+  var dot = T("Как се казва знакът „.“? Напиши една дума.", ["точка"]), bread = T("Къде се пече хляб в големи количества?", ["хлебозавод", "пекарна"]);
+  var river = T("Коя река тече по северната граница на България? Напиши името.", ["Дунав"]), mus = T("Къде се пазят старите предмети?", ["в музея", "музей"]);
+  eq([r(dot, "точката"), r(dot, "точка"), r(bread, "в пекарната"), r(bread, "в хлебозавода"), r(river, "р. Дунав"), r(river, "Дунава"), r(river, "река Дунав"), r(mus, "музея"), r(T("Как се нарича стъклото?", ["речен"]), "речният")],
+    ["пълен", "да", "пълен", "пълен", "пълен", "пълен", "да", "пълен", "пълен"], "М-35: член, предлог и „р.“ не правят отговора грешен");
+  eq([r(dot, "запетая"), r(river, "Марица"), r(river, "р. Марица"), r(bread, "пекар"), r(T("Как се нарича родът с чувствата?", ["лирика"]), "лирик"), r(T("Откъде тръгва влакът?", ["от София"]), "до София"), r(T("Как се нарича това?", ["вол"]), "вола"), r(dot, "точки")],
+    ["не", "не", "не", "не", "не", "не", "пълен", "не"], "М-35: друга дума, друго число и друг предлог пак са грешни");
+  eq([r(T("Членувай думата „град“ с пълен член.", ["градът"]), "града"), r(T("Напиши „град“ с кратък член?", ["града"]), "градът"), r(T("Допълни: „Отивам … морето.“", ["на"]), "на морето"), r(T("Как се изговаря „град“?", ["грат"]), "грата"),
+    r(T("Каква е формата за множествено число на „стол“?", ["столове"]), "столовете"), r(T("Кой предлог липсва?", ["във"]), "в"), r(T("Коя дума е излишна?", ["обратно"]), "обратното"), r(T("Как се казва?", ["Рила"], { caseSensitive: true }), "Рилата")],
+    ["не", "не", "не", "не", "не", "не", "не", "не"], "М-35: където се пита за самата форма, нищо не е разхлабено");
+
+  var kid = { type: "number", prompt: "Кой е номерът на Националната телефонна линия за деца?", answer: 116111, hints: ["а", "б"], explanation: "116 111" }, kidT = T("Кой е безплатният телефон за деца?", ["116 111"]);
+  var sos = { type: "number", prompt: "Кой е номерът за спешна помощ?", answer: 112, hints: ["а", "б"], explanation: "112" };
+  function so(ex, u) { var c = E.checkAnswer(ex, u); return [c.correct, !!c.invalid, c.sos || ""]; }
+  eq([so(kid, "112"), so(kidT, "112"), so(sos, "116 111"), so(sos, "116111"), so(kid, "113"), so(sos, "112"), so({ type: "number", prompt: "Колко грама CaO?", answer: 112 }, "116111")],
+    [[false, true, "112"], [false, true, "112"], [false, true, "116111"], [false, true, "116111"], [false, false, ""], [true, false, ""], [false, false, ""]], "М-36: 112 и 116 111 не се броят за грешка, когато са разменени");
+  var ses = E.startPractice("math.a.one", 6); ses.items[0].exercise = kid;
+  var sr = E.submitAnswer(ses, "112", {});
+  eq([sr.invalid, sr.sos, ses.index, ses.answers.length], [true, "112", 0, 0], "М-36: 112 не е опит – задачата остава, нищо не се записва");
 })();
 
 later.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).catch(function (e) { ok(false, "грешка в проверка: " + (e && e.stack)); }).then(function () {

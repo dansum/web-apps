@@ -981,6 +981,7 @@ window.KOREN = window.KOREN || {};
     return card;
   }
 
+  function hasClassCopy() { return !!(classOn() && CL().hasCopy()); }
   function profileCount() { var e = E(); return e && typeof e.profiles === "function" ? safe(function () { return e.profiles().length; }, 1) : 1; }
   /* Изтрива целия напредък и данните на ментора. Потвърждението е в страницата (без confirm()).
      → {ok: изтрито ли е всичко от браузъра, cls: Promise {ok, error?} за данните в „Клас онлайн“ или null}.
@@ -988,7 +989,8 @@ window.KOREN = window.KOREN || {};
   M.deleteMyData = function () {
     var e = E();
     // „Клас онлайн“: трием и мястото на сървъра (връзката на устройството се маха веднага).
-    var cls = classOn() && CL().link() ? safe(function () { return CL().deleteRemote(); }, null) : null;
+    // А-31: и копията от класове, от които ученикът вече е излязъл.
+    var cls = hasClassCopy() ? safe(function () { return CL().deleteAll(); }, null) : null;
     // А-23: искането за изтриване от класа остава, докато сървърът не го потвърди.
     var keep = classOn() ? CL().PENDING_KEY : null;
     // Р1-В3: при няколко профила на устройството се трие само текущият профил (другите деца не губят напредъка си).
@@ -1029,10 +1031,21 @@ window.KOREN = window.KOREN || {};
     if (cls && !cls.ok) return "Данните ти на това устройство са изтрити. Данните в класа още не са изтрити. " + cls.error + " Ще опитаме пак сами.";
     return "Данните ти са изтрити. Можеш да започнеш отначало.";
   }
+  // А-33: съобщение, че данните в класа чакат изтриване. Щом сървърът потвърди, classWaitDone го сменя на екрана.
+  var WAITS = /в класа още не са изтрити|в „Клас онлайн“ още не са изтрити/;
+  M.classWaitDone = function () {
+    if (typeof document === "undefined" || !document.querySelectorAll || !classOn() || CL().pendingDeletes().length) return;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-class-wait]"), function (n) {
+      n.removeAttribute("data-class-wait");
+      n.textContent = "Готово. Данните ти в класа вече са изтрити и от сървъра.";
+      if (n.classList.contains("mn-warn")) { n.classList.remove("mn-warn"); n.classList.add("mn-done"); }
+    });
+  };
   function showDeleted(rootEl, text) {
     var w = rootEl.querySelector(".mn-wrap"), t = rootEl.querySelector("h1");
     if (!w) return;
     var msg = h("p", { class: /още не са изтрити|не можа/.test(text) ? "mn-warn" : "mn-done", role: "status", tabindex: "-1" }, text);
+    if (WAITS.test(text)) msg.setAttribute("data-class-wait", "");
     if (t && t.nextSibling) w.insertBefore(msg, t.nextSibling); else w.insertBefore(msg, w.firstChild);
     msg.focus();
   }
@@ -1066,16 +1079,16 @@ window.KOREN = window.KOREN || {};
   }
 
   function deleteCard(rootEl) {
-    var card = h("section", { class: "mn-card mn-danger", "aria-labelledby": "mn-h-del" },
+    var card = h("section", { class: "mn-card mn-danger", id: "mn-del-card", "aria-labelledby": "mn-h-del" },
       h("h2", { id: "mn-h-del", text: "Изтрий моите данни" }),
       h("p", { class: "mn-muted", text: "Изтрива нивата, ✦ „Успех“, активността, целите, дневника и избора ти за статистиката (въпросът за нея ще се появи отново) от този браузър. Не може да се върне. Ако искаш копие, първо изтегли напредъка." }),
       profileCount() > 1 ? h("p", { class: "mn-muted", text: "На това устройство има няколко профила. Трие се само напредъкът на текущия профил. Другите профили остават." }) : null,
-      classOn() && CL().link() ? h("p", { class: "mn-muted", text: "Трием и данните ти от „Клас онлайн“." }) : null);
+      hasClassCopy() ? h("p", { class: "mn-muted", text: "Трием и данните ти от „Клас онлайн“." }) : null);
     var panel = h("div", { class: "mn-confirm", id: "mn-del-confirm", role: "group", "aria-labelledby": "mn-del-q", hidden: true });
     var open = h("button", { type: "button", class: "mn-btn mn-del-ghost", "aria-expanded": "false", "aria-controls": "mn-del-confirm", id: "mn-del-open" }, "Изтрий моите данни");
     var yes = h("button", { type: "button", class: "mn-btn mn-del", id: "mn-del-yes" }, "Да, изтрий всичко");
     var no = h("button", { type: "button", class: "mn-btn mn-ghost", style: { marginLeft: "8px" } }, "Отказ");
-    panel.appendChild(h("p", { id: "mn-del-q" }, h("b", null, "Сигурен(на) ли си? "), "Всичко ще бъде изтрито от този браузър" + (classOn() && CL().link() ? " и от „Клас онлайн“" : "") + " завинаги."));
+    panel.appendChild(h("p", { id: "mn-del-q" }, h("b", null, "Сигурен(на) ли си? "), "Всичко ще бъде изтрито от този браузър" + (hasClassCopy() ? " и от „Клас онлайн“" : "") + " завинаги."));
     panel.appendChild(h("div", null, yes, no));
     open.addEventListener("click", function () { panel.hidden = false; open.setAttribute("aria-expanded", "true"); open.disabled = true; no.focus(); });
     no.addEventListener("click", function () { panel.hidden = true; open.setAttribute("aria-expanded", "false"); open.disabled = false; open.focus(); });
@@ -1396,15 +1409,38 @@ window.KOREN = window.KOREN || {};
     });
     return box;
   }
+  /* А-31: ученикът е излязъл от клас, но изпратеното е още там. Казваме го и пак може да го изтрие. */
+  function leftBox(redraw) {
+    var C = CL(), list = C.left();
+    if (!list.length) return null;
+    var box = h("div", { id: "mn-cl-left" });
+    list.forEach(function (x) {
+      box.appendChild(h("p", null, "Излезе от класа ", h("b", null, "„" + (x.label || C.fmtCode(x.code)) + "“"), ", но изпратеното преди това остана там (№ " + x.number + ")" +
+        (x.expires ? " до " + C.fmtDate(x.expires) : "") + ". Учителят го вижда."));
+    });
+    var del = h("button", { type: "button", class: "mn-btn mn-del-ghost", id: "mn-cl-delleft" }, "Изтрий данните ми от класа");
+    del.addEventListener("click", function () {
+      del.disabled = true; del.textContent = "Изтривам…";
+      C.deleteLeft().then(function (r) {
+        refreshPending();
+        redraw(r.ok ? "Данните ти в класа са изтрити." : "Данните ти в класа още не са изтрити. " + r.error + " Ще опитаме пак сами.");
+      });
+    });
+    box.appendChild(h("p", null, del));
+    return box;
+  }
   function classJoinCard(rootEl, note) {
     var C = CL(), l = C.link();
     var card = h("section", { class: "mn-card", id: "mn-class", "aria-labelledby": "mn-h-class" }, h("h2", { id: "mn-h-class", text: "Клас онлайн" }));
     var msg = h("p", { class: "mn-msg", role: "status", "aria-live": "polite", tabindex: "-1" }, note || "");
+    if (WAITS.test(note)) msg.setAttribute("data-class-wait", "");
     function redraw(text) {
       var n = classJoinCard(rootEl, text);
       if (card.parentNode) card.parentNode.replaceChild(n, card);
       var m = n.querySelector(".mn-msg"); if (m && text) m.focus();
+      var dc = document.getElementById("mn-del-card"); if (dc && dc.parentNode) dc.parentNode.replaceChild(deleteCard(rootEl), dc);   // текстът му зависи от класа
     }
+    var left = leftBox(redraw); if (left) card.appendChild(left);
     if (!l) {
       var gone = C.goneNote ? C.goneNote() : null;
       if (gone) card.appendChild(h("p", { class: "mn-warn", text: "Вече не си в класа" + (gone.label ? " „" + gone.label + "“" : "") + ": учителят е изтрил класа или е освободил номера ти. Напредъкът на това устройство е непокътнат." }));
@@ -1508,7 +1544,7 @@ window.KOREN = window.KOREN || {};
         var yb = panel.querySelector("#mn-cl-yes"); if (yb) { yb.disabled = true; yb.textContent = "Изтривам…"; }
         C.deleteRemote().then(function (r) {
           refreshPending();
-          redraw(r.ok ? "Данните ти в класа са изтрити. Вече не си в класа." : "Вече не си в класа, но данните ти още не са изтрити от сървъра. " + r.error + " Ще опитаме пак сами. Можеш и да помолиш учителя да освободи номера ти.");
+          redraw(r.ok ? "Данните ти в класа са изтрити. Вече не си в класа." : "Вече не си в класа, но данните ти в класа още не са изтрити. " + r.error + " Ще опитаме пак сами. Можеш и да помолиш учителя да освободи номера ти.");
         });
       });
     });
@@ -1519,12 +1555,81 @@ window.KOREN = window.KOREN || {};
   /* ========== 2. Ментор ========== */
   // М-26: към кое умение води големият бутон на „Начало“. Последното упражнявано – само докато не е на ниво „Владее“;
   // иначе първото ново от „План за днес“ (преговорът има своя карта). → {id, cont: „Продължи“ или „Започни“} или null.
+  /* „Начало“: последното незавършено умение, планът без него и накъде води големият бутон.
+     gapOf(id) → пропускът под заключено умение или null. → {last, lastFor, plan, goal} */
+  M.homeNext = function (gapOf) {
+    var last = null, lastT = 0, lastFor = null;
+    allSkills().forEach(function (s) {
+      var st = state(s.id), t = toMs(st.lastPracticed) || 0;
+      if (t > lastT && (st.level | 0) < 4) { lastT = t; last = s.id; }
+    });
+    // Последното умение е заключено: продължаваме от пропуска под него (доклад 04, т. 4).
+    if (last && !unlocked(last) && gapOf) {
+      var lg = gapOf(last), sg = gradeNum(uiPrefs().grade);
+      if (lg && (!sg || readyFor(lg, sg))) { lastFor = last; last = lg; }
+    }
+    var plan = (safe(function () { return M.todayPlan(5); }, []) || []).filter(function (p) {
+      if (p && p.kind === "placement") return /^#\/placement/.test(String(p.href || ""));
+      return p && p.kind !== "retest" && p.skillId && p.skillId !== last && !!skillById(p.skillId);
+    }).slice(0, 5);
+    return { last: last, lastFor: lastFor, plan: plan, goal: M.homeGoal(last, plan) };
+  };
   M.homeGoal = function (last, plan) {
     var skills = (plan || []).filter(function (p) { return p && p.skillId && p.skillId !== last && p.kind !== "retest"; });
     var ahead = skills.filter(function (p) { return p.kind !== "review"; })[0];
-    if (last && (curLevel(last) < 3 || !ahead)) return { id: last, cont: true };
-    var go = ahead || skills[0];
+    // М-34: умение, което след 2 упражнения още не е „Владее“, не задържа ученика на едно място. Връща се по-късно.
+    if (last && curLevel(last) < 3 && !(ahead && (state(last).attempts | 0) >= STUCK)) return { id: last, cont: true };
+    var go = ahead || skills[0] || (last ? { skillId: last, kind: "continue" } : null);
     return go ? { id: go.skillId, cont: go.kind === "continue" } : null;
+  };
+  /* М-34: кое е следващото за ученик, който е избрал клас. Общо за големия бутон на „Начало“ и „План за днес“.
+     – Предметите се редуват: математика, български, един от другите, пак математика… Така никой предмет не изчезва.
+     – Предпоставките от същия клас трябва да са готови. Непробваните от по-долните класове не спират: ученикът е избрал клас и
+       те се приемат за познати (иначе в 2. клас математиката и българският никога не идват). Пробвана и слаба предпоставка спира.
+     – Първо непробваните умения, после слабите (и пропуските от по-долните класове), после „Запознат“, накрая най-отдавна упражняваното. Затова няма кръг.
+     → {skillId, subject, stage: 0–3, ready: готови ли са всички предпоставки} или null. */
+  var STUCK = 14;   // 14 отговора = 2 упражнения: после големият бутон води напред, а умението се връща по-късно
+  function tried(id) { return curLevel(id) > 0 || (state(id).attempts | 0) > 0; }
+  function readyFor(id, sg) {
+    var s = skillById(id);
+    return curLevel(id) >= 2 || ((s && s.prereqs) || []).every(function (p) {
+      if (curLevel(p) >= 2 || !practicable(p)) return true;
+      var g = gradeNum((skillById(p) || {}).grade);
+      return !!g && g < sg && !tried(p);
+    });
+  }
+  M.nextForGrade = function (sg, skip, onlySubject) {
+    skip = skip || {};
+    var count = {};
+    var sids = subjects().map(function (s) { return s.id; }).filter(function (sid) {
+      if (onlySubject && sid !== onlySubject) return false;
+      var pr = skillsOfGrade(sid, sg).filter(practicable);
+      count[sid] = pr.filter(function (s) { return tried(s.id); }).length;
+      return pr.length > 0;
+    });
+    function done(list) { return list.reduce(function (n, sid) { return n + count[sid]; }, 0); }
+    var rest = sids.filter(function (sid) { return sid !== "math" && sid !== "bulgarian"; });
+    rest = rest.map(function (sid, i) { return { s: sid, b: done([sid]), i: i }; }).sort(function (a, b) { return a.b - b.b || a.i - b.i; }).map(function (x) { return x.s; });
+    var order = [["math"], ["bulgarian"], rest].map(function (g, i) { g = g.filter(function (sid) { return sids.indexOf(sid) >= 0; }); return { g: g, b: done(g), i: i }; })
+      .sort(function (a, b) { return a.b - b.b || a.i - b.i; }).reduce(function (l, x) { return l.concat(x.g); }, []);
+    function idsOf(sid) {
+      var p = activePathOf(sid, sg), ids = [];
+      if (p) p.chapters.forEach(function (c) { ((c && c.skills) || []).forEach(function (x) { var id = idOf(x); if (id && ids.indexOf(id) < 0) ids.push(id); }); });
+      programOrder(sid, sg).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+      return ids.filter(function (id) { var s = skillById(id); return s && gradeNum(s.grade) === sg && practicable(s) && !skip[id]; });
+    }
+    function oldest(list) { return list.sort(function (a, b) { return (toMs(state(a).lastPracticed) || 0) - (toMs(state(b).lastPracticed) || 0); })[0]; }
+    function found(id, stage) { return id ? { skillId: id, subject: skillById(id).subject, stage: stage, ready: unlocked(id) } : null; }
+    var i, id, all = [];
+    for (i = 0; i < order.length; i++) {
+      id = idsOf(order[i]).filter(function (x) { return !tried(x) && readyFor(x, sg); })[0];
+      if (id) return found(id, 0);
+    }
+    order.forEach(function (sid) {
+      all = all.concat(idsOf(sid), allSkills(sid).filter(function (s) { return gradeNum(s.grade) < sg && practicable(s) && !skip[s.id] && tried(s.id) && curLevel(s.id) < 2; }).map(idOf));
+    });
+    function atLevel(lo, hi) { return all.filter(function (x) { var l = curLevel(x); return l >= lo && l <= hi && tried(x) && readyFor(x, sg); }); }
+    return found(oldest(atLevel(0, 1)), 1) || found(oldest(atLevel(2, 2)), 2) || found(oldest(atLevel(3, 4)), 3);
   };
   M.todayPlan = function (limit) {
     limit = limit || 5;
@@ -1567,9 +1672,21 @@ window.KOREN = window.KOREN || {};
     // 2) следващото умение по активния път (МОН или учебник)
     var np = null;
     // Доклад 8, т. 3: при избран клас — само умения от този клас (без прескачане към 5. или 9. клас).
-    if (sg && !subj) gradeSubs.some(function (sid) { np = safe(function () { return M.nextOnPath(sid, sg, true); }, null); return !!np; });
-    else if (sg && subj) np = safe(function () { return M.nextOnPath(subj, sg, true); }, null);
-    else np = safe(function () { return M.nextOnPath(subj); }, null);
+    if (sg) {
+      // М-34: две умения от класа, вторият е запасен, ако първото е току-що упражняваното.
+      for (var nk = 0, want = subj; nk < 2; nk++) {
+        var nf = want ? M.nextForGrade(sg, seen, want) : null;
+        if (!nf || nf.stage > 2) nf = M.nextForGrade(sg, seen) || nf;
+        if (!nf) break;
+        seen[nf.skillId] = 1;
+        var nt = "„" + plain((subjectById(nf.subject) || {}).name || "") + "“", low = gradeNum((skillById(nf.skillId) || {}).grade) < sg;
+        plan.push(nf.stage === 3 ? { skillId: nf.skillId, kind: "review", why: "Упражнявал си го най-отдавна. Припомни си го." } : { skillId: nf.skillId, kind: "path", why:
+          low ? "Нужно е за " + gradeLabel(sg) + ", а още не е сигурно. Оправи го и продължаваш нататък." :
+          nf.stage ? "Започнал си го. Още малко и го владееш." :
+          nf.ready ? "Следващото по " + nt + ", " + gradeLabel(sg) + ". Предпоставките са готови – сега е най-лесно да надградиш." :
+          "Следващото по " + nt + ", " + gradeLabel(sg) + ". Ползва неща от по-долен клас. Ако е трудно, направи теста за ниво." });
+      }
+    } else np = safe(function () { return M.nextOnPath(subj); }, null);
     if (np && !seen[np.skillId]) {
       seen[np.skillId] = 1;
       plan.push({ skillId: np.skillId, kind: "path", why: "Следващото по пътя „" + np.pathTitle + "“, " + gradeLabel(np.grade) + ". Предпоставките са готови — сега е най-лесно да надградиш." });
@@ -1632,7 +1749,7 @@ window.KOREN = window.KOREN || {};
     // Ред: първо умения от избрания клас (пътят и до още едно ново от класа), после препитване и преговор.
     var j = 0;
     if (sg) {
-      var lead = plan.filter(function (x) { return x.kind === "path"; }), rest = plan.filter(function (x) { return x.kind !== "path"; });
+      var lead = plan.filter(function (x) { return x.kind === "path" || x.kind === "review"; }), rest = plan.filter(function (x) { return x.kind === "placement"; });
       while (lead.length < 2 && j < news.length) {
         var nx = news[j++], sk2 = skillById(nx.skillId);
         if (nx && !seen[nx.skillId] && sk2 && gradeNum(sk2.grade) === sg) { seen[nx.skillId] = 1; lead.push(nx); }
@@ -2820,6 +2937,7 @@ window.KOREN = window.KOREN || {};
       (Array.isArray(x.history) ? x.history.slice(-50) : []).forEach(function (hh) {
         if (hh && hh.dk === 1 && hh.correct === false) dk++;
         if (!hh || typeof hh !== "object" || !(+hh.ms > 0)) return;
+        if (hh.dk === 1) return;                               // У-33: „Не знам“ е честен отговор, не налучкване
         timed++; if (hh.correct === false && +hh.ms < 4000) fast++;
       });
       skills[id] = { level: lv, attempts: att, correct: cor, lastPracticed: lp, nextReview: nr, inferred: inf, unbacked: unb, dontKnow: dk };

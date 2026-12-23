@@ -1218,26 +1218,11 @@ window.KOREN = window.KOREN || {};
 
     var mine = studentGrade(), small = !!(mine && mine <= 2);
     // „Продължи оттук“: последно упражняваното незавършено умение (не повтаря „План за днес“).
-    var last = null, lastT = 0;
-    (safe(function () { return e.getSkills({}); }, []) || []).forEach(function (sk) {
-      var id = typeof sk === "string" ? sk : sk.id;
-      var st = skillState(id);
-      var t = st.lastPracticed ? +new Date(st.lastPracticed) : 0;
-      if (t > lastT && (st.level | 0) < 4) { lastT = t; last = id; }
-    });
-    // Последното умение е заключено: продължаваме от пропуска под него (доклад 04, т. 4).
-    var lastFor = null;
-    if (last && !safe(function () { return e.isUnlocked(last); }, true)) {
-      var lg = gapNear(last);
-      if (lg) { lastFor = last; last = lg; }
-    }
-    var plan = (K.mentor && typeof K.mentor.todayPlan === "function") ? (safe(function () { return K.mentor.todayPlan(5); }, []) || []) : [];
-    plan = plan.filter(function (p) {
-      if (p && p.kind === "placement") return subjectOf(p.subject) && /^#\/placement/.test(String(p.href || ""));
-      return p && p.kind !== "retest" && p.skillId && p.skillId !== last && safe(function () { return e.getSkill(p.skillId); });
-    }).slice(0, 5);
+    // Изборът е в mentor.js (homeNext), за да се проверява и без браузър – вж. М-34 в engine-selftest.js.
+    var hn = K.mentor && K.mentor.homeNext ? safe(function () { return K.mentor.homeNext(gapNear); }, null) || {} : {};
+    var last = hn.last || null, lastFor = hn.lastFor || null, goal = hn.goal || null;
     // М-18: един голям бутон. Без клас и без напредък първо питаме за класа с големи цифри.
-    var goal = K.mentor && K.mentor.homeGoal ? safe(function () { return K.mentor.homeGoal(last, plan); }, null) : last ? { id: last, cont: true } : null;
+    var plan = (hn.plan || []).filter(function (p) { return p.kind !== "placement" || subjectOf(p.subject); });
     var goId = goal && goal.id, goSk = goId && e.getSkill(goId);
     var moved = !!(last && goal && goal.id !== last);   // М-26: последното вече е „Владее“ – бутонът води напред
     var fresh = !mine && !last;
@@ -3372,6 +3357,11 @@ window.KOREN = window.KOREN || {};
           t.appendChild(sp);
         }
         fb.appendChild(t);
+        if (ok && res && res.loose) {   // М-35: само член или предлог разлика
+          var fl = document.createElement("p"); fl.style.margin = "6px 0 0"; fl.setAttribute("data-loose", "");
+          fl.textContent = "Пълният отговор е: " + String(res.expected).replace(/[.\s]+$/, "") + ".";
+          fb.appendChild(fl);
+        }
         if (!ok && !final) {
           var msg = mentorMessage(ans);
           if (msg) {
@@ -3549,6 +3539,8 @@ window.KOREN = window.KOREN || {};
       }
 
       function invalidText(r) {
+        if (r && r.sos === "112") return "112 е верният номер при опасност. Тук питаме за телефона за деца.";
+        if (r && r.sos) return "116 111 е верният номер на телефона за деца. Тук питаме за номера при опасност.";
         if (r && r.latin) return "Пишеш с латински букви. Смени клавиатурата на български и напиши отговора пак.";
         if (r && r.thousands) return "Напиши числото без точка и запетая в него. Например 1200 или 1 200.";
         if (r && r.noUnit) return "Напиши само числото – без думи след него.";
@@ -3707,7 +3699,14 @@ window.KOREN = window.KOREN || {};
   }
   function holdToasts(on) { var g = K.game; if (g && typeof g.hold === "function") safe(function () { g.hold(on); }); }
   // Следващото умение след успех (Г-21): същият предмет, същият или най-близкият клас – вж. engine.nextAfter.
-  function nextAfter(sk) {
+  // М-34: в 1.–4. клас предметите се редуват – същият избор като големия бутон на „Начало“. skip: други умения, които да прескочи.
+  function nextAfter(sk, skip) {
+    var g = studentGrade(), no = {};
+    if (g && g <= 4 && +sk.grade === g && K.mentor && K.mentor.nextForGrade) {
+      [sk].concat(skip || []).forEach(function (s) { no[s.id] = 1; });
+      var r = safe(function () { return K.mentor.nextForGrade(g, no); }, null);
+      if (r && r.stage < 3 && canPractice(r.skillId)) return getSkill(r.skillId);
+    }
     var f = api("nextAfter"), id = f ? safe(function () { return f(sk.id); }, null) : null;
     return id && canPractice(id) ? getSkill(id) : null;
   }
@@ -3736,7 +3735,7 @@ window.KOREN = window.KOREN || {};
       html += '<ul class="change-list">' + changes.map(function (c) {
         var sk = safe(function () { return e.getSkill(c.skillId); });
         return '<li><span class="ch-title">' + (sk ? skillLink(c.skillId) : esc(c.skillId)) + "</span>" +
-          lvlPill(c.oldLevel) + '<span class="arrow" aria-label="става">→</span>' + lvlPill(c.newLevel) +
+          lvlPill(c.oldLevel) + '<span class="arrow" aria-hidden="true">→</span><span class="sr-only"> става </span>' + lvlPill(c.newLevel) +
           "</li>";
       }).join("") + "</ul>";
     } else {
@@ -3800,8 +3799,14 @@ window.KOREN = window.KOREN || {};
       fwdMain = lvNow >= 3 || !!res.remembered;
       var toQuiz = (lvNow === 3 && !rose || res.remembered) && rsk.unitId;
       if (toQuiz) fwd += '<a class="btn btn-primary" href="#/quiz/' + encodeURIComponent(rsk.unitId) + '">Тест на раздела</a>';
-      if (nx) fwd += '<a class="btn ' + (fwdMain && !toQuiz ? "btn-primary" : "btn-secondary") + '" href="#/' + (small ? "practice" : "skill") + "/" + encodeURIComponent(nx.id) + '">Следващо: ' + esc(nx.title) + "</a>";
+      if (nx) fwd += '<a data-next class="btn ' + (fwdMain && !toQuiz ? "btn-primary" : "btn-secondary") + '" href="#/' + (small ? "practice" : "skill") + "/" + encodeURIComponent(nx.id) + '">Следващо: ' + esc(nx.title) + "</a>";
       fwdMain = fwdMain && !!fwd;
+    }
+    // М-37: и след тест на раздел без грешка главният бутон води напред.
+    if (meta.kind === "quiz" && total && correct === total && !hinted) {
+      var us = safe(function () { return e.getSkills({ unitId: meta.arg }); }, []) || [];
+      var nq = us.length ? nextAfter(us[us.length - 1], us) : null;
+      if (nq) { fwd = '<a data-next class="btn btn-primary" href="#/' + (small ? "practice" : "skill") + "/" + encodeURIComponent(nq.id) + '">Следващо: ' + esc(nq.title) + "</a>"; fwdMain = true; }
     }
     html += '<div class="practice-actions">' + fwd + '<button type="button" class="btn ' + (gap || fwdMain ? "btn-secondary" : "btn-primary") + '" data-again>Още веднъж</button>' +
       '<a class="btn btn-secondary" href="' + esc(meta.back) + '">' + (meta.kind === "practice" ? "Към урока" : "Назад") + "</a>" +
@@ -3869,7 +3874,7 @@ window.KOREN = window.KOREN || {};
 
     function li(c) {
       return '<li><span class="ch-title">' + skillLink(c.skillId) + "</span>" +
-        (c.oldLevel != null ? lvlPill(c.oldLevel) + '<span class="arrow" aria-label="става">→</span>' : "") + lvlPill(c.newLevel) + "</li>";
+        (c.oldLevel != null ? lvlPill(c.oldLevel) + '<span class="arrow" aria-hidden="true">→</span><span class="sr-only"> става </span>' : "") + lvlPill(c.newLevel) + "</li>";
     }
     var html = '<div class="practice"><div class="card result-hero pop"><h1 class="page-title">Готово!</h1>' +
       '<p class="muted">' + esc(meta.title) + (meta.subtitle ? ": " + esc(meta.subtitle) : "") + " · " + correct + "/" + total + " верни</p>" +
@@ -4396,7 +4401,7 @@ window.KOREN = window.KOREN || {};
               '<button type="button" class="btn btn-ghost btn-small" data-pf="cancel">Откажи</button></span></form></li>';
           }
           if (mode.del === x.id) {
-            return '<li class="pf-row pf-del" role="group" aria-labelledby="pf-dq"><p id="pf-dq"><b>Да изтрия ли профила „' + nm + '“?</b> Целият му напредък ще се изтрие от това устройство' + (K.classroom && K.classroom.linkOf && K.classroom.linkOf(x.id) ? " и от „Клас онлайн“" : "") + '. Не може да се върне.</p>' +
+            return '<li class="pf-row pf-del" role="group" aria-labelledby="pf-dq"><p id="pf-dq"><b>Да изтрия ли профила „' + nm + '“?</b> Целият му напредък ще се изтрие от това устройство' + (K.classroom && K.classroom.hasCopy && K.classroom.hasCopy(x.id) ? " и от „Клас онлайн“" : "") + '. Не може да се върне.</p>' +
               '<span class="row"><button type="button" class="btn btn-danger btn-small" data-pf="del-yes" data-id="' + esc(x.id) + '">Изтрий профила</button>' +
               '<button type="button" class="btn btn-ghost btn-small" data-pf="cancel">Откажи</button></span></li>';
           }
@@ -4946,6 +4951,7 @@ window.KOREN = window.KOREN || {};
         "<li>Изборът ти за статистиката.</li>" +
         "<li>„Моята седмица“ (резюме за родител) се смята в браузъра. Тръгва само ако ти го копираш, споделиш или разпечаташ.</li>" +
         (classOnline ? "<li>Ако си в „Клас онлайн“: кодът на класа, номерът ти и знак за достъп (не ПИН-ът). Ако си учител: ключовете на твоите класове.</li>" +
+          "<li>Ако си излязъл от клас, без да изтриеш данните си там: същото за този клас, за да можеш да ги изтриеш и по-късно.</li>" +
           "<li>Ако си поискал изтриване от „Клас онлайн“, а сървърът не е отговорил: кодът на класа, номерът ти и знакът за достъп, докато изтриването успее.</li>" : "") +
         "<li>Бутонът „Прочети“ ползва гласа на браузъра. Ако на устройството няма български глас, някои браузъри (напр. Chrome) ползват мрежов глас на Google и изпращат текста на задачата към него.</li>" +
         "<li>Ключът за ментора и разговорът с него се пазят само в отворения раздел (sessionStorage). Изтриват се, когато го затвориш, или по-рано – с „Изтрий разговора“ и „Забрави ключа“.</li></ul>" +
@@ -4960,7 +4966,7 @@ window.KOREN = window.KOREN || {};
         "<li><b>Колко време</b>: до 31 август (края на учебната година). По-рано, ако учителят изтрие класа или ти натиснеш „Изтрий данните ми от класа“. " +
           (classGoogle ? "Изтритите файлове остават в кошчето на Google до 30 дни.</li>" : "Резервните копия изчезват до 14 дни след това.</li>") +
         "<li><b>Ако си под 14 години</b>: попитай родител, преди да въведеш кода.</li></ul>" +
-        "<p>Основание: твоето съгласие (под 14 години – на родителя). Оттегляш го с „Изтрий данните ми от класа“: данните се трият от сървъра. „Излез от класа“ само спира изпращането; изпратеното остава до 31 август, ако не го изтриеш.</p>") : "") +
+        "<p>Основание: твоето съгласие (под 14 години – на родителя). Оттегляш го с „Изтрий данните ми от класа“: данните се трият от сървъра. „Излез от класа“ само спира изпращането; изпратеното остава до 31 август, ако не го изтриеш. Бутонът за изтриване стои в „Моят напредък“ и след като излезеш.</p>") : "") +
       sec("Статистика за посещенията", "<p>Ако натиснеш „Приемам“, Google Analytics брои посещенията. Google слага бисквитки и получава адреса на страницата, вида на устройството и приблизително местоположение. Не изпращаме име, отговори или напредък.</p>" +
         "<p>Основание: твоето съгласие. Без него „Корен“ не зарежда Google Analytics. Можеш да го оттеглиш с бутона „Статистика за посещенията“ най-долу на страницата.</p>" +
         "<p><b>Внимание:</b> някои 3D преживявания се отварят на друга страница на ОбР и показват видео от YouTube. Видеото не се зарежда само. YouTube (Google) може да получи данни, след като пуснеш видеото.</p>" +
@@ -4979,14 +4985,14 @@ window.KOREN = window.KOREN || {};
         "<li>Останалото в „Корен“ работи без съгласие. Данните за него остават в браузъра.</li></ul>") +
       sec("Твоите права", "<ul>" +
         "<li><b>Да видиш и изтеглиш данните си</b>: „Моят напредък“ → „Изтегли напредъка“.</li>" +
-        "<li><b>Да изтриеш данните си</b>: „Моят напредък“ → „Изтрий моите данни“. Изтрива всичко от браузъра, вкл. избора за статистиката" + (classOnline ? " и данните ти в „Клас онлайн“. Ако сървърът не отговори, казваме ти го и опитваме пак, когато отвориш „Корен“" : "") + ".</li>" +
+        "<li><b>Да изтриеш данните си</b>: „Моят напредък“ → „Изтрий моите данни“. Изтрива всичко от браузъра, вкл. избора за статистиката" + (classOnline ? " и данните ти в „Клас онлайн“ (и в клас, от който вече си излязъл). Ако сървърът не отговори, казваме ти го и опитваме пак, когато отвориш „Корен“" : "") + ".</li>" +
         "<li><b>Да оттеглиш съгласие</b>: „Статистика за посещенията“ най-долу на страницата и „Забрави ключа“ в ментора.</li>" +
         "<li><b>Да се оплачеш</b>: пиши ни. Можеш да подадеш жалба и до " + ext("https://www.cpdp.bg/", "Комисията за защита на личните данни") + ".</li></ul>") +
       sec("Колко време се пазят", "<ul>" +
         "<li>Данните в браузъра: докато ги изтриеш ти или браузърът.</li>" +
         "<li>Статистиката в Google Analytics: до 2 месеца.</li>" +
         "<li>Разговорът с ментора: до затваряне на раздела. При европейския модел доставчикът не го пази.</li></ul>") +
-      '<p class="small muted">Последна промяна: 23 декември 2026 г. (описахме данните в „Клас онлайн“, запазените изпити и как се трие разговорът с ментора). Ако променим тази страница, ще го отбележим тук.</p>';
+      '<p class="small muted">Последна промяна: 23 декември 2026 г. (описахме данните в „Клас онлайн“, вкл. след излизане от клас, запазените изпити и как се трие разговорът с ментора). Ако променим тази страница, ще го отбележим тук.</p>';
   }
 
   // Общият брой точки на целия изпит по официалния ключ (поле officialMaxPoints в data/exams.js).
@@ -5494,6 +5500,7 @@ window.KOREN = window.KOREN || {};
   // А-26: изречението за напредъка долу на страницата е вярно и когато ученикът е в „Клас онлайн“.
   function whereNote() {
     var C = K.classroom, t = C && C.whereText ? safe(function () { return C.whereText(); }, "") : "";
+    if (K.mentor && K.mentor.classWaitDone) safe(function () { K.mentor.classWaitDone(); });   // А-33
     if (t) document.querySelectorAll("[data-where]").forEach(function (el) { if (el.textContent !== t) el.textContent = t; });
   }
 
