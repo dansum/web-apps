@@ -403,6 +403,9 @@ window.KOREN = window.KOREN || {};
   var INLINE_TAGS = { B:1, I:1, U:1, EM:1, STRONG:1, BR:1, SUB:1, SUP:1, CODE:1 };
   var DROP_TAGS = { SCRIPT:1, STYLE:1, IFRAME:1, OBJECT:1, EMBED:1, TEMPLATE:1, NOSCRIPT:1, SVG:1, MATH:1, LINK:1, META:1 };
 
+  // „1 035“ не бива да се чупи на два реда: интервалът между групите цифри става нечупещ се.
+  function nbsp(t) { return t.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00A0"); }
+
   // Връща DocumentFragment само с разрешени тагове и без атрибути (освен colspan/rowspan с числа).
   function sanitize(html, allowed) {
     allowed = allowed || LESSON_TAGS;
@@ -411,7 +414,7 @@ window.KOREN = window.KOREN || {};
     var out = document.createDocumentFragment();
     (function walk(src, dst) {
       for (var n = src.firstChild; n; n = n.nextSibling) {
-        if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); continue; }
+        if (n.nodeType === 3) { dst.appendChild(document.createTextNode(nbsp(n.nodeValue))); continue; }
         if (n.nodeType !== 1) continue;
         var tag = n.tagName.toUpperCase();
         if (DROP_TAGS[tag]) continue;

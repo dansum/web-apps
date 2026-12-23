@@ -1344,7 +1344,7 @@ window.KOREN = window.KOREN || {};
   }
   function bareText(p) { return normalizeText(p).replace(/[^а-яa-z0-9<>=+−\-·:?…]+/gi, " ").trim(); }
   function twins(a, b) {
-    if (a.fig || b.fig) return false;
+    if (a.fig || b.fig) return !!(a.fig && b.fig) && a.fig.svg === b.fig.svg && normalizeText(a.prompt) === normalizeText(b.prompt);   // една и съща картинка с един и същ въпрос
     var x = bareText(a.prompt), y = bareText(b.prompt);
     if (Math.min(x.length, y.length) < 10 || (x.indexOf(y) !== 0 && y.indexOf(x) !== 0)) return false;
     return answerText(a) === answerText(b);

@@ -211,8 +211,8 @@
   });
 
   gen("math.g1.money", "mathFigMoney", function (rng) {
-    var sets = [[1, 2], [2, 2], [1, 1, 2], [5, 1], [5, 2], [5, 1, 1], [5, 2, 1], [5, 2, 2], [5, 5], [10, 1], [10, 2], [10, 5], [10, 2, 2], [10, 5, 1], [10, 5, 2], [10, 5, 2, 1], [5, 5, 2], [10, 10], [2, 2, 2]];
-    var m = pick(rng, sets), n = m.reduce(function (a, b) { return a + b; }, 0), x = 0, s = "";
+    var sets = [[1, 2], [2, 2], [1, 1, 2], [1, 2, 2], [2, 2, 2], [1, 1, 1], [1, 2, 2, 2], [5, 1], [5, 2], [5, 1, 1], [5, 2, 1], [5, 2, 2], [5, 5], [5, 1, 1, 1], [5, 2, 1, 1], [2, 2, 2, 2]];   // сборът е до 10
+    var m = pick(rng, sets), n = m.reduce(function (a, b) { return a + b; }, 0), x = 3, s = "";
     m.forEach(function (v) {
       if (v >= 5) { s += rect(x, 18, 92, 50, "ln f-sky-soft", 3) + T(x + 46, 48, v + " евро", "t-b t-m"); x += 100; }
       else { s += circ(x + 28, 43, 27, "ln-acc f-acc-soft") + T(x + 28, 41, v, "t-b t-m") + T(x + 28, 56, "евро", "t-s t-m"); x += 64; }

@@ -47,6 +47,7 @@
   --red: #B3261E;
   --red-soft: #FDEEEE;
   --red-line: #E8A6A1;
+  --brown: #8B5E3C;         /* само в картинки: планина на карта */
   --violet: #7A4DB0;        /* само в картинки: лакмус */
   --raspberry: #C2185B;     /* само в картинки: фенолфталеин */
   --green-line: #8FD19A;
@@ -1155,7 +1156,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 /* ---------- v0.6.13: картинки и схеми в уроците (data/figures-*.js) ----------
    SVG-тата ползват само тези класове (без цветове в самия SVG):
    линии  .ln (основна) .ln-thin .ln-acc .ln-sky .ln-grn .ln-red .ln-dash; дебелина .w1 .w3 .w4 .w5; .no-stroke
-   пълнеж .f-navy .f-sky .f-sky-soft .f-grn .f-grn-soft .f-teal .f-acc .f-acc-soft .f-red-soft .f-red .f-violet .f-raspberry .f-bg .f-white .f-text .f-line
+   пълнеж .f-navy .f-sky .f-sky-soft .f-grn .f-grn-soft .f-teal .f-acc .f-acc-soft .f-red-soft .f-red .f-brown .f-violet .f-raspberry .f-bg .f-white .f-text .f-line
    текст  .t (обикновен) .t-s (малък) .t-b (удебелен, тъмносин) .t-m (центриран) .t-e (подравнен вдясно) .t-acc .t-grn .t-sky */
 .lesson-fig { margin: 0 0 16px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .lesson-fig .fig-svg svg { display: block; width: 100%; max-width: 520px; height: auto; max-height: 420px; margin: 0 auto; }
@@ -1186,6 +1187,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .lesson-fig .f-acc-soft { fill: var(--accent-soft); }
 .lesson-fig .f-red-soft { fill: var(--red-soft); }
 .lesson-fig .f-red { fill: var(--red); }
+.lesson-fig .f-brown { fill: var(--brown); }
 .lesson-fig .f-violet { fill: var(--violet); }
 .lesson-fig .f-raspberry { fill: var(--raspberry); }
 .lesson-fig .f-bg { fill: var(--bg); }
