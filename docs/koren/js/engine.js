@@ -1582,6 +1582,20 @@ window.KOREN = window.KOREN || {};
     return [+m[1], +m[2]];
   }
 
+  // Г-24: верният отговор се показва с толкова знаци, колкото иска задачата („с точност до десети“ → 3,1, а не 3,0822).
+  // Само ако закръгленото число само е верен отговор (в допуска). Без изрично искане – както е в ключа.
+  function shownNumber(ex, a) {
+    var p = String(ex.prompt || ""), k = /до\s+хилядни/i.test(p) ? 3 : /до\s+стотни/i.test(p) ? 2 : /до\s+десети/i.test(p) ? 1 : /до\s+(цяло|цели|единици)/i.test(p) ? 0 : -1;
+    if (k < 0) return a;
+    var m = Math.pow(10, k), sg = a < 0 ? -1 : 1, v = Math.abs(a) * m, r = sg * Math.round(v + 1e-7) / m;
+    // Точно на средата (0,6335) ключът може вече да е закръглен: 140/221 = 0,63348… → 0,633. Тогава важи числото от обяснението.
+    if (Math.abs(v - Math.floor(v) - 0.5) < 1e-6) {
+      var has = function (x) { return (" " + String(ex.explanation || "").replace(/<[^>]+>/g, "") + " ").search(new RegExp("[^\\d,]" + formatNumber(Math.abs(x)) + "(?![\\d]|,\\d)")) >= 0; };
+      var lo = sg * Math.floor(v) / m;
+      if (!has(r)) { if (has(lo)) r = lo; else return a; }
+    }
+    return Math.abs(r - a) <= (typeof ex.tolerance === "number" ? ex.tolerance : 0) + 1e-9 ? r : a;
+  }
   function checkAnswer(ex, ua) {
     if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
     var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false;
@@ -1603,7 +1617,7 @@ window.KOREN = window.KOREN || {};
       }
       case "number": {
         var nAns = (Array.isArray(ex.answer) ? ex.answer : [ex.answer]).filter(function (a) { return typeof a === "number" && isFinite(a); });
-        expected = (nAns.length ? formatNumber(nAns[0]) : "") + (ex.unit ? (/^[°′″]/.test(ex.unit) ? "" : " ") + ex.unit : "");
+        expected = (nAns.length ? formatNumber(shownNumber(ex, nAns[0])) : "") + (ex.unit ? (/^[°′″]/.test(ex.unit) ? "" : " ") + ex.unit : "");
         var parts = splitUnit(ua);
         var v = parseNumber(parts.num);
         var tol = typeof ex.tolerance === "number" ? ex.tolerance : 1e-9;
@@ -2023,7 +2037,22 @@ window.KOREN = window.KOREN || {};
     var d0 = dayStart(now());
     return (Array.isArray(s.history) ? s.history : []).some(function (h) { return isObj(h) && h.correct === true && !h.hint && h.t < d0; });
   }
-  function provenBy(s, guess) { return guess <= MIX_MAX_GUESS || otherDayEvidence(s); }
+  // Г-23: познати задачи с избор са доказателство само ако целият тест не прилича на налучкване:
+  // поне SURE_TEST.min отговорени задачи и поне SURE_TEST.ok от тях верни. „Не знам“ и верните с подсказка не се броят –
+  // ученикът честно е казал, че не знае. (Най-дългият отговор познава около половината, знаещият – почти всички.)
+  var SURE_TEST = { min: 4, ok: 0.8 };
+  function testStats(session) {
+    var n = 0, good = 0, open = {};
+    session.answers.forEach(function (a, i) {
+      var it = session.items[i]; if (!it || a.empty || a.correct && a.usedHint) return;
+      n++; if (!a.correct) return;
+      good++; if (guessProb(it.exercise) <= 0.05) open[a.skillId] = 1;   // отворен отговор – не се познава
+    });
+    return { good: good, few: n < SURE_TEST.min, clean: n > 0 && good / n >= SURE_TEST.ok, strong: n >= SURE_TEST.min && good / n >= SURE_TEST.ok, open: open };
+  }
+  function provenBy(s, guess, cs, id) {
+    return guess <= MIX_MAX_GUESS && (!cs || cs.few || cs.strong || !!cs.open[id]) || otherDayEvidence(s);
+  }
 
   // Приключва сесията: прилага правилата за нивата. Идемпотентна.
   function finishSession(session) {
@@ -2052,6 +2081,9 @@ window.KOREN = window.KOREN || {};
     // Г-03: тест на раздел или предизвикателство с под 40 % верни – колкото при налучкване.
     var goodAll = session.answers.filter(function (a) { return a.correct && !a.usedHint; }).length;
     var lowScore = (kind === "quiz" || kind === "challenge") && (session.items || []).length > 0 && goodAll / session.items.length < LOW_SCORE;
+    // Г-23: същият праг и в теста за ниво. Който честно е натискал „Не знам“, а отговорените са му верни, не е под прага.
+    var cs = testStats(session);
+    if (placement) lowScore = goodAll / Math.max(1, session.items.length) < LOW_SCORE && !cs.clean;
     var remembered = null;                                    // Г-20: всичко е вярно, но с вече видени отговори
     var held = 0;                                             // верни умения, чието ниво не се вдигна (още не е доказано)
     var oldLevels = {};                                       // за result.unlocked
@@ -2082,15 +2114,18 @@ window.KOREN = window.KOREN || {};
           // Р1-В1: налучкването не доказва лесно. Доказва се („Владее“), само ако общият шанс за налучкване е малък
           // (напр. две задачи с 4 избора или задача с число), или при „Сигурен съм“ на всички задачи – до sureMaxGuess.
           // Задача, видяна в тест до 24 ч., и „Не съм сигурен“ не доказват. Иначе: „Запознат“.
+          // Г-23: иска се и отворен отговор за умението, или чист тест като цяло (testStats),
+          // а в съвсем кратък тест – верен отговор и в друг ден. При под 40 % верни само отворените отговори вдигат ниво.
           var gp = gch[id] == null ? 1 : gch[id], allSure = p.sure === p.total;
-          var why = rep[id] ? "repeat" : p.unsure ? "unsure" : gp <= PLACEMENT.maxGuess + 1e-9 || (allSure && gp <= PLACEMENT.sureMaxGuess + 1e-9) ? "" : "guess";
+          var solid = !!cs.open[id] || cs.strong || cs.few && otherDayEvidence(s);
+          var why = rep[id] ? "repeat" : p.unsure ? "unsure" : lowScore && !cs.open[id] ? "low" : solid && gp <= PLACEMENT.maxGuess + 1e-9 || (solid && allSure && gp <= PLACEMENT.sureMaxGuess + 1e-9) ? "" : "guess";
           if (!why) {
             lv = Math.max(old, 3);
             if (lv > old) plc.raised.push({ skillId: id, oldLevel: old, newLevel: lv });
           } else {
-            lv = Math.max(old, 2);
+            lv = Math.max(old, why === "low" ? 1 : 2);
             if (old < 3) plc.unproven.push({ skillId: id, oldLevel: old, newLevel: lv, why: why });
-            if (lv > old) scheduleSuccess(s);
+            if (lv > old && lv >= 2) scheduleSuccess(s);
           }
         } else {
           lv = Math.max(old, 1);
@@ -2118,7 +2153,7 @@ window.KOREN = window.KOREN || {};
         lv = old >= 3 ? 4 : old === 2 ? 3 : 2;
         // Г-03: една позната задача с избор не доказва умението, а тест с под 40 % верни не вдига нива.
         if (lowScore) lv = old;
-        else if (lv > old && lv >= 3 && !provenBy(s, gch[id] == null ? 1 : gch[id])) { lv = old; held++; }
+        else if (lv > old && lv >= 3 && !provenBy(s, gch[id] == null ? 1 : gch[id], cs, id)) { lv = old; held++; }
         if (lv === old && old < 1) lv = 1;
         if (lv >= 2) scheduleSuccess(s);
       } else {
@@ -2205,8 +2240,8 @@ window.KOREN = window.KOREN || {};
     }
     if (placement) {
       session.result.placement = plc;
-      if (plc.unproven.length) session.result.placementNote = "Някои умения са верни, но още не са доказани: задачите им лесно се налучкват или вече си ги виждал. " +
-        "Те са „" + LEVELS[2].name + "“. Докажи ги с упражнение или с „Знам го“ в следващ тест.";
+      if (plc.unproven.length && !lowScore) session.result.placementNote = "Някои умения са верни, но още не са доказани: задачите им лесно се налучкват или вече си ги виждал. " +
+        "Те са „" + LEVELS[2].name + "“. Докажи ги с упражнение. А в теста, ако не знаеш, натисни „Не знам“, вместо да налучкваш – така верните ти отговори доказват повече.";
       session.result.inferred = plc.inferred.map(function (c) { return c.skillId; });
     }
     if (kind === "retest" || kind === "review") session.result.retest = rt;

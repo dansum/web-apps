@@ -961,8 +961,10 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   answerAll(E8, E8.startPractice("math.b.three", 7, { seed: 3 }), "right");
   ok(!E8.startPractice("math.b.three", 7).noPoints, "умение с генератор: повторът е с точки");
   // доказано в тест за ниво, а предпоставката сгрешена → пак е отключено
+  var pr8 = E8.startPractice("math.a.two", 7, { seed: 3 }); E8.submitAnswer(pr8, rightAns(pr8.items[0].exercise), {}); now8 += DAY;   // Г-23: кратък тест иска и верен отговор в друг ден
   var pl = E8.startPlacement({ subject: "math", grade: 5 }, { seed: 4 });
-  answerAll(E8, pl, function (i) { return pl.items[i].skillId !== "math.a.one"; }, SURE);
+  while (pl.index < pl.items.length) { var it8 = pl.items[pl.index]; E8.submitAnswer(pl, it8.skillId === "math.a.one" ? "" : rightAns(it8.exercise), SURE); }   // „Не знам“ (Г-23)
+  E8.finishSession(pl);
   ok(E8.getSkillState("math.a.two").level >= 3 && E8.getSkillState("math.a.one").level < 2, "тест за ниво: math.a.two доказано, math.a.one не");
   ok(E8.isUnlocked("math.a.two"), "доказано умение е отключено, дори предпоставката да е под „Запознат“");
   // строг внос: файл от „Мой учебник“ и произволен обект се отказват и не трият напредъка
@@ -1874,6 +1876,69 @@ later.push(function () {
     });
   });
   ok(n > 1500 && !bad.length, "Г-21: след " + n + " умения следващото е в същия предмет и клас (или в най-близкия); грешни: " + bad.slice(0, 3).join("; "));
+})();
+
+// ---- Рояк 3, Г-23: тест за ниво – налучкващ и знаещ ученик ----
+(function () {
+  console.log("Рояк 3: тест за ниво – налучкване срещу знание (Г-23)");
+  // а) малък измислен клас: 10 умения само с избор (верният е най-дълъг в половината задачи) и 1 с отворен отговор
+  function boot() {
+    var x = makeCtx(fakeStorage(false)), sk = [], i;
+    function ex(s, j) { var a = (s + j) % 2 ? 1 : 0; return { type: "choice", prompt: "У" + s + " з" + j, choices: ["най-дългият отговор", "а" + j, "б" + j, "в" + j], answer: a, hints: ["1", "2"], explanation: "Защото е така." }; }
+    x.K.registerUnits([{ id: "math.t23", subject: "math", title: "Т", grade: 11, order: 1 }]);
+    for (i = 0; i < 10; i++) sk.push({ id: "math.t23.c" + i, subject: "math", unitId: "math.t23", grade: 11, order: i + 1, title: "С" + i, prereqs: [], exercises: [0, 1].map(ex.bind(null, i)) });
+    sk.push({ id: "math.t23.open", subject: "math", unitId: "math.t23", grade: 11, order: 20, title: "О", prereqs: [], exercises: [1, 2].map(function (n) { return { type: "number", prompt: n + " + 1", answer: n + 1, hints: ["1", "2"], explanation: "Събираме." }; }) });
+    x.K.registerSkills(sk); x.E._setNow(function () { return t0; }); x.E.init(); return x.E;
+  }
+  function run(E, f) {
+    var s = E.startPlacement({ unitId: "math.t23" }, { seed: 7 });
+    while (s.index < s.items.length) { var it = s.items[s.index]; E.submitAnswer(s, f(it, +it.skillId.slice(-1)), { timeMs: 9000, confidence: 3 }); }
+    var r = E.finishSession(s), n = [0, 0, 0, 0, 0]; s.skillIds.forEach(function (id) { n[E.getSkillState(id).level]++; }); return { r: r, n: n, E: E };
+  }
+  function know(e) { return e.type === "multi" ? e.answer.slice() : e.type === "choice" ? e.answer : String(Array.isArray(e.answer) ? e.answer[0] : e.answer); }
+  function R(it) { return know(it.exercise); }
+  function W(it) { return it.exercise.type === "choice" ? (it.exercise.answer + 1) % it.exercise.choices.length : 99; }
+  var full = run(boot(), R); eq(full.n[3], 11, "Г-23: знаещият доказва всичките 11 умения");
+  var half = run(boot(), function (it, i) { return i < 7 ? R(it) : W(it); });       // 14 верни от 22: 64 %
+  eq([half.n[3], half.n[2]], [0, 7], "Г-23: 64 % верни само с избор и „Знам го“ навсякъде → „Запознат“, не „Владее“");
+  var low = run(boot(), function (it, i) { return i < 4 ? R(it) : W(it); });         // 8 от 22: 36 %
+  eq([low.n[3], low.n[2], low.r.lowScore, low.r.placement.inferred.length], [0, 0, true, 0], "Г-23: под 40 % верни нищо не се вдига");
+  var honest = run(boot(), function (it, i) { return i < 4 ? R(it) : ""; });         // същите 8 от 22, но с „Не знам“
+  eq([honest.n[3], !!honest.r.lowScore], [4, false], "Г-23: същият резултат с „Не знам“ → 4 доказани умения");
+  var open = run(boot(), function (it, i) { return i < 2 || it.skillId === "math.t23.open" ? R(it) : W(it); });
+  eq([open.E.getSkillState("math.t23.open").level, open.n[3]], [3, 1], "Г-23: отвореният отговор доказва и при слаб тест");
+  // б) истинските данни: „винаги най-дългият отговор“ срещу знаещ ученик, във всеки клас на всеки предмет
+  var ctx = { localStorage: fakeStorage(false), console: { log: function () {}, warn: function () {}, error: function () {} }, Math: Math, JSON: JSON, Date: Date };
+  ctx.window = ctx; vm.createContext(ctx);
+  ["js/registry.js", "js/engine.js"].concat(fs.readdirSync(path.join(ROOT, "data")).filter(function (f) { return /\.js$/.test(f) && f !== "catalog.js"; }).sort().map(function (f) { return "data/" + f; }))
+    .forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f }); });
+  var E = ctx.KOREN.engine, scopes = {}; E.init();
+  E.getSkills().forEach(function (s) { if (E.isPracticable(s.id)) scopes[s.subject + "|" + s.grade] = { subject: s.subject, grade: s.grade }; });
+  function rate(f) {
+    var up = 0, all = 0;
+    Object.keys(scopes).forEach(function (k, i) {
+      E.resetProgress(); var s = E.startPlacement(scopes[k], { seed: 100 + i });
+      while (s.index < s.items.length) E.submitAnswer(s, f(s.items[s.index].exercise), { timeMs: 9000, confidence: 3 });
+      var p = E.finishSession(s).placement; up += p.raised.length; all += p.tested.length;
+    });
+    return 100 * up / all;
+  }
+  var g = rate(function (e) { if (e.type !== "choice") return ""; var b = 0; e.choices.forEach(function (c, i) { if (String(c).length > String(e.choices[b]).length) b = i; }); return b; });
+  var k = rate(know);
+  ok(g < 1.5, "Г-23: „най-дългият отговор“ доказва под 1,5 % от уменията (получи " + g.toFixed(1) + " %)");
+  ok(k > 99, "Г-23: знаещият доказва всичко (получи " + k.toFixed(1) + " %)");
+})();
+
+// ---- Рояк 3, Г-24: показаният верен отговор е в исканата точност ----
+(function () {
+  console.log("Рояк 3: точност на показания отговор (Г-24)");
+  var x = makeCtx(fakeStorage(false)), E = x.E; E.init();
+  function e(p, a, tol) { return E.checkAnswer({ type: "number", prompt: p, answer: a, tolerance: tol }, "999").expected; }
+  eq([e("Намери медианата с точност до десети.", 3.0822, 0.06), e("Дисперсията (до стотни)?", 4.3333, 0.01), e("cos α (дроб или десетично число до хилядни)", -0.92308, 0.001), e("Закръгли до цяло число.", 6.7, 0.5)],
+    ["3,1", "4,33", "-0,923", "7"], "Г-24: закръглено както иска задачата");
+  eq([e("Намери медианата.", 3.0822, 0.06), e("До десети?", 3.0822, 0.001), e("до стотни", 2.5, 0.01)], ["3,0822", "3,0822", "2,5"], "Г-24: без искане и извън допуска – както е в ключа; без излишни нули");
+  eq([["≈ −0,633.", -0.6335], ["Средно 2,125 ≈ 2,13.", 2.125, "стотни"], ["−140/221", -0.6335]].map(function (r) { return E.checkAnswer({ type: "number", prompt: "до " + (r[2] || "хилядни"), answer: r[1], tolerance: 0.01, explanation: r[0] }, "9").expected; }),
+    ["-0,633", "2,13", "-0,6335"], "Г-24: на средата не закръгляме втори път вече закръглен ключ");
 })();
 
 // ---- Рояк 3, Г-20: упражнение без грешка с вече видян отговор ----
