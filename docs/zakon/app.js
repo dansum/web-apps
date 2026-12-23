@@ -458,9 +458,10 @@ const ABBR = { 'kodeks-1986-dv026-kt': 'КТ', 'kodeks-1999-dv110-65242': 'КС�
   'kodeks-2005-dv105-1225': 'ДОПК', 'kodeks-2009-dv047-22498': 'СК', 'kodeks-2014-dv019-82965': 'ИК', 'kodeks-2011-dv009-10005': 'ИК', 'kodeks-2015-dv102-15535': 'КЗ', 'kodeks-2005-dv103-1172': 'КЗ', 'kodeks-2005-dv042-292': 'КМЧП',
   'kodeks-1970-dv055-ktk': 'КТК', 'zakon-1991-dv048-tz': 'ТЗ', 'zakon-1950-dv275-zzd': 'ЗЗД', 'zakon-1949-dv022-zn': 'ЗН', 'zakon-2006-dv063-zdvds': 'ЗДДС', 'zakon-2001-dv001-zut': 'ЗУТ', 'zakon-1997-dv117-zmdt': 'ЗМДТ',
   'zakon-1998-dv070-zzo': 'ЗЗО', 'zakon-1999-dv020-zdp': 'ЗДвП', 'zakon-2000-dv055-zdoi': 'ЗДОИ', 'zakon-2002-dv001-zzld': 'ЗЗЛД', 'zakon-2015-dv079-15077': 'ЗПУО', 'zakon-1995-dv112-zvo': 'ЗВО', 'zakon-2000-dv048-zzd': 'ЗЗДет',
-  'zakon-2000-dv081-zyulnts': 'ЗЮЛНЦ', 'zakon-2006-dv095-2858': 'ЗДДФЛ', 'zakon-2005-dv099-1115': 'ЗЗП', konstitutsiya: 'КРБ' };
+  'zakon-2000-dv081-zyulnts': 'ЗЮЛНЦ', 'zakon-2006-dv095-2858': 'ЗДДФЛ', 'zakon-2005-dv099-1115': 'ЗЗП', 'zakon-1998-dv093-zbldzidbg': 'ЗБЛД', 'zakon-1999-dv067-zgr': 'ЗГР', 'zakon-1998-dv136-zbg': 'ЗБГ',
+  'zakon-2003-dv086-zzdzidbg': 'ЗЗДискр', 'zakon-2005-dv027-zzdnzidbgsg': 'ЗЗДН', 'zakon-1999-dv068-zpoo': 'ЗПОО', konstitutsiya: 'КРБ' };
 /* "училище" also finds "училищното" */
-const stem = w => w.length > 5 ? w.replace(/(ите|ата|ят|та|то|[аяоеиът])$/, '') : w;
+const stem = w => w.length > 4 ? w.replace(/(ите|ата|ят|та|то|[аяоеиът])$/, '') : w;
 /* every word of the search is in the name, or the search is the short name */
 function hit(a) {
   const q = S.q.trim().toLowerCase(), t = a.title.toLowerCase();
