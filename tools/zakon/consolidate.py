@@ -1852,7 +1852,7 @@ def build_hist(a, lex, anchors_only_latest=False):
             notes[k] = nn
         return out, notes
     # --- instructions per event
-    is_zid = lambda t: gen in t and re.match(r'^Закон за (изменение|допълнение|изменение и допълнение)', t)
+    is_zid = lambda t: B.own_zid(t, gen)
     ev_ops, ev_glob, ev_parsed = [], [], []
     ev_rules = {}
     stats = {'ops': 0, 'unparsed': 0}

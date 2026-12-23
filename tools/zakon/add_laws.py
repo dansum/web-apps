@@ -107,8 +107,7 @@ def refresh(lex, data):
                 have[x['dv']].update(date=x['date'] or have[x['dv']].get('date'))
             else:
                 e = {**x, 'touched': notes.get(x['dv'], [])}
-                if int(x['dv'].split('/')[1]) >= 2003:
-                    B.read_event(e, a['gen'], a['path'], issues)
+                B.read_event(e, a['gen'], a['path'], issues)
                 a['amend'].append(e)
                 print('  ново', it['slug'], x['dv'], (e.get('by') or {}).get('title', '-')[:60])
         a['amend'].sort(key=lambda e: order(e['dv']))
@@ -116,14 +115,14 @@ def refresh(lex, data):
             e['date'] = e.get('date') or known.get(e['dv'])
         for e in a['amend']:
             if not e.get('by'):
-                if not krb and int(e['dv'].split('/')[1]) >= 2003 and e['what'] != 'обн.':
+                if not krb and e['what'] != 'обн.':
                     B.read_event(e, a['gen'], a['path'], issues)
                     if e.get('by'):
                         print('  намерен акт', it['slug'], e['dv'], e['by']['title'][:60])
                 continue
             got = []
             for by in [e['by']] + e.get('also', []):
-                whole = bool(a['gen'] in by['title'] and re.match(r'^Закон за (изменение|допълнение)', by['title']))
+                whole = B.own_zid(by['title'], a['gen'])
                 ex = B.excerpt_for(B.amender_text(by['path']), a['gen'], whole)
                 if ex:
                     got.append((by, ex))
@@ -155,14 +154,14 @@ def refresh(lex, data):
                     e['also'] = by[1:]
                 a['amend'].append(e)
                 print('  по-ново от текста', it['slug'], dv, by[0]['title'][:70])
-            # issues that at least two later laws list, but neither the notes nor the official line have
+            # issues that at least two later laws (and a fifth of all: a misprint is copied too) list, but neither the notes nor the official line have
             n_c = {}
             for x in fnd:
                 for dv in cited(a['gen'], [x]):
                     n_c[dv] = n_c.get(dv, 0) + 1
-            dvs = {e['dv'] for e in a['amend']}
-            for dv, c in n_c.items():
-                if c > 1 and dv not in dvs and order(born) < order(dv) < order(a['amend'][-1]['dv']):
+            dvs, last = {e['dv'] for e in a['amend']}, max(order(e['dv']) for e in a['amend'])
+            for dv, c in sorted(n_c.items(), key=lambda x: order(x[0])):
+                if c > 1 and c >= .2 * sum(order(x[0]) > order(dv) for x in fnd) and dv not in dvs and order(born) < order(dv) < last:
                     a['amend'].append({'what': 'изм.', 'dv': dv, 'date': known.get(dv), 'touched': [], 'cited': 1,
                                        'sum': why_missing(a['gen'], dv, fnd, issues)})
                     print('  само цитирано', it['slug'], dv, c)
