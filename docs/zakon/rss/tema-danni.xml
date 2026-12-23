@@ -6,7 +6,7 @@
   <atom:link href="https://dansum.github.io/web-apps/zakon/rss/tema-danni.xml" rel="self" type="application/rss+xml"/>
   <description>Защита на личните данни и достъп до обществена информация.</description>
   <language>bg</language>
-  <lastBuildDate>Wed, 23 Dec 2026 21:37:26 +0000</lastBuildDate>
+  <lastBuildDate>Wed, 23 Dec 2026 22:31:42 +0000</lastBuildDate>
   <item>
     <title>Закон за защита на личните данни: Заплати на членовете на комисията (ДВ, бр. 69/2026)</title>
     <link>https://dansum.github.io/web-apps/zakon/#zakon-2002-dv001-zzld/!izm@69-2026</link>
@@ -334,14 +334,14 @@
     <link>https://dansum.github.io/web-apps/zakon/#zakon-2000-dv055-zdoi/!izm@45-2002</link>
     <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#zakon-2000-dv055-zdoi/!izm@45-2002</guid>
     <pubDate>Tue, 30 Apr 2002 12:00:00 +0000</pubDate>
-    <description>Засегнати според бележките в текста: чл. 7, чл. 9, чл. 13, чл. 37, чл. 41. Засегнати: чл. 7, чл. 9, чл. 13, чл. 37, чл. 41. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
+    <description>Сменени думи в чл. 7, 9, 13, 37, 41. Например в чл. 7 „представлява“ става „е класифицирана информация, представляваща“. Засегнати: чл. 7, чл. 9, чл. 13, чл. 37, чл. 41. В сила от 04.05.2002 (3 дни след обнародването). Изменящ акт: Закон за защита на класифицираната информация. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
   </item>
   <item>
     <title>Закон за достъп до обществена информация: Обществена информация и определения (ДВ, бр. 1/2002)</title>
     <link>https://dansum.github.io/web-apps/zakon/#zakon-2000-dv055-zdoi/!izm@1-2002</link>
     <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#zakon-2000-dv055-zdoi/!izm@1-2002</guid>
     <pubDate>Fri, 04 Jan 2002 12:00:00 +0000</pubDate>
-    <description>Засегнати според бележките в текста: чл. 2, § 1. Засегнати: чл. 2. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
+    <description>Сменени думи в чл. 2. Например в чл. 2 „лична информация“ става „лични данни“. Засегнати: чл. 2. В сила от 01.01.2002. Изменящ акт: Закон за защита на личните данни. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
   </item>
 </channel>
 </rss>

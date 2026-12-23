@@ -96,7 +96,7 @@ def from_force(act, known_from):
 
 def find(gen, lo, hi, issues):
     """[(ДВ, [(act, excerpt)])]: the acts that amend `gen` in the issues between lo and hi."""
-    par = re.compile(r'^§\s*\d+[а-я]?\.\s*(?:\([^)]*\)\s*)?(?:В|Във)\s+(?:(?:чл|ал|т|§)[^"„“\n]{0,90}?\s(?:от|на)\s+)?' + re.escape(gen) + r'\s*(?:\(|се\s|,|чл\.|ал\.)', re.M)
+    par = re.compile(r'^§\s*\d+[а-я]?\.\s*(?:\([^)]*\)\s*)?(?:В|Във)\s+(?:(?:чл|ал|т|§)[^"„“\n]{0,90}?\s(?:от|на)\s+)?' + B.name_rx(gen) + r'\s*(?:\(|се\s|,|чл\.|ал\.)', re.M)
     out = []
     for dv in sorted(issues, key=order):
         if not order(lo) < order(dv) or hi and not order(dv) < order(hi):
@@ -106,8 +106,8 @@ def find(gen, lo, hi, issues):
             tx = B.amender_text(a['path'])
             if not B.names_act(tx, gen):
                 continue
-            zid = bool(gen in a['title'] and re.match(r'^Закон за (изменение|допълнение)', a['title']))
-            if not zid and not par.search(tx) and gen in tx:
+            zid = B.own_zid(a['title'], gen)
+            if not zid and not par.search(tx) and B.named(tx, gen):
                 continue
             ex = B.excerpt_for(tx, gen, zid)
             if ex and ex not in seen:  # the record keeps some acts twice
@@ -124,7 +124,7 @@ def cited(gen, found):
     out = set()
     for _, got in found:
         for _, ex, _ in got:
-            m = re.search(re.escape(gen) + r'\s*\((обн[^()]*(?:\([^()]*\)[^()]*)*)\)', ex)
+            m = re.search(B.name_rx(gen) + r'\s*\((обн[^()]*(?:\([^()]*\)[^()]*)*)\)', ex)
             for x in re.finditer(r'бр\.\s*([\d, и]+?)\s*от\s*(?:\d{1,2}\.\d{1,2}\.)?(\d{4})', m.group(1) if m else ''):
                 out |= {f'{int(n)}/{x.group(2)}' for n in re.findall(r'\d+', x.group(1))}
     return out
@@ -139,7 +139,7 @@ def why_missing(gen, dv, found, issues):
                 return (f'Решение № {m.group(1)} на Конституционния съд от {m.group(2)} г. Текстът му не е намерен в източника. '
                         'Затова не е отразено в текста.')
     for a in issues.get(dv, []):
-        if re.search(r'В Закона за (?:изменение|допълнение|изменение и допълнение) на ' + re.escape(gen), B.amender_text(a['path'])):
+        if re.search(r'В Закона за (?:изменение|допълнение|изменение и допълнение) на ' + B.name_rx(gen), B.amender_text(a['path'])):
             return 'Променени са преходните разпоредби на по-ранен изменящ закон, а не самият акт.'
     return 'Посочено е в по-късен изменящ закон. Самото изменение не е намерено в източника и не е отразено в текста.'
 

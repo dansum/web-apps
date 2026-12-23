@@ -6,7 +6,7 @@
   <atom:link href="https://dansum.github.io/web-apps/zakon/rss/kodeks-2005-dv105-1225.xml" rel="self" type="application/rss+xml"/>
   <description>Изменения на Данъчно-осигурителен процесуален кодекс според „Държавен вестник“.</description>
   <language>bg</language>
-  <lastBuildDate>Wed, 23 Dec 2026 21:37:25 +0000</lastBuildDate>
+  <lastBuildDate>Wed, 23 Dec 2026 22:31:41 +0000</lastBuildDate>
   <item>
     <title>Данъчно-осигурителен процесуален кодекс: Обмен на данни за криптоактиви (ДВ, бр. 85/2026)</title>
     <link>https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@85-2026</link>
@@ -211,6 +211,13 @@
     <description>Изменени в чл. 213. Засегнати: чл. 213. В сила от 09.04.2020. За някои части датата е друга. Изменящ акт: Закон за изменение и допълнение на Закона за мерките и действията по време на извънредното положение, обявено с решение на Народното събрание от 13 март 2020 г.. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
   </item>
   <item>
+    <title>Данъчно-осигурителен процесуален кодекс: изменение (ДВ, бр. 28/2020)</title>
+    <link>https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@28-2020</link>
+    <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@28-2020</guid>
+    <pubDate>Tue, 24 Mar 2020 12:00:00 +0000</pubDate>
+    <description>Посочено е в по-късен изменящ закон. Самото изменение не е намерено в източника и не е отразено в текста.</description>
+  </item>
+  <item>
     <title>Данъчно-осигурителен процесуален кодекс: Данни за дълговете на ведомствата (ДВ, бр. 18/2020)</title>
     <link>https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@18-2020</link>
     <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@18-2020</guid>
@@ -349,13 +356,6 @@
     <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@62-2016</guid>
     <pubDate>Tue, 09 Aug 2016 12:00:00 +0000</pubDate>
     <description>Добавени текстове в чл. 74. Засегнати: чл. 74. В сила от 09.08.2016. За някои части датата е друга. Изменящ акт: Закон за изменение и допълнение на Закона за съдебната власт. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
-  </item>
-  <item>
-    <title>Данъчно-осигурителен процесуален кодекс: „Мита“ вместо „митни сборове“ (ДВ, бр. 58/2016)</title>
-    <link>https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@58-2016</link>
-    <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@58-2016</guid>
-    <pubDate>Tue, 26 Jul 2016 12:00:00 +0000</pubDate>
-    <description>Сменени думи навсякъде в текста. Например „митни сборове“ става „мита“. Засегнати: чл. 162, чл. 143б, чл. 269а, чл. 269д. В сила от 30.07.2016 (3 дни след обнародването). Изменящ акт: Закон за изменение и допълнение на Закона за митниците. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
   </item>
 </channel>
 </rss>

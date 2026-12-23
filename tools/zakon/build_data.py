@@ -114,7 +114,9 @@ def local_text(path):
     for n in os.listdir(d):
         if n.endswith('.md'):
             fs[n] = open(os.path.join(d, n), encoding='utf-8').read()
-    return fs['full-text.md'] if 'full-text.md' in fs else per_article_text(fs)
+    if 'full-text.md' not in fs:
+        return per_article_text(fs)
+    return re.sub(r'(?m)^Чл\.\n(\d+[а-я]?)\.\n', r'Чл. \1. ', fs['full-text.md'])  # the number on a line of its own
 
 
 # ---------------------------------------------------------------- splitting
@@ -428,7 +430,28 @@ def other_act(block, gen):
     """A § of an amending act that changes some other act: "§ 13. В Административнопроцесуалния кодекс (обн., ..."."""
     m = re.match(r'^\s*§\s*\d+[а-я]?\.\s*(?:В|Във)\s+(?!чл\.|§|ал\.|т\.|глава|раздел|наименованието|заглавието|'
                  r'допълнителн|преходн|заключителн|приложение|целия|текста)(.{0,400})', block, re.S)
-    return bool(m and re.search(r'\((?:обн|ДВ)', m.group(1)[:400]) and gen not in m.group(1)[:250])
+    return bool(m and re.search(r'\((?:обн|ДВ)', m.group(1)[:400]) and not named(m.group(1)[:250], gen))
+
+
+# earlier names of the acts and names that the amending acts use by mistake
+ALIAS = {
+    'Закона за българските лични документи': ['Закона за българските документи за самоличност'],
+    'Закона за защита от домашното насилие': ['Закона за защита срещу домашното насилие'],
+    'Закона за защита от дискриминация': ['Закона за защита срещу дискриминацията', 'Закона за защита срещу дискриминация', 'Закона за защита от дискриминацията'],
+}
+
+
+def name_rx(gen):
+    return '(?:' + '|'.join(re.escape(g) for g in [gen] + ALIAS.get(gen, [])) + ')'
+
+
+def named(text, gen):
+    return any(g in text for g in [gen] + ALIAS.get(gen, []))
+
+
+def own_zid(title, gen):
+    """An act for the amendment of the act `gen` ("Законо за" is a misprint in the source)."""
+    return bool(named(title, gen) and re.match(r'^Законо? за (изменение|допълнение)', title))
 
 
 BORN = {}  # {name of the act: its first issue}: an instruction can also name the act by "(обн., ДВ, бр. 42 от 2005 г."
@@ -444,7 +467,7 @@ def named_by_issue(block, gen):
 
 
 def names_act(text, gen):
-    return gen in text or gen in BORN and any(named_by_issue(b, gen) for b in re.findall(r'(?m)^§[^\n]*', text))
+    return named(text, gen) or gen in BORN and any(named_by_issue(b, gen) for b in re.findall(r'(?m)^§[^\n]*', text))
 
 
 def excerpt_for(text, gen, whole):
@@ -456,8 +479,8 @@ def excerpt_for(text, gen, whole):
         blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + cut[0])
         return '\n'.join(b.strip('\n') for b in blocks if not other_act(b, gen)).strip()
     blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + text)
-    rx = re.compile(r'(?:^|\s)[Вв]ъ?\s+' + re.escape(gen) + r'(?:\s|\s*\(|,)')
-    r2 = re.compile(r'^§\s*\d+[а-я]?\.\s*В\s+(?:чл|ал|т|§)[^"„“\n]{0,90}?\s(?:от|на)\s+' + re.escape(gen) + r'(?:\s|\s*\(|,)')
+    rx = re.compile(r'(?:^|\s)[Вв]ъ?\s+' + name_rx(gen) + r'(?:\s|\s*\(|,)')
+    r2 = re.compile(r'^§\s*\d+[а-я]?\.\s*В\s+(?:чл|ал|т|§)[^"„“\n]{0,90}?\s(?:от|на)\s+' + name_rx(gen) + r'(?:\s|\s*\(|,)')
     # the name must be in the instruction itself, not in the quoted new text of another act
     unquoted = lambda t: t.count('"') % 2 == 0 and len(re.findall('[„“”]', t)) % 2 == 0
     keep = [b.strip() for b in blocks if r2.search(b.strip()) or named_by_issue(b, gen) or any(unquoted(b[:m.start()]) for m in rx.finditer(b[:1500]))]
@@ -606,7 +629,7 @@ def constitution_units(text, key):
 
 def read_event(rec, gen, path, issues):
     """Fills by/also/ops/ex/sum of the amendment `rec` from the acts in its issue."""
-    is_zid = lambda a: gen in a['title'] and re.match(r'^Закон за (изменение|допълнение|изменение и допълнение)', a['title'])
+    is_zid = lambda a: own_zid(a['title'], gen)
     # every act in this issue that changes the act: its own amending act and the transitional and final
     # provisions of other acts ("§ 11. В Кодекса за ... се правят следните изменения")
     found, seen = [], set()
