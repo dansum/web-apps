@@ -2760,16 +2760,22 @@ window.KOREN = window.KOREN || {};
     "history.g10.ww2": "history", "history.g10.bulgaria-ww2": "history", "history.g10.totalitarian": "history",
     "history.g10.socialist-bulgaria": "history", "history.g8.colonial": "history",
     "history.revival.april-uprising": "history", "society.g4.april-uprising": "history",
-    "philosophy.g8.mental-health": "care", "it.g4.help": "care", "chemistry.society.drugs": "care", "bulgarian.g7.work-nerazdelni": "loss", "bulgarian.g12.georg-henih": "loss",
+    "philosophy.g8.mental-health": "care", "it.g4.help": "care", "chemistry.society.drugs": "care", "bulgarian.g7.work-nerazdelni": "loss", "bulgarian.g7.work-edna-balgarka": "loss", "bulgarian.g12.georg-henih": "loss",
     "bulgarian.g11.kradetsat-na-praskovi": "care", "bulgarian.g11.zhelezniyat-svetilnik": "care",
     "nature.g4.harmful-habits": "care", "biology.g8.risk": "care"
+  };
+  // "loss" – в творбата има самоубийство. А-30: validate-content.js пада, ако урок го споменава, а умението не е в SENSITIVE.
+  var LOSS_TEXT = {
+    "bulgarian.g12.georg-henih": "В тази повест се говори и за самоубийство. То е трагедия, а не изход.",
+    "bulgarian.g7.work-nerazdelni": "В тази балада има самоубийство. Смъртта на героите е трагедия, а не изход.",
+    "bulgarian.g7.work-edna-balgarka": "В този разказ има самоубийство. Смъртта на момъка е трагедия, а не изход."
   };
   function sensitiveNote(id) {
     var kind = SENSITIVE.hasOwnProperty(id) ? SENSITIVE[id] : "";
     if (!kind) return "";
     var line = '<a href="tel:116111"><b>116 111</b></a>';
     var body = kind === "loss"
-      ? "<p>" + (id === "bulgarian.g12.georg-henih" ? "В тази повест се говори и за самоубийство. То е трагедия, а не изход." : "В тази балада има самоубийство. Смъртта на героите е трагедия, а не изход.") + " В живота винаги има помощ, дори когато ти се струва, че няма.</p>" +
+      ? "<p>" + (LOSS_TEXT[id] || "В тази творба има самоубийство. То е трагедия, а не изход.") + " В живота винаги има помощ, дори когато ти се струва, че няма.</p>" +
         "<p>Ако ти е тежко или се тревожиш за приятел, говори с възрастен, на когото имаш доверие. Можеш и да се обадиш на Националната телефонна линия за деца: " + line + ". Безплатно е.</p>"
       : kind === "history"
       ? "<p>Темата е тежка: става дума за страданието и смъртта на много хора. Изкуственият интелект може да сгреши дата, число или име. " +

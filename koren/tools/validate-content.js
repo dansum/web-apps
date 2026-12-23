@@ -507,6 +507,22 @@ var extraSummary = null;
       if (rev && !/^\W*със или без/.test(t.slice(rev.index))) err(id, "предлог: „" + t.slice(rev.index, rev.index + 25) + "“ → „в“/„с“");
     });
   });
+  // А-30: урок или задача, в които се говори за самоубийство, иска предупреждение и насока за помощ (SENSITIVE в js/ui.js).
+  // Търсим думите без HTML; „жертва живота си“ и „слага край на робството“ не са това. Генераторите не се проверяват.
+  var SUI = new RegExp("самоуби|самоубий|уби[а-я]*[^.!?]{0,30}себе си|себе си[^.!?]{0,15}уби|кра[йя] на живота (?:си|ѝ|му)|посяг[а-я]* на живота си|отне(?:ма|л)?[а-я]* (?:сам[а-я]* )?живота си" +
+    "|(?:пробожда|пробод|прониз|обес|застрел|удав|отров|хвърл)[а-я]* се (?:сам|от|в |под|с )|(?<![а-я])се (?:пробожда|пробод|прониз|обесва|обеси|застрел|удав|отрови|самоуби)[а-я]*" +
+    "|хвърл[а-я]* се (?:от|под)|изпи(?:ва)? отрова|не намира сили да живее|не иска да живее|избира смъртта", "i");
+  var uiFile = path.join(ROOT, "js/ui.js"), uiSrc = fs.readFileSync(fs.existsSync(uiFile) ? uiFile : path.join(__dirname, "../../docs/koren/js/ui.js"), "utf8"), sens = (/var SENSITIVE = \{([\s\S]*?)\n  \};/.exec(uiSrc) || [])[1] || "";
+  if (!sens) err("ui.js", "не намирам SENSITIVE (А-30)");
+  function suiHit(t) { return SUI.exec(String(t).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")); }
+  ["Бунтовникът го убива, а после убива и себе си.", "сам е сложил край на живота си", "Героят се самоубива.", "Момата хвърля се от скалата.", "Хемон се пробожда с меча си.", "изпива отрова"]
+    .forEach(function (t) { if (!suiHit(t)) err("А-30", "правилото за самоубийство не лови: " + t); });
+  Object.keys(skillIds).forEach(function (id) {
+    var s = skillIds[id], bits = [s.title, s.summary].concat((s.lesson || []).map(function (l) { return l.html; }));
+    (s.exercises || []).forEach(function (x) { bits = bits.concat([x.prompt, x.explanation], x.hints || [], x.choices || []); });
+    var m = null; bits.some(function (t) { m = typeof t === "string" ? suiHit(t) : null; return m; });
+    if (m && sens.indexOf('"' + id + '":') < 0) err(id, "говори за самоубийство („" + m[0] + "“), а няма предупреждение – добави умението в SENSITIVE (js/ui.js)");
+  });
   // А-07: бележката „Още липсва“ в клончето трябва да е вярна – творба от нея да не е вече в уменията.
   var bgText = Object.keys(skillIds).filter(function (id) { return skillIds[id].subject === "bulgarian"; }).map(function (id) { return JSON.stringify(skillIds[id]); }).join("\n");
   // „Отделни уроци за …“ (А-25): творбата може да се споменава, но да няма свое умение в класовете на клончето.
