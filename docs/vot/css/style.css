@@ -1,48 +1,68 @@
-/* Твоята партия — тема и подредба */
+/* Политически цели и избори — тема и подредба */
 
+@font-face { font-family: 'Lato'; src: url('../fonts/lato-regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('../fonts/lato-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+/* Цветовете са от логото и сайта на „Образование без раници“.
+   --accent е цветът на партията: сменя се от играча и не се ползва за текст. */
 :root {
-  --accent: #e0663a;
-  --bg: #12151d;
-  --bg-soft: #1a1f2b;
-  --card: #1e2430;
-  --line: #2c3444;
-  --text: #eef1f6;
-  --muted: #9aa4b8;
-  --up: #4ec98a;
-  --down: #e8746c;
-  --plot: #161b25;
-  --btn-text: #12151d;
-  --text-soft: #d3d9e5;   /* дългите текстове: новината, фактът, изводите */
+  color-scheme: dark;
+  --accent: #FA961E;
+  --bg: #071C45;
+  --bg-soft: #13366F;
+  --card: #0A2A66;
+  --line: #34548F;
+  --text: #FFFFFF;
+  --muted: #C0CCE2;
+  --heading: #FFFFFF;
+  --strong: #FA961E;
+  --on-strong: #0A2A66;
+  --link: #5FE0C0;
+  --btn: #267A34;
+  --btn-text: #FFFFFF;
+  --up: #5FE0C0;
+  --down: #FFAAA3;
+  --plot: #071C45;
+  --text-soft: #E6ECF7;   /* дългите текстове: новината, фактът, изводите */
+  --shade: rgba(0, 0, 0, .55);
   --radius: 16px;
 }
 
 /* Светлата тема сменя само тези стойности — останалото важи и за двете. */
 :root[data-theme="light"] {
-  --bg: #f3f5f9;
-  --bg-soft: #e8ecf3;
-  --card: #ffffff;
-  --line: #d3dae6;
-  --text: #1a2030;
-  --muted: #5d6880;
-  --up: #1f9c62;
-  --down: #c8443c;
-  --plot: #f7f9fc;
-  --btn-text: #ffffff;
-  --text-soft: #2f3852;
+  color-scheme: light;
+  --bg: #F7F7F7;
+  --bg-soft: #F7F7F7;
+  --card: #FFFFFF;
+  --line: #E6E6E6;
+  --text: #333333;
+  --muted: #666666;
+  --heading: #0A2A66;
+  --strong: #0A2A66;
+  --on-strong: #FFFFFF;
+  --link: #0B7A60;
+  --up: #267A34;
+  --down: #B3372B;
+  --plot: #F7F7F7;
+  --text-soft: #333333;
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", Arial, sans-serif;
+  font-family: "Lato", "Segoe UI", system-ui, -apple-system, "Noto Sans", Arial, sans-serif;
   line-height: 1.55;
   -webkit-text-size-adjust: 100%;
 }
 
-h1, h2, h3, h4 { line-height: 1.25; margin: 0 0 .6rem; }
+h1, h2, h3, h4 { line-height: 1.25; margin: 0 0 .6rem; color: var(--heading); }
+a { color: var(--link); }
+button, input { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--strong); outline-offset: 2px; }
 h1 { font-size: 1.85rem; }
 h2 { font-size: 1.4rem; }
 p { margin: 0 0 1rem; }
@@ -57,24 +77,29 @@ p { margin: 0 0 1rem; }
   border-bottom: 1px solid var(--line);
 }
 .brand { font-weight: 700; letter-spacing: .2px; }
+/* На телефон, докато се играе, остава само знакът: името не се побира до бутоните. */
+@media (max-width: 620px) {
+  .topbar:has(#statsBtn:not([hidden])) .brand-name { display: none; }
+}
 .icon-btn {
   background: var(--bg-soft); color: var(--text);
   border: 1px solid var(--line); border-radius: 10px;
-  width: 36px; height: 36px; font-size: 1.1rem; cursor: pointer;
+  width: 44px; height: 44px; flex: none; font-size: 1.1rem; cursor: pointer;
 }
 .icon-btn:hover { border-color: var(--accent); }
 .text-btn {
   background: var(--bg-soft); color: var(--text); border: 1px solid var(--line);
-  border-radius: 10px; padding: .35rem .7rem; font-size: .88rem; cursor: pointer; white-space: nowrap;
+  border-radius: 10px; padding: .35rem .7rem; min-height: 44px; min-width: 44px; font-size: .88rem; cursor: pointer; white-space: nowrap;
 }
+@media (max-width: 420px) { .stats-word { display: none; } }
 .text-btn:hover { border-color: var(--accent); }
 .topbar-right { margin-left: auto; display: flex; gap: .5rem; align-items: center; }
-.topbar-right + .turn-badge, .turn-badge + .topbar-right { margin-left: .5rem; }
-.turn-badge {
-  margin-left: auto; background: var(--bg-soft); border: 1px solid var(--line);
-  border-radius: 999px; padding: .25rem .8rem; font-size: .9rem; color: var(--muted);
-}
-.turn-badge span { color: var(--accent); font-weight: 700; }
+.progress { margin-bottom: .8rem; scroll-margin-top: 76px; }
+.progress-text { margin: 0 0 .35rem; font-weight: 700; color: var(--strong); }
+.progress-bar { display: flex; gap: 4px; }
+.progress-bar i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); }
+.progress-bar .done { background: var(--strong); }
+.progress-bar .now { background: var(--card); box-shadow: inset 0 0 0 2px var(--strong); }
 
 main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-area-inset-left)) 3rem; }
 
@@ -90,11 +115,11 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 .intro-card span { font-size: 1.6rem; }
 .intro-card h3 { font-size: 1rem; margin: .4rem 0 .3rem; }
 .intro-card p { margin: 0; color: var(--muted); font-size: .92rem; }
-.best-line { color: var(--accent); font-weight: 600; }
+.best-line { color: var(--strong); font-weight: 600; }
 .fineprint { color: var(--muted); font-size: .85rem; margin-top: 1rem; }
 
 .big-btn {
-  background: var(--accent); color: var(--btn-text); font-weight: 700; font-size: 1.05rem;
+  background: var(--btn); color: var(--btn-text); font-weight: 700; font-size: 1.05rem;
   border: 0; border-radius: 12px; padding: .8rem 1.4rem; cursor: pointer;
 }
 .big-btn:hover { filter: brightness(1.08); }
@@ -132,7 +157,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 .cause-icon { font-size: 1.5rem; }
 .cause-body { display: block; }
 .cause-body em { display: block; color: var(--muted); font-style: normal; font-size: .9rem; margin: .15rem 0 .35rem; }
-.cause-bonus { font-size: .85rem; color: var(--accent); }
+.cause-bonus { font-size: .85rem; color: var(--strong); }
 
 /* ---------- играта ---------- */
 .play-wrap { display: grid; gap: 1.2rem; grid-template-columns: 1fr; }
@@ -144,7 +169,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 }
 .news-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
 .tag {
-  background: var(--accent); color: var(--btn-text); font-weight: 700; font-size: .75rem;
+  background: var(--strong); color: var(--on-strong); font-weight: 700; font-size: .75rem;
   text-transform: uppercase; letter-spacing: .5px; border-radius: 999px; padding: .2rem .7rem;
 }
 .news-emoji { font-size: 1.8rem; }
@@ -165,11 +190,11 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 .option-weak { opacity: .65; }
 .option i { color: var(--muted); font-style: normal; }
 
-.outcome-card h3 { color: var(--accent); }
+.outcome-card h3 { color: var(--strong); }
 .deltas { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
 .delta { font-size: .85rem; border-radius: 999px; padding: .2rem .7rem; border: 1px solid var(--line); }
-.delta.up { color: var(--up); border-color: rgba(78, 201, 138, .45); background: rgba(78, 201, 138, .09); }
-.delta.down { color: var(--down); border-color: rgba(232, 116, 108, .45); background: rgba(232, 116, 108, .09); }
+.delta.up { color: var(--up); border-color: currentColor; }
+.delta.down { color: var(--down); border-color: currentColor; }
 .delta.flat { color: var(--muted); }
 .fact {
   background: var(--bg-soft); border-left: 3px solid var(--accent);
@@ -190,9 +215,9 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 .meter-top { display: flex; justify-content: space-between; font-size: .9rem; gap: .5rem; }
 .meter-top b { font-variant-numeric: tabular-nums; }
 .wt { color: var(--muted); font-style: normal; font-size: .78rem; }
-.bar { height: 8px; background: var(--bg-soft); border-radius: 99px; overflow: hidden; margin-top: .25rem; }
+.bar { display: block; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: .25rem; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .45s ease; }
-.trust-meter .bar i { background: linear-gradient(90deg, #4ec98a, #9fe0c0); }
+.trust-meter .bar i { background: var(--up); }
 .poll { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
 .poll-note { color: var(--muted); font-size: .82rem; margin: .3rem 0 0; }
 
@@ -205,7 +230,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 }
 .res-row.mine { border-color: var(--accent); background: var(--bg-soft); }
 .res-row i { font-style: normal; color: var(--muted); }
-.res-bar { background: var(--bg); border-radius: 99px; height: 10px; overflow: hidden; }
+.res-bar { background: var(--line); border-radius: 99px; height: 10px; overflow: hidden; }
 .res-bar i { display: block; height: 100%; border-radius: 99px; }
 .res-num, .res-seats { font-variant-numeric: tabular-nums; font-size: .9rem; white-space: nowrap; }
 .res-seats { color: var(--muted); }
@@ -218,7 +243,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
   background: var(--card); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 1.1rem; margin-top: 1.2rem;
 }
-.ending h3 { color: var(--accent); font-size: 1.3rem; }
+.ending h3 { color: var(--strong); font-size: 1.3rem; }
 .learned { background: var(--bg-soft); border-radius: 12px; padding: .8rem 1rem; margin: 1rem 0; }
 .learned h4 { margin: 0 0 .4rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
 .learned ul { margin: 0; padding-left: 1.1rem; color: var(--text-soft); }
@@ -252,10 +277,10 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 /* ---------- истинските истории ---------- */
 .tag-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .real-badge {
-  border: 1px solid var(--accent); color: var(--accent); border-radius: 999px;
+  border: 1px solid var(--strong); color: var(--strong); border-radius: 999px;
   padding: .15rem .65rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .4px; font-weight: 700;
 }
-.real-mark { color: var(--accent); font-style: normal; font-size: .78rem; }
+.real-mark { color: var(--strong); font-style: normal; font-size: .78rem; }
 .delta.axis { color: var(--muted); }
 
 /* ---------- компасът ---------- */
@@ -264,9 +289,11 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 .c-plot { fill: var(--plot); stroke: var(--line); }
 .c-grid { stroke: var(--line); stroke-width: .5; opacity: .6; }
 .c-axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
-.c-quad { fill: var(--muted); font-size: 9px; opacity: .75; letter-spacing: .3px; }
-.c-axis-label { fill: var(--muted); font-size: 9px; }
-.c-rival { fill: var(--muted); font-size: 8px; }
+.c-quad { fill: var(--muted); font-size: 11px; }
+.c-axis-label { fill: var(--muted); font-size: 11px; }
+.c-rival { fill: var(--strong); font-size: 11px; }
+@media (max-width: 400px) { .c-quad, .c-axis-label, .c-rival { font-size: 13px; } }
+.found-hint { color: var(--muted); font-size: .95rem; margin: .5rem 0 0; }
 .c-path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; opacity: .55; }
 .c-step { fill: var(--accent); opacity: .5; }
 .c-me { stroke: var(--card); stroke-width: 2; }
@@ -277,7 +304,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 
 /* ---------- статистиката ---------- */
 .overlay {
-  position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .55);
+  position: fixed; inset: 0; z-index: 40; background: var(--shade);
   display: flex; align-items: flex-start; justify-content: center; padding: 1rem; overflow-y: auto;
 }
 .overlay[hidden] { display: none; }
@@ -296,7 +323,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 /* ---------- коалиционните оферти ---------- */
 .offers { display: grid; gap: .7rem; margin-top: 1rem; }
 .offer { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: .9rem; }
-.offer.offer-weak { opacity: .6; }
+.offer.offer-weak { border-style: dashed; }
 .offer h4 { margin: 0 0 .3rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
 .offer-sum { font-size: .82rem; color: var(--muted); font-weight: 400; }
 .offer-line { color: var(--muted); font-size: .9rem; margin: 0 0 .5rem; }
@@ -306,22 +333,58 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-are
 .offer .big-btn { margin-top: .7rem; }
 
 
-/* ---------- логото на „Образование без раници“ ---------- */
+/* ---------- логото на „Образование без раници“ и връзката за дарения ---------- */
 .obr {
   position: fixed; right: max(.9rem, env(safe-area-inset-right)); bottom: max(.9rem, env(safe-area-inset-bottom));
-  z-index: 20; display: block; width: 152px; height: 36px;
-  background: url('../img/obr-logo-dark.svg') center/contain no-repeat;
-  padding: .45rem .6rem; box-sizing: content-box;
+  z-index: 20; display: flex; align-items: center; gap: .9rem;
+  padding: .45rem .8rem; background: var(--card);
   border: 1px solid var(--line); border-radius: 10px;
-  background-color: var(--card); background-origin: content-box;
-  opacity: .75; transition: opacity .2s, border-color .2s;
 }
-:root[data-theme="dark"] .obr { background-image: url('../img/obr-logo-light.svg'); }
-.obr:hover, .obr:focus-visible { opacity: 1; border-color: var(--accent); }
+.obr-logo { display: block; }
+.obr img { display: block; width: 152px; height: 36px; object-fit: contain; }
+.obr .for-dark, :root[data-theme="dark"] .obr .for-light { display: none; }
+:root[data-theme="dark"] .obr .for-dark { display: block; }
+.donate { font-weight: 700; padding: .5rem 0; }
 
 /* На тесен екран логото не бива да стои върху бутоните — слиза най-долу в страницата. */
 @media (max-width: 900px) {
-  .obr { position: static; margin: 1.5rem .9rem 1.5rem auto; }
+  .obr { position: static; margin: 1.5rem .9rem; justify-content: space-between; }
   main { padding-bottom: 1rem; }
 }
 @media (min-width: 901px) { main { padding-bottom: 5rem; } }
+
+/* Там, където съдържанието заема цялата ширина, логото също е най-долу. */
+body:has(#screen-create.active, #screen-result.active) .obr {
+  position: static; max-width: 1040px; margin: 1.5rem auto; justify-content: space-between;
+}
+
+/* ---------- източници ---------- */
+.source { display: block; margin: .5rem 0 0; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- режим за клас ---------- */
+@media (min-width: 1100px) { :root.class-mode { font-size: 120%; } .class-mode main { max-width: 1240px; } }
+.class-note { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin-bottom: 1.2rem; }
+.class-note ol { margin: 0 0 .6rem; padding-left: 1.3rem; }
+.class-note p { margin: 0; color: var(--muted); font-size: .9rem; }
+.news-card .vote-hint, .vote-hint { margin: 1rem 0 0; font-weight: 700; color: var(--strong); }
+.vote-row {
+  display: flex; flex-wrap: wrap; gap: .5rem .7rem; align-items: center;
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .9rem; line-height: 1.4;
+}
+.vote-label { flex: 1 1 180px; }
+.vote-count { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+.vote-count b { min-width: 2ch; text-align: center; font-size: 1.3rem; font-variant-numeric: tabular-nums; color: var(--text); }
+.vote-btn {
+  width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--muted);
+  background: var(--card); color: var(--text); font-size: 1.4rem; line-height: 1; cursor: pointer;
+}
+.vote-btn:hover { border-color: var(--strong); }
+.vote-closed { opacity: .55; }
+.vote-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1rem; }
+.vote-bar[hidden] { display: none; }
+.vote-total { color: var(--muted); }
+.vote-result { background: var(--bg-soft); border-radius: 12px; padding: .8rem 1rem; margin: 0 0 1rem; }
+.vote-line { margin-bottom: .55rem; font-size: .92rem; color: var(--muted); }
+.vote-line.won { color: var(--text); font-weight: 700; }
+.vote-line-top { display: flex; justify-content: space-between; gap: .8rem; }
+.discuss { font-weight: 700; color: var(--heading); }

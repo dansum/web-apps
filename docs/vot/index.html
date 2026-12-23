@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Твоята партия — игра за политиката в България</title>
+<title>Политически цели и избори — игра за политиката в България</title>
 <meta name="description" content="Създай партия, реагирай на десет новини и спечели изборите. Игра за тийнейджъри за това как работи политиката в България. Без сървър, работи офлайн." />
 <link rel="stylesheet" href="css/style.css" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128499;</text></svg>" />
@@ -12,10 +12,9 @@
 
 <header class="topbar">
   <button id="backBtn" class="icon-btn" hidden aria-label="Назад към началото">←</button>
-  <div class="brand"><span aria-hidden="true">🗳️</span> Твоята партия</div>
-  <div id="turnBadge" class="turn-badge" hidden>Ход <span id="turnNow">1</span>/10</div>
+  <div class="brand"><span aria-hidden="true">🗳️</span> <span class="brand-name">Политически цели и избори</span></div>
   <div class="topbar-right">
-    <button id="statsBtn" class="text-btn" hidden aria-label="Статистика"><span aria-hidden="true">📊</span> Статистика</button>
+    <button id="statsBtn" class="text-btn" hidden aria-label="Статистика"><span aria-hidden="true">📊</span> <span class="stats-word">Статистика</span></button>
     <button id="themeBtn" class="icon-btn" aria-label="Светла тема"><span id="themeIcon" aria-hidden="true">☀️</span></button>
   </div>
 </header>
@@ -24,27 +23,42 @@
 
 <!-- ============ НАЧАЛО ============ -->
 <section id="screen-intro" class="screen active">
-  <h1>Направи партия. Издържи десет новини. Спечели изборите.</h1>
+  <h1>Направи партия. Реагирай на 10 политически ситуации. Спечели изборите.</h1>
   <p class="lead">
     Всяка новина ти дава три възможни реакции — и правото да не реагираш.
     Всяко решение вдига рейтинга ти при едни хора и го сваля при други.
     Няма отговор, който харесва всички. Точно това е работата.
   </p>
+  <p id="bestLine" class="best-line" hidden></p>
+  <div class="end-buttons">
+    <button id="startBtn" class="big-btn">Играя самостоятелно</button>
+    <button id="classBtn" class="ghost-btn"><span aria-hidden="true">🙋</span> Играем с класа</button>
+  </div>
   <div class="intro-cards">
     <div class="intro-card"><span aria-hidden="true">👥</span><h3>Шест групи избиратели</h3><p>Пенсионери, млади, семейства, бизнес, учители и лекари, малките градове. Всяка тежи различно.</p></div>
     <div class="intro-card"><span aria-hidden="true">🤝</span><h3>Доверие</h3><p>Отделна мярка. Ако го загубиш, хората просто не излизат да гласуват за теб.</p></div>
-    <div class="intro-card"><span aria-hidden="true">🧭</span><h3>Компас</h3><p>Бутонът „Статистика“ показва къде са ви извели решенията: повече пазар или повече държава, повече свободи или повече ред.</p></div>
+    <div class="intro-card"><span aria-hidden="true">🧭</span><h3>Компас</h3><p>Бутонът 📊 „Статистика“ показва накъде води всяко твое решение: повече пазар или повече държава, повече свободи или повече ред.</p></div>
     <div class="intro-card"><span aria-hidden="true">🏛️</span><h3>240 места</h3><p>На финала се броят гласове, прагът е 4%, а после започват истинските преговори за мнозинство.</p></div>
-    <div class="intro-card"><span aria-hidden="true">📰</span><h3>83 ситуации</h3><p>Трийсет от тях са истински истории от последните пет години в България. Избирате с какви да играете.</p></div>
+    <div class="intro-card"><span aria-hidden="true">📰</span><h3>94 ситуации</h3><p>41 от тях са истински истории от 2021–2026 в България. Към всяка има източник. Ти избираш с какви да играеш.</p></div>
+    <div class="intro-card"><span aria-hidden="true">🙋</span><h3>Режим за клас</h3><p>Един екран за всички. Учениците гласуват с вдигане на ръка, а учителят отбелязва гласовете.</p></div>
   </div>
-  <p id="bestLine" class="best-line" hidden></p>
-  <button id="startBtn" class="big-btn">Да започваме</button>
-  <p class="fineprint">Партиите и събитията в играта са измислени. Правилата и институциите са истински.</p>
+  <p class="fineprint">Партиите в играта са измислени. Истинските истории са отбелязани. Правилата и институциите са истински.</p>
 </section>
 
 <!-- ============ СЪЗДАВАНЕ НА ПАРТИЯ ============ -->
 <section id="screen-create" class="screen">
   <h2>Учредяване</h2>
+  <div id="classIntro" class="class-note" hidden>
+    <h3><span aria-hidden="true">🙋</span> Режим за клас</h3>
+    <ol>
+      <li>Измислете партията заедно.</li>
+      <li>Прочетете новината и я обсъдете.</li>
+      <li>Учениците гласуват с вдигане на ръка. Отбележете гласовете с „+“.</li>
+      <li>Партията прави това, което реши мнозинството.</li>
+    </ol>
+    <p>Имена не се записват. Играта не казва кой възглед е правилен.</p>
+    <p>Групите са опростени. В живота хората в една група мислят различно.</p>
+  </div>
 
   <label class="field">
     <span>Име на партията</span>
@@ -67,16 +81,17 @@
   </fieldset>
 
   <fieldset class="field">
-    <legend>Какви истории да играеш?</legend>
+    <legend>Какви истории да има в играта?</legend>
     <div id="modeRow" class="cause-row" role="radiogroup" aria-label="Вид на ситуациите"></div>
   </fieldset>
 
   <fieldset class="field">
-    <legend>Основна кауза <em>— с нея започваш по-силно при две групи</em></legend>
+    <legend>Основна кауза <em>— тя дава по-силно начало при две групи</em></legend>
     <div id="causeRow" class="cause-row" role="radiogroup" aria-label="Основна кауза"></div>
   </fieldset>
 
-  <button id="foundBtn" class="big-btn" disabled>Учредяваме партията</button>
+  <button id="foundBtn" class="big-btn" disabled aria-describedby="foundHint">Учредяваме партията</button>
+  <p id="foundHint" class="found-hint"></p>
 </section>
 
 <!-- ============ ИГРАТА ============ -->
@@ -84,6 +99,10 @@
   <div class="play-wrap">
 
     <div class="news-col">
+      <div class="progress">
+        <p id="progressText" class="progress-text"></p>
+        <div id="progressBar" class="progress-bar" aria-hidden="true"></div>
+      </div>
       <article id="newsCard" class="news-card">
         <div class="news-head">
           <span class="tag-row">
@@ -94,14 +113,23 @@
         </div>
         <h2 id="newsHead">Заглавие</h2>
         <p id="newsBody">Текст</p>
+        <p id="voteHint" class="vote-hint" aria-live="polite" hidden></p>
         <div id="optionList" class="options"></div>
+        <div id="voteBar" class="vote-bar" hidden>
+          <button id="countBtn" class="big-btn" disabled>Преброй гласовете</button>
+          <button id="clearVotes" class="ghost-btn">Изчисти</button>
+          <span id="voteTotal" class="vote-total"></span>
+        </div>
       </article>
 
       <article id="outcomeCard" class="outcome-card" hidden aria-live="polite">
         <h3 id="outcomeTitle">Какво се случи</h3>
+        <div id="voteResult" class="vote-result" hidden></div>
         <p id="outcomeText"></p>
         <div id="deltaList" class="deltas"></div>
-        <div class="fact"><strong id="factLabel">Знаеш ли?</strong> <span id="factText"></span></div>
+        <div class="fact"><strong id="factLabel">Знаеш ли?</strong> <span id="factText"></span>
+          <p id="factSource" class="source" hidden></p></div>
+        <p id="discuss" class="discuss" hidden></p>
         <button id="nextBtn" class="big-btn">Следваща новина</button>
       </article>
     </div>
@@ -131,18 +159,20 @@
   <div id="coalitionBox" class="coalition" hidden>
     <h3 id="coalitionTitle">Преговори</h3>
     <p id="coalitionLead"></p>
+    <p id="coalitionClass" class="vote-hint" hidden>Гласувайте и тук с вдигане на ръка. После натиснете избора на класа.</p>
     <div id="coalitionOptions" class="offers"></div>
   </div>
   <div id="endingBox" class="ending" hidden>
     <h3 id="endingTitle"></h3>
     <p id="endingText"></p>
     <div id="finalCompass" class="final-compass"></div>
+    <div id="classSummary" class="learned" hidden></div>
     <div class="learned">
       <h4>Какво показа тази игра</h4>
       <ul id="learnedList"></ul>
     </div>
     <div class="check" aria-labelledby="checkTitle">
-      <h4 id="checkTitle">Проверка: три въпроса</h4>
+      <h4 id="checkTitle">Проверка: четири въпроса</h4>
       <p class="check-lead">Какво научи за изборите? Избери отговор и прочети обяснението.</p>
       <div id="checkList"></div>
       <p id="checkScore" class="check-score" hidden aria-live="polite"></p>
@@ -157,8 +187,13 @@
 
 </main>
 
-<a class="obr" href="https://obr.education" target="_blank" rel="noopener noreferrer"
-   aria-label="Образование без раници — obr.education" title="Играта е на „Образование без раници“"></a>
+<div class="obr">
+  <a class="obr-logo" href="https://obr.education" target="_blank" rel="noopener noreferrer">
+    <img class="for-light" src="img/obr-logo-dark.svg" alt="Образование без раници" width="152" height="36" />
+    <img class="for-dark" src="img/obr-logo-light.svg" alt="Образование без раници" width="152" height="36" />
+  </a>
+  <a class="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener noreferrer">Стани дарител</a>
+</div>
 
 <!-- ============ СТАТИСТИКА ============ -->
 <div id="statsOverlay" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Статистика">
