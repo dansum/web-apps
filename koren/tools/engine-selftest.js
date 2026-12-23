@@ -2219,6 +2219,27 @@ later.push(function () {
   eq([sr.invalid, sr.sos, ses.index, ses.answers.length], [true, "112", 0, 0], "М-36: 112 не е опит – задачата остава, нищо не се записва");
 })();
 
+// ---- v0.7.0: задачи от друг файл и картинка в задачата ----
+(function () {
+  console.log("v0.7.0: задачи с картинка");
+  var x = makeCtx(fakeStorage(false)), K = x.ctx.KOREN, E = x.E;
+  function pic(alt, more) { return Object.assign({ type: "number", prompt: "Колко е часът?", answer: 3, hints: ["а", "б"], explanation: "Виж.", fig: { alt: alt, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"></svg>' } }, more || {}); }
+  function skill(id, gen) { var s = { id: id, subject: "math", unitId: "math.a", grade: 1, title: id, prereqs: [], lesson: [], exercises: [pic("обикновена", { fig: undefined })] }; if (gen) s.generator = gen; return s; }
+  K.registerTasks({ "math.x.before": [pic("първа"), pic("втора")] });
+  K.registerGenerator("own1", function () { return pic("обикновена", { prompt: "Своя", fig: undefined }); });
+  K.registerTaskGenerator("math.x.before", "pic1", function () { return pic("от генератор", { prompt: "Нова" }); });
+  K.registerSkills([skill("math.x.before", "own1"), skill("math.x.after")]);
+  K.registerTasks({ "math.x.after": [pic("трета")] });
+  K.registerTaskGenerator("math.x.after", "pic2", function () { return pic("от генератор"); });
+  var S = {}; K.content.skills.forEach(function (s) { S[s.id] = s; });
+  eq([S["math.x.before"].exercises.length, S["math.x.after"].exercises.length, S["math.x.before"].generator, S["math.x.after"].generator], [3, 2, "mix:math.x.before", "pic2"], "задачите се добавят и преди, и след файла на предмета");
+  var got = {}, rng = E.makeRng(5); for (var i = 0; i < 40; i++) got[E._runGenerator("mix:math.x.before", rng).prompt] = 1;
+  eq(Object.keys(got).sort(), ["Нова", "Своя"], "двата генератора се редуват");
+  var many = E.startPractice("math.x.before", 5);
+  ok(many && many.items.filter(function (it) { return it.exercise.prompt === "Колко е часът?" && it.exercise.fig; }).length === 2, "две картинки с едно условие и един отговор са различни задачи");
+  eq([E.validateExercise(pic("")).length, E.validateExercise(pic("ок", { fig: { alt: "ок", svg: "<img>" } })).length, E.validateExercise(pic("ок")).length], [1, 1, 0], "картинка без описание или без SVG е грешка");
+})();
+
 later.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).catch(function (e) { ok(false, "грешка в проверка: " + (e && e.stack)); }).then(function () {
   console.log((failed ? "НЕУСПЕХ" : "УСПЕХ") + ": " + passed + " проверки минаха, " + failed + " не минаха.");
   process.exit(failed ? 1 : 0);
