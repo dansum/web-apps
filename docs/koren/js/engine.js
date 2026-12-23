@@ -1764,9 +1764,11 @@ window.KOREN = window.KOREN || {};
         if (!correct && !ex.caseSensitive) {
           var sp = function (s) { return normalizeText(s).replace(/(\d) (?=\d{3}(\D|$))/g, "$1"); };
           correct = answers.some(function (a) { return /\d{4}/.test(sp(a)) && sp(a) === sp(ua); });
-          var nw = /^(\d+|[а-я]{3,}) ([а-я]+|°c?|°с)( [а-я]+)?$/.exec(u), bare = nw && answers.some(function (a) { a = normalizeText(a); return a === nw[1] && (/^\d+$/.test(a) || answers.some(function (b) { return /^\s*\d+\s*$/.test(String(b)); })); });
+          var nw = /^(\d+(?= ?[а-я°c])|[а-я]{3,}(?= )) ?([а-я]+|°?[cс]|°)( [а-я]+)?$/.exec(u), bare = nw && answers.some(function (a) { a = normalizeText(a); return a === nw[1] && (/^\d+$/.test(a) || answers.some(function (b) { return /^\s*\d+\s*$/.test(String(b)); })); });
           if (!correct && bare) {
-            if (/^(г|год|години?|градус[аи]?|°c?|°с)$/.test(nw[2]) || wordFromPrompt(nw[2], ex.prompt)) correct = true;
+            // „На колко власти…“: думата след числото трябва да е тази след „колко“, а не друга от въпроса.
+            var qn = /колко\s+([а-я]{3,})/i.exec(String(ex.prompt || "").replace(/<[^>]*>/g, " ")), okw = qn ? nw[2].slice(0, Math.max(3, nw[2].length - 2)) === qn[1].toLowerCase().slice(0, Math.max(3, nw[2].length - 2)) : wordFromPrompt(nw[2], ex.prompt);
+            if (/^(г|год|години?)$/.test(nw[2]) ? !qn || okw : /^(градус[аи]?|°?[cс]|°)$/.test(nw[2]) ? /температур|градус|ъгъл|°/i.test(String(ex.prompt || "")) : okw) correct = true;
             else { invalid = true; noUnit = true; break; }
           }
           // Подреждане: „1/4 < 1/3 < 1/2“ и „;“ вместо запетая.
@@ -1798,7 +1800,7 @@ window.KOREN = window.KOREN || {};
           correct = answers.some(function (a) { return isFormula(a) && formulaKey(a) === fk; });
         }
         // Формула само с малки букви („mgcl2“): не е опит, а бележка за главните букви.
-        if (correct && /формула/i.test(String(ex.prompt || "")) && answers.every(isFormula) && !answers.some(function (a) { return formulaKey(a) === formulaKey(ua); })
+        if (correct && /формула/i.test(String(ex.prompt || "")) && answers.every(function (a) { return isFormula(formulaKey(a)); }) && !answers.some(function (a) { return formulaKey(a) === formulaKey(ua); })
           && answers.some(function (a) { return formulaKey(a).toLowerCase() === formulaKey(ua).toLowerCase(); })) { correct = false; invalid = true; needCase = true; break; }
         // Равна дроб („2/12“ = „1/6“), освен ако условието иска съкращаване.
         if (!correct && !/съкрат|несъкратим/i.test(String(ex.prompt || ""))) {
@@ -1808,7 +1810,7 @@ window.KOREN = window.KOREN || {};
         }
         if (!correct && u && !latin && !ex.caseSensitive && !Array.isArray(ex.roots)) {
           // Показваме записания отговор, който е най-близо до написаното („в пекарната“ → „пекарна“, а не „хлебозавод“).
-          var near = answers.filter(function (a) { return !(/^[А-Я][а-я]+$/.test(a) && /(^|[\s(])(син|брат|геро|момче|мъж)/i.test(String(ex.prompt || "")) && u === normalizeText(a) + "а") && looseOk(u, answers.map(normalizeText), ex.prompt, normalizeText(a)); })[0];
+          var near = answers.filter(function (a) { return !(/^[А-Я][а-я]+$/.test(a) && /(^|[\s(„])(син|брат|геро|момче|мъж|фамили|учен|космонавт|писател|автор|поет|композитор|художник|президент|подпредседател)/i.test(String(ex.prompt || "")) && u === normalizeText(a) + "а") && looseOk(u, answers.map(normalizeText), ex.prompt, normalizeText(a)); })[0];
           if (near !== undefined) { loose = correct = true; expected = String(near); }
         }
         if (latin && !correct) invalid = true; else latin = false;

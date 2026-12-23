@@ -755,7 +755,7 @@ window.KOREN = window.KOREN || {};
     for (var i = 0; i < words.length; i++) {
       var w = words[i], prev = words[i - 1] || "", next = words[i + 1] || "", m, g = null;
       if ((m = w.match(/^(\d{1,2})(ти|ри|ви|ми|кл|клас)$/))) g = +m[1];
-      else if ((m = w.match(/^(\d{1,2})[а-ж]$/)) && (isMark(next) || isMark(prev))) g = +m[1];   // „8б клас“
+      else if ((m = w.match(/^(\d{1,2}|[ivx]{1,4})[а-ж]$/)) && (isMark(next) || isMark(prev)) && (+m[1] || S_ROMAN[m[1]])) g = +m[1] || S_ROMAN[m[1]];   // „8б клас“
       else if (/^\d{1,2}$/.test(w) && /^(ти|ри|ви|ми)$/.test(next)) { g = +w; i++; }
       else if ((isMark(next) || isMark(prev)) && (/^\d{1,2}$/.test(w) || S_WORD_GRADE[w] || S_ROMAN[w])) g = +w || S_WORD_GRADE[w] || S_ROMAN[w];
       if (g && g >= 1 && g <= 12 && (grade == null || !hard)) { grade = g; hard = true; continue; }

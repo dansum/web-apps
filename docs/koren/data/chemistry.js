@@ -1659,7 +1659,7 @@ G("chemPolymer", function (rng) {
   return { type: "choice", prompt: "От кой мономер се получава " + p[2] + "?",
     choices: POLYM.map(function (x) { return x[0] + " " + fgHtml(x[1]); }), answer: i,
     hints: ["Мономерът има двойна връзка C=C.", p[2] === "тефлон" ? "Тефлонът съдържа флуор. В коя формула има флуор?" : "Махни „поли-“ от името."],
-    explanation: p[2] + " се получава от " + p[0] + " " + fgHtml(p[1]) + "." };
+    explanation: p[2].charAt(0).toUpperCase() + p[2].slice(1) + (p[2] === "тефлон" ? "ът" : "") + " се получава от " + p[0] + " " + fgHtml(p[1]) + "." };
 });
 
 FULL["chemistry.biomolecules.carbohydrates"] = {

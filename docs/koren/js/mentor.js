@@ -2248,7 +2248,10 @@ window.KOREN = window.KOREN || {};
   var EXPR_Q = ["Провери реда на действията: първо скобите, после умножение и деление, накрая събиране и изваждане. Кое направи първо?",
     "Пресметни израза на части и запиши всеки междинен резултат. Къде може да е грешката — в действието или в знака?",
     "Провери знаците: минус по минус дава плюс, минус по плюс дава минус. Важи ли това на всяка стъпка?"];
+  // Съвет за знаците само когато в условието или в отговора има минус.
+  function exprQ(ex) { return /[−–-]\s*[\d(a-z]/i.test(plain(ex.prompt)) || numAnswers(ex).some(function (x) { return x < 0; }) ? EXPR_Q : EXPR_Q.slice(0, 2); }
   function numberHint(ex, ua, subj) {
+    ua = String(ua == null ? "" : ua).replace(/^\s*\(\s*([-+−–]?[\d.,]+)\s*\)\s*$/, "$1");
     var u = parseNum(ua), tol = Number(ex.tolerance) || 0, all = numAnswers(ex);
     // сравняваме с най-близкия приет отговор
     var a = all.length ? all.reduce(function (b, x) { return isNaN(u) || Math.abs(x - u) >= Math.abs(b - u) ? b : x; }, all[0]) : NaN;
@@ -2302,11 +2305,11 @@ window.KOREN = window.KOREN || {};
       var x = nums[i], y = nums[j];
       var ops = [x + y, x - y, x * y, y !== 0 ? x / y : NaN];
       if (ops.some(function (o) { return !isNaN(o) && near(o, u, tol); }))
-        return isExpr ? { kind: "order", q: pick(EXPR_Q) } : { kind: "operation", q: "Изглежда си направил(а) действие с числата от условието. Кое действие наистина пасва — събиране, изваждане, умножение или деление? Подчертай ключовите думи." };
+        return isExpr ? { kind: "order", q: pick(exprQ(ex)) } : { kind: "operation", q: "Изглежда си направил(а) действие с числата от условието. Кое действие наистина пасва — събиране, изваждане, умножение или деление? Подчертай ключовите думи." };
     }
     var rel = Math.abs(u - a) / Math.max(Math.abs(a), 1e-9);
     var P = plain(ex.prompt).toLowerCase();
-    if (isExpr && subj !== "history") return { kind: "order", q: pick(EXPR_Q) };
+    if (isExpr && subj !== "history") return { kind: "order", q: pick(exprQ(ex)) };
     var hsq = subj === "math" && rel > 0.05 ? hsMathHint(P) : null;
     if (hsq) return { kind: "math-topic", q: pick(hsq) };
     if (subj === "history" && /колко (години|века|столетия|дни|месеца)|продължил|траял/.test(P))
