@@ -2977,7 +2977,7 @@ window.KOREN = window.KOREN || {};
     });
     var sig = typeof text === "string" ? textSig(text) : null;
     return { ok: true, student: { name: cleanStudentName(name, roster.length), sig: sig, skills: skills, unbacked: unbacked,
-      guessy: fast >= 8 && fast / Math.max(1, timed) >= 0.3, lastAt: lastAt || null, points: chk.points } };
+      guessy: fast >= 8 && fast / Math.max(1, timed) >= 0.3, lastAt: lastAt || null, points: chk.points, created: num0(obj.created) || null } };
   };
   function textSig(t) {
     var x = 2166136261;
@@ -2986,9 +2986,22 @@ window.KOREN = window.KOREN || {};
   }
   // T07-10: същият файл втори път → не се добавя.
   M.rosterHas = function (student) { return !!(student && student.sig && roster.some(function (r) { return r.sig === student.sig; })); };
+  // v0.7.0: по-нов файл на същия ученик (същото име и същият напредък по дата на създаване) сменя стария.
+  // Връща "new" (сменен), "old" (внесеният е по-нов) или null (друг ученик).
+  M.rosterUpdate = function (student) {
+    if (!student || !student.created) return null;
+    for (var i = 0; i < roster.length; i++) {
+      var r = roster[i];
+      if (r.created !== student.created || (r.base || r.name) !== student.name) continue;
+      if ((student.lastAt || 0) < (r.lastAt || 0)) return "old";
+      student.base = student.name; student.name = r.name; roster[i] = student;
+      return "new";
+    }
+    return null;
+  };
   M.rosterAdd = function (student) {
     if (!student || roster.length >= ROSTER_MAX || M.rosterHas(student)) return false;
-    var base = student.name, n = 2;
+    var base = student.base = student.name, n = 2;
     while (roster.some(function (r) { return r.name === student.name; })) student.name = base + " (" + (n++) + ")";
     roster.push(student);
     return true;
@@ -3033,7 +3046,7 @@ window.KOREN = window.KOREN || {};
     card.appendChild(h("label", { for: "mn-roster-file", class: "sr-only" }, "Файлове с напредък на учениците"));
     card.appendChild(h("div", { class: "mn-row" }, file));
     file.addEventListener("change", function () {
-      var files = Array.prototype.slice.call(file.files || []), left = files.length, bad = [], added = 0, flagged = 0;
+      var files = Array.prototype.slice.call(file.files || []), left = files.length, bad = [], added = 0, renewed = 0, flagged = 0;
       if (!left) return;
       msg.textContent = "Чета файловете…";
       function done() {
@@ -3041,7 +3054,8 @@ window.KOREN = window.KOREN || {};
         M.renderTeacherView(el);
         var m = el.querySelector("#mn-roster-msg");
         if (m) {
-          var t = "Внесени: " + plural(added, "ученик", "ученици") + ".";
+          var t = added || !renewed ? "Внесени: " + plural(added, "ученик", "ученици") + "." : "";
+          if (renewed) t += (t ? " " : "") + "Обновени с по-нов файл: " + plural(renewed, "ученик", "ученици") + ".";
           if (flagged) t += " При " + plural(flagged, "ученик", "ученици") + " има нива без решени задачи – отбелязани са с ⚠.";
           if (bad.length) t += " Не са внесени: " + bad.join("; ") + ".";
           m.textContent = t;
@@ -3055,7 +3069,10 @@ window.KOREN = window.KOREN || {};
         var r = new FileReader();
         r.onload = function () {
           var res = M.parseStudentFile(String(r.result || ""), f.name);
-          if (res.ok && M.rosterHas(res.student)) bad.push(nm + " (вече е внесен)");
+          var upd = res.ok && !M.rosterHas(res.student) ? M.rosterUpdate(res.student) : null;
+          if (res.ok && M.rosterHas(res.student) && !upd) bad.push(nm + " (вече е внесен)");
+          else if (upd === "new") { renewed++; if (res.student.unbacked) flagged++; }
+          else if (upd === "old") bad.push(nm + " (вече има по-нов файл)");
           else if (res.ok && M.rosterAdd(res.student)) { added++; if (res.student.unbacked) flagged++; }
           else bad.push(nm + " (" + (res.reason || "не е файл с напредък").replace(/\.$/, "") + ")");
           done();

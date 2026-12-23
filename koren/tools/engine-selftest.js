@@ -1317,6 +1317,13 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   M.rosterClear(); M.rosterAdd(g.student); M.rosterAdd(b.student); M.rosterAdd(M.parseStudentFile(good + " ", "Ученик 1.json").student);
   ok(!M.rosterAdd(M.parseStudentFile(good, "друго.json").student) && M.roster().length === 3, "T07-10: същият файл втори път не се добавя");
   eq(M.roster().map(function (r) { return r.name; }), ["Ученик 1", "img src=x onerror=1", "Ученик 1 (2)"], "Р1-В4: еднаквите имена се различават");
+  // v0.7.0: по-нов файл на същия ученик сменя стария; по-стар или на друг ученик – не.
+  M.rosterClear(); M.rosterAdd(M.parseStudentFile(good, "7.json").student);
+  var nw = JSON.parse(good); nw.skills["math.a.one"].lastPracticed += 60000;
+  var other = JSON.parse(good); other.created += 5000;
+  eq([M.rosterUpdate(M.parseStudentFile(JSON.stringify(nw), "7.json").student), M.rosterUpdate(M.parseStudentFile(good, "7.json").student),
+    M.rosterUpdate(M.parseStudentFile(JSON.stringify(other), "7.json").student), M.roster().length], ["new", "old", null, 1], "v0.7.0: по-нов файл сменя стария");
+  M.rosterClear(); M.rosterAdd(g.student); M.rosterAdd(b.student); M.rosterAdd(M.parseStudentFile(good + " ", "Ученик 1.json").student);
   var sk = Ex.getSkills({ subject: "math", grade: 5 });
   var rows = M._classRows("x", sk);
   ok(rows.length === 3 && rows.every(function (r) { return r.real && !r.demo; }) && rows[1].unbacked === 1, "Р1-В4: таблото показва внесените ученици вместо демото");

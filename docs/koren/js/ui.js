@@ -745,7 +745,8 @@ window.KOREN = window.KOREN || {};
   var S_SUBJ = { "бел": "bulgarian", "чип": "nature", "чио": "society", "ит": "it", "кмит": "it", "информатика": "it", "компютри": "it",
     "мат": "math", "физ": "physics", "хоопс": "chemistry", "биология": "biology", "гео": "geography", "изо": "art", "тп": "tech" };
   function sParse(q) {
-    var words = sNorm(q).split(" ").filter(Boolean), grade = null, hard = false, terms = [], nums = [], subject = null;
+    // „Х клас“ с кирилско Х (така се пише на българска клавиатура) е същото като „X клас“.
+    var words = sNorm(q).split(" ").filter(Boolean).map(function (w) { return /^[хxiі]{1,4}$/.test(w) ? w.replace(/х/g, "x").replace(/і/g, "i") : w; }), grade = null, hard = false, terms = [], nums = [], subject = null;
     var isMark = function (w) { return /^(клас|кл|класа|класове)$/.test(w); };
     for (var i = 0; i < words.length; i++) {
       var w = words[i], prev = words[i - 1] || "", next = words[i + 1] || "", m, g = null;
@@ -771,7 +772,8 @@ window.KOREN = window.KOREN || {};
       ["a", "а"], ["b", "б"], ["v", "в"], ["w", "в"], ["g", "г"], ["d", "д"], ["e", "е"], ["z", "з"], ["i", "и"], ["y", "й"], ["j", "й"],
       ["k", "к"], ["l", "л"], ["m", "м"], ["n", "н"], ["o", "о"], ["p", "п"], ["r", "р"], ["s", "с"], ["t", "т"], ["u", "у"],
       ["f", "ф"], ["h", "х"], ["c", "ц"], ["q", "я"], ["x", "кс"]];
-    var out = "", t = String(q).toLowerCase();
+    // „v klas“ → „5 клас“: римското число не е буква „в“.
+    var out = "", t = String(q).toLowerCase().replace(/(^|\s)([ivx]{1,4})(?=\s+kl(as)?(\s|$))/g, function (a, b, r) { return S_ROMAN[r] ? b + S_ROMAN[r] : a; });
     for (var i = 0; i < t.length;) {
       var hit = null;
       for (var j = 0; j < map.length && !hit; j++) if (t.substr(i, map[j][0].length) === map[j][0]) hit = map[j];
@@ -3229,7 +3231,7 @@ window.KOREN = window.KOREN || {};
       var html = "";
       if (meta.kind === "exam") html += '<div class="question-skill">Задача ' + esc(item.n || cur + 1) + (item.points ? " · " + esc(fmtPts(item.points)) + " " + (item.points === 1 ? "точка" : "точки") : "") + "</div>";
       else if (sk && meta.kind !== "practice") html += '<div class="question-skill">' + esc(sk.title) + "</div>";
-      html += '<div class="prompt" id="' + qid + '-prompt" data-slot="prompt"></div>' + figHolder(ex, "q");
+      html += '<div class="prompt" id="' + qid + '-prompt" data-slot="prompt"></div>' + (ex.fig ? '<div class="q-cols">' + figHolder(ex, "q") + '<div class="q-side">' : "");
       var gradeN = validGrade(sk && sk.grade) || validGrade(meta.grade);
       var small = !!(gradeN && gradeN <= 2);
       if (small) html += speakRow('data-act="speak"', cur === startCur);
@@ -3267,7 +3269,7 @@ window.KOREN = window.KOREN || {};
         '<span class="spacer"></span><button type="button" class="btn btn-ghost btn-small" data-act="skip">Не знам</button></div>';
       // v0.6: „Попитай ментора (ИИ)“ (15.1) и „Научи повече“ (15.2) — под задачата.
       html += '<div class="help-row" data-slot="help"></div><div class="tutor-slot" data-slot="tutor"></div>' +
-        '<section class="learn-more" data-slot="more" hidden aria-label="Научи повече"></section>';
+        '<section class="learn-more" data-slot="more" hidden aria-label="Научи повече"></section>' + (ex.fig ? "</div></div>" : "");
       card.innerHTML = html;
 
       var slots = { prompt: promptFrag(ex.prompt) };
@@ -4846,9 +4848,9 @@ window.KOREN = window.KOREN || {};
   var OMIT_WHY = { draw: "чертеж или диаграма", solve: "пише се цялото решение", read: "текст за четене или таблица, която не е тук", edit: "поправка на грешки в текст",
     free: "отговор със свои думи", essay: "съчинение", retell: "преразказ", expr: "записва се израз или система", poem: "откъс от съвременен автор" };
   function examPartial(p) {
-    // T01-6 и T04-5: броим като горе (всяка част е задача) и казваме, че някои задачи имат части.
+    // T01-6 и T04-5: броим по номерата в изпита; частите А и Б са отделни въпроси и го казваме.
     var parts = p.numberCount && p.numberCount < p.taskCount, om = Array.isArray(p.omitted) ? p.omitted : [];
-    return "Тук са " + plural(p.taskCount, "задача", "задачи") + " от изпита" + (parts ? " (някои имат части А и Б)" : "") + "." +
+    return "Тук са " + plural(p.numberCount || p.taskCount, "задача", "задачи") + " от изпита" + (parts ? " (някои имат части А и Б – общо " + plural(p.taskCount, "въпрос", "въпроса") + ")" : "") + "." +
       (om.length ? " Липсват: " + om.map(function (o) { return o.n + " (" + (OMIT_WHY[o.why] || "не може да се покаже тук") + ")"; }).join(", ") + "." : "") +
       " Точките са само за задачите тук, не за целия изпит.";
   }
@@ -5048,7 +5050,7 @@ window.KOREN = window.KOREN || {};
         (br && br.icon ? '<span aria-hidden="true">' + esc(br.icon) + "</span> " : "") + esc(first.examTitle) + "</h2>" +
         '<div class="card-grid exam-grid">' + by[ex].map(function (p) {
           return '<article class="card exam-card"><h3><a href="' + examHref(p.id) + '">' + esc(p.subjectName) + ", " + esc(p.year) + "</a></h3>" +
-            '<p class="small muted">' + esc(p.session || "") + (p.session ? " · " : "") + plural(p.taskCount, "задача", "задачи") +
+            '<p class="small muted">' + esc(p.session || "") + (p.session ? " · " : "") + plural(p.numberCount || p.taskCount, "задача", "задачи") +
             (p.maxPoints ? " · " + examPtsLine(p) : "") + "</p>" +
             examResultLine(p) + examSource(p) +
             (p.open ? '<p class="small exam-open-note"><b>Започнат: ' + p.open.done + " от " + p.open.total + ".</b> Отговорите ти се пазят.</p>" : "") +
@@ -5067,7 +5069,7 @@ window.KOREN = window.KOREN || {};
     setTitle(p.title);
     var html = '<div class="breadcrumbs"><a href="#/exams">Изпити</a> › ' + esc(p.examTitle) + "</div>" +
       '<h1 class="page-title">' + esc(p.title) + "</h1>" +
-      '<section class="card exam-intro"><p>' + plural(p.taskCount, "задача", "задачи") + (p.maxPoints ? " · " + examPtsLine(p, " по ключа") : "") +
+      '<section class="card exam-intro"><p>' + plural(p.numberCount || p.taskCount, "задача", "задачи") + (p.maxPoints ? " · " + examPtsLine(p, " по ключа") : "") +
       (p.session ? " · " + esc(p.session) : "") + "</p>" +
       '<p class="small exam-partial"><b>Непълен изпит.</b> ' + esc(examPartial(p)) + "</p>" +
       (examTimeLine(p) ? '<p class="small">' + esc(examTimeLine(p)) + "</p>" : "") +
