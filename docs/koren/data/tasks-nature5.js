@@ -155,6 +155,7 @@
 
   GEN("nature.g5.solutions", "natPicSolutionMass", function (rng) {
     var w = ri(rng, 8, 30) * 10, m = ri(rng, 1, 12) * 5, sub = pick(rng, ["захар", "сол"]), k = ri(rng, 0, 1);
+    if (sub === "сол") m = Math.min(m, 5 * Math.floor(w * 0.3 / 5));   // повече сол не се разтваря
     function scale(x, v, what, mark) {
       return re("ln f-white", x, 150, 96, 34, 5) + re("ln f-line", x + 6, 140, 84, 10, 3) + re("f-sky-soft", x + 14, 157, 68, 20, 3) + tx(x + 48, 172, v, "t-m t-b") + tx(x + 48, 204, what) + mark;
     }

@@ -548,6 +548,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .answer-input input:focus { border-color: var(--navy); outline: 3px solid transparent; box-shadow: 0 0 0 3px var(--navy-soft); }
 .answer-input .unit { font-weight: 700; color: var(--text-2); font-size: 1.1rem; }
 .multi-note { font-size: .88rem; color: var(--text-2); margin: -10px 0 12px; }
+.speak-row + .multi-note { margin-top: 4px; }
 .practice-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; align-items: center; }
 
 /* Увереност (по избор) */

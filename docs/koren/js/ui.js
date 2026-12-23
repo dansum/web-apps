@@ -3044,7 +3044,15 @@ window.KOREN = window.KOREN || {};
     btn.setAttribute("data-on", "1");
     btn.innerHTML = '<span aria-hidden="true">⏹</span> Спри четенето';
     u.onend = u.onerror = function () { if (btn.hasAttribute("data-on")) { btn.removeAttribute("data-on"); btn.innerHTML = SPEAK_LABEL; } };
+    // Някои браузъри нямат нито един глас и мълчат. Ако до 2 секунди нищо не тръгне, казваме го.
+    var started = false;
+    u.onstart = function () { started = true; };
     safe(function () { sp.speak(u); });
+    if (!v) setTimeout(function () {
+      if (started || !btn.isConnected || (safe(function () { return sp.getVoices(); }, []) || []).length) return;
+      stopSpeech();
+      var row = btn.closest(".speak-row"); if (row) row.innerHTML = NO_VOICE; else btn.remove();
+    }, 2000);
   }
 
   /* ---------- Р1-В2: продължаване на сесията след презареждане ---------- */
