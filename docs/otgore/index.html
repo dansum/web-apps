@@ -126,7 +126,7 @@ details.how{background:var(--card);border:1px solid var(--line);border-radius:va
 details.how summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:20px}
 .letter{width:100%;font:inherit;font-size:15px;min-height:190px;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text)}
 button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
-.tour .links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.tour .links a{border:1px solid var(--link);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;font-weight:700}
+.tour .links:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.tour .links a{border:1px solid var(--link);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;font-weight:700}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid var(--navy)}
 .hero-grid>*,.ctrls>*{min-width:0}
 @media (max-width:759px){.hero h1{font-size:25px}.hero .hide-m{display:none}.hero-grid{gap:12px}.hero{padding-bottom:14px}.hseg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.hseg button{flex:none}main{padding-top:10px}}
@@ -168,7 +168,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
 <main>
   <div class="panel">
     <div class="toolbar">
-      <label class="find" for="q">Намери училище, детска градина или адрес<input type="search" id="q" autocomplete="off" placeholder="напр. Моят свят"></label>
+      <label class="find" for="q">Намери сграда по име, вид или адрес<input type="search" id="q" autocomplete="off" placeholder="напр. Моят свят"></label>
       <span class="seg" role="group" aria-label="Снимка">
         <button data-layer="s25" aria-pressed="true">Сателит 2025</button>
         <button data-layer="s18" aria-pressed="false">Сателит 2018</button>
@@ -233,7 +233,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
     <tr><td>Сателитни снимки 2018 и 2025</td><td>Sentinel-2, програма „Коперник“ на ЕС</td><td>10 м</td><td>свободни</td></tr>
     <tr><td>Сгради: училища, детски градини, болници, обществени</td><td>OpenStreetMap чрез Overture Maps (ноември 2026)</td><td>около 1 м</td><td>ODbL</td></tr>
     <tr><td>Дървета и редици дървета</td><td>OpenStreetMap чрез Overture Maps</td><td>непълни</td><td>ODbL</td></tr>
-    <tr><td>Подробна снимка</td><td>Esri World Imagery, зарежда се на живо</td><td>около 0,5 м</td><td>само за гледане, не е анализирана</td></tr>
+    <tr><td>Подробна снимка</td><td>Esri World Imagery. На картата се зарежда на живо. На другите страници са изрезки, по които мерихме.</td><td>около 0,5 м</td><td>© Esri и партньори, за разглеждане</td></tr>
   </table></div>
   <p style="font-size:14px;color:var(--text-2)">Съдържа променени данни от Copernicus Sentinel (2018, 2025). © Сътрудници на OpenStreetMap. Видът, имената и адресите на сградите са от картата и може да не са точни. Адресът е най-близкият до сградата. Ако една сграда има няколко части, всяка е отделно.</p>
   </details>
@@ -248,7 +248,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
 
 <footer><div class="foot-in">
   <a class="dfg" href="https://data-for-good.bg/" target="_blank" rel="noopener" aria-label="Данни за добро"><span class="r"><b>данни</b><span>Образование</span></span><span class="r"><b>за</b><span>Демокрация и</span></span><span class="r g"><b>добро</b><span>Околна среда</span></span></a>
-  <span>Проект на „Данни за добро“ · <a href="versii.html">Версия 0.6</a> · <a href="../">Всички проекти</a></span>
+  <span>Проект на „Данни за добро“ · <a href="versii.html">Версия 0.6.1</a> · <a href="../">Всички проекти</a></span>
   <a class="btn" href="https://data-for-good.bg/about/" target="_blank" rel="noopener">Подкрепи „Данни за добро“</a>
 </div></footer>
 
@@ -277,13 +277,13 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
 
   var side = document.getElementById('side'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var S = { city: 'varna', kinds: { school: 1, kindergarten: 1, hospital: 1, public: 1 }, layer: 's25', loss: false, sel: null, q: '' };
-  var cache = {}, D = null, polys = [], marks = [], map, layers = {}, feat = null, lossLayer = null, cur = null;
+  var cache = {}, loading = {}, D = null, polys = [], marks = [], map, layers = {}, feat = null, lossLayer = null, cur = null;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function verdict(b) { return b.signal; }
   function title(b) { return b.name + (b.part ? ' (сграда ' + b.part[0] + ' от ' + b.part[1] + ')' : ''); }
   function norm(t) { return String(t || '').toLowerCase().replace(/[„“"'.,№]/g, ' ').replace(/\s+/g, ' ').trim(); }
-  function match(b) { return !S.q || S.q.split(' ').every(function (w) { return norm(b.name + ' ' + (b.addr || '') + ' ' + (b.osm_name || '')).indexOf(w) >= 0; }); }
+  function match(b) { return !S.q || S.q.split(' ').every(function (w) { return norm(KIND[b.kind] + ' ' + b.name + ' ' + (b.addr || '') + ' ' + (b.osm_name || '')).indexOf(w) >= 0; }); }
   function mid(b) { var a = 0, o = 0; b.poly.forEach(function (p) { a += p[0]; o += p[1]; }); return [a / b.poly.length, o / b.poly.length]; }
   function shown() { return D.buildings.map(function (b, i) { return i; }).filter(function (i) { return S.kinds[D.buildings[i].kind]; }); }
   function treeLine(b) {
@@ -314,13 +314,32 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
       (b.noname ? '<p class="empty">Името липсва в картата. <a href="https://www.openstreetmap.org/note/new#map=19/' + c[0].toFixed(5) + '/' + c[1].toFixed(5) + '" target="_blank" rel="noopener">Знам името</a></p>' : '') +
       '<p><a href="#pomosht">Какво мога да направя</a></p><button class="back" id="back">← Всички сгради</button>';
   }
+  /* Няма резултат в избрания град: търсим и в другите */
+  function elsewhere() {
+    var others = Object.keys(CITY).filter(function (c) { return c !== S.city; });
+    others.forEach(function (c) {
+      if (cache[c] || loading[c]) return;
+      loading[c] = true;
+      fetch('data-' + c + '.json').then(function (r) { return r.json(); }).then(function (d) { cache[c] = d; if (D && S.q && S.sel == null) renderSide(); })
+        .catch(function () {}).then(function () { loading[c] = false; });
+    });
+    return others.map(function (c) {
+      var n = cache[c] ? cache[c].buildings.filter(function (b) { return S.kinds[b.kind] && match(b); }).length : 0;
+      return n ? '<button class="back" type="button" data-goto="' + c + '">Виж ' + IN[c] + ': ' + n + (n === 1 ? ' сграда' : ' сгради') + ' →</button>' : '';
+    }).filter(Boolean).join(' ');
+  }
+  function noMatch() {
+    var other = elsewhere();
+    return '<p class="empty" role="status">Няма такава сграда в центъра на ' + CITY[S.city] + '. ' +
+      (other ? 'Има в друг град:</p><p>' + other : 'Опитай с номер, име или улица. Засега имаме само центъра на Бяла, Варна и София.') + '</p>';
+  }
   function listView() {
     var idx = shown().filter(function (i) { return match(D.buildings[i]); }).sort(function (a, b) {
       var A = D.buildings[a], B = D.buildings[b];
       return ORDER[verdict(A)] - ORDER[verdict(B)] || B.score - A.score;
     });
     var h = '<h3 tabindex="-1" id="bt">Сгради в центъра на ' + CITY[S.city] + '</h3>';
-    if (!idx.length) return h + '<p class="empty" role="status">' + (S.q ? 'Няма такава сграда в центъра на ' + CITY[S.city] + '. Опитай с номер, име или улица, или смени града. Засега имаме само центъра на Бяла, Варна и София.' : 'Няма сгради от избраните видове. Избери друг вид горе.') + '</p>';
+    if (!idx.length) return h + (S.q ? noMatch() : '<p class="empty" role="status">Няма сгради от избраните видове. Избери друг вид горе.</p>');
     h += '<p style="font-size:14px;color:var(--text-2)" role="status">' + idx.length + ' ' + (idx.length === 1 ? 'сграда' : 'сгради') + '. Първи са тези с клони до покрива. Сигналът значи „да се провери“, а не „опасно“.</p><ul class="list">';
     idx.forEach(function (i) {
       var b = D.buildings[i], vd = verdict(b), ad = b.addr && b.name.indexOf(b.addr) < 0 ? b.addr : '';
@@ -346,6 +365,8 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
   }
   side.addEventListener('click', function (e) {
     if (e.target.closest('#back')) { select(null, false, true); fill(); return; }
+    var g = e.target.closest('button[data-goto]');
+    if (g) { whenCity(g.dataset.goto, function () { document.getElementById('bt').focus({ preventScroll: true }); }); return; }
     var b = e.target.closest('button[data-i]'); if (b) select(+b.dataset.i, true, true);
   });
 
@@ -515,6 +536,7 @@ button.btn{font:inherit;font-weight:700;border:0;cursor:pointer}
   function startTour() { if (tour.hidden) back = { city: S.city, kinds: Object.assign({}, S.kinds), layer: S.layer, loss: S.loss }; document.getElementById('q').value = S.q = ''; tour.hidden = false; setPlay(!calm); step(0); document.getElementById('tourT').focus({ preventScroll: true }); cancelAnimationFrame(T.timer); tick(); document.getElementById('map').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); }
   function endTour() {
     tour.hidden = true; cancelAnimationFrame(T.timer);
+    if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search); /* за да тръгне пак от менюто */
     if (back) whenCity(back.city, function () { S.kinds = back.kinds; document.querySelectorAll('[data-kind]').forEach(function (b) { b.setAttribute('aria-pressed', S.kinds[b.dataset.kind] ? 'true' : 'false'); }); lossOn(back.loss); setBase(back.layer); select(null); texts(); fill(); });
     document.getElementById('demoBtn').focus({ preventScroll: true });
   }
