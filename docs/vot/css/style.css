@@ -77,10 +77,9 @@ p { margin: 0 0 1rem; }
   border-bottom: 1px solid var(--line);
 }
 .brand { font-weight: 700; letter-spacing: .2px; }
-/* На телефон, докато се играе, остава само знакът: името не се побира до хода и бутоните. */
+/* На телефон, докато се играе, остава само знакът: името не се побира до бутоните. */
 @media (max-width: 620px) {
-  .topbar:has(.turn-badge:not([hidden])) .brand-name { display: none; }
-  .turn-badge { white-space: nowrap; }
+  .topbar:has(#statsBtn:not([hidden])) .brand-name { display: none; }
 }
 .icon-btn {
   background: var(--bg-soft); color: var(--text);
@@ -95,12 +94,12 @@ p { margin: 0 0 1rem; }
 @media (max-width: 420px) { .stats-word { display: none; } }
 .text-btn:hover { border-color: var(--accent); }
 .topbar-right { margin-left: auto; display: flex; gap: .5rem; align-items: center; }
-.topbar-right + .turn-badge, .turn-badge:not([hidden]) + .topbar-right { margin-left: .5rem; }
-.turn-badge {
-  margin-left: auto; background: var(--bg-soft); border: 1px solid var(--line);
-  border-radius: 999px; padding: .25rem .8rem; font-size: .9rem; color: var(--muted);
-}
-.turn-badge span { color: var(--strong); font-weight: 700; }
+.progress { margin-bottom: .8rem; scroll-margin-top: 76px; }
+.progress-text { margin: 0 0 .35rem; font-weight: 700; color: var(--strong); }
+.progress-bar { display: flex; gap: 4px; }
+.progress-bar i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); }
+.progress-bar .done { background: var(--strong); }
+.progress-bar .now { background: var(--card); box-shadow: inset 0 0 0 2px var(--strong); }
 
 main { max-width: 1040px; margin: 0 auto; padding: 1.2rem max(1rem, env(safe-area-inset-left)) 3rem; }
 

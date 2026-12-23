@@ -13,7 +13,6 @@
 <header class="topbar">
   <button id="backBtn" class="icon-btn" hidden aria-label="Назад към началото">←</button>
   <div class="brand"><span aria-hidden="true">🗳️</span> <span class="brand-name">Политически цели и избори</span></div>
-  <div id="turnBadge" class="turn-badge" hidden>Ход <span id="turnNow">1</span>/10</div>
   <div class="topbar-right">
     <button id="statsBtn" class="text-btn" hidden aria-label="Статистика"><span aria-hidden="true">📊</span> <span class="stats-word">Статистика</span></button>
     <button id="themeBtn" class="icon-btn" aria-label="Светла тема"><span id="themeIcon" aria-hidden="true">☀️</span></button>
@@ -100,6 +99,10 @@
   <div class="play-wrap">
 
     <div class="news-col">
+      <div class="progress">
+        <p id="progressText" class="progress-text"></p>
+        <div id="progressBar" class="progress-bar" aria-hidden="true"></div>
+      </div>
       <article id="newsCard" class="news-card">
         <div class="news-head">
           <span class="tag-row">

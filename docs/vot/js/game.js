@@ -277,7 +277,6 @@ function startGame() {
   el('logBtn').textContent = 'Виж всичките си решения';
   setAccent(state.party.color);
   el('backBtn').hidden = false;
-  el('turnBadge').hidden = false;
   el('statsBtn').hidden = false;
   renderStats();
   show('screen-play');
@@ -286,9 +285,17 @@ function startGame() {
 
 /* ---------------- ход ---------------- */
 
+/* now: номерът на новината на екрана; done: колко вече имат решение. */
+function renderProgress(now, done) {
+  el('progressText').textContent = 'Новина ' + now + ' от ' + TURNS;
+  var html = '';
+  for (var i = 1; i <= TURNS; i++) html += '<i class="' + (i <= done ? 'done' : i === now ? 'now' : '') + '"></i>';
+  el('progressBar').innerHTML = html;
+}
+
 function renderEvent() {
   var ev = state.events[state.turn];
-  el('turnNow').textContent = state.turn + 1;
+  renderProgress(state.turn + 1, state.turn);
   el('newsTag').textContent = ev.tag;
   el('newsEmoji').textContent = ev.emoji;
   el('newsHead').textContent = ev.headline;
@@ -305,7 +312,7 @@ function renderEvent() {
 
   el('newsCard').hidden = false;
   el('outcomeCard').hidden = true;
-  scrollToCard(el('newsCard'));
+  scrollToCard(document.querySelector('.progress'));
 }
 
 function optionKey(ev, i) { return i === ev.options.length - 1 ? '–' : String(i + 1); }
@@ -547,11 +554,12 @@ function choose(ev, opt, index, ballot) {
   if (!dl.children.length) dl.innerHTML = '<span class="delta flat">Нищо не се промени</span>';
 
   state.turn++;
+  renderProgress(state.turn, state.turn);
   el('nextBtn').textContent = state.turn >= TURNS ? 'Изборна нощ' : 'Следваща новина';
   renderStats();
   el('newsCard').hidden = true;
   el('outcomeCard').hidden = false;
-  scrollToCard(el('outcomeCard'));
+  scrollToCard(document.querySelector('.progress'));
 }
 
 function nextTurn() {
@@ -673,7 +681,7 @@ function openStats() {
     'Първите проценти се печелят лесно, последните — трудно.</p></div>';
 
   html += '<div><h4>Общо</h4><ul class="facts-list">' +
-    '<li>Ход: <b>' + el('turnNow').textContent + '</b> от ' + TURNS + '</li>' +
+    '<li>Минати новини: <b>' + state.turn + '</b> от ' + TURNS + '</li>' +
     '<li>Доверие: <b>' + Math.round(state.trust) + '</b>/100</li>' +
     '<li>Прогноза за вота: <b>' + pct(projectedShare()) + '</b></li>' +
     '<li>Без реакция: <b>' + skips + '</b>' + (skips === 1 ? ' път' : ' пъти') + '</li>' +
@@ -712,7 +720,6 @@ function distributeSeats(parties) {
 }
 
 function runElection() {
-  el('turnBadge').hidden = true;
 
   var mine = projectedShare();
   var remainder = 100 - mine;
@@ -1025,7 +1032,6 @@ function renderLog() {
 function toIntro() {
   setClassMode(false);
   el('backBtn').hidden = true;
-  el('turnBadge').hidden = true;
   el('statsBtn').hidden = true;
   var best = readBest();
   if (best) {
