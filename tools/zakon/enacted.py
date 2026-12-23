@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Измененията на кодексите, за които записът пази само текста при приемането.
+
+    python tools/zakon/enacted.py <копие на lexifina/bulgaria-law> [<папка с данни>]
+
+Пуска се след build_data.py и consolidate.py, преди stats.py и feeds.py.
+
+За тези кодекси няма консолидиран текст с бележки. build_data.py взема измененията от бележките и
+затова намираше само броеве отпреди приемането (от параграфите, които изменят други закони).
+Тук измененията се търсят в самите изменящи закони: „Закон за изменение … на Изборния кодекс“ и
+„§ 5. В Изборния кодекс (обн., ДВ, …) се правят следните изменения“ в други закони, обнародвани
+след приемането и преди отмяната. Указанията им се прилагат напред към приетия текст (consolidate.py).
+"""
+import datetime
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_data as B  # noqa: E402
+import consolidate as C  # noqa: E402
+
+# act: (issue of the act, issue of the act that replaced it)
+ACTS = {
+    'kodeks-2005-dv042-292': ('42/2005', None),
+    'kodeks-2005-dv103-1172': ('103/2005', '102/2015'),
+    'kodeks-2011-dv009-10005': ('9/2011', '19/2014'),
+    'kodeks-2014-dv019-82965': ('19/2014', None),
+    'kodeks-2015-dv102-15535': ('102/2015', None),
+}
+
+
+def order(dv):
+    n, y = map(int, dv.split('/'))
+    return y, n
+
+
+def published(lex, path):
+    p = os.path.join(lex, path, 'README.md')
+    m = re.search(r'^Published: (\d{4}-\d\d-\d\d)', open(p, encoding='utf-8').read(), re.M) if os.path.exists(p) else None
+    return m.group(1) if m else None
+
+
+def dates_known(lex, data, idx):
+    """{ДВ: date} from the gazette lines of the other acts, on the site and in the record."""
+    out, votes = {}, {}
+    rx = re.compile(r'бр\.\s*(\d+)\s*от\s*(\d{1,2})[.\s]\s*(\d{1,2}|[А-Яа-я]+)\.?\s*(\d{4})')
+    for kind in ('zakon', 'kodeks'):
+        for y in os.listdir(os.path.join(lex, kind)):
+            for d in os.listdir(os.path.join(lex, kind, y)) if y.isdigit() else []:
+                p = os.path.join(lex, kind, y, d, 'full-text.md')
+                if not os.path.exists(p):
+                    continue
+                for m in rx.finditer(open(p, encoding='utf-8').read()[:20000]):
+                    mon = int(m[3]) if m[3].isdigit() else B.MONTHS.get(m[3].lower(), 0)
+                    if 1 <= mon <= 12:
+                        v = votes.setdefault(f'{int(m[1])}/{m[4]}', {})
+                        k = f'{m[4]}-{mon:02d}-{int(m[2]):02d}'
+                        v[k] = v.get(k, 0) + 1
+    for dv, v in votes.items():
+        if len(v) == 1 or max(v.values()) > sum(v.values()) / 2:
+            out[dv] = max(v, key=v.get)
+    for it in idx['acts']:
+        for e in json.load(open(os.path.join(data, it['slug'] + '.json'), encoding='utf-8'))['amend']:
+            if e.get('date'):
+                out[e['dv']] = e['date']
+    return out
+
+
+def from_force(act, known_from):
+    """The date of issue from the date of entry into force, only where the act leaves no doubt: it says nothing (three
+    days after the issue; true for all 174 acts with a known date) or a paragraph of its own says "on the day of issue"."""
+    if not known_from:
+        return None
+    tx, d = B.amender_text(act['path']), datetime.date.fromisoformat(known_from)
+    if 'влиза в сила' not in tx:
+        return (d - datetime.timedelta(days=3)).isoformat()
+    if len(re.findall('влиза в сила', tx)) == 1 and re.search(
+            r'^§\s*\d+\. Законът влиза в сила от деня на обнародването му в "Държавен вестник"\.\s*$', tx, re.M):
+        return known_from
+    return None
+
+
+def find(gen, lo, hi, issues):
+    """[(ДВ, [(act, excerpt)])]: the acts that amend `gen` in the issues between lo and hi."""
+    par = re.compile(r'^§\s*\d+[а-я]?\.\s*(?:\([^)]*\)\s*)?(?:В|Във)\s+' + re.escape(gen) + r'\s*(?:\(|се\s|,|чл\.|ал\.)', re.M)
+    out = []
+    for dv in sorted(issues, key=order):
+        if not order(lo) < order(dv) or hi and not order(dv) < order(hi):
+            continue
+        got, seen = [], set()
+        for a in issues[dv]:
+            tx = B.amender_text(a['path'])
+            if gen not in tx:
+                continue
+            zid = bool(gen in a['title'] and re.match(r'^Закон за (изменение|допълнение)', a['title']))
+            if not zid and not par.search(tx):
+                continue
+            ex = B.excerpt_for(tx, gen, zid)
+            if ex and ex not in seen:  # the record keeps some acts twice
+                seen.add(ex)
+                got.append((a, ex, zid))
+        if got:
+            got.sort(key=lambda x: not x[2])
+            out.append((dv, got))
+    return out
+
+
+def cited(gen, found):
+    """All issues that the amending acts themselves list: "(обн., ДВ, бр. 19 от 2014 г.; изм., бр. 35, 53 и 98 от 2014 г., …)"."""
+    out = set()
+    for _, got in found:
+        for _, ex, _ in got:
+            m = re.search(re.escape(gen) + r'\s*\((обн[^()]*(?:\([^()]*\)[^()]*)*)\)', ex)
+            for x in re.finditer(r'бр\.\s*([\d, и]+?)\s*от\s*(?:\d{1,2}\.\d{1,2}\.)?(\d{4})', m.group(1) if m else ''):
+                out |= {f'{int(n)}/{x.group(2)}' for n in re.findall(r'\d+', x.group(1))}
+    return out
+
+
+def why_missing(gen, dv, found, issues):
+    n, y = dv.split('/')
+    for _, got in found:
+        for _, ex, _ in got:
+            m = re.search(r'Решение № (\d+) на Конституционния съд от (\d{4}) г\. ?[-–] ?бр\. ' + n + ' от ' + y, ex)
+            if m:
+                return (f'Решение № {m.group(1)} на Конституционния съд от {m.group(2)} г. Текстът му не е намерен в записа. '
+                        'Затова не е отразено в текста на кодекса.')
+    for a in issues.get(dv, []):
+        if re.search(r'В Закона за (?:изменение|допълнение|изменение и допълнение) на ' + re.escape(gen), B.amender_text(a['path'])):
+            return 'Променени са преходните разпоредби на по-ранен изменящ закон, а не самият кодекс.'
+    return 'Посочено е в по-късен изменящ закон. Самото изменение не е намерено в записа и не е отразено в текста на кодекса.'
+
+
+def main():
+    lex = sys.argv[1]
+    data = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), '..', '..', 'docs', 'zakon', 'data')
+    B.LEX = lex
+    ip = os.path.join(data, 'index.json')
+    idx = json.load(open(ip, encoding='utf-8'))
+    known = dates_known(lex, data, idx)
+    issues = B.issue_index(json.load(open(os.path.join(lex, 'data', 'acts.json'), encoding='utf-8'))['acts'])
+    for it in idx['acts']:
+        if it['slug'] not in ACTS:
+            continue
+        lo, hi = ACTS[it['slug']]
+        fn = os.path.join(data, it['slug'] + '.json')
+        a = json.load(open(fn, encoding='utf-8'))
+        amend = [{'what': 'обн.', 'dv': lo, 'date': published(lex, a['path']) or known.get(lo), 'touched': []}]
+        fnd = find(a['gen'], lo, hi, issues)
+        have = {dv for dv, _ in fnd}
+        miss = [dv for dv in cited(a['gen'], fnd) if dv not in have and order(lo) < order(dv) and (not hi or order(dv) < order(hi))]
+        if miss:
+            print('  в изменящите закони са посочени и:', ', '.join(sorted(miss, key=order)))
+        for dv, got in sorted(fnd + [(dv, []) for dv in miss], key=lambda x: order(x[0])):
+            if not got:  # an amendment (or a court decision) whose instructions are not in the record
+                amend.append({'what': 'изм.', 'dv': dv, 'date': known.get(dv), 'touched': [], 'sum': why_missing(a['gen'], dv, fnd, issues)})
+                continue
+            by = [{'title': re.sub(r'\s*\(ДВ.*', '', x['title']), 'path': x['path']} for x, _, _ in got]
+            rec = {'what': 'изм.', 'dv': dv, 'touched': [], 'by': by[0],
+                   'date': known.get(dv) or next((d for d in (published(lex, x['path']) or from_force(x, x.get('from')) for x, _, _ in got) if d), None)}
+            if len(by) > 1:
+                rec['also'] = by[1:]
+            rec['ops'] = [o for _, ex, _ in got for o in B.parse_ops(ex)]
+            rec['ex'] = '\n\n'.join(ex for _, ex, _ in got)[:6000]
+            amend.append(rec)
+        a['amend'] = amend
+        a['enacted'] = 1
+        r = C.build_hist(a, lex)
+        unread = 0
+        for i, e in enumerate(amend[1:], 1):
+            ks = [k for k in r['keys'] if k in r['ev_ops'][i] or (
+                any(o['k'] == 'repl' for o in r['ev_glob'][i])
+                and C.render(r['states'][k][i]) != C.render(r['states'][k][i - 1]))]
+            e['touched'] = ks
+            if not e.get('by'):
+                continue
+            e['sum'] = B.summary(e, e['ops'], ks).replace(' според бележките в текста', '')
+            if not ks:
+                e['sum'] = 'Променени са преходните разпоредби на по-ранен изменящ закон.' if e['ops'] else ''
+            bad = [o for o in r['ev_glob'][i] if o['k'] == 'unparsed_global']
+            unread += len(bad)
+            if '--debug' in sys.argv and (bad or not ks):
+                print('  ?', it['slug'], e['dv'], 'touched', len(ks), 'ops', len(e['ops']), 'date', e['date'])
+                for o in bad[:6]:
+                    print('      ', {x: str(y)[:230] for x, y in o.items() if x != 'qs'})
+        json.dump(a, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        out = C.to_json(a, r)
+        hf = os.path.join(data, it['slug'] + '.hist.json')
+        json.dump(out, open(hf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        last = max((e for e in amend if e['date']), key=lambda e: e['date'])
+        it.update({'amend': len(amend), 'found': sum(1 for e in amend if e.get('by')), 'kb': os.path.getsize(fn) // 1024,
+                   'hist': os.path.getsize(hf) // 1024, 'enacted': 1,
+                   'last': {k: last[k] for k in ('date', 'dv', 'sum') if k in last}})
+        if hi:
+            it['till'] = hi
+        print(f"{a['title'][:42]:42} {lo:>9} | изменения {len(amend) - 1:3} | указания {r['stats']['ops']:4}, неразчетени "
+              f"{r['stats']['unparsed']:3}, без място {unread:3} | накрая: изцяло {out['cov'][-1][0]}, отчасти {out['cov'][-1][1]} "
+              f"от {out['cov'][-1][2]} члена | без дата {sum(not e['date'] for e in amend)}", flush=True)
+    recent = []
+    for it in idx['acts']:
+        for e in json.load(open(os.path.join(data, it['slug'] + '.json'), encoding='utf-8'))['amend']:
+            if e.get('date') and e.get('sum'):
+                recent.append({'slug': it['slug'], 'title': it['title'], 'date': e['date'], 'dv': e['dv'],
+                               'sum': e['sum'], 'by': e.get('by', {}).get('title')})
+    recent.sort(key=lambda r: r['date'], reverse=True)
+    idx['recent'] = recent[:40]
+    json.dump(idx, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+
+
+if __name__ == '__main__':
+    main()
