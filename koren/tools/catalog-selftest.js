@@ -20,6 +20,7 @@ var full = ctx();
 run(full, "js/registry.js"); run(full, "js/engine.js");
 var FILES = ["math.js", "math-hs.js", "nature.js", "physics.js", "chemistry.js", "biology.js", "history.js", "bulgarian.js",
   "bulgarian-hs.js", "bulgarian-works7.js", "bulgarian-works7b.js", "bulgarian-works12.js", "bulgarian-works12b.js", "geography.js", "world.js", "society.js", "it.js", "tech.js", "philosophy.js", "arts.js"];
+FILES = FILES.concat(fs.readdirSync(path.join(ROOT, "data")).filter(function (f) { return /^tasks-[a-z0-9-]+\.js$/.test(f); }).sort());
 FILES.forEach(function (f) { run(full, "data/" + f); });
 var FE = full.KOREN.engine;
 

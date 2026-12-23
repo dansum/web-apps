@@ -933,6 +933,7 @@ window.KOREN = window.KOREN || {};
     if (!Array.isArray(ex.hints) || ex.hints.length < 2) e.push("нужни са поне 2 подсказки");
     else if (ex.hints.some(function (h) { return typeof h !== "string" || !h.trim(); })) e.push("празна подсказка");
     if (typeof ex.explanation !== "string" || !ex.explanation.trim()) e.push("липсва explanation");
+    if (ex.fig != null && (!isObj(ex.fig) || typeof ex.fig.alt !== "string" || !ex.fig.alt.trim() || !/^<svg [^]*<\/svg>$/.test(String(ex.fig.svg)))) e.push("fig: нужни са alt и svg");
     var nCh = Array.isArray(ex.choices) ? ex.choices.length : 0;
     switch (ex.type) {
       case "choice":
@@ -1332,7 +1333,8 @@ window.KOREN = window.KOREN || {};
   var badGenerators = {};
   // Ключ на задача. Изборите се подреждат, за да не зависи ключът от разбъркването им (mixChoices):
   // иначе повторена задача изглежда нова (точки ✦, „вече решавана“ в теста за напредъка, тест за ниво).
-  function exKey(ex) { return ex.type + "|" + normalizeText(ex.prompt) + "|" + (ex.choices || []).map(String).sort().join("|"); }
+  // Задачите с картинка често имат едно и също условие („Колко е часът?“) – различава ги описанието на картинката.
+  function exKey(ex) { return ex.type + "|" + normalizeText(ex.prompt) + "|" + (ex.choices || []).map(String).sort().join("|") + (ex.fig ? "|" + normalizeText(ex.fig.alt) : ""); }
 
   // М-24: готова и генерирана задача могат да са една и съща с малко по-различен край („Какво е това?“).
   // Близнаци: еднакъв верен отговор и едното условие е начало на другото.
@@ -1342,6 +1344,7 @@ window.KOREN = window.KOREN || {};
   }
   function bareText(p) { return normalizeText(p).replace(/[^а-яa-z0-9<>=+−\-·:?…]+/gi, " ").trim(); }
   function twins(a, b) {
+    if (a.fig || b.fig) return false;
     var x = bareText(a.prompt), y = bareText(b.prompt);
     if (Math.min(x.length, y.length) < 10 || (x.indexOf(y) !== 0 && y.indexOf(x) !== 0)) return false;
     return answerText(a) === answerText(b);

@@ -56,6 +56,20 @@ function build() {
       });
     });
   });
+  // v0.7.0: допълнителните задачи (data/tasks-*.js) идват с предметите на уменията си.
+  fs.readdirSync(path.join(ROOT, "data")).filter(function (f) { return /^tasks-[a-z0-9-]+\.js$/.test(f); }).sort().forEach(function (f) {
+    var src = fs.readFileSync(path.join(ROOT, "data", f), "utf8"), rt = K.registerTasks, rg = K.registerTaskGenerator;
+    hash.update(src);
+    function note(id) {
+      var sk = bySkill[id];
+      if (!sk) throw new Error(f + ": непознато умение " + id);
+      if (files[sk.subject].indexOf(f) < 0) files[sk.subject].push(f);
+    }
+    K.registerTasks = function (m) { Object.keys(m).forEach(note); rt(m); };
+    K.registerTaskGenerator = function (id, n, fn) { note(id); rg(id, n, fn); };
+    vm.runInContext(src, ctx, { filename: f });
+    K.registerTasks = rt; K.registerTaskGenerator = rg;
+  });
   function c0() { return K.content; }
   var c = K.content;
   var skills = c.skills.map(function (s) {

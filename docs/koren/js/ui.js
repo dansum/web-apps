@@ -503,6 +503,15 @@ window.KOREN = window.KOREN || {};
     return svg;
   }
 
+  /* v0.7.0: картинка в задача (ex.fig = {alt, svg}). figHolder – мястото ѝ под условието, putFig – слага я. */
+  function figHolder(ex, key) { return ex && ex.fig ? '<div class="lesson-fig task-fig" data-taskfig="' + key + '"></div>' : ""; }
+  function putFig(root, ex, key) {
+    var el = ex && ex.fig ? root.querySelector('[data-taskfig="' + key + '"]') : null; if (!el) return;
+    var svg = safeSvg(ex.fig.svg, ex.fig);
+    if (svg) { var w = document.createElement("div"); w.className = "fig-svg"; w.appendChild(svg); el.appendChild(w); }
+    else el.textContent = ex.fig.alt;   // без картинка – поне описанието
+  }
+
   function setTitle(t) { document.title = (t ? t + " — " : "") + "Корен | Образование без раници"; }
 
   function comingSoon(title) {
@@ -3205,7 +3214,7 @@ window.KOREN = window.KOREN || {};
       var html = "";
       if (meta.kind === "exam") html += '<div class="question-skill">Задача ' + esc(item.n || cur + 1) + (item.points ? " · " + esc(fmtPts(item.points)) + " " + (item.points === 1 ? "точка" : "точки") : "") + "</div>";
       else if (sk && meta.kind !== "practice") html += '<div class="question-skill">' + esc(sk.title) + "</div>";
-      html += '<div class="prompt" id="' + qid + '-prompt" data-slot="prompt"></div>';
+      html += '<div class="prompt" id="' + qid + '-prompt" data-slot="prompt"></div>' + figHolder(ex, "q");
       var gradeN = validGrade(sk && sk.grade) || validGrade(meta.grade);
       var small = !!(gradeN && gradeN <= 2);
       if (small) html += speakRow('data-act="speak"', cur === startCur);
@@ -3249,6 +3258,7 @@ window.KOREN = window.KOREN || {};
       var slots = { prompt: promptFrag(ex.prompt) };
       (ex.choices || []).forEach(function (c, i) { slots["c" + i] = inline(c); });
       fill(card, slots);
+      putFig(card, ex, "q");
 
       var fb = card.querySelector(".feedback");
       var hintBox = card.querySelector(".hints");

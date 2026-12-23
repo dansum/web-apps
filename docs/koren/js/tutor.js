@@ -518,7 +518,7 @@ window.KOREN = window.KOREN || {};
     var n = ++uid;
     var ctx = {
       grade: skill.grade, subject: subjectName(skill), skillTitle: plain(skill.title || skill.id || ""),
-      prompt: plain(ex.prompt),
+      prompt: plain(ex.prompt) + (ex.fig ? "\n[Картинка: " + plain(ex.fig.alt) + "]" : ""),
       choices: (ex.type === "choice" || ex.type === "multi") ? (ex.choices || []).map(function (c, i) { return (LETTERS[i] || i + 1) + ") " + plain(c); }).join("\n") : "",
       unit: ex.type === "number" && ex.unit ? plain(ex.unit) : "",
       answer: answerText(ex)

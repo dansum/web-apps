@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Корен — проверка на картинките в уроците (docs/koren/data/figures-*.js), v0.6.13.
  * Пускане:  node koren/tools/check-figures.js            – проверява всички
- *           node koren/tools/check-figures.js --png DIR  – и снима всяка картинка в DIR/<id>.png (390 px, с Playwright)
+ *           node koren/tools/check-figures.js --png DIR [част от id] – и снима всяка картинка в DIR/<id>.png (390 px, с Playwright)
  * Правила:
  *  - id е уникален; skills сочат съществуващи умения; after е цяло число ≥ 0;
  *  - title, alt (пълно описание за незрящи) и caption са на български;
@@ -29,6 +29,34 @@ var K = ctx.KOREN, skills = {};
 K.content.skills.forEach(function (s) { skills[s.id] = s; });
 var files = fs.readdirSync(path.join(ROOT, "data")).filter(function (f) { return /^figures-[a-z0-9-]+\.js$/.test(f); }).sort();
 var errs = [], warn = [], all = [], seenIds = {};
+// Проверка на един SVG (за уроците и за задачите).
+function checkSvg(where, raw) {
+    var svg = String(raw || "");
+    var head = svg.match(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)">/);
+    if (!head) { errs.push(where + ': svg трябва да започва с <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H">'); return; }
+    var W = +head[1], H = +head[2];
+    if (W > 400) errs.push(where + ": viewBox е по-широк от 400 – на телефон текстът става дребен");
+    if (!/<\/svg>$/.test(svg)) errs.push(where + ": svg не завършва на </svg>");
+    var tagRe = /<\/?([a-zA-Z]+)([^>]*)>/g, m, opened = [];
+    while ((m = tagRe.exec(svg))) {
+      var tag = m[1];
+      if (TAGS.indexOf(tag) < 0) errs.push(where + ": непозволен елемент <" + tag + ">");
+      var attrRe = /([a-zA-Z:-]+)="([^"]*)"/g, a;
+      while ((a = attrRe.exec(m[2]))) {
+        if (!ATTRS.test(a[1])) errs.push(where + ": непозволен атрибут " + a[1] + " в <" + tag + ">");
+        if (/^(fill|stroke|color)$/.test(a[1])) errs.push(where + ": цвят в атрибут – ползвай класовете");
+        if (a[1] === "class") a[2].split(/\s+/).filter(Boolean).forEach(function (c) { if (!CLASSES[c]) errs.push(where + ": непознат клас ." + c); });
+        if (tag === "text" && (a[1] === "x" || a[1] === "y")) {
+          var v = +a[2];
+          if (a[1] === "x" && (v < 0 || v > W)) errs.push(where + ": текст извън viewBox (x=" + v + ")");
+          if (a[1] === "y" && (v < 8 || v > H)) errs.push(where + ": текст извън viewBox (y=" + v + ")");
+        }
+      }
+      if (tag === "text" && m[0][1] !== "/" && m[0].indexOf("class=") < 0) errs.push(where + ": <text> без клас .t");
+    }
+    if (/style=|#[0-9a-fA-F]{3,6}\b(?![^<]*url)|rgb\(/.test(svg.replace(/url\(#[^)]*\)/g, ""))) errs.push(where + ": има style или цвят в SVG");
+}
+
 files.forEach(function (f) {
   var before = Object.keys(K.content.figures || {});
   var raw = [];
@@ -53,34 +81,44 @@ files.forEach(function (f) {
       if (!skills[sid]) errs.push(where + ": непознато умение " + sid);
       if (x && typeof x === "object" && x.after != null && !(x.after >= 0 && x.after % 1 === 0)) errs.push(where + ": after трябва да е цяло число ≥ 0");
     });
-    var svg = String(fg.svg || "");
-    var head = svg.match(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)">/);
-    if (!head) { errs.push(where + ': svg трябва да започва с <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H">'); return; }
-    var W = +head[1], H = +head[2];
-    if (W > 400) errs.push(where + ": viewBox е по-широк от 400 – на телефон текстът става дребен");
-    if (!/<\/svg>$/.test(svg)) errs.push(where + ": svg не завършва на </svg>");
-    var tagRe = /<\/?([a-zA-Z]+)([^>]*)>/g, m, opened = [];
-    while ((m = tagRe.exec(svg))) {
-      var tag = m[1];
-      if (TAGS.indexOf(tag) < 0) errs.push(where + ": непозволен елемент <" + tag + ">");
-      var attrRe = /([a-zA-Z:-]+)="([^"]*)"/g, a;
-      while ((a = attrRe.exec(m[2]))) {
-        if (!ATTRS.test(a[1])) errs.push(where + ": непозволен атрибут " + a[1] + " в <" + tag + ">");
-        if (/^(fill|stroke|color)$/.test(a[1])) errs.push(where + ": цвят в атрибут – ползвай класовете");
-        if (a[1] === "class") a[2].split(/\s+/).filter(Boolean).forEach(function (c) { if (!CLASSES[c]) errs.push(where + ": непознат клас ." + c); });
-        if (tag === "text" && (a[1] === "x" || a[1] === "y")) {
-          var v = +a[2];
-          if (a[1] === "x" && (v < 0 || v > W)) errs.push(where + ": текст извън viewBox (x=" + v + ")");
-          if (a[1] === "y" && (v < 8 || v > H)) errs.push(where + ": текст извън viewBox (y=" + v + ")");
-        }
-      }
-      if (tag === "text" && m[0][1] !== "/" && m[0].indexOf("class=") < 0) errs.push(where + ": <text> без клас .t");
-    }
-    if (/style=|#[0-9a-fA-F]{3,6}\b(?![^<]*url)|rgb\(/.test(svg.replace(/url\(#[^)]*\)/g, ""))) errs.push(where + ": има style или цвят в SVG");
+    checkSvg(where, fg.svg);
   });
 });
 console.log("Картинки: " + all.length + " във " + files.length + " файла; умения с картинка: " +
   Object.keys(all.reduce(function (o, x) { (x.fig.skills || []).forEach(function (s) { o[typeof s === "string" ? s : s.id] = 1; }); return o; }, {})).length);
+
+// v0.7.0: картинките в задачите (data/tasks-*.js): готовите и по 60 от всеки генератор. Описанието (alt) не бива да казва отговора.
+var norm = function (t) { return " " + String(t).toLowerCase().replace(/<[^>]*>/g, "").replace(/[^а-яa-z0-9,]+/g, " ").trim() + " "; };
+var nTask = 0, nGen = 0, taskSkills = {};
+function checkTask(where, id, ex, isGen) {
+  if (!ex || !ex.fig) { if (!isGen) warn.push(where + ": задача без картинка"); return; }
+  taskSkills[id] = 1;
+  if (!/[а-яА-Я]/.test(ex.fig.alt || "") || ex.fig.alt.length < 15) errs.push(where + ": fig.alt трябва да описва картинката на български");
+  checkSvg(where, ex.fig.svg);
+  var a = ex.type === "choice" ? [ex.choices[ex.answer]] : ex.type === "multi" ? [] : [].concat(ex.answer);
+  a.forEach(function (x) { x = norm(String(x).replace(".", ",")); if (x.trim().length > 1 && norm(ex.fig.alt).indexOf(x) >= 0) warn.push(where + ": описанието съдържа отговора „" + x.trim() + "“ – нужно ли е?"); });
+}
+var rng0 = function (seed) { return function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }; };
+fs.readdirSync(path.join(ROOT, "data")).filter(function (f) { return /^tasks-[a-z0-9-]+\.js$/.test(f); }).sort().forEach(function (f) {
+  var rt = K.registerTasks, rg = K.registerTaskGenerator;
+  K.registerTasks = function (m) {
+    Object.keys(m).forEach(function (id) {
+      if (!skills[id]) return errs.push(f + ": непознато умение " + id);
+      m[id].forEach(function (ex, i) { nTask++; checkTask(f + " › " + id + " #" + (i + 1), id, ex); if (ex.fig) all.push({ file: f, fig: { id: "t-" + id.replace(/[^a-z0-9]+/g, "-") + "-" + (i + 1), svg: ex.fig.svg, caption: ex.prompt, skills: [] } }); });
+    });
+  };
+  K.registerTaskGenerator = function (id, name, gen) {
+    nGen++; if (!skills[id]) return errs.push(f + ": непознато умение " + id);
+    for (var i = 0; i < 60; i++) {
+      var ex; try { ex = gen(rng0(i * 7919 + 11)); } catch (e) { errs.push(f + " › " + name + ": " + e.message); break; }
+      checkTask(f + " › " + name + " (пускане " + (i + 1) + ")", id, ex, true);
+      if (i < 4 && ex.fig) all.push({ file: f, fig: { id: "g-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + (i + 1), svg: ex.fig.svg, caption: ex.prompt, skills: [] } });
+    }
+  };
+  try { vm.runInContext(fs.readFileSync(path.join(ROOT, "data", f), "utf8"), ctx, { filename: f }); } catch (e) { errs.push(f + ": " + e.message); }
+  K.registerTasks = rt; K.registerTaskGenerator = rg;
+});
+console.log("Задачи с картинка: " + nTask + " готови и " + nGen + " генератора, в " + Object.keys(taskSkills).length + " умения");
 warn.forEach(function (w) { console.log("  ⚠ " + w); });
 errs.forEach(function (e) { console.log("  ✗ " + e); });
 var i = process.argv.indexOf("--png");
