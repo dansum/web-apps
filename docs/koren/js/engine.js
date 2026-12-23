@@ -270,11 +270,11 @@ window.KOREN = window.KOREN || {};
     "ч": ["h", "час", "часа", "часове"],
     "°": ["º", "градус", "градуса", "градуси", "deg"],
     "°c": ["°с", "ºc", "ºс"],
-    "%": ["процент", "процента", "проценти"],
+    "%": ["процент", "процента", "проценти", "на сто", "насто"],
     "евро": ["€", "eur", "euro", "евра"],
     "лв": ["лев", "лева", "bgn"],
     "м/с": ["m/s"],
-    "км/ч": ["km/h", "кмч"],
+    "км/ч": ["km/h", "кмч", "км в час", "кмвчас", "км за час", "кмзачас", "километра в час", "километравчас", "километра за час", "километразачас"],
     // Физика и химия: кирилица, латиница и символи (сравнява се с малки букви)
     "н": ["n", "нютон", "нютона", "нютони"],
     "кн": ["kn", "килонютон", "килонютона"],
@@ -1674,7 +1674,7 @@ window.KOREN = window.KOREN || {};
   }
   function checkAnswer(ex, ua) {
     if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
-    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false, loose = false, sos = "";
+    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false, needDecimal = false, loose = false, sos = "";
     var ch = ex.choices || [];
     if (ex.type === "number" || ex.type === "text") ua = phoneAnswer(ex, ua);
     switch (ex.type) {
@@ -1700,6 +1700,10 @@ window.KOREN = window.KOREN || {};
         var tol = typeof ex.tolerance === "number" ? ex.tolerance : 1e-9;
         // Непразен текст, който не е число („abc“) → invalid: не е опит, а грешка във формата.
         if (isNaN(v)) { invalid = !isEmptyAnswer(ua); correct = false; break; }
+        // v0.7.0: условието иска десетична дроб, а е написано „3/5“: не е опит, а бележка за записа.
+        if (/\//.test(String(parts.num)) && /(като|с(ъс)?)\s+(<b>)?десетична(<\/b>)?\s+дроб/i.test(String(ex.prompt || ""))) {
+          invalid = true; needDecimal = true; correct = false; break;
+        }
         // М-05: „23.105“ или „2,000“ при голямо цяло число: точката не дели хилядите. Не е опит, а бележка.
         if (nAns.length && nAns.every(function (a) { return Math.round(a) === a && Math.abs(a) >= 1000; }) && /^\s*[-−–]?\d{1,3}([.,]\d{3})+\s*$/.test(String(parts.num))) {
           invalid = true; thousands = true; correct = false; break;
@@ -1742,6 +1746,11 @@ window.KOREN = window.KOREN || {};
         latin = cyr && /[a-z]/i.test(ua);
         var u = normalizeText(ua);
         correct = !!u && answers.some(function (a) { return normalizeText(a) === u; });
+        // v0.7.0: „0.5“ е същото като „0,5“ и когато отговорът е дроб (записът се сравнява като текст).
+        if (!correct && /^\s*[-−–]?\s*\d+\.\d+\s*$/.test(String(ua == null ? "" : ua))) {
+          var dec = parseNumber(ua);
+          correct = answers.some(function (a) { return /^\s*[-−–]?\s*\d+,\d+\s*$/.test(String(a)) && Math.abs(parseNumber(a) - dec) < 1e-12; });
+        }
         // Главна буква: „рила“ не е „Рила“, когато задачата е за главната буква (доклад 06, т. 6).
         if (correct && ex.caseSensitive) {
           var raw = String(ua == null ? "" : ua).trim().replace(/[.!?;:,]+$/, "").replace(/\s+/g, " ");
@@ -1783,6 +1792,7 @@ window.KOREN = window.KOREN || {};
     if (noUnit) out.noUnit = true;
     if (latin) out.latin = true;
     if (thousands) out.thousands = true;
+    if (needDecimal) out.needDecimal = true;
     if (loose) out.loose = true;
     sos = !correct ? sosMixup(ex, ua) : "";
     if (sos) { out.sos = sos; out.invalid = true; }
@@ -1812,7 +1822,7 @@ window.KOREN = window.KOREN || {};
     // Нечислов текст в числова задача: не е опит. Задачата остава текуща, нищо не се записва,
     // а верният отговор не се издава.
     if (res.invalid) {
-      return { correct: false, invalid: true, noUnit: !!res.noUnit, latin: !!res.latin, thousands: !!res.thousands, sos: res.sos || "", expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
+      return { correct: false, invalid: true, noUnit: !!res.noUnit, latin: !!res.latin, thousands: !!res.thousands, needDecimal: !!res.needDecimal, sos: res.sos || "", expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
     }
     var hinted = !!opts.usedHint;
     var timeMs = typeof opts.timeMs === "number" && isFinite(opts.timeMs) && opts.timeMs > 0 ? opts.timeMs : 0;
