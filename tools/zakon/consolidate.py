@@ -534,11 +534,40 @@ def subject_part(s):
     return s[:m.start()] if m else s
 
 
+M_SECTION = re.compile(r'^(?:Дял|Част|Глава|Раздел|Подраздел)\s+[^.;:]{1,45}$', re.I)
+
+
+def drop_sections(lines):
+    """"Раздел XII / Последици след гласуването / Последици при неупражняване … / Чл. 242а. …": keep only the
+    articles and their own captions. With one line between the section number and "Чл." it is the section's name."""
+    if not lines or not M_SECTION.match(lines[0]) or not any(M_ART.match(l) for l in lines):
+        return lines
+    out, i = [], 0
+    while i < len(lines):
+        if not M_SECTION.match(lines[i]):
+            out.append(lines[i])
+            i += 1
+            continue
+        j = i
+        while j < len(lines) and not M_ART.match(lines[j]):
+            j += 1
+        if j == len(lines):
+            out += lines[i:]
+            break
+        head = [l for l in lines[i:j] if not M_SECTION.match(l)]
+        last = max(x for x in range(i, j) if M_SECTION.match(lines[x]))
+        if len(lines[last + 1:j]) >= 2:
+            out.append(head[-1])
+        i = j
+    return out
+
+
 def quoted_units(texts, ctx):
     """Quoted new texts -> list of ('art', key, unit_text) | ('blk', addr, text) | ('par', num, text)."""
     out = []
     joined = '\n'.join(texts)
     lines = [l for l in joined.split('\n') if l.strip()]
+    lines = drop_sections(lines)
     # whole articles (maybe with a caption line before "Чл. N.")
     if any(M_ART.match(l) for l in lines[:2]):
         intro, units = B.split('\n'.join(lines))
@@ -626,9 +655,46 @@ def addr_of(ctx, model=None):
     return (a,)
 
 
+# глава тридесет и втора "а": the quotes round the letter would close the quoted new text too early
+R_SEC_LETTER = re.compile(r'((?:^["„“]?|[Сс]ъздава(?:т)?\s+(?:се\s+)?(?:нов[аи]?\s+)?)(?:Глава|Раздел|Дял|глава|раздел|дял)\s[^\n"„“”:.]{1,45}?)\s*["„“]([а-я])["“”]', re.M)
+
+
+INNER = '\x01'
+R_ANNEX = re.compile(r'^(?:§\s*\d+[а-я]?\.\s*|\d+\.\s*|[а-я]{1,2}\)\s*)?(?:(?:В|Във)\s+)?[Пп]риложени[ея]\w*\s+(?:№|⟦|към|[IVX])')
+R_CREATE = re.compile(r'^[^\n]*[Сс]ъздава[^\n"„“”]*?чл\.\s*[^\n"„“”]*?(\d+[а-я]?)\s*:[ \t]*\n?["„“]', re.M)
+R_ITEM = re.compile(r'(?:§\s*\d|\d+\.\s|[а-я]{1,2}\)\s|Преходн|Заключителн|Допълнителн|ПРЕХОДН|ЗАКЛЮЧИТЕЛН|ДОПЪЛНИТЕЛН)')
+
+
+def inner_quotes(t):
+    """In "създава се глава … с чл. 71а - 71ж: "…"" the quoted text runs to the end of чл. 71ж. Quotes inside it are
+    marked, so that an odd one does not close the new text too early."""
+    out, pos = [], 0
+    for m in R_CREATE.finditer(t):
+        if m.start() < pos:
+            continue
+        a = re.compile(r'^["„“]?Чл\.\s*' + m.group(1) + r'\.', re.M).search(t, m.end() - 1)
+        nxt = re.compile(r'^§\s*\d+[а-я]?\.', re.M).search(t, m.end())
+        if not a or nxt and nxt.start() < a.start():
+            continue
+        end = None
+        for q in re.finditer(r'["“”][.;]?[ \t]*(?:\n|$)', t[a.end():]):
+            e = a.end() + q.start()
+            rest = t[a.end() + q.end():]
+            if not rest.strip() or R_ITEM.match(rest):
+                end = e
+                break
+        if end is None:
+            continue
+        out += [t[pos:m.end()], re.sub(r'["„“”]', INNER, t[m.end():end])]
+        pos = end
+    return ''.join(out) + t[pos:]
+
+
 def parse_instructions(excerpt):
     """Amending text -> list of ops. Each op: dict(k=kind, ctx=context, ...)."""
-    masked, qs = protect(excerpt)
+    masked, qs = protect(inner_quotes(R_SEC_LETTER.sub(r'\1 \2', excerpt)))
+    qs = [q.replace(INNER, '"') for q in qs]
+    masked = masked.replace(INNER, '"')
     items = split_items(masked)
     ops = []
     stack = {-1: {}, 0: {}, 1: {}, 2: {}}
@@ -638,11 +704,14 @@ def parse_instructions(excerpt):
             mp = re.match(r'^§\s*(\d+[а-я]?)\.', s)
             cur_par = mp.group(1) if mp else None
         parent = stack.get(level - 1, {}) if level > 0 else {}
-        own = refs(subject_part(s), qs)
-        ctx = merge_ctx(parent, own)
+        annex = parent.get('annex') or bool(R_ANNEX.match(s))  # "В приложение № 1 към чл. 248": not a change of чл. 248
+        own = {} if annex else refs(subject_part(s), qs)
+        ctx = {'annex': True} if annex else merge_ctx(parent, own)
         stack[level] = ctx
         for lv in range(level + 1, 3):
             stack[lv] = ctx
+        if annex:
+            continue
         if re.search(r'се\s+правят\s+следните|се\s+изменя\s+и\s+допълва\s+така|:\s*$', s) and not re.search(QRX, s):
             continue
         its = expand_targets(item_ops(s, qs, ctx), s, qs, parent, ctx)
@@ -788,8 +857,20 @@ def item_ops(s, qs, ctx):
             texts = [qs[int(n)] for n in re.findall(QRX, m.group(2))]
             if re.search(r'изречени', obj):
                 continue
-            if re.search(r'[Гг]лава|[Рр]аздел|[Дд]ял|[Чч]аст\b|[Пп]одраздел', obj) and not any(M_ART.match(t) for t in texts):
+            if re.search(r'[Гг]лава|[Рр]аздел|[Дд]ял|[Чч]аст\b|[Пп]одраздел', obj) and not any(M_ART.match(l) for t in texts for l in t.split('\n')):
                 take(m, {'k': 'skip'})
+                continue
+            if re.search(r'букв[аи]\s*$', obj):  # създава се буква „н“: „н) …“ – the first quotes hold only the letters
+                m2 = re.compile(r'(?:\s*(?:,|и|-)\s*' + Q + r')*\s*:\s*((?:' + Q + r'\s*)+)').match(s, m.end())
+                texts = [qs[int(n)] for n in re.findall(QRX, m2.group(1))] if m2 else []
+                if not texts or not M_B.match(texts[0]):
+                    take(m, {'k': 'unparsed'})
+                    continue
+                used.append((m.end(), m2.end()))
+            elif not re.search(r'ал\.|алине|т\.|точк|букв|чл\.|член|§|параграф|текст|заглав|наимен|приложен|раздел|глава|дял|част', obj, re.I) \
+                    and not any(x.match(t) for t in texts for x in (M_ART, M_PAR, M_AL, M_T, M_B)):
+                # „преди думите … се добавя …“, „точката … се заменя … и се добавя …“: words, not a new provision
+                take(m, {'k': 'unparsed'})
                 continue
             c = merge_ctx(ctx, refs(obj, qs)) if not re.search(r'чл\.|§', obj) else ctx
             if re.search(r'^\s*(ал\.|алинеи|алинея)', obj):
@@ -1327,6 +1408,13 @@ def resolve_par(key, units):
     return cands[0] if len(cands) == 1 else (cands[0] if cands else None)
 
 
+def new_par(key, units):
+    """The key of a new "§ 6а" of the act itself: in the section of § 6."""
+    m = re.match(r'^(\d+)([а-я]+)$', key[1])
+    base = m and resolve_par(('par', m.group(1), key[2]), units)
+    return base + m.group(2) if base and not base[-1].isalpha() else None
+
+
 def order_ops(ops):
     """'нова ал. 5' + 'досегашната ал. 5 става ал. 6' in one event: renumber first, then create."""
     out = list(ops)
@@ -1739,6 +1827,8 @@ def build_hist(a, lex, anchors_only_latest=False):
         for key, lst in per.items():
             if isinstance(key, tuple):
                 rk = resolve_par(key, info)
+                if not rk and a.get('enacted') and any(o['k'] == 'u_new' for o in lst):
+                    rk = new_par(key, info)
                 if not rk:
                     glob.append({'k': 'unparsed_global'})
                     continue
@@ -1755,7 +1845,7 @@ def build_hist(a, lex, anchors_only_latest=False):
         models[i], notes_by_anchor[i] = anchor_models(use[i])
     latest_notes = notes_by_anchor[latest_i]
     noted = {d for nn in latest_notes.values() for lst in nn.values() for d, _, _ in lst}
-    few_notes = sum(1 for e in events[1:] if e['dv'] in noted) < 0.5 * max(1, n - 1)  # a text without the legislator's notes
+    few_notes = not a.get('enacted') and sum(1 for e in events[1:] if e['dv'] in noted) < 0.5 * max(1, n - 1)  # a text without the legislator's notes
     dbg = [int(os.environ.get('DBG', '0'))]
     # every unit ever named
     all_keys = list(keys)
@@ -2066,12 +2156,14 @@ def main():
     B.LEX = lex
     idx = json.load(open(os.path.join(data, 'index.json'), encoding='utf-8'))
     report = []
+    if not only and '--check' not in sys.argv:
+        idx.pop('check', None)
     for it in idx['acts']:
         if it['slug'] == 'konstitutsiya' or (only and it['slug'] not in only):
             continue
         a = json.load(open(os.path.join(data, it['slug'] + '.json'), encoding='utf-8'))
         if '--check' in sys.argv:
-            if len(a['commits']) < 2:
+            if len(a['commits']) < 2 or a.get('enacted'):
                 continue
             res = check(a, lex)
             for x in res or []:
@@ -2085,7 +2177,7 @@ def main():
         r = build_hist(a, lex)
         if not r:
             continue
-        if len(r['anchors']) > 1:  # measure: rebuild from the latest text only, compare with the older official texts
+        if len(r['anchors']) > 1 and not a.get('enacted'):  # measure: rebuild from the latest text only, compare with the older official texts
             for x in check(a, lex) or []:
                 tot = idx.setdefault('check', {'ok': 0, 'bad': 0, 'part': 0, 'unk': 0, 'list': []})
                 for kk in ('ok', 'bad', 'part', 'unk', 'punct', 'typo', 'bok', 'bbad'):
