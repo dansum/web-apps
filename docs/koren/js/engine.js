@@ -273,7 +273,7 @@ window.KOREN = window.KOREN || {};
     "%": ["процент", "процента", "проценти", "на сто", "насто"],
     "евро": ["€", "eur", "euro", "евра"],
     "лв": ["лев", "лева", "bgn"],
-    "м/с": ["m/s"],
+    "м/с": ["m/s", "м в секунда", "мвсекунда", "метра в секунда", "метравсекунда", "метра за секунда", "метразасекунда"],
     "км/ч": ["km/h", "кмч", "км в час", "кмвчас", "км за час", "кмзачас", "километра в час", "километравчас", "километра за час", "километразачас"],
     // Физика и химия: кирилица, латиница и символи (сравнява се с малки букви)
     "н": ["n", "нютон", "нютона", "нютони"],
@@ -302,7 +302,7 @@ window.KOREN = window.KOREN || {};
     "мкм": ["µm", "μm", "um", "микрометър", "микрометра", "микрометри", "микрон", "микрона"],
     "ев": ["ev", "електронволт", "електронволта"],
     "мев": ["mev", "мегаелектронволт", "мегаелектронволта"],
-    "км/с": ["km/s"],
+    "км/с": ["km/s", "км в секунда", "кмвсекунда", "километра в секунда", "километравсекунда"],
     "к": ["k", "келвин", "келвина"],
     // А-03: в 5.–12. клас единиците в задачите са с латиница; ученикът може да пише и с кирилица.
     "кл": ["кулон", "кулона", "кулони"], "мкл": ["mc", "миликулон", "миликулона"], "мккл": ["µc", "uc", "микрокулон", "микрокулона"], "нкл": ["nc", "нанокулон", "нанокулона"],
@@ -415,6 +415,7 @@ window.KOREN = window.KOREN || {};
   function unitMatches(given, expected) {
     var g = canonUnit(given), e = canonUnit(expected);
     if (!g || !e) return false;
+    if (e === "°c" && /^\s*([cс]|градус[аи]?\s+(по\s+)?целзий)\.?\s*$/i.test(String(given))) return true;
     var cg = casedUnit(given), ce = casedUnit(expected);
     if (cg && ce) return cg === ce;
     if (g === e || cg === e || g === ce) return true;
@@ -1674,7 +1675,7 @@ window.KOREN = window.KOREN || {};
   }
   function checkAnswer(ex, ua) {
     if (!isObj(ex)) return { correct: false, expected: "", wrongUnit: false, invalid: false };
-    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false, needDecimal = false, needSlash = false, loose = false, sos = "";
+    var correct = false, expected = "", wrongUnit = false, invalid = false, converted = false, noUnit = false, latin = false, thousands = false, needDecimal = false, needSlash = false, needCase = false, loose = false, sos = "";
     var ch = ex.choices || [];
     if (ex.type === "number" || ex.type === "text") ua = phoneAnswer(ex, ua);
     switch (ex.type) {
@@ -1697,8 +1698,10 @@ window.KOREN = window.KOREN || {};
         expected = (nAns.length ? formatNumber(shownNumber(ex, nAns[0])) : "") + (ex.unit ? (/^[°′″]/.test(ex.unit) ? "" : " ") + ex.unit : "");
         // v0.7.0: „x = 10,8“ и „минус 6“ са същото число. Буквата трябва да е от условието.
         if (typeof ua === "string") {
-          var eq = /^\s*([a-zа-я])\s*[₀-₉0-9]?\s*=\s*(.+)$/i.exec(ua);
-          if (eq && String(ex.prompt || "").replace(/<[^>]*>/g, " ").toLowerCase().indexOf(eq[1].toLowerCase()) >= 0) ua = eq[2];
+          var eq = /^\s*([a-zа-я])\s*[₀-₉0-9]?\s*=\s*(.+)$/i.exec(ua), pl0 = String(ex.prompt || "").replace(/<[^>]*>/g, " ").toLowerCase(), lt = eq ? eq[1].toLowerCase() : "";
+          if (eq && (pl0.indexOf(lt) >= 0 || { "х": "x", "у": "y", "а": "a", "с": "c", "в": "b" }[lt] && pl0.indexOf({ "х": "x", "у": "y", "а": "a", "с": "c", "в": "b" }[lt]) >= 0)) ua = eq[2];
+          ua = ua.replace(/\s*([½¼¾⅓⅔⅕])/g, function (a, f) { return " " + { "½": "1/2", "¼": "1/4", "¾": "3/4", "⅓": "1/3", "⅔": "2/3", "⅕": "1/5" }[f]; }).trim();
+          ua = ua.replace(/^\s*\(\s*([-+−–]?\s*[\d.,\/ ]+)\)\s*$/, "$1").replace(/^(\s*[-+−–]?[\d ]*[.,]?\d+)\.\s*$/, "$1");   // „(-3)“, „6,8.“
           ua = ua.replace(/^\s*минус\s+(?=[\d.,])/i, "-");
         }
         var parts = splitUnit(ua);
@@ -1757,6 +1760,22 @@ window.KOREN = window.KOREN || {};
           var dec = parseNumber(ua);
           correct = answers.some(function (a) { return /^\s*[-−–]?\s*\d+,\d+\s*$/.test(String(a)) && Math.abs(parseNumber(a) - dec) < 1e-12; });
         }
+        // v0.7.0: „2 запетаи“, „1878 г.“, „300 000 km/s“, когато записаният отговор е число: думата не прави отговора грешен.
+        if (!correct && !ex.caseSensitive) {
+          var sp = function (s) { return normalizeText(s).replace(/(\d) (?=\d{3}(\D|$))/g, "$1"); };
+          correct = answers.some(function (a) { return /\d{4}/.test(sp(a)) && sp(a) === sp(ua); });
+          var nw = /^(\d+|[а-я]{3,}) ([а-я]+|°c?|°с)( [а-я]+)?$/.exec(u), bare = nw && answers.some(function (a) { a = normalizeText(a); return a === nw[1] && (/^\d+$/.test(a) || answers.some(function (b) { return /^\s*\d+\s*$/.test(String(b)); })); });
+          if (!correct && bare) {
+            if (/^(г|год|години?|градус[аи]?|°c?|°с)$/.test(nw[2]) || wordFromPrompt(nw[2], ex.prompt)) correct = true;
+            else { invalid = true; noUnit = true; break; }
+          }
+          // Подреждане: „1/4 < 1/3 < 1/2“ и „;“ вместо запетая.
+          if (!correct && /подреди/i.test(String(ex.prompt || "")) && /[<>;]/.test(u)) {
+            var up = /възход|най-малк\S*\s+към/i.test(ex.prompt), down = /низход|най-голям\S*\s+към/i.test(ex.prompt);
+            if (!/[<>]/.test(u) || up && !/>/.test(u) || down && !/</.test(u))
+              correct = answers.some(function (a) { return normalizeText(a) === normalizeText(u.replace(/\s*[<>;]\s*/g, ",")); });
+          }
+        }
         // Главна буква: „рила“ не е „Рила“, когато задачата е за главната буква (доклад 06, т. 6).
         if (correct && ex.caseSensitive) {
           var raw = String(ua == null ? "" : ua).trim().replace(/[.!?;:,]+$/, "").replace(/\s+/g, " ");
@@ -1778,6 +1797,9 @@ window.KOREN = window.KOREN || {};
           var fk = formulaKey(ua);
           correct = answers.some(function (a) { return isFormula(a) && formulaKey(a) === fk; });
         }
+        // Формула само с малки букви („mgcl2“): не е опит, а бележка за главните букви.
+        if (correct && /формула/i.test(String(ex.prompt || "")) && answers.every(isFormula) && !answers.some(function (a) { return formulaKey(a) === formulaKey(ua); })
+          && answers.some(function (a) { return formulaKey(a).toLowerCase() === formulaKey(ua).toLowerCase(); })) { correct = false; invalid = true; needCase = true; break; }
         // Равна дроб („2/12“ = „1/6“), освен ако условието иска съкращаване.
         if (!correct && !/съкрат|несъкратим/i.test(String(ex.prompt || ""))) {
           // Смесено число („1 2/3“ = „5/3“) – освен когато задачата е точно за този запис.
@@ -1786,7 +1808,7 @@ window.KOREN = window.KOREN || {};
         }
         if (!correct && u && !latin && !ex.caseSensitive && !Array.isArray(ex.roots)) {
           // Показваме записания отговор, който е най-близо до написаното („в пекарната“ → „пекарна“, а не „хлебозавод“).
-          var near = answers.filter(function (a) { return looseOk(u, answers.map(normalizeText), ex.prompt, normalizeText(a)); })[0];
+          var near = answers.filter(function (a) { return !(/^[А-Я][а-я]+$/.test(a) && /(^|[\s(])(син|брат|геро|момче|мъж)/i.test(String(ex.prompt || "")) && u === normalizeText(a) + "а") && looseOk(u, answers.map(normalizeText), ex.prompt, normalizeText(a)); })[0];
           if (near !== undefined) { loose = correct = true; expected = String(near); }
         }
         if (latin && !correct) invalid = true; else latin = false;
@@ -1803,6 +1825,7 @@ window.KOREN = window.KOREN || {};
     if (thousands) out.thousands = true;
     if (needDecimal) out.needDecimal = true;
     if (needSlash) out.needSlash = true;
+    if (needCase) out.needCase = true;
     if (loose) out.loose = true;
     sos = !correct ? sosMixup(ex, ua) : "";
     if (sos) { out.sos = sos; out.invalid = true; }
@@ -1832,7 +1855,7 @@ window.KOREN = window.KOREN || {};
     // Нечислов текст в числова задача: не е опит. Задачата остава текуща, нищо не се записва,
     // а верният отговор не се издава.
     if (res.invalid) {
-      return { correct: false, invalid: true, noUnit: !!res.noUnit, latin: !!res.latin, thousands: !!res.thousands, needDecimal: !!res.needDecimal, needSlash: !!res.needSlash, sos: res.sos || "", expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
+      return { correct: false, invalid: true, noUnit: !!res.noUnit, latin: !!res.latin, thousands: !!res.thousands, needDecimal: !!res.needDecimal, needSlash: !!res.needSlash, needCase: !!res.needCase, sos: res.sos || "", expected: "", wrongUnit: false, item: item, explanation: "", pointsDelta: 0, done: false, guessing: guessingSignal(session) };
     }
     var hinted = !!opts.usedHint;
     var timeMs = typeof opts.timeMs === "number" && isFinite(opts.timeMs) && opts.timeMs > 0 ? opts.timeMs : 0;

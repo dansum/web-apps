@@ -546,7 +546,11 @@ window.KOREN = window.KOREN || {};
     [/^\/review$/, function () { viewSession("review", null); }],
     [/^\/retest$/, function () { viewSession("retest", null); }],
     [/^\/placement$/, function () { viewPlacementPick(); }],
-    [/^\/placement\/go$/, function () { viewSession("placement", Q); }],
+    [/^\/placement\/go$/, function () {
+      // Без избран клас „План за днес“ тръгваше от 1. клас: класът на теста става класът на ученика.
+      if (!studentGrade() && validGrade(Q && Q.g)) setStudentGrade(Q.g);
+      viewSession("placement", Q);
+    }],
     [/^\/mybook$/, function () { viewMyBooks(); }],
     [/^\/mybook\/([^/]+)$/, function (m) { viewMyBookEdit(m[1]); }],
     [/^\/exams$/, function () { viewExams(); }],
@@ -577,7 +581,7 @@ window.KOREN = window.KOREN || {};
   function navFor(first) {
     var own = NAV_FOR[first] || "";
     if (!NAV_INHERIT[first]) {
-      if (own) { try { sessionStorage.setItem(NAV_KEY_STORE, own); } catch (e) { /* без запис */ } }
+      if (own && own !== "about") { try { sessionStorage.setItem(NAV_KEY_STORE, own); } catch (e) { /* без запис */ } }
       return own;
     }
     var from = null;
@@ -751,6 +755,7 @@ window.KOREN = window.KOREN || {};
     for (var i = 0; i < words.length; i++) {
       var w = words[i], prev = words[i - 1] || "", next = words[i + 1] || "", m, g = null;
       if ((m = w.match(/^(\d{1,2})(ти|ри|ви|ми|кл|клас)$/))) g = +m[1];
+      else if ((m = w.match(/^(\d{1,2})[а-ж]$/)) && (isMark(next) || isMark(prev))) g = +m[1];   // „8б клас“
       else if (/^\d{1,2}$/.test(w) && /^(ти|ри|ви|ми)$/.test(next)) { g = +w; i++; }
       else if ((isMark(next) || isMark(prev)) && (/^\d{1,2}$/.test(w) || S_WORD_GRADE[w] || S_ROMAN[w])) g = +w || S_WORD_GRADE[w] || S_ROMAN[w];
       if (g && g >= 1 && g <= 12 && (grade == null || !hard)) { grade = g; hard = true; continue; }
@@ -3570,6 +3575,7 @@ window.KOREN = window.KOREN || {};
         if (r && r.sos) return "116 111 е верният номер на телефона за деца. Тук питаме за номера при опасност.";
         if (r && r.latin) return "Пишеш с латински букви. Смени клавиатурата на български и напиши отговора пак.";
         if (r && r.thousands) return "Напиши числото без точка и запетая в него. Например 1200 или 1 200.";
+        if (r && r.needCase) return "Провери главните и малките букви. Символът на всеки елемент започва с главна буква.";
         if (r && r.needSlash) return "Дробта се пише с наклонена черта, напр. 3/4.";
         if (r && r.needDecimal) return "Задачата иска десетична дроб – със запетая, а не с дробна черта.";
         if (r && r.noUnit) return "Напиши само числото – без думи след него.";

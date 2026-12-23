@@ -2291,7 +2291,7 @@ window.KOREN = window.KOREN || {};
     // Алгебра (има латинска променлива): въпрос по вида на задачата, не „кое действие“ (доклад 8, т. 5).
     var P0 = plain(ex.prompt).toLowerCase();
     // T04-2: уравнение – проверка чрез заместване и пренасяне със смяна на знака.
-    if (/уравнени|(^|[^a-z])x\s*[+\-−–·=]|=.*(^|[^a-z])x([^a-z]|$)/.test(P0) && /=/.test(P0)) return { kind: "equation", q: pick([
+    if (isEquation(P0)) return { kind: "equation", q: pick([
       "Замести своя отговор на мястото на x. Двете страни равни ли са? Ако не са, коя е по-голяма?",
       "Събери неизвестните от едната страна, а числата – от другата. Смени ли знака на всяко пренесено число?",
       "Провери стъпката, в която делиш на коефициента пред x. Знакът му плюс ли е или минус?"]) };
@@ -2939,9 +2939,24 @@ window.KOREN = window.KOREN || {};
   var roster = [];
   var ROSTER_MAX = 60, FILE_MAX = 5 * 1024 * 1024, ROSTER_SKILLS_MAX = 6000;
   function num0(v) { v = +v; return isFinite(v) && v >= 0 ? v : 0; }
+  // Уравнение е само ако се търси x: „Реши…“, „Намери x“, „корените на…“ или само равенство с x. „y = −cos 3x“ и „при x = 5“ не са.
+  function isEquation(p) {
+    if (!/=/.test(p) || !/(^|[^a-z])\d*x([^a-z]|$)/.test(p)) return false;
+    if (/f\s*\(|графика|функци|(^|[^a-z])y\s*=/.test(p) && !/уравнени|реши/.test(p)) return false;
+    if (/колко[^.]{0,30}(корен|решени)|сбор[аъ]?т?\s+на|произведени|умножиш|губим|дискриминант/.test(p)) return false;   // пита за брой или сбор, не за x
+    var q = p.replace(/при\s+x\s*=\s*[-−–]?[\d.,\/]+/g, " ");
+    if (!/=/.test(q)) return false;
+    return /уравнени|(^|[^а-я])реши|корен|(намери|колко е|на колко е равно|стойност(та)? на)\s+(неизвестното\s+)?x([^a-z²³(]|$)/.test(q) || !/[а-я]{4,}/.test(q);
+  }
+  M._isEquation = isEquation;
   function cleanStudentName(n, i) {
     n = String(n == null ? "" : n).replace(/\.json$/i, "").replace(/\s*\(\d+\)$/, "")
       .replace(/^koren-napredak-?/i, "").replace(/-?\d{4}-\d{2}-\d{2}$/, "").replace(/[\u0000-\u001f<>"'`\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+    // „И.П.“ отива в името на файла като „I.P“ – връщаме го на кирилица.
+    if (/^[A-Z][a-z]{0,2}(\.[A-Z][a-z]{0,2})+\.?$/.test(n)) {
+      var back = {}; Object.keys(TRANSLIT).forEach(function (c) { if (!back[TRANSLIT[c]]) back[TRANSLIT[c]] = c.toUpperCase(); });
+      n = n.replace(/\.$/, "").split(".").map(function (x) { return back[x.toLowerCase()] || x; }).join(".") + ".";
+    }
     return n || "Ученик " + (i + 1);
   }
   // parseStudentFile(text|obj, name) → {ok:true, student} | {ok:false, reason}
