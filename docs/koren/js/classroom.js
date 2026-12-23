@@ -122,7 +122,7 @@
     if (l.expires && l.expires * 1000 < Date.now()) { lsSet(studentKey(), null); return null; }
     return l;
   };
-  function saveLink(l) { lsSet(studentKey(), l); }
+  function saveLink(l) { lsSet(studentKey(), l); if (l && !l.pending) { var same = function (x) { return sameSeat(x, l); }; dropPending(same); dropLeft(same); } }
   var listeners = [];
   C.onChange = function (cb) { if (typeof cb === "function") listeners.push(cb); };
   function changed() { listeners.slice().forEach(function (cb) { try { cb(); } catch (e) { /* пропускаме */ } }); }
@@ -165,25 +165,117 @@
     try { ok = e.importProgress(JSON.stringify(remote)) !== false; } catch (x) { ok = false; }
     return ok;
   };
-  C.leave = function () { lsSet(studentKey(), null); changed(); };
+  /* А-31: „Излез от класа“ само спира изпращането. Копието остава на сървъра, затова помним знака за достъп до него –
+     иначе ученикът вече не може да го изтрие, а сайтът ще твърди, че данните са само в браузъра. Само не се трие.
+     Запис: [{profile, token, code, number, label, expires, at}]. Маха се при изтриване или при ново влизане на същото място. */
+  var LEFT_KEY = "koren.class.left";
+  function leftAll() {
+    var a = lsGet(LEFT_KEY);
+    return (Array.isArray(a) ? a : []).filter(function (x) { return x && typeof x.token === "string" && !(x.expires && x.expires * 1000 < Date.now()); });
+  }
+  function leftOf(id) { id = id || profile(); return leftAll().filter(function (x) { return x.profile === id; }); }
+  function dropLeft(test) {
+    if (!lsGet(LEFT_KEY)) return;
+    var a = leftAll().filter(function (x) { return !test(x); });
+    lsSet(LEFT_KEY, a.length ? a : null);
+  }
+  C.leave = function () {
+    var l = C.link();
+    if (l) {
+      var a = leftAll().filter(function (x) { return !sameSeat(x, l); });
+      a.push({ profile: profile(), token: l.token, code: l.code, number: l.number, label: l.label, expires: l.expires, at: Date.now() });
+      lsSet(LEFT_KEY, a.slice(-20));
+    }
+    lsSet(studentKey(), null); changed();
+  };
+  // Копията от класове, от които ученикът е излязъл (без знаците за достъп).
+  C.left = function (id) { return leftOf(id).map(function (x) { return { code: x.code, number: x.number, label: x.label, expires: x.expires }; }); };
+  // Има ли профилът данни на сървъра – в клас, в който е, или в клас, от който е излязъл.
+  C.hasCopy = function (id) { return !!C.linkOf(id) || leftOf(id).length > 0; };
+  function deleteLeftOf(id) {
+    var a = leftOf(id), ps = a.map(deleteSeat);              // първо искането за изтриване, после махаме записа
+    dropLeft(function (x) { return a.some(function (y) { return y.token === x.token; }); });
+    return ps;
+  }
+  function allDone(ps) {
+    return Promise.all(ps).then(function (rs) { return rs.filter(function (r) { return !r.ok; })[0] || { ok: true }; });
+  }
+  C.deleteLeft = function () { var p = allDone(deleteLeftOf(profile())); changed(); return p; };
+  // „Изтрий моите данни“: мястото в класа и всички останали копия на профила.
+  C.deleteAll = function () { return allDone(deleteLeftOf(profile()).concat(C.deleteRemote())); };
+
+  /* А-23: изтриването от сървъра не бива да се губи, ако мрежата или сървърът откаже. Искането се записва в браузъра
+     преди заявката и се маха чак когато сървърът потвърди (или каже, че мястото го няма – 401). Нов опит: при всяко
+     отваряне на „Корен“, когато интернетът се върне, и с бутона в „Моят напредък“.
+     Запис: [{token, code, number, label, expires, at}]. Ако ученикът влезе пак на същото място, искането отпада –
+     иначе закъснялото изтриване ще затрие новите му данни. */
+  var DEL_KEY = "koren.class.pending-delete", DEL_WAIT = 15000;
+  C.PENDING_KEY = DEL_KEY;
+  function sameSeat(a, b) { return !!a && !!b && a.code === b.code && +a.number === +b.number; }
+  function pendList() {
+    var a = lsGet(DEL_KEY);
+    return (Array.isArray(a) ? a : []).filter(function (x) { return x && typeof x.token === "string" && !(x.expires && x.expires * 1000 < Date.now()); });
+  }
+  function dropPending(test) {
+    if (!lsGet(DEL_KEY)) return;
+    var a = pendList().filter(function (x) { return !test(x); });
+    lsSet(DEL_KEY, a.length ? a : null);
+  }
+  function deleteSeat(l) {
+    var a = pendList().filter(function (x) { return x.token !== l.token; });
+    a.push({ token: l.token, code: l.code, number: l.number, label: l.label, expires: l.expires, at: Date.now() });
+    lsSet(DEL_KEY, a.slice(-20));
+    return sendDelete(l.token);
+  }
+  function sendDelete(token) {
+    return new Promise(function (done) {
+      var late = false, t = setTimeout(function () { late = true; done({ ok: false, error: "Сървърът не отговори навреме." }); }, DEL_WAIT);
+      api("DELETE", "/api/progress", undefined, token, true).then(function (res) {
+        clearTimeout(t);
+        var ok = res.ok || res.status === 401;
+        if (ok) dropPending(function (x) { return x.token === token; });
+        if (ok) changed();                                    // А-33: екранът и редът долу се обновяват, щом сървърът потвърди
+        done(ok ? { ok: true } : { ok: false, error: errText(res) });
+      });
+    });
+  }
+  // Местата, които още чакат изтриване от сървъра (без знаците за достъп).
+  C.pendingDeletes = function () { return pendList().map(function (x) { return { code: x.code, number: x.number, label: x.label, expires: x.expires }; }); };
+  // Нов опит за всички чакащи → {ok: няма останали, left: брой}.
+  C.flushDeletes = function () {
+    if (!C.enabled()) return Promise.resolve({ ok: false, left: pendList().length });
+    // Ученикът тъкмо избира дали да се върне на същото място – не трием, докато не реши.
+    var cur = lsGet(studentKey());
+    var a = pendList().filter(function (x) { return !(cur && cur.pending && sameSeat(cur, x)); });
+    return Promise.all(a.map(function (x) { return sendDelete(x.token); })).then(function () {
+      var left = pendList().length;
+      if (a.length) changed();
+      return { ok: !left, left: left };
+    });
+  };
   // Доклад 16, т. 1: профилът се трие – махаме връзката му и трием данните му в класа.
   C.dropProfile = function (id) {
     var l = lsGet(studentKey(id));
     lsSet(studentKey(id), null); lsSet("koren.class.gone." + id, null);
-    if (!l || typeof l.token !== "string" || !C.enabled()) return Promise.resolve({ ok: true });
-    return api("DELETE", "/api/progress", undefined, l.token, true).then(function (res) { return { ok: res.ok || res.status === 401 }; });
+    if (!C.enabled()) return Promise.resolve({ ok: true });
+    return allDone(deleteLeftOf(id).concat(l && typeof l.token === "string" ? deleteSeat(l) : []));
   };
-  C.linkOf = function (id) { var l = lsGet(studentKey(id)); return l && typeof l.token === "string" && !l.pending ? l : null; };
-  // Трие мястото на сървъра. Връзката на това устройство се маха веднага (дори без интернет).
+  // А-26: къде е напредъкът – едно и също вярно изречение навсякъде (долу на страницата, „Моят напредък“).
+  C.whereText = function () {
+    if (C.enabled() && C.link()) return "Напредъкът ти се пази в този браузър и в „Клас онлайн“. Учителят го вижда.";
+    if (C.enabled() && pendList().length) return "Напредъкът ти се пази в този браузър. В „Клас онлайн“ още има данни, които чакат изтриване.";
+    if (C.enabled() && leftOf().length) return "Напредъкът ти се пази в този браузър. В „Клас онлайн“ остана копие отпреди да излезеш от класа.";
+    return "Напредъкът ти се пази само в този браузър.";
+  };
+  C.linkOf = function (id) { var l = lsGet(studentKey(id)); return l && typeof l.token === "string" && !l.pending && !(l.expires && l.expires * 1000 < Date.now()) ? l : null; };
+  // Трие мястото на сървъра. Връзката на това устройство се маха веднага (дори без интернет); при неуспех искането остава.
   C.deleteRemote = function () {
     var l = C.link();
     if (!l) return Promise.resolve({ ok: true });
     lsSet(studentKey(), null);
+    var p = deleteSeat(l);
     changed();
-    return api("DELETE", "/api/progress", undefined, l.token, true).then(function (res) {
-      if (res.ok || res.status === 401) return { ok: true };
-      return { ok: false, error: errText(res) };
-    });
+    return p;
   };
 
   var timer = null, lastSent = null, busy = false;
@@ -229,6 +321,8 @@
     if (typeof document !== "undefined") document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden" && timer) C.syncNow(true);
     });
+    if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("online", function () { C.flushDeletes(); });
+    C.flushDeletes();
   };
 
   /* ---------- Учител ---------- */
@@ -294,11 +388,12 @@
   C.newAssignmentId = function () { var s = ""; while (s.length < 10) s += Math.floor(Math.random() * 36).toString(36); return s; };
   C.setAssignments = function (key, list) {
     return api("PUT", "/api/teacher/assignments", { assignments: list }, key).then(function (res) {
-      if (res.status === 404) return { ok: false, error: "Сървърът още не познава домашните. Трябва да се качи новата версия на скрипта." };
+      if (res.status === 404) return { ok: false, error: "Домашните още не работят. Опитай по-късно." };
       return res.ok ? { ok: true, assignments: res.data.assignments || [] } : { ok: false, error: errText(res) };
     });
   };
   // Ученик: домашните на класа. Пазим ги във връзката, за да се виждат и без интернет.
+  C.homeworkReady = function () { var l = C.link(); return !!(l && (l.homework || l.assignmentsAt)); };
   C.assignments = function () { var l = C.link(); return l && Array.isArray(l.assignments) ? l.assignments : []; };
   C.refreshAssignments = function (maxAgeMs) {
     var l = C.link();
@@ -309,6 +404,7 @@
       if (!cur || cur.token !== l.token) return { ok: false };
       if (res.status === 401) { markGone(cur); lsSet(studentKey(), null); changed(); return { ok: false, gone: true }; }
       if (!res.ok) return { ok: false, error: errText(res) };
+      cur.homework = true;   // сървърът приема домашни (старият връща 404)
       cur.assignments = Array.isArray(res.data.assignments) ? res.data.assignments : [];
       cur.assignmentsAt = Date.now();
       saveLink(cur); changed();

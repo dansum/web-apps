@@ -34,6 +34,12 @@ def add_months(d, n):
             continue
 
 
+def day_after(d):
+    """"Three days / one month after the publication": the act is in force on the day after the term has passed. The notes
+    in the official texts count this way in all 87 cases that can be compared, also for the words "три дни след"."""
+    return d + datetime.timedelta(days=1)
+
+
 def parse_when(expr, pub):
     """Text after "влиза в сила" -> (date or None, short label). pub: date of publication."""
     e = re.sub(r'\s+', ' ', expr).strip().lower()
@@ -44,31 +50,31 @@ def parse_when(expr, pub):
     m = re.match(r'^от\s+(\d{1,2})\.(\d{1,2})\.(\d{4})', e)
     if m:
         return datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1))), None
-    if re.match(r'^(?:от\s+)?(?:деня|датата)\s+на\s+(?:обнародването|публикуването)', e):
+    if re.match(r'^(?:от\s+)?(?:деня|датата)\s+на\s+(?:обнародван|публикуван)е(?:то)?', e):
         return pub, 'от деня на обнародването'
     if re.match(r'^от\s+деня,?\s+следващ\s+(?:деня\s+на\s+)?обнародването', e):
         return (pub + datetime.timedelta(days=1)) if pub else None, 'от деня след обнародването'
     m = re.match(r'^(\d+|[а-я]+)\s+(ден|дни|дена|седмица|седмици|месец|месеца|година|години)\s+(?:след|от)\s+'
-                 r'(?:деня\s+на\s+)?(?:обнародването|публикуването)', e)
+                 r'(?:деня\s+на\s+)?(?:обнародван|публикуван)е(?:то)?', e)
     if m:
         n = int(m.group(1)) if m.group(1).isdigit() else NUMW.get(m.group(1))
         if n and pub:
             u = m.group(2)
             if u.startswith(('ден', 'дни')):
-                return pub + datetime.timedelta(days=n), f'{m.group(1)} {u} след обнародването'
+                return day_after(pub + datetime.timedelta(days=n)), f'{m.group(1)} {u} след обнародването'
             if u.startswith('седмиц'):
-                return pub + datetime.timedelta(days=7 * n), f'{m.group(1)} {u} след обнародването'
+                return day_after(pub + datetime.timedelta(days=7 * n)), f'{m.group(1)} {u} след обнародването'
             if u.startswith('месец'):
-                return add_months(pub, n), f'{m.group(1)} {u} след обнародването'
-            return add_months(pub, 12 * n), f'{m.group(1)} {u} след обнародването'
-    m = re.match(r'^в\s+([а-я]+?)(месечен|годишен|дневен)\s+срок\s+от\s+(?:деня\s+на\s+)?обнародването', e)
-    if m and m.group(1) in ADJ and pub:
-        n = ADJ[m.group(1)]
+                return day_after(add_months(pub, n)), f'{m.group(1)} {u} след обнародването'
+            return day_after(add_months(pub, 12 * n)), f'{m.group(1)} {u} след обнародването'
+    m = re.match(r'^в\s+([а-я]+?|\d+-)(месечен|годишен|дневен)\s+срок\s+от\s+(?:деня\s+на\s+)?обнародване(?:то)?', e)
+    if m and pub and (m.group(1).rstrip('-').isdigit() or m.group(1) in ADJ):
+        n = ADJ.get(m.group(1)) or int(m.group(1).rstrip('-'))
         if m.group(2) == 'месечен':
-            return add_months(pub, n), f'{n}-месечен срок от обнародването'
+            return day_after(add_months(pub, n)), f'{n}-месечен срок от обнародването'
         if m.group(2) == 'годишен':
-            return add_months(pub, 12 * n), f'{n}-годишен срок от обнародването'
-        return pub + datetime.timedelta(days=n), f'{n}-дневен срок от обнародването'
+            return day_after(add_months(pub, 12 * n)), f'{n}-годишен срок от обнародването'
+        return day_after(pub + datetime.timedelta(days=n)), f'{n}-дневен срок от обнародването'
     x = re.sub(r'\s+', ' ', expr).strip().rstrip('.')
     if len(x) > 120:
         x = re.sub(r'[\s,]+\S*$', '', x[:120]) + '…'
@@ -116,39 +122,44 @@ def act_rules(text, pub):
     out = {'gen': None, 'exc': [], 'said': False}
     if not text:
         return out
-    # the final provisions say when the act enters into force: only look at its last part
+    # a consolidated text also keeps the final provisions of later acts ("КЪМ ЗАКОНА ЗА ИЗМЕНЕНИЕ …"): not this act's own
+    own = re.search(r'\n\s*(?:-{10,}\s*\n\s*(?:Законът|Кодексът) е приет|(?!\d+\.|[а-я]\)|§|\()[^\n]{0,60}(?:РАЗПОРЕДБ|[Рр]азпоредб)[^\n]{0,20}\s*\n?\s*(?:КЪМ|[Кк]ъм) (?:ЗАКОН|КОДЕКС|[Зз]акон|[Кк]одекс|[А-Я]+ЯТ?А? (?:ПРОЦЕСУАЛЕН )?КОДЕКС))', text)
+    if own:
+        text = text[:own.start()]
+    text = re.sub(r'(\n\s*§\s*\d+[а-я]?\.)\s*\n\s*', r'\1 ', text)  # the number of the paragraph on a line of its own
+    # the final provisions say when the act enters into force
     heads = [m.end() for m in re.finditer(r'\n\s*(?:ЗАКЛЮЧИТЕЛН|Заключителн)[^\n]{0,60}\n', text)]
     tail = text[heads[-1]:] if heads else text[-6000:]
     paras = [x for x in re.split(r'\n+', tail) if 'в сила' in x]
+    if not any(GENERAL.search(x) for x in paras):  # annexes or other sections follow the final provisions
+        far = [x for x in re.split(r'\n+', text) if 'в сила' in x and re.match(r'\s*§', x)]
+        if any(GENERAL.search(x) for x in far):
+            paras = far
     gi = max((j for j, x in enumerate(paras) if GENERAL.search(x)), default=None)
     for j, para in enumerate(paras):
         g = GENERAL.search(para) if j == gi else None
         if g:
             rest = para[g.end():]
             cut = re.split(r',?\s+с\s+изключение\s+на\s*', rest, maxsplit=1)
-            d, lab = parse_when(cut[0], pub)
-            out['gen'] = (d, lab)
+            out['gen'] = parse_when(cut[0], pub)
             out['said'] = True
-            if len(cut) > 1:
-                for seg in re.split(r';|\n|,\s+(?=(?:и\s+)?(?:§|параграф|чл\.))', cut[1]):
-                    _exc(out, seg, pub)
-            continue
-        for seg in re.split(r';', para):
-            if CLAUSE.search(seg) and re.search(r'§|[Пп]араграф', seg):
-                _exc(out, seg, pub)
+            _excs(out, cut[-1], pub)
+        else:
+            _excs(out, re.sub(r'^\s*§\s*\d+[а-я]?\.\s*', '', para), pub)
     return out
 
 
-def _exc(out, seg, pub):
-    m = CLAUSE.search(seg)
-    if not m:
-        return
-    subj, expr = seg[:m.start()], seg[m.end():]
-    pars, partial = refs_of(subj)
-    if not pars:
-        return
-    d, lab = parse_when(expr, pub)
-    out['exc'].append((pars, partial, d, lab))
+def _excs(out, t, pub):
+    """Every "§ 3, § 5, т. 2 и § 7, които влизат в сила от …": all §§ since the previous such clause get its date."""
+    ms, start = list(CLAUSE.finditer(t)), 0
+    for i, m in enumerate(ms):
+        end = ms[i + 1].start() if i + 1 < len(ms) else len(t)
+        stop = re.search(r';|,?\s+(?:и\s+)?(?:на\s+)?(?:§|[Пп]араграф)', t[m.end():end])
+        stop = m.end() + stop.start() if stop else end
+        pars, partial = refs_of(t[start:m.start()])
+        if pars:
+            out['exc'].append((pars, partial, *parse_when(t[m.end():stop], pub)))
+        start = stop
 
 
 NOTE_INFORCE = re.compile(r'бр\.\s*((?:\d+\s*(?:,|и)\s*)*\d+)\s*от\s*(?:\d{1,2}\.\d{1,2}\.)?(\d{4})\s*г\.,?\s*'
@@ -174,8 +185,18 @@ def note_dates(text):
     return out
 
 
+def mixed_notes(text):
+    """Issues that the notes name both with "в сила от" and without it: the date is only for a part of the unit."""
+    plain = set()
+    for line in (text or '').split('\n'):
+        rest = NOTE_INFORCE.sub('', line)
+        for m in re.finditer(r'бр\.\s*((?:\d+\s*(?:,|и)\s*)*\d+)\s*от\s*(?:\d{1,2}\.\d{1,2}\.)?(\d{4})', rest):
+            plain |= {f'{int(n)}/{m.group(2)}' for n in re.findall(r'\d+', m.group(1))}
+    return plain
+
+
 def default_date(pub):
-    return pub + datetime.timedelta(days=3) if pub else None
+    return day_after(pub + datetime.timedelta(days=3)) if pub else None
 
 
 def decide(pars, rules, pub, notes_for_dv):
