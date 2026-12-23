@@ -1,4 +1,4 @@
-/* Твоята партия — тема и подредба */
+/* Политически цели и избори — тема и подредба */
 
 :root {
   --accent: #e0663a;
@@ -57,6 +57,11 @@ p { margin: 0 0 1rem; }
   border-bottom: 1px solid var(--line);
 }
 .brand { font-weight: 700; letter-spacing: .2px; }
+/* На телефон, докато се играе, остава само знакът: името не се побира до хода и бутоните. */
+@media (max-width: 620px) {
+  .topbar:has(.turn-badge:not([hidden])) .brand-name { display: none; }
+  .turn-badge { white-space: nowrap; }
+}
 .icon-btn {
   background: var(--bg-soft); color: var(--text);
   border: 1px solid var(--line); border-radius: 10px;
