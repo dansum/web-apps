@@ -5152,11 +5152,15 @@ window.KOREN = window.KOREN || {};
       '<div class="real-top"><p class="real-clock"><span class="sr-only">Изминало време: </span><span aria-hidden="true">⏱</span> <b data-clock role="timer" aria-live="off"></b></p>' +
       '<p class="small muted" data-count role="status"></p></div>' +
       '<nav class="real-nav" aria-label="Задачите в изпита">' + session.items.map(function (it, i) { return '<button type="button" data-go="' + i + '"></button>'; }).join("") + "</nav>" +
+      '<p class="calm-note" role="status" data-timeup hidden></p>' +
       '<form class="card question-card" data-q novalidate></form></div>';
+    // Времето на истинския изпит (всички части). Когато мине, само го казваме – отговорите не се заключват.
+    var limit = (Array.isArray(p.partMinutes) ? p.partMinutes : []).reduce(function (a, m) { return a + (+m || 0); }, 0) * 60000, upEl = app.querySelector("[data-timeup]");
     var form = app.querySelector("[data-q]"), clock = app.querySelector("[data-clock]"), wrap = app.querySelector(".real-exam");
     function tick() {
       if (!document.body.contains(wrap)) { clearInterval(timer); return; }
       clock.textContent = fmtClock(elapsed());
+      if (limit && upEl.hidden && elapsed() >= limit) { upEl.hidden = false; upEl.textContent = "Времето изтече. Можеш да довършиш."; }
     }
     function read() {
       var it = session.items[cur], ex = it.exercise, v;

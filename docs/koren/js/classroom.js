@@ -234,7 +234,7 @@
         clearTimeout(t);
         var ok = res.ok || res.status === 401;
         if (ok) dropPending(function (x) { return x.token === token; });
-        if (ok && late) changed();                            // А-33: екранът вече е казал „още не са изтрити“
+        if (ok) changed();                                    // А-33: екранът и редът долу се обновяват, щом сървърът потвърди
         done(ok ? { ok: true } : { ok: false, error: errText(res) });
       });
     });

@@ -175,7 +175,7 @@ window.KOREN = window.KOREN || {};
     if (w.length < 3 || !/^[а-я-]+$/.test(w)) return [];
     if (/[ая]$/.test(w)) return [w + "та"];
     if (/[ое]$/.test(w)) return /е$/.test(w) ? [w + "то", w + "те"] : [w + "то"];
-    if (/и$/.test(w)) return [w + "те", w + "я", w + "ят"];
+    if (/и$/.test(w)) return /[шсчзц]ки$/.test(w) ? [w + "те", w + "я", w + "ят"] : [w + "те"];   // „българи“ не е „България“
     if (/й$/.test(w)) return [w.slice(0, -1) + "я", w.slice(0, -1) + "ят"];
     if (/[ую]$/.test(w)) return [w + "то"];
     return [w + "а", w + "ът", w + "я", w + "ят", w + "та"].concat(/(ен|ов|ев|ин|ск)$/.test(w) ? [w + "ия", w + "ият", w.replace(/ен$/, "н") + "ия", w.replace(/ен$/, "н") + "ият"] : []);
