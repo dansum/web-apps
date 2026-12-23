@@ -4891,7 +4891,7 @@ window.KOREN = window.KOREN || {};
     setTitle("За нас");
     var gs = gradeStats();
     app.innerHTML = '<h1 class="page-title">За нас</h1>' + aboutTabs("about") +
-      '<section class="card about"><p class="lead">„Корен“ е безплатна платформа за учене на „Образование без раници“ (ОбР). Тя е за ученици от 1. до 12. клас, за учители и за родители.</p>' +
+      '<section class="card about"><p class="lead">„Корен“ е безплатна платформа за учене. Тя е за ученици от 1. до 12. клас, за учители и за родители.</p>' +
       "<ul>" +
       "<li><b>Дърво на знанието</b> по стандартите и програмите на МОН: " + plural(safe(function () { return eng().getSubjects().length; }, 16), "предмет", "предмета") + " и " + gs.total + " умения. Учиш умение след умение, с подсказки и с напредък.</li>" +
       "<li><b>Клончета</b>: учиш по предмет, клас, тема, изпит или учебник. „Тествай ме“ отключва наведнъж това, което вече знаеш.</li>" +
@@ -4904,8 +4904,10 @@ window.KOREN = window.KOREN || {};
       "<li>„Корен“ не е официален материал на МОН и не е одобрен от МОН.</li>" +
       "<li>При " + gs.checked + " умения класът е взет от учебната програма. При " + gs.approx + " той още е ориентировъчен. Това пише на страницата на умението." + (gs.noSource ? " При " + gs.noSource + " умения още няма сверен източник." : "") + "</li>" +
       "<li>Нивата („Владее“, „Усвоено“) показват напредъка в „Корен“. Те не са училищна оценка.</li></ul>" +
-      "<p>Ако видиш грешка, пиши ни.</p>" +
-      '<p class="row"><a class="btn btn-secondary" href="https://obr.education/kontakti/" target="_blank" rel="noopener">Пиши на ОбР <span aria-hidden="true">↗</span><span class="sr-only"> (нов раздел)</span></a>' +
+      '<h2 class="h-small">Кой отговаря за съдържанието</h2>' +
+      "<p>„Корен“ е личен проект на Даниел Чолаков. Даниел отговаря за съдържанието. Ако видиш грешка в урок или задача, пиши в LinkedIn или през страницата за контакт на „Образование без раници“ (ОбР).</p>" +
+      '<p class="row"><a class="btn btn-secondary" href="https://www.linkedin.com/in/cholakov/" target="_blank" rel="noopener">Даниел Чолаков в LinkedIn <span aria-hidden="true">↗</span><span class="sr-only"> (нов раздел)</span></a>' +
+      '<a class="btn btn-secondary" href="https://obr.education/kontakti/" target="_blank" rel="noopener">Пиши на ОбР <span aria-hidden="true">↗</span><span class="sr-only"> (нов раздел)</span></a>' +
       '<a class="btn btn-ghost" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">♥ Стани дарител<span class="sr-only"> (нов раздел)</span></a></p></section>';
   }
   function viewAboutAI() {
