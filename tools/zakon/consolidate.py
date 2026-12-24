@@ -124,7 +124,7 @@ def note_events(inner):
 M_AL = re.compile(r'^\((\d+[а-я]?)\)\s*')
 M_T = re.compile(r'^(\d+[а-я]?)\.(?:\s+|$|(?=[;,]))')
 M_B = re.compile(r'^([а-я])\)\s*')
-M_ART = re.compile(r'^(?:Чл\.|Член)\s*(\d+)\s*([а-я]?)\s*\.\s*')
+M_ART = re.compile(r'^(?:Чл\.|Член)\s*(\d+)\s*([а-я]?(?:(?<=[а-я])\d{1,2})?)\s*\.\s*')
 M_PAR = re.compile(r'^§\s*(\d+)\s*([а-я]?)\s*\.\s*')
 
 
@@ -391,7 +391,7 @@ WORDS = (r'(?:думите|думата|текстът|текста|числот
 Q = r'⟦\d+⟧'
 QC_ = '(' + Q + ')'
 QL = Q + r'(?:\s*(?:,|и|или)\s*(?:' + WORDS + r'\s+)?' + Q + r')*'
-NUM = r'\d+[а-я]?'
+NUM = r'\d+(?:[а-я](?:\d{1,2}(?!\d))?)?'
 NUMLIST = NUM + r'(?:\s*(?:,|и|-)\s*' + NUM + r')*'
 
 QLY = Q + r'(?:\s*(?:,|и|или)\s*(?:' + WORDS + r'\s+)?' + Q + r'(?!\s+(?:навсякъде\s+)?се\s+(?:заменя|заличава)))*'
@@ -440,7 +440,13 @@ def expand(lst):
         elif m and m.group(1) == m.group(3) and m.group(2) and m.group(4):
             a, b = LET.index(m.group(2)), LET.index(m.group(4))
             out += [m.group(1) + LET[i] for i in range(a, b + 1)]
-        elif re.match(r'^\d+[а-я]?$', part):
+        elif re.match(r'^\d+[а-я]\d+\s*-\s*\d+[а-я]\d+$', part):  # 94а1 - 94щ1, 17а1 - 17а6
+            m = re.match(r'^(\d+)([а-я])(\d+)\s*-\s*(\d+)([а-я])(\d+)$', part)
+            if m[1] == m[4] and m[2] == m[5]:
+                out += [m[1] + m[2] + str(i) for i in range(int(m[3]), int(m[6]) + 1)]
+            elif m[1] == m[4] and m[3] == m[6]:
+                out += [m[1] + LET[i] + m[3] for i in range(LET.index(m[2]), LET.index(m[5]) + 1)]
+        elif re.match(r'^\d+(?:[а-я]\d*)?$', part):
             out.append(part)
     return out
 
@@ -637,8 +643,7 @@ def unit_keys(ctx, units_present):
     if u[0] == 'art':
         keys = []
         for n in u[1]:
-            m = re.match(r'^(\d+)([а-я]?)$', n)
-            keys.append('art-%03d' % int(m.group(1)) + ('-%02d' % (LET.index(m.group(2)) + 1) if m.group(2) else ''))
+            keys.append(B.art_key(n))
         return keys
     out = []
     for n in u[1]:
@@ -894,6 +899,13 @@ def item_ops(s, qs, ctx):
             if re.search(r'изречени', obj):
                 continue
             if re.search(r'[Гг]лава|[Рр]аздел|[Дд]ял|[Чч]аст\b|[Пп]одраздел', obj) and not any(M_ART.match(l) for t in texts for l in t.split('\n')):
+                # „създава се раздел VII „Име“ с чл. 143ю - 143я4: „…““: the articles are in the next quotes
+                m2 = re.compile(r'\s*,?\s*(?:с|със|и|включващ[аи]?)\s+чл\.[^⟦:]{0,120}:\s*((?:' + Q + r'\s*)+)').match(s, m.end())
+                us = quoted_units([qs[int(n)] for n in re.findall(QRX, m2.group(1))], {}) if m2 else []
+                if us and all(x[0] == 'art' for x in us):
+                    used.append((m.end(), m2.end()))
+                    take(m, {'k': 'new', 'units': us, 'ctx': ctx})
+                    continue
                 take(m, {'k': 'skip'})
                 continue
             if re.search(r'букв[аи]\s*$', obj):  # създава се буква „н“: „н) …“ – the first quotes hold only the letters
@@ -1430,8 +1442,7 @@ def ctx_units(ctx):
     if u[0] == 'art':
         out = []
         for n in u[1]:
-            m = re.match(r'^(\d+)([а-я]?)$', n)
-            out.append('art-%03d' % int(m.group(1)) + ('-%02d' % (LET.index(m.group(2)) + 1) if m.group(2) else ''))
+            out.append(B.art_key(n))
         return out
     return [('par', n, u[2] if len(u) > 2 else ctx.get('sec')) for n in u[1]]
 
@@ -1526,9 +1537,8 @@ def apply_unit_ops(u, ops, fwd, key):
 
 
 def head_of(key):
-    m = re.match(r'^art-(\d+)(?:-(\d+))?$', key)
-    if m:
-        return '# Чл. %d%s' % (int(m.group(1)), LET[int(m.group(2)) - 1] if m.group(2) else '')
+    if B.art_num(key):
+        return '# Чл. ' + B.art_num(key)
     m = re.match(r'^par-\w+-(\d+)([а-я]?)$', key)
     if m:
         return '# § %d%s' % (int(m.group(1)), m.group(2))
