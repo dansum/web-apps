@@ -121,7 +121,9 @@ M.SIZES = [{ id: 'small', name: 'Малка', line: 'около 6%, малко �
 M.scenario = function (S) { return G.byId(M.SCENARIOS, S.scenario) || M.SCENARIOS[0]; };
 M.leader = function (S) { return S.m.meta && G.byId(M.LEADERS, S.m.meta.leader); };
 
-M.draft = function (seed) { var n = M.NAMES[seed % M.NAMES.length]; return { scenario: 'classic', difficulty: 'normal', weeks: 20, mode: 'mix', seed: seed, name: n[0], short: n[1], slogan: n[2], icon: M.ICONS[seed % 8], color: M.COLORS[seed % M.COLORS.length][0], leaderName: M.LEADNAMES[seed % M.LEADNAMES.length], leader: M.LEADERS[seed % 5].id, template: 'center', issues: M.issues('center'), bonus: {}, home: 'nw' }; };
+/* Сценарии, в които реалистичният режим не важи */
+M.isGame = function (id) { var s = G.byId(M.SCENARIOS, id); return !!(s && (s.cls || s.gen)); };
+M.draft = function (seed) { var n = M.NAMES[seed % M.NAMES.length]; return { scenario: 'classic', difficulty: 'normal', weeks: 20, mode: 'mix', sim: 'game', heat: 'mild', seed: seed, name: n[0], short: n[1], slogan: n[2], icon: M.ICONS[seed % 8], color: M.COLORS[seed % M.COLORS.length][0], leaderName: M.LEADNAMES[seed % M.LEADNAMES.length], leader: M.LEADERS[seed % 5].id, template: 'center', issues: M.issues('center'), bonus: {}, home: 'nw' }; };
 M.issues = function (tid) { var t = G.byId(M.TEMPLATES, tid) || M.TEMPLATES[0], o = {}; G.ISSUE_IDS.forEach(function (k, i) { o[k] = t.v[i]; }); return o; };
 /* Чернова за режима за час: всичко без семето е еднакво, затова целият клас започва от същото място */
 M.classDraft = function (kind, seed, size) { var d = M.draft(seed), tp = ['center', 'reform', 'local', 'social', 'market'][seed % 5]; d.scenario = kind; d.difficulty = 'easy'; d.weeks = 5; d.template = tp; d.issues = M.issues(tp); d.leader = 'organizer'; d.size = size || 'mid'; return d; };
@@ -167,7 +169,7 @@ function make(d) {
   d = G.clone(d); var sc = G.byId(M.SCENARIOS, d.scenario) || M.SCENARIOS[0], diff = G.byId(G.DIFFICULTIES, d.difficulty) || G.DIFFICULTIES[1], L = G.byId(M.LEADERS, d.leader) || M.LEADERS[0], left = Math.max(0, M.bonusLeft(d.bonus || {})), aff = {}, k;
   for (k in sc.bonus || {}) aff[k] = sc.bonus[k]; for (k in d.bonus || {}) aff[k] = (aff[k] || 0) + d.bonus[k];
   return G.Engine.newGame({ name: (d.name || '').trim() || 'Движение „Утре“', short: (d.short || '').trim() || 'МУ', icon: d.icon, color: d.color, slogan: (d.slogan || '').trim(), leaderName: (d.leaderName || '').trim() || 'Лидерът', pos: M.compass(d.issues), issues: d.issues, bonus: aff,
-    difficulty: diff.id, weeks: sc.lock || d.weeks || sc.weeks, mode: d.mode, scenario: sc.id, seed: (d.seed | 0) || 1, start: sc.gen ? (G.byId(M.SIZES, d.size) || M.SIZES[1]).start : sc.start + Math.max(0, M.BONUS.free - left) * M.BONUS.share, money: Math.round((sc.money + left * M.BONUS.cash + (L.money || 0)) * diff.money), leader: L.id, home: d.home, draft: d });
+    difficulty: diff.id, weeks: sc.lock || d.weeks || sc.weeks, mode: d.mode, sim: sc.cls || sc.gen ? 'game' : d.sim, heat: d.heat, scenario: sc.id, seed: (d.seed | 0) || 1, start: sc.gen ? (G.byId(M.SIZES, d.size) || M.SIZES[1]).start : sc.start + Math.max(0, M.BONUS.free - left) * M.BONUS.share, money: Math.round((sc.money + left * M.BONUS.cash + (L.money || 0)) * diff.money), leader: L.id, home: d.home, draft: d });
 }
 function meta(S) { return G.m(S, 'meta', { el: [], gov: [], cats: {}, acts: {}, maxMoney: 0, minMoney: 0, draft: null, leader: '', cf: null, goal: null }); }
 G.on('newGame', function (S, opt) {

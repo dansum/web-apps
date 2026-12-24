@@ -99,7 +99,7 @@ function tips() { var tip = document.createElement('div'); tip.id = 'tip'; tip.s
 
 /* Екран: { id, name, icon, order, phases:['campaign'], badge:fn(S)->число|'' , render:fn(root,S), hidden:bool } — render получава празен <section> при всяко рисуване */
 U.screen = function (s) { s.phases = s.phases || ['campaign']; U.screens.push(s); U.screens.sort(function (a, b) { return (a.order || 50) - (b.order || 50); }); };
-U.visible = function () { var S = U.S; return U.screens.filter(function (s) { return !s.hidden && s.phases.indexOf(S.phase) >= 0; }); };
+U.visible = function () { var S = U.S; return U.screens.filter(function (s) { return !s.hidden && s.phases.indexOf(S.phase) >= 0 && (!s.show || s.show(S)); }); };
 U.go = function (id, arg) { var old = U.cur, live = !hi.mods.length && !hi.free; if (live) hset(here(scrollY), true); U.cur = id; U.arg = arg; hi.going = true; try { U.refresh(); } finally { hi.going = false; } if (U.cur !== old) hpush(here()); hi.key = U.cur + '|' + U.ph; window.scrollTo(0, 0); };
 
 function res(icon, label, val, tip, tone) { return '<li class="' + (tone || '') + '" tabindex="0" data-tip="' + tip + '">' + U.icon(icon) + '<span class="r-l">' + label + '</span><b>' + val + '</b></li>'; }

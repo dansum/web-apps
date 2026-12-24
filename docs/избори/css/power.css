@@ -85,3 +85,7 @@
 .carry { list-style: none; margin: 8px 0 0; padding: 0; max-width: 560px; } .carry li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); } .carry span { flex: 1; min-width: 0; } .carry b { flex: none; white-space: nowrap; }
 .pw-prom .grow > p { margin: 4px 0; } .pw-pl { margin-top: 6px; width: 100%; text-align: left; } .pw-pl b { display: flex; gap: 6px; align-items: center; }
 @media (min-width: 900px) { .pw-fp .pw-prom { grid-template-columns: 1fr 1fr; gap: 14px 24px; } }
+/* реалистичен режим */
+.rl-cal { display: grid; gap: 10px; margin: 16px 0; padding: 0; list-style: none; } .rl-cal li { display: flex; gap: 16px; align-items: center; } .rl-cal li.done { opacity: .75; } .rl-cal li.now { border-color: var(--accent); }
+.rl-cal h3 { display: flex; gap: 8px; align-items: center; margin: 0; } .rl-cal p { margin: 4px 0; } .rl-w { display: grid; justify-items: center; min-width: 64px; } .rl-w b { font-size: 24px; line-height: 1.1; } .rl-st { display: flex; gap: 6px; align-items: center; } .rl-a { display: grid; gap: 4px; justify-items: center; }
+@media (max-width: 640px) { .rl-cal li { flex-wrap: wrap; } .rl-cal .grow { flex: 1 1 60%; } .rl-a { flex: 1 1 100%; justify-items: stretch; text-align: center; } }

@@ -130,7 +130,7 @@ Q.NC = [
 ];
 var bad = function (S, i) { var st = S.m.government.start || {}, d = Q.ind(i.ind), v = S.m.state.ind[i.ind], b = st[i.ind] === undefined ? v : st[i.ind]; return (d.low ? v - b : b - v) / (d.d ? 1 : 8); };
 /* Кога е вярно това, което текстът твърди за страната. Мотив по показател важи, ако той е слаб или се е влошил при този кабинет */
-Q.fit = function (S, L) { return L.filter(function (m) { return !m.c || m.c(S); }); };
+Q.fit = function (S, L) { return L.filter(function (m) { return (!m.c || m.c(S)) && G.Realism.ok(S, m); }); };
 /* Избира мотив, който не е ползван в тази игра. Първо най-влошеният показател */
 Q.pickNC = function (S) { var L = Q.fresh(S, Q.fit(S, Q.NC), function (m) { return 'nc:' + m.id; }); if (!L.length) return null; var a = L.filter(function (m) { return m.ind; }).sort(function (x, y) { return bad(S, y) - bad(S, x); })[0], m = a && bad(S, a) > .2 ? a : G.pick(S, L); return m.id; };
 

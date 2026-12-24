@@ -57,8 +57,8 @@ Object.keys(C.list).forEach(function (id) { X.all[id] = C.list[id]; });
 /* Доверието идва от това как решаваш, не от посоката: средното за двете страни на всяка тема се изравнява */
 (function () {
   var D = {}, all = Object.keys(X.all).map(function (k) { return X.all[k]; });
-  all.forEach(function (s) { (s.options || []).forEach(function (o) { for (var k in o.dir || {}) { if (!o.dir[k]) continue; var d = D[k] = D[k] || { '1': [0, 0], '-1': [0, 0] }, z = d[o.dir[k] > 0 ? 1 : -1]; z[0] += (o.fx && o.fx.trust) || 0; z[1]++; } }); });
-  all.forEach(function (s) { (s.options || []).forEach(function (o) { var x = 0, n = 0; for (var k in o.dir || {}) { var d = D[k]; if (!o.dir[k] || !d || !d[1][1] || !d[-1][1]) continue; var a = d[1][0] / d[1][1], b = d[-1][0] / d[-1][1]; x += ((o.dir[k] > 0 ? a : b) - (a + b) / 2); n++; } if (!n || !o.fx) return; var t = Math.round(((o.fx.trust || 0) - x / n) * 2) / 2; if (t) o.fx.trust = t; else delete o.fx.trust; }); });
+  all.forEach(function (s) { if (s.topic) return; (s.options || []).forEach(function (o) { for (var k in o.dir || {}) { if (!o.dir[k]) continue; var d = D[k] = D[k] || { '1': [0, 0], '-1': [0, 0] }, z = d[o.dir[k] > 0 ? 1 : -1]; z[0] += (o.fx && o.fx.trust) || 0; z[1]++; } }); });
+  all.forEach(function (s) { if (s.topic) return; (s.options || []).forEach(function (o) { var x = 0, n = 0; for (var k in o.dir || {}) { var d = D[k]; if (!o.dir[k] || !d || !d[1][1] || !d[-1][1]) continue; var a = d[1][0] / d[1][1], b = d[-1][0] / d[-1][1]; x += ((o.dir[k] > 0 ? a : b) - (a + b) / 2); n++; } if (!n || !o.fx) return; var t = Math.round(((o.fx.trust || 0) - x / n) * 2) / 2; if (t) o.fx.trust = t; else delete o.fx.trust; }); });
 })();
 X.get = function (id) { return X.all[id]; };
 /* Други модули могат да добавят своя ситуация в същия формат като crises.js */
@@ -205,7 +205,7 @@ G.on('weekEnd', function (S) { M(S).promises.forEach(function (q) { if (q.state 
 function ctx(S, s) { var c = {}; if (s.region) c.r = s.region(S); if (s.rival) c.v = s.rival(S); return c; }
 function inWindow(S, s) { var f = S.week / S.weeks; return !s.w || (f >= s.w[0] && f <= s.w[1]); }
 function fresh(S, s) { return !M(S).seen[s.id]; }
-function pool(S, fn) { return Object.keys(X.all).map(function (k) { return X.all[k]; }).filter(fn); }
+function pool(S, fn) { return Object.keys(X.all).map(function (k) { return X.all[k]; }).filter(function (s) { return G.Realism.ok(S, s) && fn(s); }); }
 /* Твърдения за страната в ситуациите: след управление важат само ако още са верни */
 function now(S, id) { return G.Economy.state(S, id); }
 var NEED = { budgetjuly: function (S) { return S.cycle === 1 || now(S, 'bal') < -3; }, nobudget: function (S) { return S.cycle === 1; }, ec_freeze: function (S) { return now(S, 'infl') > 2.2; }, ec_euro: function (S) { return now(S, 'infl') > 2; }, onegate: function (S) { return now(S, 'admin') < 65; }, registers: function (S) { return now(S, 'admin') < 65; }, commercialcourt: function (S) { return now(S, 'inst') < 62; } };
@@ -220,7 +220,7 @@ function draw(S) {
 function put(S, s, c) { M(S).seen[s.id] = S.cycle; return X.push(S, s.id, c); }
 function news(S) {
   var m = M(S), n = G.chance(S, .9) ? (G.chance(S, .3) ? 2 : 1) : 0;
-  while (n--) { var i = C.news.map(function (_, k) { return k; }).filter(function (k) { return !m.newsSeen[k] && (!C.news[k].c || C.news[k].c(S)); }); if (!i.length) { m.newsSeen = {}; continue; }
+  while (n--) { var i = C.news.map(function (_, k) { return k; }).filter(function (k) { return !m.newsSeen[k] && G.Realism.ok(S, C.news[k]) && (!C.news[k].c || C.news[k].c(S)); }); if (!i.length) { m.newsSeen = {}; continue; }
     var k = G.pick(S, i), x = C.news[k]; m.newsSeen[k] = 1; G.fx.apply(S, { sal: x.sal }); if (x.fx) G.fx.apply(S, x.fx);
     m.news.unshift({ c: S.cycle, w: S.week, text: x.text, icon: x.icon, sal: x.sal }); G.Engine.log(S, x.icon, x.text); }
   if (m.news.length > 40) m.news.length = 40;
