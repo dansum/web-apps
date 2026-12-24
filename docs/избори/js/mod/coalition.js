@@ -245,7 +245,7 @@ K.propose = function (S) {
 };
 K.deadline = function (S) { var C = K.C(S); if (C.stage === 'mine' && C.day > K.DAYS && !C.signed) { K.giveUp(S, 'Седемте дни изтекоха. Мандатът ти се връща.'); return true; } };
 K.probe = function (S, p) { /* сондаж чрез влияние */
-  var C = K.C(S), T = C.talk[p], k = ['must', 'taboo', 'bias'].filter(function (x) { return !T.rev[x]; }); if (!k.length) return { error: 'Вече знаеш всичко за тях.' }; if (S.infl < 6) return { error: 'Нужни са 6 влияние.' };
+  var C = K.C(S), T = C.talk[p], k = ['must', 'taboo', 'bias'].filter(function (x) { return !T.rev[x]; }); if (!k.length) return { error: 'Вече знаеш всичко за тях.' }; if (S.infl < 6) return { error: 'Нужни са 6 точки влияние.' };
   S.infl -= 6; T.rev[k[0]] = true; return { ok: true, text: K.hidText(S, p, k[0]) };
 };
 K.hidText = function (S, p, k) { var H = K.C(S).hid[p]; return k === 'must' ? 'Няма да влязат без „' + K.min(H.must).name + '“.' : k === 'taboo' ? 'Не отстъпват по темата „' + G.byId(G.ISSUES, H.taboo).name + '“.' : H.bias > 1 ? 'Депутатите им много искат във властта (+' + H.bias + ').' : H.bias < -1 ? 'Половината им група не иска коалиция (' + G.sign(H.bias) + ').' : 'Вътрешно са спокойни. Няма скрит спор.'; };
@@ -257,9 +257,9 @@ K.meet = function (S, p) { /* среща на четири очи: цял ден
 
 /* ---- чужд мандат: твоите ходове ---- */
 K.moves = { /* fn(S,arg) */
-  court: function (S, p) { var C = K.C(S), T = C.talk[p]; if (S.infl < 3) return { error: 'Нужни са 3 влияние.' }; S.infl -= 3; T.good = Math.min(9, T.good + 4); G.fx.apply(S, { rel: mk(p, 4) }); return { text: 'Топъл разговор ' + G.s(K.nm(S, p)) + '. Ще го помнят, ако мандатът дойде при теб.' }; },
-  spoil: function (S) { var C = K.C(S); if (S.infl < 8) return { error: 'Нужни са 8 влияние.' }; S.infl -= 8; C.spoil += 5; var leak = G.fate(S, 'spoil' + C.mandate + '.' + C.spoil) < .3; G.fx.apply(S, { rel: mk(C.holder, leak ? -14 : -5), trust: leak ? -3 : 0, risk: leak ? 4 : 1 }); return { text: leak ? 'Преговорите се разклатиха, но се разбра кой е пуснал слуха.' : 'Един неудобен въпрос на точното място. Партньорите се гледат накриво.', tone: leak ? 'down' : 'up' }; },
-  lobby: function (S) { var C = K.C(S); if (S.infl < 5) return { error: 'Нужни са 5 влияние.' }; S.infl -= 5; C.lobby = (C.lobby || 0) + .5; return { text: 'Президентът те изслуша внимателно. Шансът за третия мандат расте.' }; }
+  court: function (S, p) { var C = K.C(S), T = C.talk[p]; if (S.infl < 3) return { error: 'Нужни са 3 точки влияние.' }; S.infl -= 3; T.good = Math.min(9, T.good + 4); G.fx.apply(S, { rel: mk(p, 4) }); return { text: 'Топъл разговор ' + G.s(K.nm(S, p)) + '. Ще го помнят, ако мандатът дойде при теб.' }; },
+  spoil: function (S) { var C = K.C(S); if (S.infl < 8) return { error: 'Нужни са 8 точки влияние.' }; S.infl -= 8; C.spoil += 5; var leak = G.fate(S, 'spoil' + C.mandate + '.' + C.spoil) < .3; G.fx.apply(S, { rel: mk(C.holder, leak ? -14 : -5), trust: leak ? -3 : 0, risk: leak ? 4 : 1 }); return { text: leak ? 'Преговорите се разклатиха, но се разбра кой е пуснал слуха.' : 'Един неудобен въпрос на точното място. Партньорите се гледат накриво.', tone: leak ? 'down' : 'up' }; },
+  lobby: function (S) { var C = K.C(S); if (S.infl < 5) return { error: 'Нужни са 5 точки влияние.' }; S.infl -= 5; C.lobby = (C.lobby || 0) + .5; return { text: 'Президентът те изслуша внимателно. Шансът за третия мандат расте.' }; }
 };
 K.move = function (S, id, arg) { var C = K.C(S); if (C.moves <= 0) return { error: 'Нямаш повече ходове при този мандат.' }; var r = K.moves[id](S, arg); if (!r.error) { C.moves--; K.log(S, 'user', r.text, r.tone); } return r; };
 /* Отваряш поканата за преговори */
@@ -285,7 +285,7 @@ K.resolve = function (S) {
 K.price = function (S, D) {
   var me = S.parties.me, step = 0, pl = 0, pledged = {}, fx = { trust: 0, unity: 0 }, why = []; if (D.partners.me === undefined && D.holder !== 'me') return { fx: {}, why: [] };
   K.pledges(S).forEach(function (x) { if (x.issue) pledged[x.issue] = 1; });
-  G.ISSUE_IDS.forEach(function (i) { var d = Math.abs((D.prog[i] || 0) - (me.issues[i] || 0)); step += d; if (d && pledged[i]) pl += d; });
+  G.ISSUE_IDS.forEach(function (i) { var d = Math.abs((D.prog[i] || 0) - (me.issues[i] || 0)); step += d; if (d && pledged[i] && ((D.prog[i] || 0) - (me.issues[i] || 0)) * (me.issues[i] || 0) < 0) pl += d; /* повече в посоката на обещанието не е отстъпка */ });
   if (step) { fx.unity -= step * .9; fx.trust -= step * .4; why.push(G.pl(step, 'отстъпена крачка', 'отстъпени крачки') + ' в програмата'); }
   if (pl) { fx.trust -= pl * 1.5; why.push('отстъпка по публично обещание'); }
   K.all(D).forEach(function (p) { if (p === 'me') return; if (K.red(S, 'me', p)) { var rc = (G.Rivals && G.Rivals.redlineCost && G.Rivals.redlineCost(S, p)) || { trust: -12, unity: -10 }; fx.trust += rc.trust || 0; fx.unity += rc.unity || 0; if (rc.ent) fx.ent = (fx.ent || 0) + rc.ent; if (rc.groups) fx.groups = rc.groups; why.push('твоята червена линия към ' + K.nm(S, p)); } var c = K.compat(S, 'me', p); if (c < 42) { fx.unity -= (42 - c) / 6; why.push('трудно обясним партньор: ' + K.nm(S, p)); } });
@@ -301,9 +301,10 @@ K.pledges = function (S) { var p = S.m.media && S.m.media.pledges, a = []; if (!
 /* ---- гласуване ---- общо за кабинета, законите и вота на недоверие
    st[pid] = 'for'|'against'|'abstain'|'out'; wob[pid] = колко депутати се отцепват */
 K.defect = function (S, p, u) { var x = P(S, p), k = clamp((62 - x.unity) / 170 + (u !== undefined && u < 8 ? (8 - u) / 130 : 0), 0, .25); return K.seats(S, p) * k; };
+/* Депутатът, който не е съгласен със своите, обикновено просто излиза от залата. „Против“ гласува само в разцепена партия */
 K.ballot = function (S, st, wob, gone) {
   var t = { rows: [], y: 0, n: 0, a: 0, out: 0 }; K.inHouse(S).forEach(function (p) { var s = K.seats(S, p), d = Math.min(s, Math.round((wob && wob[p]) || 0)), r = { p: p, y: 0, n: 0, a: 0, out: 0, st: st[p] || 'abstain', d: d }, m = { 'for': 'y', against: 'n', abstain: 'a', out: 'out' }[r.st], g = Math.min(s - d, Math.round((gone && gone[p]) || 0)); r[m] = s - d - g; r.out += g;
-    if (d) { if (r.st === 'for') { var h = Math.ceil(d / 2); r.a += h; r.n += d - h; } else if (r.st === 'against') { r.a += Math.ceil(d * .7); r.y += d - Math.ceil(d * .7); } else r.y += d; }
+    if (d) { if (r.st === 'for') { var split = P(S, p).unity < 40, h = Math.floor(d * (split ? .4 : .3)), n = split ? Math.floor((d - h) / 2) : 0; r.a += h; r.n += n; r.out += d - h - n; } else if (r.st === 'against') { r.a += Math.ceil(d * .7); r.y += d - Math.ceil(d * .7); } else r.y += d; }
     t.rows.push(r); t.y += r.y; t.n += r.n; t.a += r.a; t.out += r.out; });
   t.present = t.y + t.n + t.a; return t;
 };
@@ -322,9 +323,9 @@ K.toVote = function (S) {
   });
   if (K.seats(S, 'me') && all.indexOf('me') < 0) V.st.me = 'against';
 };
-K.calm = function (S, p) { var C = K.C(S), V = C.vote; if (S.infl < 4) return { error: 'Нужни са 4 влияние.' }; if (!V.risk[p]) return { error: 'Там няма колебаещи се.' }; if (V.calls >= 4) return { error: 'Няма време за повече разговори преди вота.' }; S.infl -= 4; V.calls++; V.risk[p] = Math.floor(V.risk[p] * .45); return { ok: true, text: 'Разговорите подействаха.' }; };
+K.calm = function (S, p) { var C = K.C(S), V = C.vote; if (S.infl < 4) return { error: 'Нужни са 4 точки влияние.' }; if (!V.risk[p]) return { error: 'Там няма колебаещи се.' }; if (V.calls >= 4) return { error: 'Няма време за повече разговори преди вота.' }; S.infl -= 4; V.calls++; V.risk[p] = Math.floor(V.risk[p] * .45); return { ok: true, text: 'Разговорите подействаха.' }; };
 /* Молба към чужда група да излезе от залата: намалява нужния брой */
-K.askOut = function (S, p) { var C = K.C(S), V = C.vote; if (V.asked && V.asked[p]) return { error: 'Вече отговориха.' }; if (S.infl < 6) return { error: 'Нужни са 6 влияние.' }; S.infl -= 6; V.asked = V.asked || {}; V.asked[p] = 1; var ok = G.fate(S, 'out' + p + C.mandate) < clamp((K.compat(S, 'me', p) + (S.parties.me.rel[p] || 0) * .5 - 30) / 90 + (C.mandate - 1) * .12, .05, .85); if (ok) V.st[p] = 'out'; return { ok: ok, text: ok ? 'Ще излязат от залата. Нужните гласове намаляват.' : 'Отказаха. Ще гласуват както са решили.' }; };
+K.askOut = function (S, p) { var C = K.C(S), V = C.vote; if (V.asked && V.asked[p]) return { error: 'Вече отговориха.' }; if (S.infl < 6) return { error: 'Нужни са 6 точки влияние.' }; S.infl -= 6; V.asked = V.asked || {}; V.asked[p] = 1; var ok = G.fate(S, 'out' + p + C.mandate) < clamp((K.compat(S, 'me', p) + (S.parties.me.rel[p] || 0) * .5 - 30) / 90 + (C.mandate - 1) * .12, .05, .85); if (ok) V.st[p] = 'out'; return { ok: ok, text: ok ? 'Ще излязат от залата. Нужните гласове намаляват.' : 'Отказаха. Ще гласуват както са решили.' }; };
 K.runVote = function (S) {
   var C = K.C(S), V = C.vote; for (var p in V.risk) V.wob[p] = Math.round(V.risk[p] * G.range(S, .1, 1));
   V.res = K.ballot(S, V.st, V.wob); V.pass = K.passes(V.res); C.stage = 'voted';

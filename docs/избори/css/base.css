@@ -64,7 +64,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 3px sol
 .modal.wide .modal-box { width: min(100%, 1000px); }
 #toasts { position: fixed; z-index: 70; right: 16px; bottom: 16px; display: grid; gap: 8px; width: min(calc(100vw - 32px), 380px); pointer-events: none; } .toast { pointer-events: auto; cursor: pointer; display: flex; gap: 10px; padding: 12px 14px; background: var(--ink); color: var(--bg); border-radius: 12px; box-shadow: 0 6px 24px var(--shade); }
 #tip { position: fixed; z-index: 80; max-width: 280px; padding: 8px 12px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 14px; line-height: 1.4; pointer-events: none; opacity: 0; } #tip.on { opacity: 1; }
-@media (max-width: 1080px) { .res .r-l { display: none; } .res li { display: flex; padding: 3px 6px; } }
+@media (max-width: 1080px) { .res .r-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .res li { display: flex; padding: 3px 6px; } }
 @media (max-width: 860px) {
   #app { grid-template-columns: minmax(0, 1fr); } .top { flex-wrap: wrap; row-gap: 4px; } .top .grow { flex: 1; } .when { flex: 1; } .when span { max-width: none; }
   .res { order: 9; flex: 1 0 100%; justify-content: space-between; overflow-x: auto; font-size: 13px; } .res li { padding: 3px 1px; gap: 3px; } .res li > .ic { width: 15px; height: 15px; }
@@ -100,3 +100,9 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 3px sol
 }
 @media (max-width: 480px) { .more-grid button { flex-wrap: wrap; gap: 4px 8px; padding: 10px; font-size: 15px; } .more-grid button > span { min-width: 0; } }
 @media (max-width: 380px) { .more-grid { grid-template-columns: 1fr; } }
+.term { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--accent); cursor: help; }
+#main:focus { outline: none; }
+.res li { position: relative; }
+
+@media (max-width: 380px) { .res { font-size: 12px; } .res li { gap: 2px; padding: 3px 0; } .res li > .ic { width: 13px; height: 13px; } }
+.nav .endweek .btn.wait { background: var(--panel); color: var(--head); border: 2px solid var(--btn); }

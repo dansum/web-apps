@@ -346,7 +346,7 @@ def({ id: 'pact', name: 'Пакт за ненападение', cat: 'diplo', ic
 
 X.jointIssue = function (S, t) { var A = S.parties.me.issues, B = S.parties[t].issues, b = null; G.ISSUE_IDS.forEach(function (i) { var v = A[i] * B[i] > 0 ? Math.min(Math.abs(A[i]), Math.abs(B[i])) + .1 * Math.abs(A[i]) : 0; if (v > .3 && (!b || v > b.v)) b = { id: i, v: v }; }); return b && b.id; };
 function jointFx(S, t) { var id = X.jointIssue(S, t), i = G.ISSUE_IDS.indexOf(id), a = S.parties.me.issues[id], g = {}, far = X.closeness(S, 'me', t) < 45, n = st(S).joints || 0; GID.forEach(function (x) { var I = G.IDEALS[x][i]; if (I[1] >= 1 && I[0] * a > 0) g[x] = .8 / (1 + .5 * n); }); return { groups: g, sal: rl(id, .3), rel: rl(t, 8), trust: n ? 0 : 1.5, unity: far ? -4 : 0, xp: 4 }; }
-def({ id: 'joint', name: 'Обща позиция', cat: 'diplo', icon: 'file-text', target: 'rival', perWeek: 1, desc: 'Общ документ по тема, по която мислите в една посока. И двамата печелите от нея, а всяка следваща тежи по-малко; темата тежи повече, а твърдото ядро мърмори, ако партията е далечна.',
+def({ id: 'joint', name: 'Обща позиция', cat: 'diplo', icon: 'file-text', target: 'rival', perWeek: 1, desc: 'Общ документ по тема, по която мислите в една посока. И двамата печелите от нея, а темата започва да тежи повече. Всяка следваща обща позиция носи по-малко. Твърдото ядро мърмори, ако партията е далечна.',
   cost: { ap: 1, infl: 5 }, can: function (S, t) { return merged(S, t) || (t && red(S, t) ? 'Обяви червена линия към тях.' : t && !X.jointIssue(S, t) ? 'Няма тема, по която сте на едно мнение.' : t && X.rel(S, 'me', t) < 0 ? 'Нужни са отношения поне 0.' : t && st(S).pacts[t] === 'joint' ? 'Вече имате обща позиция.' : true); },
   preview: function (S, t) { return X.jointIssue(S, t) ? jointFx(S, t) : 'Няма обща тема.'; },
   run: function (S, t) { var R = st(S), id = X.jointIssue(S, t), f = jointFx(S, t); G.Model.shift(S, t, f.groups); R.joints = (R.joints || 0) + 1; R.pacts[t] = 'joint'; R.until[t] = Math.max(R.until[t] || 0, aw(S) + 5); note(S, t, 'file-text', 'Обща позиция с теб по „' + issue(id).name + '“.', 'me'); return { text: 'Обща позиция ' + G.s(q(S, t)) + ' по „' + issue(id).name + '“.', fx: f, tone: 'up' }; } });
@@ -436,8 +436,8 @@ function attackOpts(S, h) {
     { id: 'silence', label: 'Мълчание', icon: 'volume-x', desc: 'Не храниш историята. Лидерът печели време и сили.', fx: mix(s(sil), { energy: 4 }), good: 'Темата живя два дни и отстъпи на времето.' },
     { id: 'counter', label: 'Контраатака', icon: 'swords', desc: 'Връщаш удара и сменяш темата. Войната продължава.' + (lvl ? ' Досието ти за тях помага.' : ''), chance: c(.46 + (me.trust - r.trust) * .009 + ({ fear: .15, record: -.08, money: -.1 }[k] || 0) + lvl * .06, .1, .9),
       fx: mix(s(.45), { ent: 4, rivals: cr, rel: rl(h.pid, -10) }), bad: mix(s(1.3), { unity: -2, rel: rl(h.pid, -10) }), good: 'Два дни по-късно въпросите са към тях.', fail: 'Прозвуча като „а вие защо“. Публиката хареса първия удар повече.' },
-    { id: 'facts', label: 'Факти', icon: 'file-text', desc: 'Документи, числа и дълга пресконференция. Струва пари и сили.', chance: c(.52 + t * .01 + (k === 'money' ? (S.risk < 15 ? .22 : -.3) : { record: .14, smear: -.12, unity: -.05 }[k] || 0), .08, .95) * (w < 1 ? .85 : 1),
-      fx: { money: -2500, energy: -8, trust: 1.5, xp: 4, groups: { public: .6, business: .6 } }, bad: mix(s(.95), { money: -2500, energy: -8 }), good: 'Числата издържаха. Дори водещият ги прочете докрай.', fail: 'Таблица 14 не стигна до никого. Заглавието остана тяхното.' },
+    { id: 'facts', label: 'Факти', icon: 'file-text', desc: 'Документи, числа и дълга пресконференция. Струва пари и сили.' + (st(S).facts ? ' Всяка следваща пресконференция се слуша по-малко.' : ''), chance: c(.52 + t * .01 + (k === 'money' ? (S.risk < 15 ? .22 : -.3) : { record: .14, smear: -.12, unity: -.05 }[k] || 0) - .07 * Math.min(4, st(S).facts || 0), .08, .9) * (w < 1 ? .85 : 1),
+      fx: { money: -2500, energy: -8, trust: 1.5, xp: 4, groups: { public: .4, business: .3 } }, bad: mix(s(.95), { money: -2500, energy: -8 }), good: 'Числата издържаха. Дори водещият ги прочете докрай.', fail: 'Таблица 14 не стигна до никого. Заглавието остана тяхното.' },
     { id: 'humor', label: 'Хумор', icon: 'party-popper', desc: 'Една добра шега струва повече от десет опровержения. Една лоша също се помни.', chance: c(.43 + ({ smear: .3, fear: .07, record: -.08, money: -.25 }[k] || 0) + (me.ent - 50) * .004, .08, .9),
       fx: { momentum: 1, ent: 5, groups: { youth: .8, lost: .6, diaspora: .5 }, xp: 2 }, bad: mix(s(1.25), { groups: { seniors: -.6, public: -.4 } }), good: 'Клипът обиколи мрежите. Дори техните се засмяха.', fail: 'Шегата не се получи, а сега обяснявате и шегата.' }
   ];
@@ -493,6 +493,7 @@ X.answer = function (S, it, id) {
   if (o.pact) { R.pacts[it.o.pid] = 'nonaggr'; R.until[it.o.pid] = aw(S) + 7; }
   if (o.foe && it.o.k === 'gang') { fx = G.clone(fx); breakPact(S, o.foe, fx); }
   if (o.foe) R.p[o.foe].grudge.me = (R.p[o.foe].grudge.me || 0) + 16;
+  if (it.type === 'attack' && id === 'facts') R.facts = (R.facts || 0) + 1;
   if (it.type === 'attack' && id === 'counter') R.p[h.pid].grudge.me = (R.p[h.pid].grudge.me || 0) + 8;
   G.fx.apply(S, fx, { src: it.type }); S.stats.decisions++;
   it.done = { id: id, ok: ok, label: o.label, text: ok ? (o.good || '') : o.fail, fx: G.clone(fx), base: sc.base || null, tone: ok ? 'up' : 'down' };

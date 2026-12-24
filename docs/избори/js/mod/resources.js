@@ -122,7 +122,7 @@ function calc(S, t, stock) {
   if (seat < 1) o.warn.push('Няма места в кола за ' + G.pl(Math.round(n * (1 - seat)), 'човек', 'души') + '. С автобус пътят е почти двойно по-дълъг.');
   if (o.useful < o.hours * .5) o.warn.push('Над половината време отива в път и подготовка. Скъси маршрута или отвори офис наблизо.');
   var fat = G.sum(crew.map(function (p) { return p.fat; })) / n; o.fat = fat; if (fat > 55) o.warn.push('Екипът е уморен (' + Math.round(fat) + ' от 100) и върши ' + Math.round(100 * G.sum(crew.map(X.tired)) / n) + '% от възможното. Седмица под 36 часа помага.');
-  if (!o.useful) { o.stop = 'Целите часове отиват за път. Скъси маршрута.'; return o; }
+  if (!o.useful) { o.stop = 'Всички часове отиват за път. Скъси маршрута.'; return o; }
   /* работа по спирки */
   var per = o.useful / t.route.length / n, crowd = 1 / (1 + .025 * (n - 1)), hrs = {}, k; o.crowd = crowd;
   for (k in mix) hrs[k] = mix[k] * per * crowd * G.sum(crew.map(function (p) { return X.power(p) * X.role(p.role).k[k]; }));
@@ -149,6 +149,12 @@ X.nat = function (S, rid, groups) {
 };
 /* средни точки в самия район */
 X.local = function (s) { X.nat(null, s.rid, {}); var t = 0, k; for (k in WT[s.rid]) t += WT[s.rid][k]; return s.pts / t; };
+/* Прогноза на екипите със същия модел, по който седмицата отчита: пробно прибавяне и връщане. П.п. в страната */
+X.sim = function (S, stops) {
+  if (!stops.length) return 0; var old = {}, og = {}, a = G.Model.national(S), b, gain = G.Engine.diff(S).gain;
+  stops.forEach(function (s) { if (!old[s.rid]) { old[s.rid] = S.att[s.rid]; S.att[s.rid] = G.clone(old[s.rid]); og[s.rid] = S.gotv[s.rid].me; } var e = {}, k; for (k in s.groups) e[k] = s.groups[k] * gain * G.mod(S, 'me', 'group.' + k); G.Model.shift(S, 'me', e, { regions: [s.rid] }); if (s.gotv) S.gotv[s.rid].me = c((og[s.rid] || 0) + s.gotv, 0, 30); });
+  b = G.Model.national(S); for (var r in old) { S.att[r] = old[r]; if (og[r] === undefined) delete S.gotv[r].me; else S.gotv[r].me = og[r]; } return Math.max(0, b - a);
+};
 X.pp = function (S, pts) { var p = (S.polls[0] ? S.polls[0].s.me : 3) / 100; return pts * p * (1 - p) * 10; };
 /* Целият план: екипите делят коли и листовки по реда си */
 X.plan = function (S) {
@@ -210,9 +216,9 @@ X.closeOffice = function (S, rid) { var v = X.closeCost(S, rid), r = D(S); if (v
 X.toReserve = function (S, n) { n = Math.round(Math.min(n, S.money)); if (n <= 0) return { error: 'Няма какво да се отдели.' }; S.money -= n; D(S).reserve += n; return { text: G.eur(n) + ' отиват в резерва.' }; };
 X.fromReserve = function (S, n) { var r = D(S); n = Math.round(Math.min(n, r.reserve)); if (n <= 0) return { error: 'Резервът е празен.' }; if (S.phase === 'campaign' && S.week >= S.weeks) return { error: 'В последната седмица парите не пристигат преди вота. Ако касата тръгне към минус, резервът сам покрива дупката.' }; r.reserve -= n; r.back += n; return { text: G.eur(n) + ' се връщат в касата в началото на следващата седмица.' }; };
 X.weekIncome = function (S) { return G.sum(G.Engine.income(S).filter(function (q) { return q.v > 0; }).map(function (q) { return q.v; })); };
-X.loanRate = function (S) { return Math.round(c(.8 + (60 - S.parties.me.trust) * .02 + D(S).loans * .3, .5, 2) * 10) / 10; }; /* % на седмица върху остатъка */
+X.loanRate = function (S) { return Math.round(c(.3 + (60 - S.parties.me.trust) * .01 + D(S).loans * .1, .2, .8) * 10) / 10; }; /* % на седмица върху остатъка */
 X.loanMax = function (S) { return Math.min(120000, Math.floor(X.weekIncome(S) * 5 / 5000) * 5000); };
-X.canLoan = function (S) { if (S.phase !== 'campaign') return 'Само по време на кампанията.'; if (D(S).loan) return 'Банката не дава втори заем, преди да върнеш първия.'; if (weeksLeft(S) < 5) return 'Банката не дава заем в последните четири седмици: срокът е до изборите.'; if (S.parties.me.trust < 35) return 'При доверие под 35 банката отказва.'; if (S.infl < 5) return 'Трябват 5 влияние за поръчител.'; return X.loanMax(S) < 10000 ? 'Приходите са твърде малки за заем.' : true; };
+X.canLoan = function (S) { if (S.phase !== 'campaign') return 'Само по време на кампанията.'; if (D(S).loan) return 'Банката не дава втори заем, преди да върнеш първия.'; if (weeksLeft(S) < 5) return 'Банката не дава заем в последните четири седмици: срокът е до изборите.'; if (S.parties.me.trust < 35) return 'При доверие под 35 банката отказва.'; if (S.infl < 5) return 'Трябват 5 точки влияние за поръчител.'; return X.loanMax(S) < 10000 ? 'Приходите са твърде малки за заем.' : true; };
 X.loanTerms = function (S, sum, weeks) { var rate = X.loanRate(S), fee = Math.round(sum * .03), left = sum, int = 0, p = Math.ceil(sum / weeks), i; for (i = 0; i < weeks; i++) { int += left * rate / 100; left -= Math.min(left, p); } return { rate: rate, fee: fee, principal: p, first: Math.round(p + sum * rate / 100), cost: Math.round(fee + int), get: sum - fee }; };
 X.takeLoan = function (S, sum, weeks) { var ok = X.canLoan(S), r = D(S); if (ok !== true) return { error: ok }; sum = c(sum, 10000, X.loanMax(S)); weeks = c(weeks, 4, Math.min(12, weeksLeft(S))); var t = X.loanTerms(S, sum, weeks); S.money += sum - t.fee; G.fx.apply(S, { infl: -5 }); r.loans++; r.loan = { sum: sum, left: sum, weeks: weeks, p: t.principal, rate: t.rate }; G.Engine.log(S, 'landmark', 'Заем от банка: ' + G.eur(sum) + ' за ' + G.pl(weeks, 'седмица', 'седмици') + '.'); return { text: 'В касата влизат ' + G.eur(t.get) + '.' }; };
 function due(l) { if (!l) return { p: 0, i: 0 }; return { p: Math.min(l.left, l.p), i: Math.round(l.left * l.rate / 100) }; }
@@ -223,7 +229,7 @@ X.DEBT_MAX = 90000;
 X.oldDebt = function (S) {
   var r = D(S), d = S.m.debt || { owed: 0, sub: Math.max(0, S.money) }; delete S.m.debt; if (S.money < 0) { d.owed -= S.money; S.money = 0; } if (d.owed < 1) return;
   var now = Math.round(Math.min(d.owed, S.money * .6)), rest = Math.round(d.owed - now), lost = Math.max(0, rest - X.DEBT_MAX); S.money -= now; rest -= lost;
-  if (rest > 0) { var w = Math.max(1, S.weeks - 1); r.loans = 1; r.loan = { sum: rest, left: rest, weeks: w, p: Math.ceil(rest / w), rate: 1 }; }
+  if (rest > 0) { var w = Math.max(1, S.weeks - 1); r.loans = 1; r.loan = { sum: rest, left: rest, weeks: w, p: Math.ceil(rest / w), rate: .5 }; }
   if (lost) G.fx.apply(S, { trust: -5 });
   G.Engine.log(S, 'landmark', 'Старият дълг от ' + G.eur(d.owed) + ' идва с теб.' + (now ? ' ' + G.eur(now) + ' отиват направо при кредиторите.' : '') + (rest > 0 ? ' ' + G.eur(rest) + ' стават заем до изборите.' : '') + (lost ? ' Останалото е отписано, а доверието пада.' : ''), 'down');
 };
@@ -273,6 +279,7 @@ G.on('weekEnd', function (S) {
   r.hist.push({ w: S.week, act: S.spent - (r.mark || 0), cash: S.money }); if (r.hist.length > 30) r.hist.shift();
   if (r.staff.length) r.last = snap(S);
   if (P.stopped) { G.Engine.log(S, 'bus', 'Няма пари за обиколките. Екипите остават в София на пълна заплата.', 'down'); rep.lines.push('Екипите не тръгнаха: в касата няма пари за път и нощувки.'); }
+  var tru = G.Model.national(S);
   P.teams.forEach(function (o) {
     if (!o.n) return; if (o.stop || P.stopped) { rep.lines.push('Екип ' + o.t.id + ': ' + (o.stop || 'не тръгна.')); return; }
     trip += o.cost.total; rep.hours += o.hours; rep.travel += o.travel; rep.useful += o.useful; r.leaf = Math.max(0, r.leaf - o.leaf); luck = G.range(S, .85, 1.15);
@@ -281,11 +288,12 @@ G.on('weekEnd', function (S) {
       if (s.gotv) { fx.gotv = {}; fx.gotv[s.rid] = r2(s.gotv * luck); }
       if (s.need) { r.prog[s.rid] = (r.prog[s.rid] || 0) + s.org; if (r.prog[s.rid] >= s.need) { r.prog[s.rid] = Math.round((r.prog[s.rid] - s.need) * .5); fx.org = {}; fx.org[s.rid] = 1; up = true; r.tot.org++; } }
       if (s.vol) r.vol[s.rid] = Math.min(X.volCap(s.rid), (r.vol[s.rid] || 0) + s.vol);
-      G.fx.apply(S, fx, { src: 'res' }); rep.pts += s.pts * luck; r.wear[s.rid] = r2(Math.min(3, (r.wear[s.rid] || 0) + .4 + o.useful / o.stops.length / 120));
-      rep.lines.push(G.region(s.rid).name + ': ' + [s.pts > .001 ? '+' + (X.pp(S, s.pts) * luck).toFixed(2).replace('.', ',') + ' п.п. в страната' : '', s.vol ? '+' + G.pl(s.vol, 'доброволец', 'доброволци') : '', up ? 'нова структура, ниво ' + (s.lvl + 1) : s.org ? 'структура ' + Math.min(99, Math.round(100 * r.prog[s.rid] / s.need)) + '%' : '', s.gotv ? '+' + s.gotv.toFixed(1).replace('.', ',') + '% мобилизация' : ''].filter(Boolean).join(', ') + '.');
+      var sm = X.sim(S, [s]); G.fx.apply(S, fx, { src: 'res' }); rep.pts += s.pts * luck; r.wear[s.rid] = r2(Math.min(3, (r.wear[s.rid] || 0) + .4 + o.useful / o.stops.length / 120));
+      rep.lines.push(G.region(s.rid).name + ': ' + [s.pts > .001 ? '+' + (sm * luck).toFixed(2).replace('.', ',') + ' п.п. в страната' : '', s.vol ? '+' + G.pl(s.vol, 'доброволец', 'доброволци') : '', up ? 'нова структура, ниво ' + (s.lvl + 1) : s.org ? 'структура ' + Math.min(99, Math.round(100 * r.prog[s.rid] / s.need)) + '%' : '', s.gotv ? '+' + s.gotv.toFixed(1).replace('.', ',') + '% мобилизация' : ''].filter(Boolean).join(', ') + '.');
       if (up) G.Engine.log(S, 'network', 'Екипът на терен вдига структурата: ' + G.region(s.rid).name + ', ниво ' + (s.lvl + 1) + '.', 'up');
     });
   });
+  var got = G.Model.national(S) - tru;
   /* доброволци: растат от ентусиазъм и структури, губят се от небрежност */
   G.REGIONS.forEach(function (g) { if (!g.seats) return; var v = r.vol[g.id] || 0, lv = me.org[g.id] || 0; if (!v && !lv) return; v += lv * Math.max(0, me.ent - 35) / 32; v -= v * (visited[g.id] ? .04 : .13) * (1 - .12 * vm) * (me.unity < 40 ? 1.5 : 1); r.vol[g.id] = r2(c(v, 0, X.volCap(g.id))); });
   for (var k in r.wear) { r.wear[k] = r2(r.wear[k] * .65); if (r.wear[k] < .03) delete r.wear[k]; } for (k in r.prog) if (!visited[k]) r.prog[k] = Math.round(r.prog[k] * .95);
@@ -300,7 +308,7 @@ G.on('weekEnd', function (S) {
   /* каса */
   var d = due(r.loan); r.ran = { w: S.week, c: S.cycle, trip: trip, wages: wages, loan: d }; if (r.loan) { S.spent -= d.p; r.seen -= d.p; r.loan.left -= d.p; if (r.loan.left <= 0) { r.loan = null; G.Engine.log(S, 'landmark', 'Заемът е изплатен.', 'up'); } }
   rep.trip = trip; rep.wages = wages; rep.idle = r.staff.filter(function (p) { return !p.hours; }).length; r.tot.hours += rep.hours; r.tot.travel += rep.travel; r.tot.pts = r2(r.tot.pts + rep.pts); r.rep = r.staff.length || rep.lines.length ? rep : null;
-  if (rep.useful) G.Engine.log(S, 'bus', 'Обиколки: ' + G.num(rep.useful) + ' полезни часа, ' + G.eur(trip) + ' за път. Около ' + G.sign(X.pp(S, rep.pts), 2) + ' п.п.', '');
+  if (rep.useful) G.Engine.log(S, 'bus', 'Обиколки: ' + G.num(rep.useful) + ' полезни часа, ' + G.eur(trip) + ' за път. Около ' + G.sign(got, 2) + ' п.п.', '');
   G.Engine.mark(S, 'field');
 }, 20);
 /* последен слушател: сметката по пера и резервът, когато всички разходи са ясни */
