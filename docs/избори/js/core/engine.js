@@ -8,7 +8,7 @@ E.newGame = function (opt) {
   opt = opt || {};
   var d = G.byId(G.DIFFICULTIES, opt.difficulty) || G.DIFFICULTIES[1];
   var S = {
-    v: 1, soft: 1, seed: opt.seed || 1, rng: (opt.seed || 1) | 0, difficulty: d.id, scenario: opt.scenario || 'classic', mode: opt.mode || 'mix',
+    v: 1, soft: 1, seed: opt.seed || 1, rng: (opt.seed || 1) | 0, difficulty: d.id, scenario: opt.scenario || 'classic', mode: opt.mode || 'mix', sim: opt.sim || 'game', heat: opt.heat || 'mild',
     phase: 'campaign', cycle: 1, week: 1, weeks: opt.weeks || 20, ap: R.AP, apMax: R.AP, money: opt.money || 90000 * d.money, spent: 0,
     energy: 100, infl: 20, xp: 0, risk: 0, order: ['me'], parties: {}, att: {}, gotv: {}, mob: {}, salience: {}, turnoutMood: 1,
     queue: [], log: [], flags: {}, m: {}, polls: [], hist: [], used: {}, result: null, stats: { actions: 0, decisions: 0 }
