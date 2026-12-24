@@ -456,7 +456,7 @@ function describe(k, a, b) {
 }
 
 /* ---------------- home ---------------- */
-const ABBR = { 'zakon-2002-dv032-zspd': 'ЗСПД', 'zakon-1996-dv089-znch': 'ЗНЧ', 'zakon-1993-dv056-zapsmp': 'ЗАПСП', 'zakon-1991-dv077-zmsma': 'ЗМСМА', 'zakon-1999-dv067-zds': 'ЗДСл', 'zakon-1969-dv092-zann': 'ЗАНН', 'kodeks-1986-dv026-kt': 'КТ', 'kodeks-1999-dv110-65242': 'КСО', 'kodeks-1968-dv026-nk': 'НК', 'kodeks-2005-dv086-973': 'НПК', 'kodeks-2007-dv059-3951': 'ГПК', 'kodeks-2006-dv030-1655': 'АПК',
+const ABBR = { 'zakon-2007-dv046-zeu': 'ЗЕУ', 'zakon-1998-dv138-zrt': 'ЗРТ', 'zakon-2002-dv091-zoos': 'ЗООС', 'zakon-1999-dv067-zv': 'ЗВ', 'zakon-2000-dv034-zkir': 'ЗКИР', 'zakon-1991-dv017-zspzz': 'ЗСПЗЗ', 'zakon-2002-dv032-zspd': 'ЗСПД', 'zakon-1996-dv089-znch': 'ЗНЧ', 'zakon-1993-dv056-zapsmp': 'ЗАПСП', 'zakon-1991-dv077-zmsma': 'ЗМСМА', 'zakon-1999-dv067-zds': 'ЗДСл', 'zakon-1969-dv092-zann': 'ЗАНН', 'kodeks-1986-dv026-kt': 'КТ', 'kodeks-1999-dv110-65242': 'КСО', 'kodeks-1968-dv026-nk': 'НК', 'kodeks-2005-dv086-973': 'НПК', 'kodeks-2007-dv059-3951': 'ГПК', 'kodeks-2006-dv030-1655': 'АПК',
   'kodeks-2005-dv105-1225': 'ДОПК', 'kodeks-2009-dv047-22498': 'СК', 'kodeks-2014-dv019-82965': 'ИК', 'kodeks-2011-dv009-10005': 'ИК', 'kodeks-2015-dv102-15535': 'КЗ', 'kodeks-2005-dv103-1172': 'КЗ', 'kodeks-2005-dv042-292': 'КМЧП',
   'kodeks-1970-dv055-ktk': 'КТК', 'zakon-1991-dv048-tz': 'ТЗ', 'zakon-1950-dv275-zzd': 'ЗЗД', 'zakon-1949-dv022-zn': 'ЗН', 'zakon-2006-dv063-zdvds': 'ЗДДС', 'zakon-2001-dv001-zut': 'ЗУТ', 'zakon-1997-dv117-zmdt': 'ЗМДТ',
   'zakon-1998-dv070-zzo': 'ЗЗО', 'zakon-1999-dv020-zdp': 'ЗДвП', 'zakon-2000-dv055-zdoi': 'ЗДОИ', 'zakon-2002-dv001-zzld': 'ЗЗЛД', 'zakon-2015-dv079-15077': 'ЗПУО', 'zakon-1995-dv112-zvo': 'ЗВО', 'zakon-2000-dv048-zzd': 'ЗЗДет',

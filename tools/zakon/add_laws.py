@@ -41,14 +41,23 @@ def local_version(lex, path):
 
 def refit(a):
     """Captions and headings to the right units (build_data.fix_units) in every version of the act."""
-    files, order = {}, []
-    for ci in range(len(a['commits'])):
-        units = []
-        for k in a['order']:
-            t = next((v['text'] for v in reversed(a['files'].get(k, [])) if v['ci'] <= ci), None)
-            if t is not None:
-                units.append((k, t))
-        units = B.fix_units(B.fix_articles(units))
+    files, order, n = {}, [], len(a['commits'])
+
+    def at(ci):
+        us = ((k, next((v['text'] for v in reversed(a['files'].get(k, [])) if v['ci'] <= ci), None)) for k in a['order'])
+        return [(k, t) for k, t in us if t is not None]
+    # articles of other acts quoted in a "§": gone from the newest text, so not articles in the older ones either
+    gone = set(a['order']) - {k for k, _ in B.fix_articles(at(n - 1))}
+    for ci in range(n):
+        units = [list(u) for u in B.fix_articles(at(ci))]
+        for k, t in [u for u in units if u[0] in gone and u[0].startswith('art-')]:
+            name = t.split('\n')[0][2:]
+            rx = re.compile(r'(?<!\w)(?:%s|(?<=, )%s|(?<= и )%s)(?!\w)' % tuple(map(re.escape, (name, name[4:], name[4:]))), re.I)
+            host = next((u for u in units if u[0].startswith('par-') and 'създава' in u[1].lower() and re.search(r'\n(?:\(.*\) ?)?В (?:Закона|[А-Я]\S+ )', u[1]) and rx.search(u[1])), None)
+            if host:
+                host[1] += t[2:].replace('\n', '. ', 1)
+                units.remove([k, t])
+        units = B.fix_units(units)
         keys = [k for k, _ in units]
         for i, k in enumerate(order):  # the units of the older versions keep their places
             if k not in keys:
