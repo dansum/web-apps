@@ -81,3 +81,4 @@
 @media (max-width: 860px) and (max-height: 480px) { .pw-foot, #app:has(> .nav) .pw-foot { bottom: calc(50px + env(safe-area-inset-bottom)); flex-wrap: nowrap; } .pw-dls { flex: 1 1 auto; } .pw-foot .row { flex: none; } .pw-next, #app:has(> .nav) .pw-next { bottom: calc(50px + env(safe-area-inset-bottom)); padding: 3px 16px; } }
 .pw-laws + p .btn { width: 100%; }
 @media (max-width: 400px) { .pw-next .btn { font-size: 15px; } .pw-next .btn.primary .ic { display: none; } }
+.pw-risk { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; } .pw-risk li { display: flex; gap: 8px; align-items: flex-start; } .pw-risk .ic { color: var(--accent); flex: none; margin-top: 2px; }
