@@ -40,7 +40,7 @@ function list(S) {
 
 function temper(S, id) {
   var y = X.style(S, id), o = [];
-  o.push(y.attack >= .8 ? 'нападат често' : y.attack >= .45 ? 'нападат, когато има смисъл' : 'рядко нападат'); o.push(y.ground >= .8 ? 'силни на терен' : y.ground >= .5 ? 'средна работа на терен' : 'слаби на терен'); o.push(y.media >= .8 ? 'живеят в медиите' : y.media >= .5 ? 'редовни в медиите' : 'тихи в медиите');
+  o.push(y.attack >= .8 ? 'нападат често' : y.attack >= .45 ? 'нападат, когато има смисъл' : 'рядко нападат'); o.push(y.ground >= .8 ? 'силни на терен' : y.ground >= .5 ? 'средно активни на терен' : 'слаби на терен'); o.push(y.media >= .8 ? 'живеят в медиите' : y.media >= .5 ? 'редовно в медиите' : 'рядко в медиите');
   var t = o.join(', '); return t.charAt(0).toUpperCase() + t.slice(1) + '.';
 }
 function unknown(l) { return '<span class="rv-unk">' + U.icon('lock') + 'неизвестно, нужно е досие ' + l + '</span>'; }
@@ -49,8 +49,8 @@ function intel(S, id) {
   var i = X.intel(S, id), o = '';
   o += kv('Доверие в тях', i.lvl >= 1 ? '<b>' + Math.round(i.trust) + '</b> от 100' : unknown(1)) + kv('Единство', i.lvl >= 1 ? '<b>' + Math.round(i.unity) + '</b> от 100' : unknown(1)) + kv('Каса', i.lvl >= 1 ? '<b>' + G.eur(i.money) + '</b>' : unknown(1));
   o += kv('Най-добра тема срещу тях', i.lvl >= 1 ? (i.issue.v > .03 ? '<b>' + G.byId(G.ISSUES, i.issue.id).name + '</b>' : 'няма ясна разлика') : unknown(1));
-  o += kv('Скрито', i.lvl >= 2 ? '<b>' + i.skeleton.name + '</b> (' + ['дребно', 'сериозно', 'тежко'][i.skeleton.size - 1] + '). ' + i.skeleton.text : unknown(2));
-  o += kv('Дълга посока', i.lvl >= 2 ? (i.drift > .05 ? 'бавно растат' : i.drift < -.05 ? 'бавно губят хора' : 'без ясна посока') : unknown(2)) + kv('От кого се боят', i.lvl >= 2 && i.threat ? pname(S, i.threat) : unknown(2));
+  o += kv('Какво крият', i.lvl >= 2 ? '<b>' + i.skeleton.name + '</b> (' + ['дребно', 'сериозно', 'тежко'][i.skeleton.size - 1] + '). ' + i.skeleton.text : unknown(2));
+  o += kv('Дългосрочна тенденция', i.lvl >= 2 ? (i.drift > .05 ? 'бавно растат' : i.drift < -.05 ? 'бавно губят хора' : 'без ясна посока') : unknown(2)) + kv('От кого се боят', i.lvl >= 2 && i.threat ? pname(S, i.threat) : unknown(2));
   o += kv('Основен ход тази седмица', i.lvl >= 3 ? (i.plan ? '<b>' + X.planName(S, i.plan) + '</b>' : 'сведенията са остарели, обнови досието') : unknown(3));
   return '<dl class="rv-kv">' + o + '</dl>' + (i.at ? '<p class="small muted">Последно обновено: седмица ' + (i.at % 100) + '. Планът се вижда до четири седмици след това.</p>' : '');
 }
@@ -64,7 +64,7 @@ function actions(S, id) {
   var L = G.Actions.list.filter(function (a) { return a.target === 'rival' && (!a.show || a.show(S)); }), cats = [['diplo', 'Дипломация'], ['media', 'Открит сблъсък'], ['dark', 'Рискови']], rest = L.filter(function (a) { return !cats.some(function (c) { return c[0] === a.cat; }); });
   if (rest.length) cats.push(['', 'Друго']);
   return cats.map(function (c) { var l = c[0] ? L.filter(function (a) { return a.cat === c[0]; }) : rest; if (!l.length) return '';
-    return '<h4>' + c[1] + '</h4>' + (c[0] === 'dark' ? '<div class="row">' + U.btn('Как е наистина', 'data-cdx="risky"', { icon: 'book-open' }) + '</div>' : '') + '<ul class="rv-acts">' + l.map(function (a) { var ok = G.Actions.can(S, a, id), pv = ''; try { pv = a.preview ? a.preview(S, id) : ''; } catch (e) { pv = ''; }
+    return '<h4>' + c[1] + '</h4>' + (c[0] === 'dark' ? '<div class="row">' + U.btn('Как е в действителност', 'data-cdx="risky"', { icon: 'book-open' }) + '</div>' : '') + '<ul class="rv-acts">' + l.map(function (a) { var ok = G.Actions.can(S, a, id), pv = ''; try { pv = a.preview ? a.preview(S, id) : ''; } catch (e) { pv = ''; }
       return '<li><div class="rv-ab"><button type="button" id="rv-a-' + a.id + '" data-act="' + a.id + '"' + (ok === true ? '' : ' aria-disabled="true"') + '>' + U.icon(a.icon) + '<span><b>' + a.name + '</b><small>' + costTxt(S, G.Actions.cost(S, a, id)) + '</small></span></button><button type="button" class="rv-info" id="rv-i-' + a.id + '" data-info="' + a.id + '" aria-expanded="' + !!view.open[a.id] + '" aria-label="Какво прави: ' + a.name + '">' + U.icon('info') + '</button></div>' + (view.open[a.id] ? '<div class="rv-det"><p>' + a.desc + '</p>' + (typeof pv === 'string' ? (pv ? '<p>' + G.Learn.text(S, pv, G.Learn.areaOfAct(a)) + '</p>' : '') : U.hint(S, pv, G.Learn.areaOfAct(a))) + U.clear(S, G.Learn.areaOfAct(a)) + '</div>' : '') + (ok === true ? '' : '<p class="rv-why">' + ok + '</p>') + '</li>'; }).join('') + '</ul>'; }).join('');
 }
 function mergeInfo(S, id) {
@@ -99,7 +99,7 @@ function render(root, S, arg) {
   U.on(root, 'click', '[data-mode]', function (b) { view.mode = b.dataset.mode; U.refresh(); }); U.on(root, 'click', '[data-log]', function (b) { view.log = b.dataset.log; U.refresh(); });
   U.on(root, 'click', '[data-info]', function (b) { view.open[b.dataset.info] = !view.open[b.dataset.info]; U.refresh(); }); U.on(root, 'click', '#rv-more', function () { view.more = !view.more; U.refresh(); });
   U.on(root, 'click', '[data-act]', function (b) { var a = G.Actions.get(b.dataset.act), id = view.sel, ok = G.Actions.can(S, a, id); if (ok !== true) return U.toast(ok, 'down');
-    if (a.cat === 'dark') return U.confirm(a.name, a.desc + '<br><br><b>' + a.preview(S, id) + '</b><br>Рискът сега е ' + Math.round(S.risk) + ' от 100. Делото може да излезе наяве до девет седмици, а понякога и след вота.', 'Поемам риска', function () { U.act(a.id, id); }, 'danger'); U.act(a.id, id); });
+    if (a.cat === 'dark') return U.confirm(a.name, a.desc + '<br><br><b>' + a.preview(S, id) + '</b><br>Рискът сега е ' + Math.round(S.risk) + ' от 100. Истината може да излезе наяве до девет седмици, а понякога и след вота.', 'Поемам риска', function () { U.act(a.id, id); }, 'danger'); U.act(a.id, id); });
 }
 U.screen({ id: 'rivals', name: 'Съперници', icon: 'swords', order: 60, phases: ['campaign', 'coalition', 'government'], badge: function (S) { var w = S.cycle * 100 + S.week - 1; return S.phase === 'campaign' ? (R(S).log || []).filter(function (l) { return l.to === 'me' && l.icon === 'swords' && l.c * 100 + l.w === w; }).length || '' : ''; }, render: render });
 
@@ -108,10 +108,10 @@ function sceneRender(root, S, it, done) {
   function paint() {
     var s = X.scene(S, it), d = it.done, p = s.pid && S.parties[s.pid];
     root.classList.add('rv-scene');
-    root.innerHTML = '<header>' + (p ? dot(S, s.pid, 'xl') : '<i class="rv-dot xl alert">' + U.icon(s.icon) + '</i>') + '<div><p class="muted">' + s.kind + (s.power ? ', сила ' + (s.power > 1.5 ? 'голяма' : s.power > 1.1 ? 'средна' : 'малка') : '') + '</p><h1>' + s.title + '</h1></div></header>' +
+    root.innerHTML = '<header>' + (p ? dot(S, s.pid, 'xl') : '<i class="rv-dot xl alert">' + U.icon(s.icon) + '</i>') + '<div><p class="muted">' + s.kind + (s.power ? ', сила на удара: ' + (s.power > 1.5 ? 'голяма' : s.power > 1.1 ? 'средна' : 'малка') : '') + '</p><h1>' + s.title + '</h1></div></header>' +
       (it.type === 'attack' ? '<blockquote>' + s.text + (it.h.kind !== 'smear' ? '<footer>' + p.leader + ', „' + p.name + '“</footer>' : '') + '</blockquote>' : '<p class="rv-lead">' + s.text + '</p>') +
       (d ? '<div class="rv-res ' + d.tone + '" role="status"><h2>' + U.icon(d.ok ? 'check' : 'triangle-alert') + d.label + '</h2><p>' + d.text + '</p>' + (d.base ? '<p class="small muted">От самото разкритие:</p>' + U.chips(S, d.base) + '<p class="small muted">От отговора:</p>' : '') + U.chips(S, d.fx) + '</div>' + U.btn('Продължи', 'data-next', { icon: 'arrow-right', cls: 'primary big' })
-        : '<p class="muted">' + (s.hint || 'Няма безплатен отговор: виж цената под всеки.') + (s.groups ? ' Целят се в: ' + s.groups.map(function (g) { return G.byId(G.GROUPS, g).name.toLowerCase(); }).join(', ') + '.' : '') + '</p>' + (s.base ? U.chips(S, s.base) : '') + '<div class="rv-opts">' + s.options.map(function (o) { return '<button type="button" data-opt="' + o.id + '"><span class="rv-oh">' + U.icon(o.icon) + '<b>' + o.label + '</b>' + (o.chance !== undefined ? '<em>' + G.Learn.odds(S, o.chance, 'pol') + '</em>' : '') + '</span><span>' + o.desc + '</span>' + U.hint(S, o.fx, 'pol', 'span') + (o.bad && !G.Meta.hideFx(S) ? '<span class="small muted">Ако не успее:</span>' + U.hint(S, o.bad, 'pol', 'span') : '') + '</button>'; }).join('') + '</div>' + U.clear(S, 'pol'));
+        : '<p class="muted">' + (s.hint || 'Всеки отговор си има цена, виж я под него.') + (s.groups ? ' Ударът е насочен към: ' + s.groups.map(function (g) { return G.byId(G.GROUPS, g).name.toLowerCase(); }).join(', ') + '.' : '') + '</p>' + (s.base ? U.chips(S, s.base) : '') + '<div class="rv-opts">' + s.options.map(function (o) { return '<button type="button" data-opt="' + o.id + '"><span class="rv-oh">' + U.icon(o.icon) + '<b>' + o.label + '</b>' + (o.chance !== undefined ? '<em>' + G.Learn.odds(S, o.chance, 'pol') + '</em>' : '') + '</span><span>' + o.desc + '</span>' + U.hint(S, o.fx, 'pol', 'span') + (o.bad && !G.Meta.hideFx(S) ? '<span class="small muted">Ако не успее:</span>' + U.hint(S, o.bad, 'pol', 'span') : '') + '</button>'; }).join('') + '</div>' + U.clear(S, 'pol'));
   }
   paint(); U.on(root, 'click', '[data-opt]', function (b) { if (it.done) return; X.answer(S, it, b.dataset.opt); if (G.save) G.save(S); if (G.sound) G.sound(it.done.ok ? 'good' : 'bad'); paint(); root.scrollTop = 0; var n = root.querySelector('[data-next]'); if (n) n.focus(); }); U.on(root, 'click', '[data-next]', function () { root.classList.remove('rv-scene'); done(); });
 }

@@ -8,27 +8,27 @@ D.OPP = 1; D.ROUNDS = 5; D.PER = 2; D.HAND = 6; /* рундове, размен�
 /* Видове карти. fam: content (твоята позиция), press (слабата позиция на другия), style (само тон).
    beats: срещу кое печели. cost: самообладание. */
 D.TYPES = {
-  fact:    { name: 'Факт', icon: 'bar-chart-3', fam: 'content', cost: 7, pow: 1, beats: ['attack', 'past'], extra: 'По-малко се изтърква при повторение.' },
-  story:   { name: 'Личен разказ', icon: 'heart', fam: 'content', cost: 7, pow: 1, beats: ['fact', 'trap'], extra: 'С 40% по-силен пред групи, в които губиш.' },
+  fact:    { name: 'Факт', icon: 'bar-chart-3', fam: 'content', cost: 7, pow: 1, beats: ['attack', 'past'], extra: 'При повторение губи по-малко сила от другите карти.' },
+  story:   { name: 'Личен разказ', icon: 'heart', fam: 'content', cost: 7, pow: 1, beats: ['fact', 'trap'], extra: 'С 40% по-силен пред групи, сред които губиш.' },
   promise: { name: 'Конкретно обещание', icon: 'file-text', fam: 'content', cost: 8, pow: 1.02, beats: ['story', 'humor', 'talk'], extra: 'Записва се. Повече от две обещания за вечер свалят доверието.' },
   attack:  { name: 'Атака', icon: 'swords', fam: 'press', cost: 10, pow: 1.12, beats: ['promise', 'humor', 'talk'], extra: 'Сваля самообладанието отсреща, разваля отношенията.' },
-  trap:    { name: 'Капан', icon: 'crosshair', fam: 'press', cost: 12, pow: 1.2, beats: ['fact', 'promise', 'talk'], extra: 'Ако успее, отнема 18 самообладание.' },
+  trap:    { name: 'Капан', icon: 'crosshair', fam: 'press', cost: 12, pow: 1.2, beats: ['fact', 'promise', 'talk'], extra: 'Ако успее, отнема 18 точки самообладание.' },
   past:    { name: 'Препратка към миналото', icon: 'history', fam: 'press', cost: 8, pow: 1.08, beats: ['promise', 'story', 'talk'], extra: 'С досие за опонента е с една трета по-силна.' },
-  counter: { name: 'Контра', icon: 'shield', fam: 'style', cost: 8, pow: 1.2, beats: ['attack', 'trap', 'past'], extra: 'Силна само срещу натиск. Иначе удря въздуха.' },
+  counter: { name: 'Контра', icon: 'shield', fam: 'style', cost: 8, pow: 1.2, beats: ['attack', 'trap', 'past'], extra: 'Силна само срещу натиск. Иначе отива на вятъра.' },
   humor:   { name: 'Хумор', icon: 'laugh', fam: 'style', cost: 5, pow: 1.12, beats: ['calm', 'counter', 'talk'], extra: 'Евтин, но винаги има риск шегата да не мине.' },
-  calm:    { name: 'Спокойствие', icon: 'waves', fam: 'style', cost: -20, pow: .95, beats: ['attack', 'trap', 'counter'], extra: 'Връща 20 самообладание.' },
-  talk:    { name: 'Общи приказки', icon: 'wind', fam: 'style', cost: -6, pow: .35, beats: [], extra: 'Пълнеж. Подготовката го маха от тестето.' }
+  calm:    { name: 'Спокойствие', icon: 'waves', fam: 'style', cost: -20, pow: .95, beats: ['attack', 'trap', 'counter'], extra: 'Връща 20 точки самообладание.' },
+  talk:    { name: 'Общи приказки', icon: 'wind', fam: 'style', cost: -6, pow: .35, beats: [], extra: 'Празни думи с малък ефект. Подготовката ги маха от тестето.' }
 };
-D.FAMS = { content: { name: 'Съдържание', does: 'ще убеждава', icon: 'book-open' }, press: { name: 'Натиск', does: 'ще притиска', icon: 'swords' }, style: { name: 'Стил', does: 'ще играе с тона', icon: 'mic' } };
+D.FAMS = { content: { name: 'Съдържание', does: 'ще убеждава', icon: 'book-open' }, press: { name: 'Натиск', does: 'ще притиска', icon: 'swords' }, style: { name: 'Стил', does: 'ще заложи на поведението', icon: 'mic' } };
 var T = D.TYPES, TK = Object.keys(T);
 /* предишна карта → тази карта */
 D.COMBOS = [
-  { a: 'story', b: 'fact', name: 'Лице и довод' }, { a: 'fact', b: 'promise', name: 'Обещание с покритие' }, { a: 'calm', b: 'attack', name: 'Изчакан удар' },
-  { a: 'trap', b: 'attack', name: 'Капанът щрака' }, { a: 'past', b: 'promise', name: 'Вчера и утре' }, { a: 'humor', b: 'story', name: 'Усмивка, после тишина' },
-  { a: 'counter', b: 'fact', name: 'Отбит и поправен' }, { a: 'attack', b: 'humor', name: 'Удар с намигване' }
+  { a: 'story', b: 'fact', name: 'История и довод' }, { a: 'fact', b: 'promise', name: 'Обещание с покритие' }, { a: 'calm', b: 'attack', name: 'Изчакан удар' },
+  { a: 'trap', b: 'attack', name: 'Капанът щрака' }, { a: 'past', b: 'promise', name: 'Вчера и утре' }, { a: 'humor', b: 'story', name: 'Усмивка, после сериозно' },
+  { a: 'counter', b: 'fact', name: 'Отбит удар и факт' }, { a: 'attack', b: 'humor', name: 'Удар с намигване' }
 ];
 /* Какво иска въпросът: тези видове карти са с 25% по-силни в рунда */
-D.ASKS = { num: { name: 'иска сметка', icon: 'coins', fav: ['fact', 'promise'] }, human: { name: 'иска лице', icon: 'user', fav: ['story', 'calm'] }, spicy: { name: 'провокира', icon: 'flame', fav: ['humor', 'counter'] }, account: { name: 'иска равносметка', icon: 'hourglass', fav: ['past', 'attack'] } };
+D.ASKS = { num: { name: 'пита за числа', icon: 'coins', fav: ['fact', 'promise'] }, human: { name: 'пита за хората', icon: 'user', fav: ['story', 'calm'] }, spicy: { name: 'провокира', icon: 'flame', fav: ['humor', 'counter'] }, account: { name: 'иска равносметка', icon: 'hourglass', fav: ['past', 'attack'] } };
 /* Вкус на групите */
 D.TASTE = {
   youth:    { fact: 1.1, story: .7, promise: .5, attack: .7, trap: 1, past: 0, counter: 1.2, humor: 1.7, calm: .3, talk: -1 },
@@ -47,7 +47,7 @@ D.LEAD = {
   nova:  { w: { attack: 3.4, humor: 1.5, past: 1.4, promise: 1.8, trap: 1, counter: .7, talk: 1.6, story: .6, fact: .3, calm: .3 }, about: 'Вика и напада. Пали се бързо и греши.', calm: 52 },
   prog:  { w: { fact: 3.6, counter: 1.2, trap: 1.2, promise: 1.4, humor: .8, calm: 1.2, attack: .8, story: .4, past: .6, talk: .5 }, about: 'Доводи, схеми, капани. Слаба е в разказите.', calm: 66 },
   narod: { w: { attack: 3, past: 2.6, story: 1.3, promise: 1, counter: .6, trap: .6, calm: .5, humor: .4, fact: .4, talk: 1.4 }, about: 'Натиск от първата минута, с поглед назад.', calm: 60 },
-  reg:   { w: { story: 2.2, talk: 2, calm: 2.2, humor: 1.6, promise: 1.8, counter: 1, fact: .5, attack: .4, past: .6, trap: .4 }, about: 'Не спори, а омайва. Трудно се хваща.', calm: 78 },
+  reg:   { w: { story: 2.2, talk: 2, calm: 2.2, humor: 1.6, promise: 1.8, counter: 1, fact: .5, attack: .4, past: .6, trap: .4 }, about: 'Не спори, а омайва. Трудно ще го хванеш натясно.', calm: 78 },
   eco:   { w: { fact: 2.4, story: 2, promise: 1.3, calm: 1.2, humor: 1, attack: .9, counter: .7, trap: .9, past: .7, talk: .6 }, about: 'Доводи и лични истории в равни части.', calm: 62 }
 };
 var ANY = { w: { fact: 1, story: 1, promise: 1, attack: 1, past: 1, trap: .6, counter: .7, humor: .8, calm: 1, talk: 1 }, about: 'Непознат стил.', calm: 62 };
@@ -101,20 +101,20 @@ G.on('weekStart', function (S) {
   });
 });
 D.declineFx = function (S, kind) { var k = kind === 'final' ? 1.6 : 1, g = {}; ['lost', 'youth', 'families', 'public'].forEach(function (x) { g[x] = -.7 * k; }); return { trust: -Math.round(3 * k), ent: -Math.round(4 * k), groups: g }; };
-D.accept = function (S, slot, pick) { var p = store(S).plan[slot]; p.st = 'yes'; p.pick = pick || 0; E.log(S, 'mic', 'Приехме дебат срещу ' + p.opts[p.pick].opps.map(function (o) { return S.parties[o].leader; }).join(', ') + '.'); };
+D.accept = function (S, slot, pick) { var p = store(S).plan[slot]; p.st = 'yes'; p.pick = pick || 0; E.log(S, 'mic', 'Приехме покана за дебат. Насреща: ' + p.opts[p.pick].opps.map(function (o) { return S.parties[o].leader; }).join(', ') + '.'); };
 D.decline = function (S, slot) { var p = store(S).plan[slot]; p.st = 'no'; G.fx.apply(S, D.declineFx(S, p.kind), { src: 'debate' }); E.log(S, 'mic', 'Отказахме дебата. Столът остана празен, а камерата го показа.', 'down'); };
 
 /* ---- Подготовка ---- */
-G.Actions.define({ id: 'debatePrep', name: 'Подготовка за дебат', cat: 'media', icon: 'book-open', target: 'none', desc: 'Екипът чисти общите приказки от тестето и чете опонента. До две нива за всеки дебат.',
+G.Actions.define({ id: 'debatePrep', name: 'Подготовка за дебат', cat: 'media', icon: 'book-open', target: 'none', desc: 'Екипът чисти общите приказки от тестето и проучва опонента. До две нива за всеки дебат.',
   show: function (S) { return !!D.next(S); }, cost: { ap: 1, energy: 5, money: 1200 },
   can: function (S) { return !D.next(S) ? 'Няма приет дебат за следващата седмица.' : store(S).prep >= 2 ? 'Подготовката е на най-високо ниво.' : true; },
-  preview: function (S) { return 'Ниво ' + Math.min(2, store(S).prep + 1) + ' от 2: по-силни карти и по-ясни намерения'; },
+  preview: function (S) { return 'Ниво ' + Math.min(2, store(S).prep + 1) + ' от 2: по-силни карти и по-ясно какво готви опонентът'; },
   run: function (S) { var m = store(S); m.prep++; return { text: 'Подготовка за дебата, ниво ' + m.prep + ' от 2.', fx: { xp: 2 }, tone: 'up' }; } });
-G.Actions.define({ id: 'debateSpar', name: 'Тренировъчен дебат', cat: 'media', icon: 'timer', target: 'none', desc: 'Колега играе опонента, при това по-зле възпитан. Повече самообладание и една смяна на карти в повече.',
+G.Actions.define({ id: 'debateSpar', name: 'Тренировъчен дебат', cat: 'media', icon: 'timer', target: 'none', desc: 'Колега влиза в ролята на опонента и напада по-остро и от него. Повече самообладание и още една смяна на карти.',
   show: function (S) { return !!D.next(S); }, cost: { ap: 1, energy: 12, money: 2000 },
   can: function (S) { return !D.next(S) ? 'Няма приет дебат за следващата седмица.' : store(S).spar ? 'Тренировката вече е минала.' : true; },
-  preview: function () { return '+14 самообладание в началото, +1 смяна на карти'; },
-  run: function (S) { store(S).spar = 1; return { text: 'Тренировъчен дебат. Колегата взе ролята прекалено насериозно.', fx: { xp: 3 }, tone: 'up' }; } });
+  preview: function () { return '+14 точки самообладание в началото, още 1 смяна на карти'; },
+  run: function (S) { store(S).spar = 1; return { text: 'Тренировъчен дебат. Колегата така се вживя в ролята, че ти зададе и най-неудобните въпроси.', fx: { xp: 3 }, tone: 'up' }; } });
 
 /* ---- Създаване ---- */
 function stat(S, k) { return c(G.mod(S, 'me', 'debate.' + k), .5, 1.8); }
@@ -253,11 +253,11 @@ D.play = function (S, d, mv) {
   e.line = gaffe ? (card.t === 'humor' ? line(S, d, 'me', 'humor', is, opp) : fresh(S, d, L.gaffe)) : line(S, d, 'me', card.t, is, opp, ot);
   if (card.t === 'promise') d.promises[d.promises.length - 1].text = gaffe ? '' : e.line;
   e.reply = line(S, d, opp, ot, is, 'me', card.t); e.room = gaffe && card.t === 'humor' ? L.flop : card.t === 'counter' && T[ot].fam !== 'press' ? L.room.miss : fresh(S, d, e.sum > 1.2 ? L.room.win : e.sum < -1.2 ? L.room.lose : L.room.even);
-  if (gaffe) e.notes.push({ t: 'Гаф: загуба на нишката', k: 'down' });
+  if (gaffe) e.notes.push({ t: 'Гаф: изгуби нишката', k: 'down' });
   else { if (a.rel > 0) e.notes.push({ t: '„' + T[card.t].name + '“ бие „' + T[ot].name + '“', k: 'up' }); if (a.rel < 0) e.notes.push({ t: '„' + T[card.t].name + '“ губи от „' + T[ot].name + '“', k: 'down' });
     if (e.combo) e.notes.push({ t: 'Комбинация „' + e.combo + '“', k: 'up' }); if (a.m.ask > 1) e.notes.push({ t: 'Точно каквото искаше въпросът', k: 'up' }); if (a.m.repeat < .85) e.notes.push({ t: 'Изтъркано от повторение: −' + Math.round(100 * (1 - a.m.repeat)) + '%', k: 'down' });
     if (card.issue) e.notes.push(a.m.on ? { t: 'Твоя тема', k: 'up' } : { t: 'Не е по темата', k: 'down' });
-    if (T[card.t].fam !== 'style') { if (e.parts.pos > .7) e.notes.push({ t: T[card.t].fam === 'content' ? 'Позицията ти допада тук' : 'Удар по слаба позиция', k: 'up' }); if (e.parts.pos < -.7) e.notes.push({ t: T[card.t].fam === 'content' ? 'Позицията ти не допада тук' : 'Залата е съгласна с опонента', k: 'down' }); } }
+    if (T[card.t].fam !== 'style') { if (e.parts.pos > .7) e.notes.push({ t: T[card.t].fam === 'content' ? 'Позицията ти допада на залата' : 'Удар по слаба позиция', k: 'up' }); if (e.parts.pos < -.7) e.notes.push({ t: T[card.t].fam === 'content' ? 'Позицията ти не допада на залата' : 'Залата е съгласна с опонента', k: 'down' }); } }
   if (oppSlip) e.notes.push({ t: S.parties[opp].leader + ' губи нишката', k: 'up' });
   /* следващ ход */
   d.my.push(card.t); d.opp[opp].push(ot); d.log.push(e); d.path.push(G.clone(d.mood)); d.n++;
@@ -276,8 +276,8 @@ function line(S, d, who, t, is, vs, other) {
   if (who === 'me' && t === 'past' && !d.said[key(L.past[is])]) bank = [L.past[is]];
   if (own) { var free = own.filter(function (x) { return !d.said[key(x)]; }); if (free.length && G.chance(S, .7)) bank = free; }
   var un = bank.filter(function (x) { return !d.said[key(x)]; });
-  if (!un.length && T[t].fam === 'content') { /* доводът вече е казан: друг ъгъл към същата позиция */ var alt = ['fact', 'story', 'promise'].map(function (q) { return L.say[is].mid[q]; }).concat(L.talk); bank = [t === 'fact' ? 'Повтарям довода, защото не чух отговор на него.' : t === 'story' ? 'Историите са много, но всички питат едно и също: ще се промени ли нещо?' : 'И го подписвам. Дата, име, срок. После ме търсете.'].concat(alt.slice(0, 0)); }
-  if (!un.length && t === 'attack') bank = ['И още не отговаряте. Вече втора минута.', 'Чух много думи. Търся сред тях отговор.'];
+  if (!un.length && T[t].fam === 'content') { /* доводът вече е казан: друг ъгъл към същата позиция */ var alt = ['fact', 'story', 'promise'].map(function (q) { return L.say[is].mid[q]; }).concat(L.talk); bank = [t === 'fact' ? 'Повтарям довода, защото не чух отговор на него.' : t === 'story' ? 'Хората ми разказват различни истории, но всички питат едно и също: ще се промени ли нещо?' : 'Подписвам се под това обещание, с дата и срок. После ми търсете сметка.'].concat(alt.slice(0, 0)); }
+  if (!un.length && t === 'attack') bank = ['Минават две минути, а вие още не отговаряте.', 'Чух много думи. Търся сред тях отговор.'];
   return fresh(S, d, bank);
 }
 /* ---- Край ---- */
@@ -294,7 +294,7 @@ D.finish = function (S, d) {
   if (gaf) { res.clip = { bad: true, e: gaf }; fx.trust -= 2; if (!fx.ent) fx.ent = -1; notes.push('Гафът обикаля мрежата по-бързо от програмата ти.'); }
   else if (best && best.sum > 4) { res.clip = { e: best }; fx.mob = { youth: 1, lost: .8 }; notes.push('Една реплика стана клип и стигна до хора, които не гледат дебати.'); }
   if (d.promises.length > 2) { fx.trust -= d.promises.length - 2; notes.push('Обещанията са ' + d.promises.length + '. Анализаторите питат кое ще отпадне първо.'); }
-  if (d.hits > 4) { fx.trust -= 2; fx.ent = (fx.ent || 0) + 2; notes.push('Повече от половината вечер беше натиск. Твоите са доволни, останалите са уморени.'); }
+  if (d.hits > 4) { fx.trust -= 2; fx.ent = (fx.ent || 0) + 2; notes.push('През повечето време притискаше опонента. Твоите привърженици са доволни, останалите са уморени.'); }
   if (won >= 3 && !gaf) fx.trust += 2;
   d.opps.forEach(function (p) { var n = d.log.filter(function (e) { return e.opp === p && T[e.my].fam === 'press'; }).length; if (n) fx.rel[p] = -3 * n; });
   var share = {}; d.log.forEach(function (e) { share[e.opp] = (share[e.opp] || 0) + 1; }); fx.rivals = {};
@@ -302,7 +302,7 @@ D.finish = function (S, d) {
   var is = d.log.slice().sort(function (a, b) { return Math.abs(b.sum) - Math.abs(a.sum); })[0]; if (is) fx.sal[is.issue] = .2;
   if (!fx.trust) delete fx.trust;
   res.fx = fx; res.notes = notes; res.best = best; res.worst = worst; res.turning = G.clone(d.log).sort(function (a, b) { return Math.abs(b.sum) - Math.abs(a.sum); }).slice(0, 3).sort(function (a, b) { return a.r - b.r || a.x - b.x; });
-  var NAME = { rel: ['Отговорите ти улучваха хода отсреща', 'Опонентът улучваше твоя ход'], pos: ['Позициите ти допадаха на залата', 'Позициите ти не допадаха на залата'], ask: ['Отговаряше точно на въпроса', ''], combo: ['Комбинациите', ''], repeat: ['', 'Повторенията'], gaffe: ['', 'Гафовете'], opp: ['Репликите на опонента се обърнаха срещу него', 'Репликите на опонента'], start: ['Залата беше с теб още в началото', 'Залата беше срещу теб още в началото'], rest: ['Силата на твоите карти', 'Слаби карти и трудно подвижна зала'] };
+  var NAME = { rel: ['Картите ти биеха ходовете на опонента', 'Опонентът биеше твоите карти'], pos: ['Позициите ти допадаха на залата', 'Позициите ти не допадаха на залата'], ask: ['Отговаряше точно на въпроса', ''], combo: ['Комбинациите', ''], repeat: ['', 'Повторенията'], gaffe: ['', 'Гафовете'], opp: ['Репликите на опонента се обърнаха срещу него', 'Репликите на опонента'], start: ['Залата беше с теб още в началото', 'Залата беше срещу теб още в началото'], rest: ['Силата на твоите карти', 'Слаби карти и трудна публика'] };
   /* редовете се събират до резултата: малките влизат в последния */
   var w0 = 0; d.aud.forEach(function (g) { w0 += (d.path[0][g] || 0) * reach(S, g) / w; }); d.why.start = w0;
   res.why = Object.keys(d.why).map(function (k) { var v = Math.round(d.why[k] * 10) / 10; return { k: k, v: v, t: NAME[k][v > 0 ? 0 : 1] }; }).filter(function (x) { return x.t && Math.abs(x.v) >= .5; });
@@ -320,10 +320,10 @@ function tip(S, d, res) {
   if (w.gaffe) return 'Гафовете идват при самообладание под 26. Пази едно „Спокойствие“ за втората половина.';
   if (w.repeat < -5) return 'Едни и същи карти се изтъркват, а опонентът започва да ги чака. Редувай съдържание, натиск и стил.';
   if (w.rel < -4) return 'Гледай намерението отсреща, преди да избереш. Подготовката и досието го правят по-ясно.';
-  if (w.pos < -2) return 'По теми, където залата не е с теб, играй стил или атакувай чуждата слаба позиция, вместо да защитаваш своята.';
+  if (w.pos < -2) return 'По теми, по които залата не е с теб, играй карти от „Стил“ или атакувай чуждата слаба позиция, вместо да защитаваш своята.';
   if (!w.combo) return 'Нито една комбинация тази вечер. Факт след разказ и обещание след факт са най-лесните.';
   if (d.swaps > 0) return 'Остана неизползвана смяна на карти. Тя е безплатна, а ръката рядко е идеална.';
-  return 'Чиста игра. Следващото стъпало е да изтощиш опонента: при самообладание под 25 той отслабва.';
+  return 'Игра без грешки. Следващия път опитай да изтощиш опонента: при самообладание под 25 той отслабва.';
 }
 /* ---- Бот ---- */
 D.value = function (S, d, mv) { var p = D.preview(S, d, mv.card, mv.opp), s = 0; d.aud.forEach(function (g) { s += p.g[g]; }); s /= d.aud.length; var after = c(d.calm - p.cost, 0, 100), left = D.ROUNDS * D.PER - d.n - 1; return s + (left ? (Math.min(after, 60) - Math.min(d.calm, 60)) * .055 * Math.min(1, left / 4) - (after < 26 ? 1 : 0) : 0) - p.risk * 2 + (p.win - p.lose) * .4; };

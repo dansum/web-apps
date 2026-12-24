@@ -12,10 +12,10 @@ X.ROLES = [
   { id: 'vmgr', name: 'Отговорник за доброволците', many: 'Отговорници за доброволците', icon: 'heart-handshake', pay: 330, k: { org: .8, doors: .7, meet: .7, vol: 1.6, gotv: 1.1 }, about: 'Набира доброволци и ги задържа. Всеки намалява отлива в цялата страна.' }
 ];
 X.ACTS = [
-  { id: 'org', name: 'Структура', icon: 'network', about: 'Трупа напредък към следващо ниво. Екипите стигат до ниво 3, по-нагоре трябва и лидерът.' },
-  { id: 'doors', name: 'Врата по врата', icon: 'door-open', about: 'По-силно извън големите градове. Хаби листовки.' },
+  { id: 'org', name: 'Структура', icon: 'network', about: 'Всяка седмица приближава следващото ниво. Екипите стигат до ниво 3, по-нагоре трябва и лидерът.' },
+  { id: 'doors', name: 'От врата на врата', icon: 'door-open', about: 'По-силно извън големите градове. Хаби листовки.' },
   { id: 'meet', name: 'Срещи с хора', icon: 'messages-square', about: 'По-силно в градовете, сред младите, бизнеса и публичния сектор. Хаби листовки.' },
-  { id: 'vol', name: 'Набиране на доброволци', icon: 'heart-handshake', about: 'Нови доброволци в района. Те умножават часовете на екипа, когато е там.' },
+  { id: 'vol', name: 'Набиране на доброволци', icon: 'heart-handshake', about: 'Нови доброволци в района. Когато екипът е там, с тяхна помощ върши повече работа.' },
   { id: 'gotv', name: 'Извеждане на вота', icon: 'vote', about: 'Само в последните четири седмици и само в райони със структура.' }
 ];
 X.role = function (id) { return G.byId(X.ROLES, id); };
@@ -28,7 +28,7 @@ var FIRST = ['Ана', 'Борислав', 'Весела', 'Георги', 'Де
 
 function base() {
   return { cycle: 1, id: 1, staff: [], plan: { teams: [team(1)], auto: false, tpl: null }, last: null, vol: {}, prog: {}, wear: {}, leaf: 0, cars: 0, pre: [], off: [], loan: null, loans: 0, reserve: 0, back: 0,
-    hired: [0, 0], ran: null, rep: null, hist: [], budget: { field: 25, people: 15, tv: 20, radio: 8, boards: 7, print: 5, social: 15, polls: 5 }, real: { field: 0, people: 0, polls: 0, other: 0 }, seen: 0, ads: 0, tot: { hours: 0, travel: 0, pts: 0, org: 0 } };
+    hired: [0, 0], ran: null, rep: null, hist: [], budget: { field: 25, people: 15, tv: 20, radio: 8, boards: 7, print: 5, web: 5, social: 10, polls: 5 }, real: { field: 0, people: 0, polls: 0, other: 0 }, seen: 0, ads: 0, tot: { hours: 0, travel: 0, pts: 0, org: 0 } };
 }
 function team(id) { return { id: id, route: [], hours: 40, mix: { org: 40, doors: 40, meet: 10, vol: 10, gotv: 0 } }; }
 var D = X.data = function (S) { return S.m.res || (S.m.res = base()); };
@@ -76,7 +76,7 @@ function drop(S, p) { var r = D(S); r.staff = r.staff.filter(function (q) { retu
 X.TEAM_REQ = [null, { co: 1, org: 0 }, { co: 2, org: 3 }, { co: 3, org: 9 }];
 X.canTeam = function (S, n) {
   if (n <= 1) return true; var q = X.TEAM_REQ[n]; if (!q) return 'Най-много три екипа.'; var co = X.count(S, 'coord'), o = 0, k; for (k in S.parties.me.org) o += S.parties.me.org[k];
-  var w = []; if (co < q.co) w.push(G.pl(q.co, 'координатор', 'координатора') + ' (имаш ' + co + ')'); if (o < q.org) w.push('общо ' + q.org + ' нива структури (имаш ' + o + ')'); return w.length ? 'За екип ' + n + ' трябват ' + w.join(' и ') + '.' : true;
+  var w = []; if (co < q.co) w.push(G.pl(q.co, 'координатор', 'координатора') + ' (имаш ' + co + ')'); if (o < q.org) w.push('общо ' + q.org + ' нива на структурите (имаш ' + o + ')'); return w.length ? 'За екип ' + n + ' трябват ' + w.join(' и ') + '.' : true;
 };
 X.addTeam = function (S) { var P = D(S).plan, n = P.teams.length + 1, ok = X.canTeam(S, n); if (ok !== true) return { error: ok }; var t = team(n); P.teams.push(t); return { t: t }; };
 X.dropTeam = function (S) { var P = D(S).plan; if (P.teams.length < 2) return; var t = P.teams.pop(); X.crew(S, t.id).forEach(function (p) { p.team = 0; }); };
@@ -90,7 +90,7 @@ X.move = function (S, tid, role, d) {
 /* ================= Сметката на един екип =================
    → { n, hours, travel, setup, useful, km, nights, cost:{fuel,hotel,bus,over,total}, stops:[...], pts, warn:[...], stop:'причина'|null } */
 X.canStop = function (S, t, rid) {
-  if (rid === 32) return 'В чужбина екипите не пътуват. Там стигат рекламата и срещите на лидера.';
+  if (rid === 32) return 'В чужбина екипите не пътуват. Там гласове носят само рекламата и срещите на лидера.';
   if (t.route.indexOf(rid) >= 0) return true; if (t.route.length >= 3) return 'Един екип минава най-много през 3 района на седмица.';
   var o = D(S).plan.teams.filter(function (x) { return x !== t && x.route.indexOf(rid) >= 0; })[0]; return o ? 'Там вече отива екип ' + o.id + '.' : true;
 };
@@ -244,17 +244,17 @@ G.on('income', function (S, rows) { /* вика се и само за показ
 /* Кой перото му е: за сравнение с целите */
 X.CATS = [
   { id: 'field', name: 'Терен', icon: 'map-pinned', about: 'Екипи, обиколки, офиси, листовки, структури и митинги' }, { id: 'people', name: 'Щаб', icon: 'users', about: 'Заплати на ръководните длъжности и партийни дейности' },
-  { id: 'tv', name: 'Телевизия', icon: 'tv' }, { id: 'radio', name: 'Радио', icon: 'radio' }, { id: 'boards', name: 'Билборди', icon: 'signpost' }, { id: 'print', name: 'Печат', icon: 'newspaper' },
-  { id: 'social', name: 'Социални мрежи', icon: 'share-2', about: 'Заедно с инфлуенсърите' }, { id: 'polls', name: 'Проучвания', icon: 'chart-line' }
+  { id: 'tv', name: 'Телевизия', icon: 'tv' }, { id: 'radio', name: 'Радио', icon: 'radio' }, { id: 'boards', name: 'Билборди и плакати', icon: 'signpost' }, { id: 'print', name: 'Печат', icon: 'newspaper' },
+  { id: 'web', name: 'Онлайн медии и подкасти', icon: 'podcast' }, { id: 'social', name: 'Социални мрежи', icon: 'share-2', about: 'Заедно с инфлуенсърите' }, { id: 'polls', name: 'Проучвания', icon: 'chart-line' }
 ];
 function adSpent(S) { var m = S.m.media, o = m && m.chSpent, s = 0, k; for (k in o || {}) s += o[k]; return s; }
-function catOf(id) { var a = G.Actions.get(id); if (/^poll|^track/.test(id)) return 'polls'; return !a ? 'other' : a.cat === 'field' ? 'field' : a.cat === 'party' ? 'people' : 'other'; }
+function catOf(id) { var a = G.Actions.get(id); if (/^poll|^track/.test(id)) return 'polls'; return !a ? 'other' : a.cat === 'field' ? 'field' : a.cat === 'party' ? 'people' : a.cat === 'buy' ? { posters: 'boards', transit: 'boards', mailers: 'print', paper: 'print', film: 'tv', concert: 'field', caravan: 'field', callc: 'field' }[id] || 'people' : 'other'; }
 function sync(S, id) { var r = D(S), a = adSpent(S), d = S.spent - r.seen - (a - r.ads); if (Math.abs(d) >= 1) { var k = id ? catOf(id) : 'other'; r.real[k] = (r.real[k] || 0) + d; } r.seen = S.spent; r.ads = a; }
 /* → [{id,name,icon,target:%,real:€,share:%,week:€}] */
 X.budget = function (S) {
   var r = D(S), m = S.m.media && S.m.media.chSpent || {}, rows = G.Engine.income(S), wk = {}, tT = 0, all = 0; X.CATS.forEach(function (q) { tT += r.budget[q.id] || 0; }); rows.forEach(function (q) { var k = { crew: 'field', trips: 'field', rent: 'field', org: 'field', staff: 'people', track: 'polls' }[q.id]; if (k && q.v < 0) wk[k] = (wk[k] || 0) - q.v; });
-  if (G.Media && G.Media.live) G.Media.live(S).forEach(function (a) { var k = a.ch === 'influ' ? 'social' : a.ch; wk[k] = (wk[k] || 0) + a.budget; });
-  var out = X.CATS.map(function (q) { var v = q.id === 'social' ? (m.social || 0) + (m.influ || 0) : r.real[q.id] !== undefined && !(q.id in m) ? r.real[q.id] : m[q.id] || 0; all += v; return { id: q.id, name: q.name, icon: q.icon, about: q.about, set: r.budget[q.id] || 0, target: tT ? 100 * (r.budget[q.id] || 0) / tT : 0, real: Math.round(v), week: Math.round(wk[q.id] || 0) }; });
+  if (G.Media && G.Media.live) G.Media.live(S).forEach(function (a) { var k = a.ch === 'influ' ? 'social' : a.ch === 'pod' ? 'web' : a.ch; wk[k] = (wk[k] || 0) + a.budget; });
+  var out = X.CATS.map(function (q) { var v = q.id === 'social' ? (m.social || 0) + (m.influ || 0) : (r.real[q.id] || 0) + (m[q.id] || 0) + (q.id === 'web' ? m.pod || 0 : 0); all += v; return { id: q.id, name: q.name, icon: q.icon, about: q.about, set: r.budget[q.id] || 0, target: tT ? 100 * (r.budget[q.id] || 0) / tT : 0, real: Math.round(v), week: Math.round(wk[q.id] || 0) }; });
   out.forEach(function (q) { q.share = all ? 100 * q.real / all : 0; }); out.total = Math.round(all); out.other = Math.round(r.real.other || 0); return out;
 };
 /* Прогноза за касата: { pts:[{w,m}], use:[{w,m}], out:седмица|null, outUse, end, endUse, usual } */
@@ -327,7 +327,7 @@ G.on('weekStart', function (S) {
   if (r.back) { S.money += r.back; r.back = 0; }
   r.pre = r.pre.filter(function (p) { return --p.left > 0 || S.week === 1; }); r.off.forEach(function (o) { if (o.min > 0) o.min--; });
   while (r.plan.teams.length > 1 && !X.crew(S, r.plan.teams.length).length) X.dropTeam(S);
-  if (S.week === S.weeks - R.OFFICIAL_WEEKS + 1 && r.leaf > 0) { var h = Math.round(r.leaf / 2); r.leaf -= h; G.Engine.log(S, 'recycle', 'Партиите вече имат номера в бюлетината. ' + G.num(h) + ' листовки без номер отиват за хартия.', 'down'); }
+  if (S.week === S.weeks - R.OFFICIAL_WEEKS + 1 && r.leaf > 0) { var h = Math.round(r.leaf / 2); r.leaf -= h; G.Engine.log(S, 'recycle', 'Партиите вече имат номера в бюлетината. ' + G.num(h) + ' листовки без номер вече не вършат работа.', 'down'); }
   if (r.plan.auto && r.staff.length) X.template(S, official(S) && X.canTemplate(S, 'gotv') === true ? 'gotv' : r.plan.tpl === 'gotv' || !r.plan.tpl ? 'cities' : r.plan.tpl, true);
 }, -5);
 /* площадът е подготвен, ако в района работи екип с организатор */

@@ -83,7 +83,7 @@ var SKEL = [
   ['users', 'Тиха война между две крила', 'Половината ръководство не говори с другата половина. Общуват чрез шофьорите.'],
   ['newspaper', 'Платени публикации без обозначение', 'Сайт за рецепти от месеци пише само за една партия.'],
   ['hard-hat', 'Общинска поръчка с един участник', 'Паркът струва колкото стадион, а люлките са две.'],
-  ['coins', 'Дарители без видими доходи', 'Студент е дарил сума за малък апартамент.'],
+  ['coins', 'Дарители без видими доходи', 'Студент е дарил сума, с която се купува малък апартамент.'],
   ['file-text', 'Програма, писана от лобисти', 'В свойствата на файла стои името на чужда кантора.']
 ];
 var LEADERS = ['Калин Вършилов', 'Деница Осенова', 'Росен Тополски', 'Невена Планинска', 'Добри Кестенов', 'Галя Ревалска', 'Явор Синигеров', 'Лидия Бродова', 'Тихомир Лесков', 'Рая Чинарова'];
@@ -162,8 +162,8 @@ function names(ids) { return ids.map(function (r) { return G.region(r).name; }).
 var DO = {
   ground: function (S, pid, F, a) { var r = regionsFor(S, pid, 3, F); G.Model.shift(S, pid, all(.95 * drive(S, pid)), { regions: r }); note(S, pid, 'door-open', 'Обикалят от врата на врата: ' + names(r) + '.'); },
   rally: function (S, pid, F, a) { var r = regionsFor(S, pid, 2, F); G.Model.shift(S, pid, all(2.4 * drive(S, pid)), { regions: r }); S.parties[pid].ent = c(S.parties[pid].ent + 2, 0, 100); note(S, pid, 'megaphone', 'Големи митинги: ' + names(r) + '.'); },
-  ads: function (S, pid, F, a) { var f = X.style(S, pid).focus, e = {}; f.forEach(function (g) { e[g] = .6 * drive(S, pid); }); G.Model.shift(S, pid, e); note(S, pid, 'tv', 'Рекламна вълна за: ' + f.map(function (g) { return G.byId(G.GROUPS, g).name.toLowerCase(); }).join(', ') + '.'); },
-  agenda: function (S, pid, F, a) { S.salience[a.issue] = c(S.salience[a.issue] + .16, .4, 3); note(S, pid, 'radio', 'Говорят само за „' + issue(a.issue).name + '“. Темата тежи повече.'); },
+  ads: function (S, pid, F, a) { var f = X.style(S, pid).focus, e = {}; f.forEach(function (g) { e[g] = .6 * drive(S, pid); }); G.Model.shift(S, pid, e); note(S, pid, 'tv', 'Рекламна вълна. Целеви групи: ' + f.map(function (g) { return G.byId(G.GROUPS, g).name.toLowerCase(); }).join(', ') + '.'); },
+  agenda: function (S, pid, F, a) { S.salience[a.issue] = c(S.salience[a.issue] + .16, .4, 3); note(S, pid, 'radio', 'Говорят само за „' + issue(a.issue).name + '“. Темата става по-важна за избирателите.'); },
   fort: function (S, pid) { var ks = Object.keys(R0[pid].reg).map(Number), e = {}; G.Model.shift(S, pid, all(1.1 * drive(S, pid)), { regions: ks }); ks.forEach(function (r) { S.parties[pid].org[r] = Math.round(c(S.parties[pid].org[r] + .2, 0, 5) * 10) / 10; }); note(S, pid, 'shield', 'Затягат редиците в крепостите си: ' + names(ks.slice(0, 3)) + '.'); },
   gotv: function (S, pid, F) { var r = regionsFor(S, pid, 4, F); r.forEach(function (k) { S.gotv[k][pid] = c((S.gotv[k][pid] || 0) + 2 + S.parties[pid].org[k] * .8, 0, 30); }); note(S, pid, 'vote', 'Мобилизират своите: ' + names(r) + '.'); },
   pivot: function (S, pid) {
@@ -197,7 +197,7 @@ function hit(S, pid, to, F) {
   if (ai >= 1) pw *= 1.12; if (ai >= 1 && weak.length) pw *= 1.12;
   id = bestIssue(S, pid, 'me').id; P.trust = c(P.trust - (kind === 'smear' ? .5 : .15) * pw, 0, 100); gs.forEach(function (g) { e[g] = .3 * pw * drive(S, pid); }); G.Model.shift(S, pid, e);
   note(S, pid, 'swords', 'Атакуват твоята партия: ' + ({ record: 'позицията по „' + issue(id).name + '“', fear: 'какво ще стане, ако спечелиш', smear: 'слух без източник', money: 'откъде идват парите', unity: 'разногласията вътре' })[kind] + '.', 'me');
-  R.hits.push({ pid: pid, power: pw, kind: kind, issue: id, groups: gs, v: G.int(S, 0, 2) });
+  R.hits.push({ pid: pid, power: pw, kind: kind, issue: id, groups: gs, v: R.lineN = ((R.lineN === undefined ? G.int(S, 0, 2) : R.lineN) + 1) % 3 });
 }
 /* Щета върху играча от един удар; k е каква част остава след отговора */
 function hurt(S, h, k) { var e = {}; h.groups.forEach(function (g) { e[g] = -.4 * h.power * k; }); return round1(mods(S, { trust: -.75 * h.power * k, groups: e })); }
@@ -245,11 +245,11 @@ G.on('weekStart', function (S) {
 G.on('phase', function (S, ph) { /* неразкрити тъмни дела гърмят и след вота */
   var R = st(S), l; if (ph !== 'coalition') return; l = (R.ops || []).filter(function (o) { return !o.blown; });
   var late = l.filter(function (o) { return o.w > S.cycle * 100 + S.weeks - 3; }).length; /* свежите следи се намират най-лесно */
-  if (l.length && G.chance(S, Math.min(.85, .2 + .12 * l.length + .2 * late + S.risk / 250))) { l.sort(function (a, b) { return b.w - a.w; }); l[0].blown = 1; G.fx.apply(S, { trust: -9, unity: -5, infl: -10, risk: -12 }); IDS.forEach(function (p) { addRel(S, 'me', p, p === l[0].pid ? -30 : -12); }); G.Engine.log(S, 'siren', 'Точно преди преговорите: журналисти разкриват „' + OPS[l[0].type].name + '“. Партньорите искат по-висока цена.', 'down'); }
+  if (l.length && G.chance(S, Math.min(.85, .2 + .12 * l.length + .2 * late + S.risk / 250))) { l.sort(function (a, b) { return b.w - a.w; }); l[0].blown = 1; G.fx.apply(S, { trust: -9, unity: -5, infl: -10, risk: -12 }); IDS.forEach(function (p) { addRel(S, 'me', p, p === l[0].pid ? -30 : -12); }); G.Engine.log(S, 'siren', 'Точно преди преговорите журналисти разкриват ' + ({ leak: 'кой е пуснал компромата', trolls: 'мрежата от фалшиви профили', slush: 'парите без име' })[l[0].type] + '. Партньорите искат по-висока цена.', 'down'); }
 });
 function maybeBreak(S, pid, e) { /* когато играчът стане заплаха, пактът може да падне */
   var R = st(S); if (!R.pacts[pid] || e.me < 17 || e.me < e[pid]) return;
-  if (G.chance(S, .05 + (e.me - 17) * .012 - X.rel(S, 'me', pid) / 900)) { delete R.pacts[pid]; delete R.until[pid]; addRel(S, 'me', pid, -15); note(S, pid, 'x', 'Прекратиха договорката с теб.', 'me'); G.Engine.log(S, 'handshake', q(S, pid) + ' излиза от договорката: станахте твърде големи.', 'down'); }
+  if (G.chance(S, .05 + (e.me - 17) * .012 - X.rel(S, 'me', pid) / 900)) { delete R.pacts[pid]; delete R.until[pid]; addRel(S, 'me', pid, -15); note(S, pid, 'x', 'Прекратиха договорката с теб.', 'me'); G.Engine.log(S, 'handshake', q(S, pid) + ' излиза от договорката: партията ти стана твърде силна.', 'down'); }
 }
 
 /* ---------- обрати ---------- */
@@ -269,7 +269,7 @@ var TW = {
   leader: function (S, p, P, o) {
     var old = P.leader, y = o.style, up = G.chance(S, .6); P.leader = st(S).names.shift() || old; st(S).names.push(old); y.attack = c(Math.round((y.attack + G.pick(S, [-.35, .35])) * 100) / 100, .1, 1); o.scand = 0;
     P.trust = c(P.trust + (up ? 7 : -2), 0, 100); P.momentum = c(P.momentum + (up ? 2.2 : -1.2), -6, 6); P.unity = c(P.unity + (up ? 5 : -8), 0, 100); addRel(S, 'me', p, -X.rel(S, 'me', p) * .4);
-    return ['crown', 'Смяна на върха ' + G.v(q(S, p)) + ': ' + old + ' отстъпва, начело е ' + P.leader + '. ' + (up ? 'Залата е на крака.' : 'Половината зала не ръкопляска.')]; },
+    return ['crown', 'Смяна на върха ' + G.v(q(S, p)) + ': ' + old + ' отстъпва, начело е ' + P.leader + '. ' + (up ? 'Залата става на крака и ръкопляска.' : 'Половината зала не ръкопляска.')]; },
   split: function (S, p, P, o) { var cl = alive(S).filter(function (x) { return x !== p; }).sort(function (a, b) { return X.closeness(S, p, b) - X.closeness(S, p, a); })[0]; P.base -= 2.4; P.unity = c(P.unity - 6, 0, 100); P.ent = c(P.ent - 8, 0, 100); S.parties.oth.base += 1.2; S.parties[cl].base += .5; return ['users', 'Разцепление ' + G.v(q(S, p)) + ': група депутати напуска. Част от хората им гледат към ' + q(S, cl) + '.']; },
   surge: function (S, p, P, o) { P.momentum = c(P.momentum + 2.6, -6, 6); P.ent = c(P.ent + 10, 0, 100); P.trust = c(P.trust + 4, 0, 100); o.drift = Math.max(o.drift, .05); return ['trending-up', q(S, p) + ' е във възход: пълни зали и добра седмица в медиите.']; },
   debt: function (S, p, P) { P.money = Math.round(P.money * .3); P.ent = c(P.ent - 5, 0, 100); return ['wallet', q(S, p) + ' дължи пари на рекламна агенция. Билбордовете им изчезват.']; },
@@ -322,14 +322,14 @@ function red(S, t) { return st(S).redlines.indexOf(t) >= 0; }
 X.pactChance = function (S, t) { var p = X.pollOf(S, 'me'); return c(.34 + X.rel(S, 'me', t) / 85 + (X.closeness(S, 'me', t) - 50) / 160 - (p > 18 ? .15 : 0) - ((st(S).p[t].grudge.me || 0) / 60), .03, .95); };
 function rl(t, n) { var o = {}; o[t] = n; return o; }
 
-def({ id: 'probe', name: 'Проучване на опонент', cat: 'diplo', icon: 'scan-eye', target: 'rival', desc: 'Публични регистри, стари интервюта, търпелив анализатор. Първо ниво показва доверието, единството и касата им, второто – скритото, третото – какво готвят за седмицата.',
+def({ id: 'probe', name: 'Проучване на опонент', cat: 'diplo', icon: 'scan-eye', target: 'rival', desc: 'Анализатор преглежда публични регистри и стари интервюта. Първо ниво показва доверието, единството и касата им, второто – какво крият, третото – какво готвят за седмицата.',
   cost: { ap: 1, money: 5000, infl: 2 }, can: function (S, t) { var m = merged(S, t); if (m) return m; var i = t && st(S).intel[t]; return i && i.lvl >= 3 && aw(S) - i.at < 3 ? 'Знаем всичко, което може да се знае законно.' : true; },
   preview: function (S, t) { var i = st(S).intel[t]; return 'Ниво ' + Math.min(3, (i ? i.lvl : 0) + 1) + ' от 3.'; },
-  run: function (S, t) { var R = st(S), f = []; addIntel(S, t, 1); for (var r in R.fraud) if (R.fraud[r].pid === t && R.intel[t].lvl >= 2 && !R.tips[r]) { R.tips[r] = 1; f.push(G.region(r).name); } return { text: 'Досието на ' + q(S, t) + ' е по-дебело: ниво ' + R.intel[t].lvl + ' от 3.' + (f.length ? ' Има следи от натиск върху избиратели: ' + f.join(', ') + '.' : ''), fx: { xp: 4 }, tone: 'up' }; } });
+  run: function (S, t) { var R = st(S), f = []; addIntel(S, t, 1); for (var r in R.fraud) if (R.fraud[r].pid === t && R.intel[t].lvl >= 2 && !R.tips[r]) { R.tips[r] = 1; f.push(G.region(r).name); } return { text: 'Досието за ' + q(S, t) + ' става по-дебело: ниво ' + R.intel[t].lvl + ' от 3.' + (f.length ? ' Има следи от натиск върху избиратели: ' + f.join(', ') + '.' : ''), fx: { xp: 4 }, tone: 'up' }; } });
 
 function meetGain(S, t) { return (7 + X.closeness(S, 'me', t) / 10) * c(1.1 - Math.max(0, X.rel(S, 'me', t)) / 90, .15, 1); }
-def({ id: 'meeting', name: 'Тиха среща', cat: 'diplo', icon: 'coffee', target: 'rival', perWeek: 1, desc: 'Кафе без камери. Подобрява отношенията; с далечни по идеи партии може да изтече снимка.',
-  cost: { infl: 5, energy: 4 }, can: function (S, t) { return merged(S, t) || (t && red(S, t) ? 'Обяви червена линия към тях.' : true); },
+def({ id: 'meeting', name: 'Тиха среща', cat: 'diplo', icon: 'coffee', target: 'rival', perWeek: 1, desc: 'Кафе без камери. Подобрява отношенията. Ако партията е далечна по идеи, може да изтече снимка.',
+  cost: { infl: 5, energy: 4 }, can: function (S, t) { return merged(S, t) || (t && red(S, t) ? 'Имаш червена линия към тях.' : true); },
   preview: function (S, t) { return { rel: rl(t, Math.round(meetGain(S, t))) }; },
   run: function (S, t) { var cl = X.closeness(S, 'me', t), n = Math.round(meetGain(S, t) * (.75 + .55 * G.fate(S, 'meet' + t))); if (cl < 42 && G.fate(S, 'photo' + t) < .3) return { text: 'Снимка от тихата среща ' + G.s(q(S, t)) + ' стигна до медиите. Твоите хора питат какво става.', fx: { rel: rl(t, n), unity: -4, trust: -1.5 }, tone: 'down' }; return { text: 'Тиха среща ' + G.s(q(S, t)) + '. Разбрахте се за повече, отколкото очаквахте.', fx: { rel: rl(t, n), xp: 2 }, tone: 'up' }; } });
 
@@ -340,14 +340,14 @@ def({ id: 'swap', name: 'Обмен на информация', cat: 'diplo', ic
 
 function adVs(S, t) { return G.Media && G.Media.live(S).some(function (a) { return a.rival === t; }); }
 def({ id: 'pact', name: 'Пакт за ненападение', cat: 'diplo', icon: 'shield', target: 'rival', perWeek: 2, desc: 'Седем седмици без удари един срещу друг. Ако го нарушиш, губиш доверие. Те също могат да го нарушат, ако пораснеш много.',
-  cost: { infl: 8 }, can: function (S, t) { return merged(S, t) || (t && red(S, t) ? 'Обяви червена линия към тях.' : t && st(S).pacts[t] ? 'Вече имате договорка.' : t && (st(S).no || {})[t] === aw(S) ? 'Вече отказаха тази седмица.' : t && adVs(S, t) ? 'Първо спри контрастната реклама срещу тях.' : true); },
+  cost: { infl: 8 }, can: function (S, t) { return merged(S, t) || (t && red(S, t) ? 'Имаш червена линия към тях.' : t && st(S).pacts[t] ? 'Вече имате договорка.' : t && (st(S).no || {})[t] === aw(S) ? 'Вече отказаха тази седмица.' : t && adVs(S, t) ? 'Първо спри контрастната реклама срещу тях.' : true); },
   preview: function (S, t) { return 'Шанс да приемат: ' + Math.round(100 * X.pactChance(S, t)) + '%.'; },
-  run: function (S, t) { var R = st(S); if (G.fate(S, 'pact' + t) >= X.pactChance(S, t)) { R.no = R.no || {}; R.no[t] = aw(S); return { text: q(S, t) + ' отказва пакта. „Ще си помислим“ значи „не“.', fx: { rel: rl(t, -2) }, tone: 'down' }; } R.pacts[t] = 'nonaggr'; R.until[t] = aw(S) + 7; note(S, t, 'shield', 'Пакт за ненападение с теб.', 'me'); return { text: 'Пакт за ненападение ' + G.s(q(S, t)) + ' за 7 седмици.', fx: { rel: rl(t, 6), xp: 4, unity: X.closeness(S, 'me', t) < 38 ? -3 : 0 }, tone: 'up' }; } });
+  run: function (S, t) { var R = st(S); if (G.fate(S, 'pact' + t) >= X.pactChance(S, t)) { R.no = R.no || {}; R.no[t] = aw(S); return { text: q(S, t) + ' отказва пакта. Казаха „Ще си помислим“, но това значи „не“.', fx: { rel: rl(t, -2) }, tone: 'down' }; } R.pacts[t] = 'nonaggr'; R.until[t] = aw(S) + 7; note(S, t, 'shield', 'Пакт за ненападение с теб.', 'me'); return { text: 'Пакт за ненападение ' + G.s(q(S, t)) + ' за 7 седмици.', fx: { rel: rl(t, 6), xp: 4, unity: X.closeness(S, 'me', t) < 38 ? -3 : 0 }, tone: 'up' }; } });
 
 X.jointIssue = function (S, t) { var A = S.parties.me.issues, B = S.parties[t].issues, b = null; G.ISSUE_IDS.forEach(function (i) { var v = A[i] * B[i] > 0 ? Math.min(Math.abs(A[i]), Math.abs(B[i])) + .1 * Math.abs(A[i]) : 0; if (v > .3 && (!b || v > b.v)) b = { id: i, v: v }; }); return b && b.id; };
 function jointFx(S, t) { var id = X.jointIssue(S, t), i = G.ISSUE_IDS.indexOf(id), a = S.parties.me.issues[id], g = {}, far = X.closeness(S, 'me', t) < 45, n = st(S).joints || 0; GID.forEach(function (x) { var I = G.IDEALS[x][i]; if (I[1] >= 1 && I[0] * a > 0) g[x] = .8 / (1 + .5 * n); }); return { groups: g, sal: rl(id, .3), rel: rl(t, 8), trust: n ? 0 : 1.5, unity: far ? -4 : 0, xp: 4 }; }
-def({ id: 'joint', name: 'Обща позиция', cat: 'diplo', icon: 'file-text', target: 'rival', perWeek: 1, desc: 'Общ документ по тема, по която мислите в една посока. И двамата печелите от нея, а темата започва да тежи повече. Всяка следваща обща позиция носи по-малко. Твърдото ядро мърмори, ако партията е далечна.',
-  cost: { ap: 1, infl: 5 }, can: function (S, t) { return merged(S, t) || (t && red(S, t) ? 'Обяви червена линия към тях.' : t && !X.jointIssue(S, t) ? 'Няма тема, по която сте на едно мнение.' : t && X.rel(S, 'me', t) < 0 ? 'Нужни са отношения поне 0.' : t && st(S).pacts[t] === 'joint' ? 'Вече имате обща позиция.' : true); },
+def({ id: 'joint', name: 'Обща позиция', cat: 'diplo', icon: 'file-text', target: 'rival', perWeek: 1, desc: 'Общ документ по тема, по която мислите в една посока. И двете партии печелят от нея, а темата започва да тежи повече. Всяка следваща обща позиция носи по-малко. Твърдото ядро мърмори, ако партията е далечна.',
+  cost: { ap: 1, infl: 5 }, can: function (S, t) { return merged(S, t) || (t && red(S, t) ? 'Имаш червена линия към тях.' : t && !X.jointIssue(S, t) ? 'Няма тема, по която сте на едно мнение.' : t && X.rel(S, 'me', t) < 0 ? 'Нужни са отношения поне 0.' : t && st(S).pacts[t] === 'joint' ? 'Вече имате обща позиция.' : true); },
   preview: function (S, t) { return X.jointIssue(S, t) ? jointFx(S, t) : 'Няма обща тема.'; },
   run: function (S, t) { var R = st(S), id = X.jointIssue(S, t), f = jointFx(S, t); G.Model.shift(S, t, f.groups); R.joints = (R.joints || 0) + 1; R.pacts[t] = 'joint'; R.until[t] = Math.max(R.until[t] || 0, aw(S) + 5); note(S, t, 'file-text', 'Обща позиция с теб по „' + issue(id).name + '“.', 'me'); return { text: 'Обща позиция ' + G.s(q(S, t)) + ' по „' + issue(id).name + '“.', fx: f, tone: 'up' }; } });
 
@@ -356,7 +356,7 @@ X.mergeCan = function (S, t) { /* условията за обща листа, �
   return [['Партията е малка (под 8%)', b < 8, G.pct(b)], ['Ти си водещият партньор', a >= b * .85, G.pct(a) + ' срещу ' + G.pct(b)], ['Отношения поне 35', X.rel(S, 'me', t) >= 35, G.sign(X.rel(S, 'me', t))], ['Съвместимост поне 45', X.compat(S, 'me', t) >= 45, String(X.compat(S, 'me', t))], ['До регистрацията на листите', S.week <= S.weeks - 4, 'до седмица ' + (S.weeks - 4)], ['Още нямаш обща листа', !Object.keys(st(S).merged).some(function (k) { return st(S).merged[k].into === 'me'; }), '']];
 };
 def({ id: 'coalesce', name: 'Предизборна коалиция', cat: 'diplo', icon: 'layers', target: 'rival', perWeek: 1, desc: 'Обща листа с малка партия. Не всички нейни избиратели идват с нея, а твоите хора губят места. Прагът остава 4%.',
-  cost: { infl: 18, energy: 10 }, can: function (S, t) { var m = merged(S, t); if (m) return m; if (!t) return true; if (red(S, t)) return 'Обяви червена линия към тях.'; var f = X.mergeCan(S, t).filter(function (x) { return !x[1]; })[0]; return f ? 'Не е изпълнено: ' + f[0].charAt(0).toLowerCase() + f[0].slice(1) + '.' : true; },
+  cost: { infl: 18, energy: 10 }, can: function (S, t) { var m = merged(S, t); if (m) return m; if (!t) return true; if (red(S, t)) return 'Имаш червена линия към тях.'; var f = X.mergeCan(S, t).filter(function (x) { return !x[1]; })[0]; return f ? 'Не е изпълнено: ' + f[0].charAt(0).toLowerCase() + f[0].slice(1) + '.' : true; },
   preview: function () { return 'Отваря преговори за условията.'; },
   run: function (S, t) { G.Engine.push(S, { type: 'merge', pid: t }); return { text: 'Преговори за обща листа ' + G.s(q(S, t)) + '.' }; } });
 
@@ -376,13 +376,13 @@ function contrastFx(S, t) {
   GID.map(function (g) { var I = G.IDEALS[g][i]; return [g, I[1] * (Math.abs(I[0] - S.parties[t].issues[b.id]) - Math.abs(I[0] - S.parties.me.issues[b.id]))]; }).filter(function (x) { return x[1] > .2; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3).forEach(function (x) { a[x[0]] = .55 * k; d[x[0]] = -.9 * k; });
   var r = {}; r[t] = { trust: -2.2 * k, groups: d }; return { issue: b.id, k: k, fx: { groups: a, rivals: r, rel: rl(t, -9), sal: rl(b.id, .1) } };
 }
-def({ id: 'contrast', name: 'Контрастна атака', cat: 'media', icon: 'swords', target: 'rival', perWeek: 2, desc: 'Техните гласувания срещу твоята програма, с източници. Колкото по-добре ги познаваш, толкова по-силно. Повторен удар срещу същата партия хваща по-слабо. Ще ти го върнат.',
+def({ id: 'contrast', name: 'Контрастна атака', cat: 'media', icon: 'swords', target: 'rival', perWeek: 2, desc: 'Сравняваш как са гласували те с твоята програма и посочваш източници. Колкото по-добре ги познаваш, толкова по-силен е ударът. Повторен удар срещу същата партия има по-слаб ефект. Ще ти го върнат.',
   cost: { ap: 1, money: 5000, energy: 6 }, can: function (S, t) { return merged(S, t) || true; },
   preview: function (S, t) { return round1(contrastFx(S, t).fx); },
   run: function (S, t) {
     var o = contrastFx(S, t), fx = o.fx, R = st(S), v = G.range(S, .7, 1.3), p = breakPact(S, t, fx), weak = o.k < .7 * tired(S, t); R.con = R.con || {}; R.con[t] = (R.con[t] || 0) + 1; for (var g in fx.groups) fx.groups[g] *= v; fx.rivals[t].trust *= v; if (R.intel[t] && R.intel[t].lvl >= 2) R.p[t].sk.used++;
     R.p[t].grudge.me = (R.p[t].grudge.me || 0) + 14; fx.xp = 3; if (S.used.contrast > 1) fx.trust = (fx.trust || 0) - 1; if (weak && G.chance(S, .35)) fx.trust = (fx.trust || 0) - 1.5;
-    return { text: 'Контраст ' + G.s(q(S, t)) + ' по „' + issue(o.issue).name + '“.' + (weak ? ' Разликата ви там е малка и атаката не хваща.' : '') + p, fx: fx, tone: weak ? '' : 'up' }; } });
+    return { text: 'Контраст ' + G.s(q(S, t)) + ' по „' + issue(o.issue).name + '“.' + (weak ? ' Разликата ви там е малка и атаката е слаба.' : '') + p, fx: fx, tone: weak ? '' : 'up' }; } });
 
 /* ---------- тъмни действия: ефектът идва в края на седмицата, рискът остава ---------- */
 var OPS = X.OPS = {
@@ -392,7 +392,7 @@ var OPS = X.OPS = {
 };
 function dark(S, type, pid) { st(S).ops.push({ type: type, pid: pid || '', w: aw(S), left: OPS[type].weeks, blown: 0 }); return { risk: Math.round(OPS[type].risk * G.mod(S, 'me', 'risk.gain')) }; }
 function darkCan(S, type) { return S.cycle > 0 && st(S).ops.filter(function (o) { return o.type === type && o.left > 0; }).length ? 'Още тече.' : true; }
-def({ id: 'leak', name: 'Изтекъл компромат', cat: 'dark', icon: 'file-text', target: 'rival', perWeek: 1, desc: 'Анонимен плик до три редакции. Излиза в края на седмицата и боли. Пликовете обаче имат отпечатъци, а журналистите – търпение.',
+def({ id: 'leak', name: 'Изтекъл компромат', cat: 'dark', icon: 'file-text', target: 'rival', perWeek: 1, desc: 'Анонимен плик до три редакции. Материалът излиза в края на седмицата и им вреди много. По плика обаче остават следи, а журналистите умеят да ги търсят.',
   cost: { ap: 1, money: 7000, infl: 4 }, can: function (S, t) { return merged(S, t) || darkCan(S, 'leak'); },
   preview: function (S, t) { var i = (st(S).intel[t] || {}).lvl || 0; return 'Доверие в партията им около −' + (i >= 2 ? 9 : 6) + ', част от избирателите им идват при теб. Риск +' + Math.round(OPS.leak.risk * G.mod(S, 'me', 'risk.gain')) + (i < 2 ? '. С разузнаване ниво 2 е по-силно и по-малко рисковано.' : '.'); },
   run: function (S, t) { var f = dark(S, 'leak', t); if (((st(S).intel[t] || {}).lvl || 0) >= 2) f.risk = Math.round(f.risk * .75); return { text: 'Един плик тръгна към три редакции.', fx: f }; } });
@@ -401,17 +401,17 @@ def({ id: 'trolls', name: 'Мрежа от фалшиви профили', cat: 
   preview: function (S) { return 'Три седмици: млади и разочаровани +0,9 за теб, доверието в тях пада. Риск +' + Math.round(OPS.trolls.risk * G.mod(S, 'me', 'risk.gain')) + '.'; },
   run: function (S, t) { return { text: 'Сто нови профила изведнъж имат мнение за ' + q(S, t) + '.', fx: dark(S, 'trolls', t) }; } });
 X.slushSum = function (S) { return Math.round(42000 * Math.sqrt(G.Engine.diff(S).money) / 1000) * 1000; };
-def({ id: 'slush', name: 'Пари без име', cat: 'dark', icon: 'coins', target: 'none', perWeek: 1, desc: 'Куфарче от „приятел на партията“, което не минава през регистъра. Идва до края на седмицата. Приятелят ще се обади.',
+def({ id: 'slush', name: 'Пари без име', cat: 'dark', icon: 'coins', target: 'none', perWeek: 1, desc: 'Куфарче от „приятел на партията“, което не минава през регистъра. Идва до края на седмицата. Някой ден приятелят ще поиска услуга.',
   cost: { infl: 3 }, can: function (S) { return darkCan(S, 'slush'); },
   preview: function (S) { return G.eur(X.slushSum(S)) + ' в края на седмицата. Риск +' + Math.round(OPS.slush.risk * G.mod(S, 'me', 'risk.gain')) + '. При разкриване връщаш двойно.'; },
-  run: function (S) { return { text: '„Приятел на партията“ ще мине в петък.', fx: dark(S, 'slush') }; } });
+  run: function (S) { return { text: '„Приятел на партията“ ще донесе парите в петък.', fx: dark(S, 'slush') }; } });
 /* Вероятност за разкриване на едно дело за седмица */
 X.blowChance = function (S, o) { var age = aw(S) - o.w; if (o.blown || age > 9) return 0; return c((.035 + S.risk / 520) * OPS[o.type].hot * (G.Engine.diff(S).ai >= 1 ? 1.2 : 1) * (S.week > S.weeks - 3 ? 1.5 : 1), 0, .4); };
 function darkWeek(S) {
   var R = st(S), t;
   R.ops.forEach(function (o) {
     if (o.left > 0) { o.left--; t = o.pid && live(S, o.pid) ? S.parties[o.pid] : null; var g = {}, i = ((R.intel[o.pid] || {}).lvl || 0) >= 2;
-      if (o.type === 'leak' && t) { X.style(S, o.pid).focus.forEach(function (x) { g[x] = i ? -1.9 : -1.2; }); t.trust = c(t.trust - (i ? 9 : 6), 0, 100); t.momentum = c(t.momentum - 1.2, -6, 6); t.unity -= 5; G.Model.shift(S, o.pid, g); var u = {}; for (var k in g) u[k] = i ? 1.2 : .9; G.fx.apply(S, { groups: u }); note(S, o.pid, 'siren', 'Документи срещу тях изтекоха в медиите.'); G.Engine.log(S, 'file-text', 'В редакциите пристигат документи за ' + q(S, o.pid) + '. Подател няма.'); }
+      if (o.type === 'leak' && t) { X.style(S, o.pid).focus.forEach(function (x) { g[x] = i ? -1.9 : -1.2; }); t.trust = c(t.trust - (i ? 9 : 6), 0, 100); t.momentum = c(t.momentum - 1.2, -6, 6); t.unity -= 5; G.Model.shift(S, o.pid, g); var u = {}; for (var k in g) u[k] = i ? 1.2 : .9; G.fx.apply(S, { groups: u }); note(S, o.pid, 'siren', 'Документи срещу тях изтекоха в медиите.'); G.Engine.log(S, 'file-text', 'В редакциите пристигат документи за ' + q(S, o.pid) + '. Никой не знае кой ги праща.'); }
       if (o.type === 'trolls') { G.fx.apply(S, { groups: { youth: .9, lost: .9 } }); if (t) { t.trust = c(t.trust - 1.4, 0, 100); G.Model.shift(S, o.pid, { youth: -.7, lost: -.7 }); } }
       if (o.type === 'slush') { G.fx.apply(S, { money: X.slushSum(S) }); G.Engine.log(S, 'coins', 'В касата влязоха ' + G.eur(X.slushSum(S)) + '. В регистъра ги няма.'); } }
     if (!R.boom && !o.blown && S.week < S.weeks && G.chance(S, X.blowChance(S, o))) { o.blown = 1; R.boom = G.clone(o); }
@@ -421,33 +421,33 @@ function darkWeek(S) {
 /* ---------- сцени: атака, разкриване, обща листа, предложение ----------
    X.scene(S,item) → {icon,title,pid,text,facts:[..],options:[{id,label,icon,desc,chance?,fx?,bad?}]}; X.answer(S,item,id) → {text,fx,tone} (записва item.done) */
 var LINES = {
-  record: ['„По „{i}“ говорят едно в София и друго във Видин. Попитайте ги утре, ще чуете трето.“', '„Прочетох им програмата по „{i}“. Половин страница, от която половината е заглавие.“', '„Нямат нито един закон зад гърба си, а ни учат на „{i}“.“'],
-  money: ['„Билбордовете им са повече от членовете. Кой плаща?“', '„Чакаме списъка с дарителите. Чакаме и утре. Чакаме и вдругиден.“', '„Партия на няколко месеца с бюджет като на голяма. Интересно, нали?“'],
+  record: ['„По „{i}“ говорят едно в София и друго във Видин. Попитайте ги утре, ще чуете трето.“', '„Прочетох им програмата по „{i}“. Половин страница, от която половината е заглавие.“', '„Нямат нито един закон зад гърба си, а ни дават уроци по темата „{i}“.“'],
+  money: ['„Билбордовете им са повече от членовете. Кой плаща?“', '„Отдавна чакаме списъка с дарителите им. Явно ще чакаме и утре, и вдругиден.“', '„Партия на няколко месеца с бюджет като на голяма. Интересно, нали?“'],
   fear: ['„Един глас за тях е един глас за хаоса. После ще ни търсите, но ще е късно.“', '„Ако те влязат в кабинета, до пролетта ще сме пак на избори.“', '„Те експериментират. Само че опитните мишки сте вие.“'],
-  smear: ['Профил без снимка твърди, че програмата ти е писана от приложение за рецепти. До обяд слухът е в три сайта.', 'Сайт с пет читатели „разкрива“, че щабът ти се командва от врачка. До вечерта читателите са петдесет хиляди.', 'По мрежите тръгва твоя снимка с яхта. Яхтата е водно колело, но кой да ти гледа.'],
-  unity: ['„Те не могат да се разберат помежду си, а искат да управляват държава.“', '„Чух, че имат две централи. По една за всяко крило.“', '„Питайте ги кой води партията. После питайте втори човек.“']
+  smear: ['Профил без снимка твърди, че програмата ти е писана от приложение за рецепти. До обяд слухът е в три сайта.', 'Сайт с пет читатели „разкрива“, че щабът ти се командва от врачка. До вечерта читателите са петдесет хиляди.', 'По мрежите тръгва твоя снимка с яхта. Всъщност е водно колело, но никой не се вглежда.'],
+  unity: ['„Те не могат да се разберат помежду си, а искат да управляват държава.“', '„Чух, че имат две централи. По една за всяко крило.“', '„Питайте ги кой води партията. После питайте друг от тях и ще чуете друго име.“']
 };
-var KIND = { record: ['Удар по позиция', 'Фактите работят тук, стига да ти вярват.'], money: ['Въпрос за парите', 'Мълчанието изглежда зле. Фактите помагат, ако сметките са чисти.'], fear: ['Всяване на страх', 'Контраатаката удобно сменя темата.'], smear: ['Слух без източник', 'Хуморът често стига, а слухът може и сам да умре.'], unity: ['Удар по единството', 'Мълчанието ги потвърждава. Общо лице помага.'] };
+var KIND = { record: ['Удар по позиция', 'Фактите работят тук, стига да ти вярват.'], money: ['Въпрос за парите', 'Мълчанието изглежда зле. Фактите помагат, ако сметките са чисти.'], fear: ['Плашат хората с теб', 'Контраатаката удобно сменя темата.'], smear: ['Слух без източник', 'Често стига една шега, а слухът може и сам да заглъхне.'], unity: ['Удар по единството', 'Ако мълчиш, изглежда, че са прави. Помага да се покажете заедно.'] };
 function attackOpts(S, h) {
   var me = S.parties.me, r = S.parties[h.pid], P = h.power, k = h.kind, base = hurt(S, h, 1), t = me.trust - 50, un = me.unity, w = G.Actions.form(S), sil = { record: .95, money: 1.35, fear: .8, smear: .5, unity: 1.2 }[k];
   function s(m) { return hurt(S, h, m); } function mix(a, b) { var o = G.clone(a), x; for (x in b) if (x === 'groups') { o.groups = o.groups || {}; for (var g in b.groups) o.groups[g] = (o.groups[g] || 0) + b.groups[g]; } else o[x] = (typeof o[x] === 'number' ? o[x] : 0) || typeof b[x] === 'number' ? (o[x] || 0) + b[x] : b[x]; return round1(o); }
   var cr = {}; cr[h.pid] = { trust: -2.4 * P }; var lvl = (st(S).intel[h.pid] || {}).lvl || 0;
   return [
-    { id: 'silence', label: 'Мълчание', icon: 'volume-x', desc: 'Не храниш историята. Лидерът печели време и сили.', fx: mix(s(sil), { energy: 4 }), good: 'Темата живя два дни и отстъпи на времето.' },
-    { id: 'counter', label: 'Контраатака', icon: 'swords', desc: 'Връщаш удара и сменяш темата. Войната продължава.' + (lvl ? ' Досието ти за тях помага.' : ''), chance: c(.46 + (me.trust - r.trust) * .009 + ({ fear: .15, record: -.08, money: -.1 }[k] || 0) + lvl * .06, .1, .9),
-      fx: mix(s(.45), { ent: 4, rivals: cr, rel: rl(h.pid, -10) }), bad: mix(s(1.3), { unity: -2, rel: rl(h.pid, -10) }), good: 'Два дни по-късно въпросите са към тях.', fail: 'Прозвуча като „а вие защо“. Публиката хареса първия удар повече.' },
+    { id: 'silence', label: 'Мълчание', icon: 'volume-x', desc: 'Не отговаряш и не даваш нов повод за новини. Пестиш време и сили.', fx: mix(s(sil), { energy: 4 }), good: 'След два дни вече никой не говореше за това.' },
+    { id: 'counter', label: 'Контраатака', icon: 'swords', desc: 'Връщаш удара и сменяш темата, но враждата продължава.' + (lvl ? ' Досието ти за тях помага.' : ''), chance: c(.46 + (me.trust - r.trust) * .009 + ({ fear: .15, record: -.08, money: -.1 }[k] || 0) + lvl * .06, .1, .9),
+      fx: mix(s(.45), { ent: 4, rivals: cr, rel: rl(h.pid, -10) }), bad: mix(s(1.3), { unity: -2, rel: rl(h.pid, -10) }), good: 'Два дни по-късно въпросите са към тях.', fail: 'Прозвуча като „Ами вие?“. Хората запомниха обвинението, а не отговора.' },
     { id: 'facts', label: 'Факти', icon: 'file-text', desc: 'Документи, числа и дълга пресконференция. Струва пари и сили.' + (st(S).facts ? ' Всяка следваща пресконференция се слуша по-малко.' : ''), chance: c(.52 + t * .01 + (k === 'money' ? (S.risk < 15 ? .22 : -.3) : { record: .14, smear: -.12, unity: -.05 }[k] || 0) - .07 * Math.min(4, st(S).facts || 0), .08, .9) * (w < 1 ? .85 : 1),
-      fx: { money: -2500, energy: -8, trust: 1.5, xp: 4, groups: { public: .4, business: .3 } }, bad: mix(s(.95), { money: -2500, energy: -8 }), good: 'Числата издържаха. Дори водещият ги прочете докрай.', fail: 'Таблица 14 не стигна до никого. Заглавието остана тяхното.' },
-    { id: 'humor', label: 'Хумор', icon: 'party-popper', desc: 'Една добра шега струва повече от десет опровержения. Една лоша също се помни.', chance: c(.43 + ({ smear: .3, fear: .07, record: -.08, money: -.25 }[k] || 0) + (me.ent - 50) * .004, .08, .9),
-      fx: { momentum: 1, ent: 5, groups: { youth: .8, lost: .6, diaspora: .5 }, xp: 2 }, bad: mix(s(1.25), { groups: { seniors: -.6, public: -.4 } }), good: 'Клипът обиколи мрежите. Дори техните се засмяха.', fail: 'Шегата не се получи, а сега обяснявате и шегата.' }
+      fx: { money: -2500, energy: -8, trust: 1.5, xp: 4, groups: { public: .4, business: .3 } }, bad: mix(s(.95), { money: -2500, energy: -8 }), good: 'Числата издържаха. Дори водещият ги прочете докрай.', fail: 'Никой не стигна до таблица 14. В новините остана тяхното обвинение.' },
+    { id: 'humor', label: 'Хумор', icon: 'party-popper', desc: 'Една добра шега струва повече от десет опровержения. Една лоша също се помни.' + (st(S).hum ? ' Хората вече са чували твоите шеги и е по-трудно да ги разсмееш.' : ''), chance: c(.43 + ({ smear: .3, fear: .07, record: -.08, money: -.25 }[k] || 0) + (me.ent - 50) * .004 - Math.min(.3, (st(S).hum || 0) * .08), .08, .9),
+      fx: { momentum: 1, ent: 5, groups: { youth: .8, lost: .6, diaspora: .5 }, xp: 2 }, bad: mix(s(1.25), { groups: { seniors: -.6, public: -.4 } }), good: JOKES[(st(S).hum || 0) % JOKES.length] + ' Клипът обиколи мрежите.', fail: 'Шегата не се получи и сега трябва да обяснявате и нея.' }
   ];
 }
 function exposedOpts(S, op) {
   var t = (op.type === 'slush' ? 1.25 : 1) * shock(S);
   return [
-    { id: 'admit', label: 'Признаваме', icon: 'gavel', desc: 'Лидерът излиза пред камерите без увъртане. Боли веднъж.', fx: round1(mods(S, { trust: -9 * t, unity: -3 })), good: 'Три дни лошо, после „поне признаха“.' },
-    { id: 'blame', label: 'Виновен е щабът', icon: 'users', desc: 'Някой си тръгва с кашон. Останалите запомнят кой го изгони.', fx: round1(mods(S, { trust: -6 * t, unity: -15, ent: -4 })), good: 'Един кашон, една врата, много мълчание в коридора.' },
-    { id: 'deny', label: 'Отричаме всичко', icon: 'shield', desc: 'Ако издържи, минава леко. Ако излезе втори документ, става двойно.', chance: c(.5 - S.risk / 220, .15, .5), fx: round1(mods(S, { trust: -3 * t })), bad: round1(mods(S, { trust: -17 * t, unity: -8 })), good: 'Втори документ не излезе. Този път.', fail: 'На третия ден излезе вторият документ. С дата и подпис.' }
+    { id: 'admit', label: 'Признаваме', icon: 'gavel', desc: 'Лидерът излиза пред камерите без увъртане. Щетата е голяма, но еднократна.', fx: round1(mods(S, { trust: -9 * t, unity: -3 })), good: 'Три дни ви критикуват, после хората казват: „Поне си признаха.“' },
+    { id: 'blame', label: 'Виновен е щабът', icon: 'users', desc: 'Уволняваш човек от щаба. Останалите запомнят кой го изгони.', fx: round1(mods(S, { trust: -6 * t, unity: -15, ent: -4 })), good: 'Уволненият си събра нещата в един кашон. В коридора никой не продума.' },
+    { id: 'deny', label: 'Отричаме всичко', icon: 'shield', desc: 'Ако ви повярват, минава леко. Ако излезе втори документ, щетите са много по-големи.', chance: c(.5 - S.risk / 220, .15, .5), fx: round1(mods(S, { trust: -3 * t })), bad: round1(mods(S, { trust: -17 * t, unity: -8 })), good: 'Втори документ не излезе. Този път.', fail: 'На третия ден излезе вторият документ. С дата и подпис.' }
   ];
 }
 function mergeOpts(S, pid) {
@@ -457,8 +457,8 @@ function mergeOpts(S, pid) {
   return [
     { id: 'gen', label: 'Щедри условия', icon: 'hand-heart', desc: 'Избираеми места във всеки голям район и общ щаб.' + txt, rate: .8 * k, fx: { unity: -18, money: -25000, trust: -2, ent: 2, stance: stance, ax: [(dx[0] - mp[0]) * .2, (dx[1] - mp[1]) * .2] } },
     { id: 'mid', label: 'По силата на проучванията', icon: 'scale', desc: 'Места според дела на всяка партия. Никой не е доволен, значи е честно.', rate: .68 * k, chance: c(.55 + (r - 30) / 90, .3, .95), fx: { unity: -8, money: -10000, trust: -1 }, bad: { rel: rl(pid, -12), unity: -2 } },
-    { id: 'hard', label: 'Идвате, или прагът ще ви стигне', icon: 'gavel', desc: 'Почти никакви места. Може да хлопнат вратата.', rate: .5 * k, chance: c((X.pollOf(S, pid) < 4.5 ? .5 : .2) + (r - 35) / 150, .08, .75), fx: { unity: -4, trust: -1 }, bad: { rel: rl(pid, -30), unity: -2 } },
-    { id: 'no', label: 'Отказваме се от преговорите', icon: 'x', desc: 'Влиянието вече е похарчено.', fx: { rel: rl(pid, -5) } }
+    { id: 'hard', label: 'Или идвате, или оставате под прага', icon: 'gavel', desc: 'Почти никакви места. Може да хлопнат вратата.', rate: .5 * k, chance: c((X.pollOf(S, pid) < 4.5 ? .5 : .2) + (r - 35) / 150, .08, .75), fx: { unity: -4, trust: -1 }, bad: { rel: rl(pid, -30), unity: -2 } },
+    { id: 'no', label: 'Отказваме се от преговорите', icon: 'x', desc: 'Похарченото влияние не се връща.', fx: { rel: rl(pid, -5) } }
   ].map(function (o) { if (o.rate) { o.rate = Math.round(o.rate * 100) / 100; o.desc += ' Идват около ' + Math.round(o.rate * 100) + '% от избирателите им.'; } return o; });
 }
 function offer(S) { /* съперниците също искат нещо */
@@ -469,30 +469,32 @@ function offer(S) { /* съперниците също искат нещо */
 function offerDef(S, o) {
   var n = q(S, o.pid), no = { id: 'no', label: 'Отказваме', icon: 'x', desc: 'Учтиво, без обяснения.', fx: { rel: rl(o.pid, -4) }, good: 'Отказът мина тихо.' };
   if (o.k === 'pact') return { t: 'Предложение за примирие', x: n + ' предлага седем седмици без взаимни удари. Имат други битки и не искат втори фронт.', o: [{ id: 'yes', label: 'Приемаме', icon: 'handshake', desc: 'Пакт за 7 седмици. Нарушението струва доверие.', fx: { rel: rl(o.pid, 8), unity: X.closeness(S, 'me', o.pid) < 40 ? -4 : 0 }, pact: 1, good: 'Стиснахте си ръцете. Без снимка.' }, no] };
-  if (o.k === 'gang') { var a = {}; a[o.en] = { trust: -3.5 }; var r = rl(o.pid, 10); r[o.en] = -20; return { t: 'Общ удар?', x: n + ' събира съюзници срещу ' + q(S, o.en) + '. Искат в четвъртък да кажете едно и също нещо в един и същи час.', o: [{ id: 'yes', label: 'Включваме се', icon: 'swords', desc: 'Силен удар, но вече имаш и враг.', fx: { rivals: a, rel: r, groups: { lost: -.4 }, ent: 2 }, foe: o.en, good: 'В 18:00 две партии казаха едно и също с различни вратовръзки.' }, { id: 'tell', label: 'Предупреждаваме другите', icon: 'mail', desc: 'Печелиш приятел и губиш приятел.', fx: { rel: (function () { var z = rl(o.pid, -22); z[o.en] = 16; return z; })() }, good: 'Благодариха и записаха услугата.' }, no] }; }
-  if (o.k === 'defect') { var g = {}; g[o.g] = 1.6; return { t: 'Познато лице търси нов дом', x: 'Човек от ръководството на ' + n + ' иска да мине при вас. Води избиратели, но и характера си.', o: [{ id: 'yes', label: 'Добре дошли', icon: 'user-plus', desc: 'Място в листите и общ кадър пред знамето.', fx: { groups: g, unity: -7, trust: -1, rel: rl(o.pid, -16), rivals: (function () { var z = {}; z[o.pid] = { trust: -2 }; return z; })() }, good: 'Новото лице вече дава съвети на всички.' }, { id: 'later', label: 'Само като обикновен член', icon: 'user', desc: 'Без привилегии. Повечето се отказват.', fx: { trust: 1, unity: 2, rel: rl(o.pid, 3) }, good: 'Помислиха и останаха, където са.' }] }; }
-  var ax = S.parties.me.issues[o.i]; return { t: 'Ултиматум', x: n + ' иска да омекотиш позицията си по „' + issue(o.i).name + '“. Иначе обещават тежки седмици.', o: [{ id: 'yield', label: 'Омекотяваме', icon: 'undo-2', desc: 'Половин крачка назад по темата.', fx: { stance: rl(o.i, ax - Math.sign(ax || 1) * .5), trust: -2, unity: -3, rel: rl(o.pid, 14) }, good: 'Те отбелязаха победа. Ти печелиш време.' }, { id: 'stand', label: 'Не отстъпваме', icon: 'shield', desc: 'Своите ще го оценят. Очаквай удари.', fx: { ent: 4, unity: 2, rel: rl(o.pid, -12), sal: rl(o.i, .2) }, foe: o.pid, good: 'Казахте „не“ с едно изречение. Рядкост.' }] };
+  if (o.k === 'gang') { var a = {}; a[o.en] = { trust: -3.5 }; var r = rl(o.pid, 10); r[o.en] = -20; return { t: 'Общ удар?', x: n + ' събира съюзници срещу ' + q(S, o.en) + '. Искат в четвъртък да кажете едно и също нещо в един и същи час.', o: [{ id: 'yes', label: 'Включваме се', icon: 'swords', desc: 'Силен удар, но си създаваш враг.', fx: { rivals: a, rel: r, groups: { lost: -.4 }, ent: 2 }, foe: o.en, good: 'В 18:00 двете партии казаха едно и също, почти дума по дума.' }, { id: 'tell', label: 'Предупреждаваме другите', icon: 'mail', desc: 'Печелиш един приятел, но губиш друг.', fx: { rel: (function () { var z = rl(o.pid, -22); z[o.en] = 16; return z; })() }, good: 'Благодариха ти и обещаха да помнят услугата.' }, no] }; }
+  if (o.k === 'defect') { var g = {}; g[o.g] = 1.6; return { t: 'Познато лице търси нов дом', x: 'Човек от ръководството на ' + n + ' иска да мине при вас. Води избиратели, но има и труден характер.', o: [{ id: 'yes', label: 'Добре дошли', icon: 'user-plus', desc: 'Място в листите и обща снимка пред знамето.', fx: { groups: g, unity: -7, trust: -1, rel: rl(o.pid, -16), rivals: (function () { var z = {}; z[o.pid] = { trust: -2 }; return z; })() }, good: 'Новото лице вече дава съвети на всички.' }, { id: 'later', label: 'Само като обикновен член', icon: 'user', desc: 'Без привилегии. Повечето се отказват.', fx: { trust: 1, unity: 2, rel: rl(o.pid, 3) }, good: 'Човекът размисли и остана в старата си партия.' }] }; }
+  var ax = S.parties.me.issues[o.i]; return { t: 'Ултиматум', x: n + ' иска да омекотиш позицията си по „' + issue(o.i).name + '“. Иначе обещават тежки седмици.', o: [{ id: 'yield', label: 'Омекотяваме', icon: 'undo-2', desc: 'Половин крачка назад по темата.', fx: { stance: rl(o.i, ax - Math.sign(ax || 1) * .5), trust: -2, unity: -3, rel: rl(o.pid, 14) }, good: 'Те обявиха победа, но ти спечели време.' }, { id: 'stand', label: 'Не отстъпваме', icon: 'shield', desc: 'Твоите хора ще го оценят. Очаквай удари.', fx: { ent: 4, unity: 2, rel: rl(o.pid, -12), sal: rl(o.i, .2) }, foe: o.pid, good: 'Отказа с едно изречение. Политиците рядко са толкова кратки.' }] };
 }
 X.scene = function (S, it) {
   var R = st(S), x;
   if (it.type === 'attack') { var h = it.h; return { icon: 'swords', title: q(S, h.pid) + ' напада', pid: h.pid, kind: KIND[h.kind][0], text: LINES[h.kind][h.v % 3].replace('{i}', issue(h.issue).name), hint: KIND[h.kind][1], power: h.power, groups: h.groups, options: attackOpts(S, h) }; }
-  if (it.type === 'exposed') return { icon: 'siren', title: 'Разкритие: ' + OPS[it.op.type].name.toLowerCase(), kind: OPS[it.op.type].name, text: { leak: 'Журналистка от третата редакция е проверила плика. Куриерската фирма помни кой го е пратил. Пише, че сте вие.', trolls: 'Един от „обикновените хора“ забравил да смени профила и благодарил на щаба ти за плащането. Публично.', slush: '„Приятелят на партията“ е дал интервю. За парите. С подробности.' }[it.op.type], hint: 'Преди отговора: удар по инерцията, глоба и прокурорска проверка.', base: exposedBase(S, it.op), options: exposedOpts(S, it.op) };
-  if (it.type === 'merge') return { icon: 'layers', title: 'Обща листа ' + G.s(q(S, it.pid)), pid: it.pid, kind: 'Преговори', text: 'Масата е дълга, списъкът с искания – още по-дълъг. Всяко място в листата, което даваш, е място, което някой от твоите вече е обещал на майка си.', hint: 'Прагът остава 4%. Избирателите на малката партия, които не дойдат, се пръскат между всички.', options: mergeOpts(S, it.pid) };
+  if (it.type === 'exposed') return { icon: 'siren', title: 'Разкритие: ' + OPS[it.op.type].name.toLowerCase(), kind: OPS[it.op.type].name, text: { leak: 'Журналистка от третата редакция е проверила плика. Куриерската фирма е запазила името на подателя: човек от твоя щаб.', trolls: 'Един от „обикновените хора“ забравил да смени профила и благодарил на щаба ти за плащането. Публично.', slush: '„Приятелят на партията“ е дал интервю и разказва за парите с всички подробности.' }[it.op.type], hint: 'Каквото и да отговориш, следват удар по инерцията, глоба и прокурорска проверка.', base: exposedBase(S, it.op), options: exposedOpts(S, it.op) };
+  if (it.type === 'merge') return { icon: 'layers', title: 'Обща листа ' + G.s(q(S, it.pid)), pid: it.pid, kind: 'Преговори', text: 'Масата е дълга, списъкът с искания – още по-дълъг. Всяко място, което отстъпваш в листата, някой от твоите хора вече смята за свое.', hint: 'Прагът остава 4%. Избирателите на малката партия, които не дойдат, се пръскат между всички.', options: mergeOpts(S, it.pid) };
   x = offerDef(S, it.o); return { icon: 'mail', title: x.t, pid: it.o.pid, kind: 'Предложение', text: x.x, options: x.o };
 };
 /* всяко следващо разкритие изненадва по-малко */
 function shock(S) { return 1 / (1 + .5 * Math.max(0, (st(S).booms || 1) - 1)); }
 function soft(fx, k) { var o = {}, x; for (x in fx) o[x] = typeof fx[x] === 'number' && x !== 'money' ? fx[x] * k : x === 'groups' ? soft(fx[x], k) : fx[x]; return o; }
 function exposedBase(S, op) { return round1(soft(mods(S, { momentum: -1.8, ent: -6, groups: { lost: -1.8, diaspora: -1.5, public: -1 }, money: op.type === 'slush' ? -2 * X.slushSum(S) : -15000 }), shock(S))); }
+var JOKES = ['Каза: „Ако това е най-лошото, което намериха, значи сме много скучни.“', 'Каза: „Благодарим за рекламата. Иначе трябваше да си я платим.“', 'Каза: „Казват, че съм опасен човек. Кучето ми не е съгласно.“', 'Каза: „Толкова често говорят за нас, че вече можем да ги приемем за членове.“', 'Каза: „Прочетох обвинението два пъти. И двата пъти беше смешно.“', 'Каза: „Ако критиката беше ток, техният щаб щеше да захранва цяла София.“'];
 X.answer = function (S, it, id) {
   if (it.done) return it.done; var R = st(S), sc = X.scene(S, it), o = G.byId(sc.options, id), ok = o.chance === undefined || (it.type === 'merge' ? G.fate(S, 'merge' + it.pid) < o.chance : G.chance(S, o.chance)), fx = ok ? o.fx : o.bad, h = it.h;
   if (sc.base) { G.fx.apply(S, sc.base, { src: 'exposed' }); alive(S).forEach(function (p) { addRel(S, 'me', p, -5); }); S.risk = c(S.risk - 14, 0, 100); R.ops.forEach(function (y) { if (y.type === it.op.type) y.blown = 1; }); /* проверката намира и старите дела от същия вид */ if (it.op.pid && R.pacts[it.op.pid]) { fx = G.clone(fx); breakPact(S, it.op.pid, fx); } }
-  if (it.type === 'merge' && id !== 'no' && ok) { merge(S, 'me', it.pid, o.rate); if (R.redlines.length > 2) R.redlines.length = 2; o.good = 'Подписахте. ' + q(S, it.pid) + ' влиза в твоите листи, снимката е без усмивки.'; }
-  if (it.type === 'merge' && !ok) o.fail = 'Станаха от масата. Папката им остана, влиянието ти – не.';
+  if (it.type === 'merge' && id !== 'no' && ok) { merge(S, 'me', it.pid, o.rate); if (R.redlines.length > 2) R.redlines.length = 2; o.good = 'Подписахте. ' + q(S, it.pid) + ' влиза в твоите листи, но на общата снимка никой не се усмихва.'; }
+  if (it.type === 'merge' && !ok) o.fail = 'Станаха от масата и си тръгнаха. Вложеното влияние е загубено.';
   if (id === 'no' && it.type === 'merge') o.good = 'Засега всеки по своя път.';
   if (o.pact) { R.pacts[it.o.pid] = 'nonaggr'; R.until[it.o.pid] = aw(S) + 7; }
   if (o.foe && it.o.k === 'gang') { fx = G.clone(fx); breakPact(S, o.foe, fx); }
   if (o.foe) R.p[o.foe].grudge.me = (R.p[o.foe].grudge.me || 0) + 16;
+  if (it.type === 'attack' && id === 'humor') R.hum = (R.hum || 0) + 1;
   if (it.type === 'attack' && id === 'facts') R.facts = (R.facts || 0) + 1;
   if (it.type === 'attack' && id === 'counter') R.p[h.pid].grudge.me = (R.p[h.pid].grudge.me || 0) + 8;
   G.fx.apply(S, fx, { src: it.type }); S.stats.decisions++;

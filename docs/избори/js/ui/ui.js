@@ -18,9 +18,11 @@ U.hideAll = function (S) { return !!(G.Meta && G.Meta.hideFx && G.Meta.hideFx(S)
 /* fx или готов списък → знаци; tag: 'ul' или 'span' (в бутон) */
 U.hint = function (S, fx, area, tag, lvl) {
   var l = Array.isArray(fx) ? fx : G.fx.list(S, fx); if (!l.length) return ''; var hid = U.hideAll(S); l = G.Learn.blur(S, l, area, lvl); if (hid) l = l.filter(function (c) { return !c.dir && !c.text && c.val && c.val.indexOf('от') !== 0 && c.val.indexOf('около') !== 0; }); if (!l.length) return '';
+  /* най-много шест: първо цената, после най-силните */ if (l.length > 6) { var more = l.length - 5; l = l.slice(0, 5).concat([{ icon: 'plus', label: 'и още ' + more + ' по-слаби', tone: '', text: ' ' }]); }
   var a = tag === 'span' ? 'span' : 'ul', b = tag === 'span' ? 'span' : 'li';
   return '<' + a + ' class="chips fxh">' + l.map(function (c) { return '<' + b + ' class="chip ' + (c.tone || '') + '">' + U.icon(c.icon) + '<span>' + c.label + '</span><b>' + (c.val || c.text || U.arrow(c.dir, c.force)) + '</b></' + b + '>'; }).join('') + '</' + a + '>'; };
-U.clear = function (S, area) { var a = G.Learn.area(area), n = G.Learn.level(S, area); return '<p class="clr small muted">' + U.icon('graduation-cap') + '<span>Яснота „' + a.name + '“: ' + n + ' от 3. ' + (n < 3 ? G.Learn.SEE[n] + ' Точното излиза след решението.' : 'Числата са приблизителни, точното излиза след решението.') + '</span></p>'; };
+U.cap1 = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+U.clear = function (S, area) { var a = G.Learn.area(area), n = G.Learn.level(S, area); return '<p class="clr small muted">' + U.icon('graduation-cap') + '<span>Яснота по „' + a.name + '“: степен ' + n + ' от 3. ' + (n < 3 ? G.Learn.SEE[n] + ' Точният ефект се вижда след решението. С учене от „Щаб“ виждаш повече.' : 'Числата са приблизителни. Точните се виждат след решението.') + '</span></p>'; };
 /* След решението: точният ефект */
 U.pack = function (S, l) { var g = l.filter(function (c) { return G.GROUPS.some(function (x) { return x.name === c.label; }); }); return g.length > 4 && g.every(function (c) { return c.val === g[0].val; }) ? [{ icon: 'users-round', label: g.length === G.GROUPS.length ? 'Всички групи' : 'Повечето групи', val: g[0].val, tone: g[0].tone }].concat(l.filter(function (c) { return g.indexOf(c) < 0; })) : l; };
 U.outcome = function (S, title, fx, extra) { document.querySelectorAll('.toast .outc').forEach(function (n) { n.closest('.toast').remove(); }); var l = U.pack(S, Array.isArray(fx) ? fx : G.fx.list(S, fx)); return '<span class="outc"><b>' + title + '</b>' + (extra ? '<span>' + extra + '</span>' : '') + (l.length ? '<span class="chips">' + l.slice(0, U.phone() ? 5 : 8).map(function (c) { return '<span class="chip ' + c.tone + '">' + U.icon(c.icon) + '<span>' + c.label + '</span><b>' + c.val + '</b></span>'; }).join('') + '</span>' : '') + '</span>'; };
@@ -40,7 +42,7 @@ U.modal = function (o) {
   d.addEventListener('click', function (e) { if (e.target === d && Date.now() - born < 350) return; /* вторият клик от двоен */ if ((e.target === d && o.close !== false) || e.target.closest('[data-close]')) return close(); var b = e.target.closest('footer [data-i]'); if (b) { var a = o.actions[+b.dataset.i]; if (!a.fn || a.fn(d) !== false) close(); } });
   var born = Date.now(); document.addEventListener('keydown', key, true); document.body.appendChild(d); hi.mods.push(rec); hold(); hpush({ m: 1 }); d.firstChild.focus({ preventScroll: true }); if (o.after) o.after(d); return { node: d, close: close };
 };
-U.confirm = function (title, text, yes, fn, cls) { U.modal({ title: title, icon: 'circle-help', body: '<p>' + text + '</p>', actions: [{ label: 'Отказ', cls: 'ghost' }, { label: yes, cls: cls || 'primary', fn: function () { fn(); } }] }); };
+U.confirm = function (title, text, yes, fn, cls, no) { U.modal({ title: title, icon: 'circle-help', body: '<p>' + text + '</p>', actions: [{ label: no || 'Отказ', cls: 'ghost' }, { label: yes, cls: cls || 'primary', fn: function () { fn(); } }] }); };
 /* Съобщения: над долните бутони, едно по едно на телефон. Натискането ги маха. Постиженията чакат края на сцената. */
 var later = [];
 U.phone = function () { return innerWidth <= 860; };
@@ -49,6 +51,7 @@ function place(w) { /* над най-горната лента, залепена
   box.querySelectorAll('.nav, .endweek .btn, .pw-next, .pw-foot, .db-bar, .modal-box > footer').forEach(function (n) { var r = n.getBoundingClientRect(); if (r.height && r.height < innerHeight * .5 && r.top > innerHeight * .35 && r.top < y && r.bottom > innerHeight - 130) y = r.top; });
   w.style.bottom = innerHeight - y + 10 + 'px'; w.style.left = '';
   /* в сцена или прозорец съобщението не бива да лежи върху бутон: търси свободно място нагоре, после отляво */
+  if (box === document && U.phone() && w.children.length) { /* на телефон: горе, под лентата, за да не покрива „Изпълни“ */ var hd = document.querySelector('header'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0, hh = w.getBoundingClientRect().height; if (hb < innerHeight * .4) { w.style.bottom = Math.max(8, innerHeight - hb - 8 - hh) + 'px'; } return; }
   if (box === document || !w.children.length) return;
   var bs = [].map.call(box.querySelectorAll('button, a, input, select, summary'), function (n) { return n.getBoundingClientRect(); }).filter(function (r) { return r.height; }), r0 = w.getBoundingClientRect(), xs = U.phone() ? [r0.left] : [r0.left, 16];
   for (var i = 0; i < xs.length; i++) for (var t = r0.top; t >= 8; t -= 12) if (!bs.some(function (b) { return b.left < xs[i] + r0.width + 4 && b.right > xs[i] - 4 && b.top < t + r0.height + 4 && b.bottom > t - 4; })) { w.style.bottom = innerHeight - t - r0.height + 'px'; if (i) w.style.left = '16px'; return; } }
@@ -106,12 +109,12 @@ function top(S) {
     (S.phase === 'start' ? '<span class="grow"></span>' : '<div class="when"><strong>' + (camp ? 'Седмица ' + S.week + ' от ' + S.weeks : ({ election: 'Избори', coalition: 'Преговори', government: 'Управление', over: 'Край' })[S.phase] || '') + '</strong><span>' + (camp ? (G.Engine.isOfficial(S) ? 'официална кампания' : 'до вота: ' + G.pl(left, 'седмица', 'седмици')) : G.esc(me.name)) + '</span></div>' +
     '<ul class="res">' + (camp ? res('clock', 'Време', S.ap + '/' + S.apMax, 'Време за действия тази седмица. Възстановява се с нова седмица.', S.ap ? '' : 'low') : '') +
     res('wallet', 'Каса', G.eur(S.money), 'Пари в касата. Изразходвани: ' + G.eur(S.spent) + ' от законовия таван ' + G.eur(G.RULES.SPEND_CAP) + '.', S.money < 10000 ? 'low' : '') +
-    (camp ? res('battery-medium', 'Енергия', Math.round(S.energy), 'Сили на лидера. Под 35 действията губят ефект, а рискът от гаф расте.', S.energy < 35 ? 'low' : '') : '') +
+    (camp ? res('battery-medium', 'Енергия', Math.round(S.energy), 'Сили на лидера. При енергия под 35 действията са по-слаби, а рискът от гаф расте.', S.energy < 35 ? 'low' : '') : '') +
     res('shield-check', 'Доверие', Math.round(me.trust), 'Доверието влияе на вота във всички групи, на даренията и на преговорите.', me.trust < 40 ? 'low' : '') +
     res('users', 'Единство', Math.round(me.unity), 'Единство в партията. При ниско единство хора напускат, а после падат и правителства.', me.unity < 40 ? 'low' : '') +
     res('key-round', 'Влияние', Math.round(S.infl), 'Връзки и политическа тежест. Плащаш с тях за преговори и услуги.') +
-    (camp ? res('chart-line', U.pollAge(S), U.pollShare(S), 'Средното от проучванията, по-новите тежат повече. Не се мести след всяко действие, а чак с ново проучване. Истинският може да е различен.') : '') + '</ul>') +
-    '<div class="top-r" id="topSlot"></div><button class="icon-btn" id="themeBtn" aria-label="Смени светла и тъмна тема">' + U.icon(U.theme === 'dark' ? 'sun' : 'moon') + '</button></header>';
+    (camp ? res('chart-line', U.pollAge(S), U.pollShare(S), 'Средното от проучванията, по-новите тежат повече. Не се мести след всяко действие, а чак с ново проучване. Истинският ти резултат може да е друг.') : '') + '</ul>') +
+    '<div class="top-r" id="topSlot"></div><button class="icon-btn" id="themeBtn" aria-label="Превключи между светла и тъмна тема">' + U.icon(U.theme === 'dark' ? 'sun' : 'moon') + '</button></header>';
 }
 function draw() {
   var S = U.S; if (U.ph !== S.phase + S.cycle) { U.ph = S.phase + S.cycle; U.cur = null; } var vis = U.visible(); if (!vis.some(function (s) { return s.id === U.cur; }) && !U.screens.some(function (s) { return s.id === U.cur && s.hidden && s.phases.indexOf(S.phase) >= 0; })) U.cur = (vis[0] || U.screens.filter(function (s) { return s.phases.indexOf(S.phase) >= 0; })[0] || {}).id;

@@ -50,13 +50,13 @@ E.mark = function (S, key) {
   var w = S.m.swing, n; if (!w || w.c !== S.cycle || S.phase !== 'campaign') return; n = G.Model.national(S);
   if (Math.abs(n - w.v) > 1e-6) w.by[key] = Math.round(((w.by[key] || 0) + n - w.v) * 1e4) / 1e4; w.v = n;
 };
-var WHY = { a: 'Твоите действия', ads: 'Рекламите', prog: 'Програмата и посланието', field: 'Екипите на терен', lists: 'Листите и хората ти', event: 'Решения и събития', debate: 'Дебатът', rivals: 'Ходовете на съперниците', dark: 'Рисковите ходове', topics: 'Промяна в темите на деня', melt: 'Топене на старите ефекти', cash: 'Празната каса', other: 'Друго' };
-function whyName(k) { if (k.slice(0, 2) !== 'a:') return WHY[k] || WHY.other; var a = G.Actions.get(k.slice(2)); return a ? a.name : WHY.a; }
+var WHY = { a: 'Твоите действия', ads: 'Рекламите', prog: 'Програмата и посланието', field: 'Екипите на терен', lists: 'Листите и хората ти', event: 'Решения и събития', debate: 'Дебатът', rivals: 'Ходовете на съперниците', dark: 'Рисковите ходове', topics: 'Промяна в темите на деня', melt: 'Хората забравят старото', cash: 'Празната каса', other: 'Друго' };
+function whyName(k) { if (k.slice(0, 2) === 'e:') return '„' + k.slice(2) + '“'; if (k.slice(0, 2) !== 'a:') return WHY[k] || WHY.other; var a = G.Actions.get(k.slice(2)); return a ? a.name : WHY.a; }
 /* До n реда, които се събират точно до total (закръглено до 0,1): най-големите първо, остатъкът накрая */
 E.whyRows = function (by, total, n) {
-  var g = {}, top = {}, k, o = [], sum = 0; function r(v) { return Math.round(v * 10) / 10; } n = n || 5; total = r(total);
-  for (k in by || {}) { var q = k.slice(0, 2) === 'a:' ? 'a' : k; g[q] = (g[q] || 0) + by[k]; if (q === 'a' && (!top.k || by[k] > top.v)) top = { k: k, v: by[k] }; }
-  Object.keys(g).sort(function (a, b) { return Math.abs(g[b]) - Math.abs(g[a]); }).forEach(function (x) { if (x !== 'other' && r(g[x]) && o.length < n - 1) { o.push({ id: x, n: WHY[x] || WHY.other, v: r(g[x]), more: x === 'a' && top.v > .05 ? 'най-много: ' + whyName(top.k) : '' }); sum += r(g[x]); } });
+  var g = {}, top = {}, ev = {}, k, o = [], sum = 0; function r(v) { return Math.round(v * 10) / 10; } n = n || 5; total = r(total);
+  for (k in by || {}) { var q = k.slice(0, 2) === 'a:' ? 'a' : k.slice(0, 2) === 'e:' ? 'event' : k; g[q] = (g[q] || 0) + by[k]; if (q === 'event' && k !== q && (!ev.k || Math.abs(by[k]) > Math.abs(ev.v))) ev = { k: k, v: by[k] }; if (q === 'a' && (!top.k || by[k] > top.v)) top = { k: k, v: by[k] }; }
+  Object.keys(g).sort(function (a, b) { return Math.abs(g[b]) - Math.abs(g[a]); }).forEach(function (x) { if (x !== 'other' && r(g[x]) && o.length < n - 1) { o.push({ id: x, n: WHY[x] || WHY.other, v: r(g[x]), more: x === 'a' && top.v > .05 ? 'най-много: ' + whyName(top.k) : x === 'event' && Math.abs(ev.v) > .05 ? 'най-силно: ' + whyName(ev.k) : '' }); sum += r(g[x]); } });
   var rest = r(total - sum); if (rest) o.push({ id: 'rest', n: 'Всичко останало', v: rest, more: '' }); return o;
 };
 /* Причини за седмица от S.hist: само тези със знака на промяната */
@@ -152,7 +152,8 @@ G.Actions = {
 /* ---- Чакащи сцени ---- */
 E.push = function (S, item) { S.queue.push(item); };
 var SC = { debate: 'debate', debateInvite: 'debate', attack: 'rivals', exposed: 'dark', offer: 'rivals', merge: 'rivals' };
-E.done = function (S) { var it = S.queue.shift(); if (it) E.mark(S, SC[it.type] || 'event'); };
+E.done = function (S) { var it = S.queue.shift(); if (it) E.mark(S, SC[it.type] || evKey(S, it)); };
+function evKey(S, it) { try { var t = G.scenes[it.type].title(S, it); return t ? 'e:' + String(t).replace(/<[^>]+>/g, '').replace(/[„“.]/g, '') : 'event'; } catch (e) { return 'event'; } }
 /* ---- Приходи ---- */
 E.income = function (S) {
   var c = S.polls[0] ? S.polls[0].s.me : 3, me = S.parties.me, org = 0, k; for (k in me.org) org += me.org[k];
@@ -166,7 +167,7 @@ E.endWeek = function (S) {
   if (S.phase !== 'campaign') return 'Не е кампания.'; if (S.queue.length) return 'Има нерешена ситуация.';
   E.mark(S, 'other'); G.emit('weekEnd', S); E.mark(S, 'other');
   E.income(S).forEach(function (r) { if (r.v < 0) { S.money += r.v; S.spent -= r.v; } else S.money += r.v; }); S.money = Math.round(S.money);
-  if (S.money < 0) { var deep = G.clamp(-S.money / 30000, 0, 1); G.fx.apply(S, { trust: -1 - 2 * deep, unity: -2 - 2 * deep }); E.log(S, 'wallet', 'Касата е на минус. Доставчиците говорят, екипът се тревожи.', 'down'); E.mark(S, 'cash'); }
+  if (S.money < 0) { var deep = G.clamp(-S.money / 30000, 0, 1); G.fx.apply(S, { trust: -1 - 2 * deep, unity: -2 - 2 * deep }); E.log(S, 'wallet', 'Касата е на минус. Доставчиците си искат парите, а екипът се тревожи.', 'down'); E.mark(S, 'cash'); }
   /* топене и инерция */
   var dec = R.DECAY; G.REGIONS.forEach(function (r) { G.GROUPS.forEach(function (g) { var c = S.att[r.id][g.id]; for (var p in c) c[p] = Math.round(c[p] * (p === 'me' ? 1 - (1 - dec) * (1 - R.ORG_KEEP * (S.parties.me.org[r.id] || 0)) : dec) * 100) / 100; }); });
   S.order.forEach(function (p) { var q = S.parties[p]; q.momentum *= .7; if (p === 'me' && q.trust < 40) q.trust += (40 - q.trust) * .08; /* хората забравят бавно, но забравят */ q.ent += (50 - q.ent) * .06; q.unity += (62 - q.unity) * .03; });
@@ -197,12 +198,12 @@ var RL = [-.4, .9], TER = R.TERRAIN;
 var RN = .09; function everywhere(k) { var o = {}; G.GROUPS.forEach(function (g) { o[g.id] = k; }); return o; }
 function tired(n) { return Math.pow(.6, n); } /* новината за третия митинг тази седмица вече не е новина */
 function rallyK(S, t) { return 1.7 + .35 * (S.parties.me.org[t] || 0); }
-A({ id: 'rally', name: 'Митинг', cat: 'field', icon: 'megaphone', target: 'region', desc: 'Вдига района, ентусиазма и малко цялата страна: пълният площад влиза в новините. Повече структури означават по-пълен площад.',
+A({ id: 'rally', name: 'Митинг', cat: 'field', icon: 'megaphone', target: 'region', desc: 'Вдига подкрепата в района, ентусиазма и по малко подкрепата в цялата страна: пълният площад влиза в новините. Повече структури означават по-пълен площад.',
   cost: function (S, t) { return { ap: 2, energy: 16, money: +t === 32 ? 9000 : t ? 2500 + 500 * G.region(t).seats : 5000 }; },
   preview: function (S, t) { var k = rallyK(S, t), f = eff(S, 'act.rally', { region: t }); return { groups: pop(S, t, (k + (RL[0] + RL[1]) / 2) * f * TER), echo: RN * (k + (RL[0] + RL[1]) / 2) * f * tired(S.used.rally || 0), momentum: G.People && G.People.has(S, 'tribune') && !S.used.rally ? .5 : 0, note: S.used.rally ? 'Вторият и третият митинг в една седмица влизат по-слабо в новините.' : '', ent: Math.round(20 * tired(S.used.rally || 0) * G.clamp((RL[1] - 2 + k) / (RL[1] - RL[0]), 0, 1)) / 10, range: [Math.round((k + RL[0]) * f * TER * 10) / 10, Math.round((k + RL[1]) * f * TER * 10) / 10] }; },
   run: function (S, t) { var k = rallyK(S, t) + G.range(S, RL[0], RL[1]), f = k * eff(S, 'act.rally', { region: t });
     var tr = tired((S.used.rally || 1) - 1); G.fx.apply(S, { groups: everywhere(RN * f * tr) }); /* отзвукът в новините */
-    return { text: 'Митинг: ' + G.region(t).name + '. ' + (k > 2.8 ? 'Площадът е пълен.' : k > 2 ? 'Добра посещаемост.' : 'Половината столове остават празни.'), fx: { groups: pop(S, t, f * TER), regions: [t], ent: Math.round((k > 2 ? 3 : 1) * tr * 10) / 10, xp: 3 }, tone: k > 2 ? 'up' : '' }; } });
+    return { text: 'Митинг: ' + G.region(t).name + '. ' + (k > 2.8 ? 'Площадът е пълен.' : k > 2 ? 'Добра посещаемост.' : 'Дойдоха малко хора, но им остана време за въпроси.'), fx: { groups: pop(S, t, f * TER), regions: [t], ent: Math.round((k > 2 ? 3 : 1) * tr * 10) / 10, xp: 3 }, tone: k > 2 ? 'up' : '' }; } });
 A({ id: 'doors', name: 'От врата на врата', cat: 'field', icon: 'door-open', target: 'region', desc: 'Бавно, евтино и трайно. Работи най-добре там, където имаш структура.',
   cost: { ap: 1, energy: 9, money: 600 },
   preview: function (S, t) { return { groups: pop(S, t, TER * (1 + .22 * (S.parties.me.org[t] || 0)) * eff(S, 'act.doors', { region: t })) }; },
@@ -215,11 +216,11 @@ A({ id: 'org', name: 'Изграждане на структура', cat: 'field
 A({ id: 'gotv', name: 'Извеждане на вота', cat: 'field', icon: 'vote', target: 'region', desc: 'Списъци, телефони и транспорт до секциите. Умножава гласовете, които вече имаш. Само в последните четири седмици.',
   cost: { ap: 1, energy: 7, money: 4000 }, can: function (S, t) { return !E.isOfficial(S) ? 'Започва в последните четири седмици.' : t && !(S.parties.me.org[t] > 0) ? 'Трябва структура в района.' : true; },
   preview: function (S, t) { return 'Гласове в района: +' + Math.round((R.GOTV + R.GOTV_ORG * (S.parties.me.org[t] || 0)) * eff(S, 'act.gotv', { region: t })) + '%'; },
-  run: function (S, t) { var o = {}; o[t] = (R.GOTV + R.GOTV_ORG * (S.parties.me.org[t] || 0)) * eff(S, 'act.gotv', { region: t }); return { text: 'Мобилизация: ' + G.region(t).name + '.', fx: { gotv: o, xp: 2 }, tone: 'up' }; } });
+  run: function (S, t) { var o = {}; o[t] = (R.GOTV + R.GOTV_ORG * (S.parties.me.org[t] || 0)) * eff(S, 'act.gotv', { region: t }); return { text: 'Извеждане на вота: ' + G.region(t).name + '.', fx: { gotv: o, xp: 2 }, tone: 'up' }; } });
 /* Умора от срещи: S.m.meets = {група: брой}. Втора среща поред дава две трети, после все по-малко; забравя се с 30% на седмица */
 E.meetK = function (S, g) { var m = S.m.meets || {}, all = 0; for (var k in m) all += m[k]; return 1 / (1 + .5 * (m[g] || 0) + .1 * (all - (m[g] || 0))); };
 G.on('weekEnd', function (S) { var m = S.m.meets; for (var k in m || {}) { m[k] = Math.round(m[k] * 70) / 100; if (m[k] < .1) delete m[k]; } }, 900);
-function meetNote(S, t) { var k = Math.round(100 * E.meetK(S, t)); return k > 95 ? '' : (S.m.meets || {})[t] > .4 ? 'Скоро сте се виждали: ефектът е ' + k + '% от пълния. Възстановява се за няколко седмици.' : 'Много срещи напоследък: ефектът е ' + k + '% от пълния.'; }
+function meetNote(S, t) { var k = Math.round(100 * E.meetK(S, t)); return k > 95 ? '' : (S.m.meets || {})[t] > .4 ? 'Наскоро сте се виждали, затова ефектът е само ' + k + '% от обичайния. Възстановява се за няколко седмици.' : 'Много срещи напоследък: ефектът е ' + k + '% от пълния.'; }
 A({ id: 'meet', name: 'Среща с група', cat: 'field', icon: 'users-round', target: 'group', desc: 'Затворена среща с представители на една група в цялата страна. Честите срещи губят сила.',
   cost: { ap: 1, energy: 8, money: 1500 }, perWeek: 2,
   preview: function (S, t) { var o = {}; o[t] = 1.5 * E.meetK(S, t) * eff(S, 'act.meet', { group: t }); return { groups: o, note: meetNote(S, t) }; },
@@ -227,11 +228,11 @@ A({ id: 'meet', name: 'Среща с група', cat: 'field', icon: 'users-rou
 /* всяка скорошна вечер сваля следващата с 12%, а седмица почивка връща едно ниво */
 function fundTired(S) { var z = G.m(S, 'fund', { w: 0, n: 0 }); return S.week < z.w ? 0 : Math.max(0, z.n - (S.week - z.w)); }
 function fundBase(S, done) { return (7000 + 260 * S.parties.me.trust) * E.diff(S).money * Math.pow(.88, fundTired(S)) * G.clamp(1 - (S.money - 60000) / 350000, .3, 1) * ((S.used.fund || 0) > (done ? 1 : 0) ? .6 : 1) * eff(S, 'act.fund'); }
-A({ id: 'fund', name: 'Вечер за дарители', cat: 'money', icon: 'hand-coins', target: 'none', desc: 'Законни дарения от граждани, вписани в регистъра. Колкото повече ти вярват, толкова повече дават. Честите вечери носят по-малко, а пълната каса не трогва никого.',
+A({ id: 'fund', name: 'Вечер за дарители', cat: 'money', icon: 'hand-coins', target: 'none', desc: 'Законни дарения от граждани, вписани в регистъра. Колкото повече ти вярват, толкова повече дават. Честите вечери носят по-малко, а при пълна каса хората дават по-малко.',
   cost: { ap: 1, energy: 8 }, perWeek: 2, info: function (S) { var b = fundBase(S); return 'Очаквани дарения: ' + G.eur(Math.round(b * .75 / 500) * 500) + ' – ' + G.eur(Math.round(b * 1.3 / 500) * 500) + '.'; },
   run: function (S) { var n = Math.round(fundBase(S, 1) * G.range(S, .75, 1.3)), z = G.m(S, 'fund', { w: 0, n: 0 }); z.n = fundTired(S) + 1; z.w = S.week; return { text: 'Дарителска вечер: ' + G.eur(n) + '.', fx: { money: n, groups: { business: .3 }, xp: 2 }, tone: 'up' }; } });
 A({ id: 'rest', name: 'Почивен ден', cat: 'party', icon: 'battery-charging', target: 'none', desc: 'Лидерът спи, чете и си спомня защо е започнал.', cost: { ap: 1 }, perWeek: 2,
   run: function () { return { text: 'Почивен ден за лидера.', fx: { energy: 26 } }; } });
 A({ id: 'team', name: 'Събрание на партията', cat: 'party', icon: 'messages-square', target: 'none', desc: 'Изслушваш хората си. Вдига единството и ентусиазма.', cost: { ap: 1, energy: 6 }, perWeek: 1,
-  run: function (S) { return { text: 'Партийно събрание с открит микрофон.', fx: { unity: 7, ent: 4, xp: 2 } }; } });
+  run: function (S) { return { text: 'Събрание на партията: изслуша хората си.', fx: { unity: 7, ent: 4, xp: 2 } }; } });
 })();
