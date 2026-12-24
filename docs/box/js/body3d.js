@@ -45,15 +45,15 @@ function skin(G,pw=6){const P=G.attributes.position,n=P.count,si=new Uint16Array
     o.forEach((e,k)=>{si[i*4+k]=e[1];sw[i*4+k]=e[0]/s})}
   G.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));G.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));return G}
 const along=(a,b,t,z)=>[mix(a.x,b.x,t),mix(a.y,b.y,t),mix(a.z,b.z,t)+z];
-function bodyGeo({m,f:q}){ // m = мускулатура, f = корем и пълнота
-  const l=[E([0,1.3,0],[.15+m+q*.5,.19,.105+m+q*.6]),E([0,1.39,.005],[.165+m,.085,.095+q*.3]),E([0,1.11,q*.45],[.122+m+q,.15+q*.3,.09+m+q]),E([0,.95,-.005],[.148+m*.5+q*.6,.11,.105+q*.5]),C([0,1.42,-.012],[0,1.6,.008],.054+m*.75+q*.2),
-  ...mir([E([.078,1.355,.062],[.078,.055,.042+m]),E([.115,1.29,-.03],[.06+m,.13,.066]),E([.075,.92,-.055],[.08+q*.4,.085,.08+q*.4]),C([.02,1.5,-.02],[.15,1.45,-.008],.04+m*.5),E([.188,1.42,0],[.062+m,.066+m,.063+m]),
+function bodyGeo({m,f:q,g=0}){ // m = мускулатура, f = корем и пълнота
+  const l=[E([0,1.3,0],[.15+m+q*.5,.19,.105+m+q*.6]),E([0,1.39,.005],[.165+m,.085,.095+q*.3]),E([0,1.11,q*.45],[.122+m+q-.013*g,.15+q*.3,.09+m+q-.004*g]),E([0,.95,-.005],[.148+m*.5+q*.6+.01*g,.11,.105+q*.5]),C([0,1.42,-.012],[0,1.6,.008],.054+m*.75+q*.2-.006*g),...(g?mir([E([.07,1.322,.07+q*.4],[.064,.062,.054])]):[]),
+  ...mir([E([.078,1.355,.062],[.078,.055,.042+m]),E([.115,1.29,-.03],[.06+m,.13,.066]),E([.075,.92,-.055],[.08+q*.4,.085,.08+q*.4]),C([.02,1.5,-.02],[.15,1.45,-.008],.04+m*.5-.007*g),E([.188,1.42,0],[.062+m-.005*g,.066+m-.004*g,.063+m-.005*g]),
   C(ar(SH),ar(EL),.046+m*.8+q*.3,.037+m*.4),C(along(SH,EL,.35,.014),along(SH,EL,.72,.014),.04+m,.036+m),C(along(SH,EL,.25,-.016),along(SH,EL,.7,-.014),.04+m,.034+m),
   C(ar(EL),ar(WR),.038+m*.5,.028),C(along(EL,WR,.12,0),along(EL,WR,.45,0),.044+m,.034),
   C(ar(HP),ar(KN),.086+m*.6+q*.4,.05+m*.4),C([.105,.84,.025],[.11,.58,.028],.062+m,.046),E([.1,.5,.02],[.046+m*.3,.05,.046+m*.3]),C(ar(KN),ar(AN),.046+m*.4,.037+m*.2),C([.103,.42,-.022],[.105,.27,-.018],.05+m*.7,.036+m*.2),
   C([.105,.2,-.01],[.105,.08,-.012],.05,.05),C([.105,.05,-.045],[.112,.04,.14],.046,.043),C([.105,.1,.0],[.111,.055,.1],.045,.035)])];
   const f=uni(l,.045);return skin(mesh((x,y,z)=>Math.max(f(x,y,z),-y+.002),[-.67,-.03,-.24],[.67,1.62,.28],.0165))}
-function shortsGeo({m,f:q}){const w=m*.4+q*.85,l=[E([0,.97,q*.25],[.168+w,.13,.127+w]),C([0,.99,0],[0,1.06,0],.0,.0),...mir([C([.09,.93,-.004],[.128+w*.3,.55,.006],.118+w*.5,.128+w*.4)])],f=uni(l,.05);
+function shortsGeo({m,f:q,g=0}){const w=m*.4+q*.85+.008*g,l=[E([0,.97,q*.25],[.168+w,.13,.127+w]),C([0,.99,0],[0,1.06,0],.0,.0),...mir([C([.09,.93,-.004],[.128+w*.3,.55,.006],.118+w*.5,.128+w*.4)])],f=uni(l,.05);
   return skin(mesh((x,y,z)=>Math.max(f(x,y,z),.6-y,y-1.055,-(Math.abs(x)-.012)-(y>.8?1:0)),[-.36,.56,-.23],[.36,1.09,.25],.015),4)}
 const headP=[E([0,.118,-.008],[.077,.1,.094]),E([0,.075,.025],[.061,.085,.066]),E([0,.026,.036],[.05,.038,.05]),E([0,.004,.068],[.022,.017,.02]),C([0,-.08,-.005],[0,.03,-.005],.05,.052),
  C([0,.092,.09],[0,.058,.107],.0075,.0098),...mir([E([.0095,.053,.099],[.0075,.006,.008]),C([.012,.107,.087],[.044,.108,.073],.0095,.008),E([.041,.062,.064],[.021,.018,.02]),E([.076,.08,-.005],[.012,.03,.018])]),E([0,.0335,.0875],[.021,.0055,.0085]),E([0,.0245,.0855],[.018,.0058,.0085])];
@@ -100,8 +100,8 @@ const refBody=`c=cK;roughnessFactor=.5;float t=dot(vec2(ax-.18,p.y-1.43),vec2(.7
  float vv=(1.-e_(.012+(p.y-1.15)*.16,ax))*step(0.,p.z)*step(1.15,p.y)*step(.4,uL)*sl;c=mix(c,vec3(.85),vv);c=mix(c,cF,vv*(1.-e_(.016,ax)));
  roughnessFactor=mix(.5,.85,sl);c=mix(c,cH,(1.-e_(1.0,p.y))*(1.-ar*step(1.,p.y)));c=mix(c,vec3(.05),(1.-e_(1.03,p.y))*e_(1.,p.y)*(1.-e_(.2,ax)));c=mix(c,vec3(.01),1.-e_(.09,p.y));`;
 const faceC=`c=cK;roughnessFactor=.48;float ch=exp(-dot(vec2(ax-.043,p.y-.055),vec2(ax-.043,p.y-.055))*1800.)*step(0.,p.z);c=mix(c,c*vec3(1.12,.74,.7),ch*(.5+uS*.45));
- float by=.1085+.02*(ax-.012)-abs(ax-.034)*abs(ax-.034)*9.;float bw=.0042*(1.-smoothstep(.02,.05,ax)*.5);float br=(1.-smoothstep(bw*.7,bw,abs(p.y-by)))*step(.0125,ax)*step(ax,.05)*step(.05,p.z);c=mix(c,cH,br*.9);
- vec2 lp=vec2(p.x/.0225,(p.y-.0285-ax*ax*9.)/(.0095+uM*.006));float li=(1.-smoothstep(.75,1.,dot(lp,lp)))*step(.07,p.z);c=mix(c,c*vec3(.86,.5,.48),li);float ml=1.-smoothstep(.0008,.002,abs(p.y-.0285-ax*ax*14.));c=mix(c,c*.35,ml*step(ax,.0215)*step(.07,p.z));
+ float by=.1085+.02*(ax-.012)-abs(ax-.034)*abs(ax-.034)*9.;float bw=.0042*(1.-smoothstep(.02,.05,ax)*.5);bw*=1.-.38*uF;float br=(1.-smoothstep(bw*.7,bw,abs(p.y-by)))*step(.0125,ax)*step(ax,.05)*step(.05,p.z);c=mix(c,cH,br*.9);
+ vec2 lp=vec2(p.x/.0225,(p.y-.0285-ax*ax*9.)/(.0095+uM*.006));float li=(1.-smoothstep(.75,1.,dot(lp,lp)))*step(.07,p.z);c=mix(c,c*mix(vec3(.86,.5,.48),vec3(.85,.36,.36),uF),li);float ml=1.-smoothstep(.0008,.002,abs(p.y-.0285-ax*ax*14.));c=mix(c,c*.35,ml*step(ax,.0215)*step(.07,p.z));
  vec2 mo=vec2(p.x/.017,(p.y-.0275)/(.0005+uM*.009));float mk=(1.-smoothstep(.8,1.,dot(mo,mo)))*step(.07,p.z)*step(.05,uM);c=mix(c,vec3(.05,.012,.012),mk);
  wet(p,1.);`;
 const gloveC=`c=cS;float cu=1.-e_(.008,p.z);c=mix(c,vec3(.88),cu);c=mix(c,cS,(1.-e_(-.018,p.z))*e_(-.034,p.z));roughnessFactor=mix(.3,.6,cu);`;
@@ -125,16 +125,17 @@ const qy=a=>Q().setFromAxisAngle(UP,a),qx=a=>Q().setFromAxisAngle(V(1,0,0),a),qz
 
 // категории: размер, мускули, пълнота, ширина на раменете и таза
 const WC=[{id:'light',name:'Лека',size:.95,m:-.009,f:0,sw:.166,hw:.09,sp:1.14,dm:.85,hp:.92,neck:.95},{id:'mid',name:'Средна',size:1.01,m:.006,f:0,sw:.187,hw:.097,sp:1,dm:1,hp:1,neck:1},{id:'heavy',name:'Свръхтежка',size:1.09,m:.026,f:.05,sw:.224,hw:.118,sp:.8,dm:1.25,hp:1.15,neck:1.12}];
+const wcOf=(i,g)=>{const w=WC[i];return g?{...w,size:w.size*.955,m:w.m-.005,sw:w.sw*.9,hw:w.hw*1.05,g:1}:w};
 class Body{
-  constructor(scene,k){this.k=k;const w=this.w=WC[k.wc??1];this.s=(k.size||1)*(k.ref?1:w.size);this.sw=k.ref?.186:w.sw;this.hw=k.ref?.096:w.hw;const g=this.g=new THREE.Group();scene.add(g);
+  constructor(scene,k){this.k=k;const w=this.w=wcOf(k.wc??1,k.fem);this.s=(k.size||1)*(k.ref?1:w.size);this.sw=k.ref?.186:w.sw;this.hw=k.ref?.096:w.hw;const g=this.g=new THREE.Group();scene.add(g);
     this.bones=BP.map(p=>{const b=new THREE.Bone();b.position.copy(p);g.add(b);return b});g.updateMatrixWorld(true);
-    const u=this.u={uS:{value:0},uW:{value:0},uM:{value:0},cK:col(k.skin),cH:col(k.hair),cT:col(k.trim||'#fff'),cF:col(k.boots||k.main||'#000'),cShirt:col(k.shirt||k.main),cShort:col(k.short||k.main),cGlove:col(k.glove||k.main),cHelm:col(k.helm||k.main),uB:{value:k.ref?0:w.m+w.f*.6},uL:{value:k.suit?.5:.17}};if(k.suit){u.cH={value:new THREE.Color(k.main).multiplyScalar(.8)}}else if(k.ref)u.cH=col('#101319');
+    const u=this.u={uS:{value:0},uW:{value:0},uM:{value:0},uF:{value:k.fem?1:0},cK:col(k.skin),cH:col(k.hair),cT:col(k.trim||'#fff'),cF:col(k.boots||k.main||'#000'),cShirt:col(k.shirt||k.main),cShort:col(k.short||k.main),cGlove:col(k.glove||k.main),cHelm:col(k.helm||k.main),uB:{value:k.ref?0:w.m+w.f*.6},uL:{value:k.suit?.5:.17}};if(k.suit){u.cH={value:new THREE.Color(k.main).multiplyScalar(.8)}}else if(k.ref)u.cH=col('#101319');
     const U=(c,o={})=>({uS:u.uS,uW:u.uW,uM:u.uM,cK:u.cK,cT:u.cT,...(c?{cS:c}:{}),...o});
     const sk=new THREE.Skeleton(this.bones),add=(G,M)=>{const m=new THREE.SkinnedMesh(G,M);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;g.add(m);m.bind(sk,new THREE.Matrix4());return m};
-    const wc=k.ref?1:(k.wc??1);add(lazy('b'+wc,()=>bodyGeo(WC[wc])),mat(k.ref?refBody:boxerBody,.5,{},U(u.cShirt,{cF:u.cF,uB:u.uB,uL:u.uL,cH:u.cH})));
-    if(!k.ref)add(lazy('s'+wc,()=>shortsGeo(WC[wc])),mat(`c=cS*(.9+.1*sin(ax*70.+p.y*9.));c=mix(c,cT,max(e_(1.005,p.y),(1.-e_(.625,p.y))));c=mix(c,cT,e_(.168+uB*.5,ax)*step(p.y,1.)*(1.-e_(.022,abs(p.z))));c*=mix(.35,1.,e_(.603,p.y));c*=1.-.25*uS*smoothstep(.8,1.,p.y);`,.5,{},U(u.cShort,{uB:u.uB})));
+    const wc=k.ref?1:(k.wc??1);const kf=wc+(k.fem?'f':'');add(lazy('b'+kf,()=>bodyGeo(w)),mat(k.ref?refBody:boxerBody,.5,{},U(u.cShirt,{cF:u.cF,uB:u.uB,uL:u.uL,cH:u.cH})));
+    if(!k.ref)add(lazy('s'+kf,()=>shortsGeo(w)),mat(`c=cS*(.9+.1*sin(ax*70.+p.y*9.));c=mix(c,cT,max(e_(1.005,p.y),(1.-e_(.625,p.y))));c=mix(c,cT,e_(.168+uB*.5,ax)*step(p.y,1.)*(1.-e_(.022,abs(p.z))));c*=mix(.35,1.,e_(.603,p.y));c*=1.-.25*uS*smoothstep(.8,1.,p.y);`,.5,{},U(u.cShort,{uB:u.uB})));
     const rigid=(G,M,par)=>{const m=new THREE.Mesh(G,M);m.castShadow=m.receiveShadow=true;par.add(m);return m};
-    this.head=new THREE.Group();g.add(this.head);const hairC=k.ref?col(k.hair):u.cH;rigid(lazy('h',headGeo),mat(faceC,.5,{userData:{jaw:1}},U(null,{cH:hairC})),this.head);
+    this.head=new THREE.Group();g.add(this.head);const hairC=k.ref?col(k.hair):u.cH;rigid(lazy('h',headGeo),mat(faceC,.5,{userData:{jaw:1}},U(null,{cH:hairC,uF:u.uF})),this.head);
     const lid=new THREE.MeshPhysicalMaterial({color:new THREE.Color(k.skin).multiplyScalar(.82),roughness:.5});this.lids=[];
     for(const s of[1,-1]){const e=rigid(lazy('eye',()=>new THREE.SphereGeometry(.0142,24,16)),new THREE.MeshPhysicalMaterial({map:eyeTex(),roughness:.12,clearcoat:1}),this.head);e.position.set(s*.0305,.0855,.0775);e.castShadow=false;
       const l=rigid(lazy('lid',()=>new THREE.SphereGeometry(.0153,20,10,0,Math.PI*2,0,Math.PI*.5)),lid,this.head);l.position.copy(e.position);l.castShadow=false;this.lids.push(l);

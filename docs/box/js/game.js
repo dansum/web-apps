@@ -1,15 +1,15 @@
 // ===== Играта =====
 const $=i=>document.getElementById(i);
 const OPP=[
- {id:'bobi',name:'Боби Облака',info:'Спокоен. За първи мач.',lvl:'Лесно',main:'#1f62d6',trim:'#f4f6fb',skin:'#e2ac8a',hair:'#5a3a22',size:.97,hp:80,ag:.8,re:.12,tele:2.1,dm:.5,sp:.75},
- {id:'viki',name:'Вики Вихъра',info:'Бърза. Избягва удари.',lvl:'Средно',main:'#1597a8',trim:'#ffffff',skin:'#d39a74',hair:'#2a1710',size:.96,tail:1,lash:1,hp:95,ag:1.25,re:.36,tele:1.45,dm:.55,sp:1.1},
- {id:'krasi',name:'Краси Скалата',info:'Силен. Чака грешката ти.',lvl:'Трудно',main:'#14203f',trim:'#8fb6ff',skin:'#b77f5b',hair:'#120c0a',size:1.05,bulk:.009,hp:120,ag:1.5,re:.55,tele:1.1,dm:.8,sp:1}];
+ {id:'bobi',name:'Боби Облака',info:['Спокоен. За първи мач.','Спокойна. За първи мач.'],lvl:'Лесно',main:'#1f62d6',trim:'#f4f6fb',skin:'#e2ac8a',hair:'#5a3a22',size:.97,hp:80,ag:.8,re:.12,tele:2.1,dm:.5,sp:.75},
+ {id:'viki',name:'Вики Вихъра',info:['Бърз. Избягва удари.','Бърза. Избягва удари.'],lvl:'Средно',main:'#1597a8',trim:'#ffffff',skin:'#d39a74',hair:'#2a1710',size:.96,hp:95,ag:1.25,re:.36,tele:1.45,dm:.55,sp:1.1},
+ {id:'krasi',name:'Краси Скалата',info:['Силен. Чака грешката ти.','Силна. Чака грешката ти.'],lvl:'Трудно',main:'#14203f',trim:'#8fb6ff',skin:'#b77f5b',hair:'#120c0a',size:1.05,bulk:.009,hp:120,ag:1.5,re:.55,tele:1.1,dm:.8,sp:1}];
 const ME={name:'Ти',main:'#d3202e',trim:'#ffffff',skin:'#dba280',hair:'#3a2415',size:1};
 const REF={ref:1,skin:'#d9a583',hair:'#3b3431',size:1.03};
 // удар: h ръка (0 лява,1 дясна), w замах, e изстрелване, r връщане, d щета, s умора, g обхват
 const PU={jab:{h:0,w:.05,e:.1,r:.17,d:4,s:5,g:1.36,k:'s'},cross:{h:1,w:.08,e:.12,r:.24,d:8,s:9,g:1.36,k:'s'},hookL:{h:0,w:.12,e:.13,r:.24,d:8,s:9,g:1.12,k:'h'},hookR:{h:1,w:.13,e:.14,r:.26,d:9,s:10,g:1.12,k:'h'},upper:{h:1,w:.15,e:.13,r:.28,d:11,s:13,g:1.04,k:'u'}};
 const CPU_COL={};
-const RING=2.72;let scene,cam,ren,clockT=0,F=[],ref,man,belt,G={mode:'load',two:false,opp:0,slow:0,wc:1,ti:0},drops=[],dropM,shake=0;
+const RING=2.72;let scene,cam,ren,clockT=0,F=[],ref,man,belt,medal,G={g:0,prize:'belt',mode:'load',two:false,opp:0,slow:0,wc:1,ti:0},drops=[],dropM,shake=0;
 
 class Fighter{
   constructor(i,look){this.i=i;this.look=look;this.b=new Body(scene,look);this.w=this.b.w;this.sw=0;this.sh=0;this.hop=0;this.pos=V(0,0,0);this.vel=V(0,0,0);this.yaw=0;this.ph=Math.random()*6;this.feet=[0,1].map(()=>({x:0,z:0,yaw:0,t:1}));this.reset(true)}
@@ -219,11 +219,14 @@ function refStep(dt){const A=F[0],B=F[1],a=A.pos,b=B.pos,mid=a.clone().add(b).mu
   for(const f of F){const d=ref.pos.clone().sub(f.pos);d.y=0;const l=d.length()||1,mn=M==='talk'||M==='end'?.5:.8;if(l<mn){ref.pos.addScaledVector(d.divideScalar(l),(mn-l)*Math.min(1,dt*8))}}
   ref.walk(dt,T,look,mx);ref.draw(dt,g,o);manStep(dt)}
 // колан за победителя
-function manStep(dt){const W=G.win,on=G.mode==='end'&&W&&!G.draw&&G.et>.5;man.b.g.visible=on;belt.g.visible=on;if(!on){G.mi=0;return}
-  const f=V(Math.sin(W.yaw),0,Math.cos(W.yaw)),sd=V(f.z,0,-f.x),et=G.et-.5;if(!G.mi){G.mi=1;G.fx=0;G.away=0;const p=W.pos.clone().addScaledVector(sd,2.1).addScaledVector(f,1.5);man.place(cl(p.x,-2.8,2.8),cl(p.z,-2.8,2.8),W.yaw+Math.PI);belt.draw()}
-  const near=W.pos.clone().addScaledVector(f,.5*W.b.s+W.w.f*2).addScaledVector(sd,.12),done=G.fx>=1;if(done)G.away+=dt;const T=done&&G.away>.25?W.pos.clone().addScaledVector(sd,.72).addScaledVector(f,-.2):near;T.x=cl(T.x,-2.85,2.85);T.z=cl(T.z,-2.85,2.85);
+function manStep(dt){const W=G.win,on=G.mode==='end'&&W&&!G.draw&&G.et>.5&&!!G.prize,md=G.prize==='medal';man.b.g.visible=on;belt.g.visible=on&&!md;medal.g.visible=on&&md;if(!on){G.mi=0;return}
+  const f=V(Math.sin(W.yaw),0,Math.cos(W.yaw)),sd=V(f.z,0,-f.x),et=G.et-.5;if(!G.mi){G.mi=1;G.fx=0;G.away=0;const p=W.pos.clone().addScaledVector(sd,2.1).addScaledVector(f,1.5);man.place(cl(p.x,-2.8,2.8),cl(p.z,-2.8,2.8),W.yaw+Math.PI);belt.draw(G.tour&&G.tour.kind==='obr'?'ОБРАЗОВАНИЕ БЕЗ РАНИЦИ':'')}
+  const near=W.pos.clone().addScaledVector(f,.5*W.b.s+W.w.f*2).addScaledVector(sd,.12),done=G.fx>=1;if(done)G.away+=dt;const T=done&&G.away>.25?W.pos.clone().addScaledVector(sd,.66).addScaledVector(f,-.2):near;T.x=cl(T.x,-2.85,2.85);T.z=cl(T.z,-2.85,2.85);
   man.walk(dt,T,done&&G.away>.25&&man.pos.distanceTo(T)<.4?cam.position:W.pos,2);if(man.pos.distanceTo(near)<.16&&!done)G.fx=Math.min(1,G.fx+dt/1.1);
   const s=W.b.s,rx=(.18+W.w.m*.6+W.w.f*.85)*s,rz=(.143+W.w.m*.6+W.w.f*.95)*s,q=W.b.qP,wp=V(0,.075,W.w.f*.25).multiplyScalar(s).applyQuaternion(q).add(W.b.P),e=sst(G.fx),mb=man.b,H=mb.H||man.pos,cp0=V(0,-.1,.4).applyQuaternion(qy(man.yaw)).add(H),mq=qy(man.yaw);
+  if(md){const S=W.b,up=sst(G.fx*1.25),arc=Math.sin(Math.min(1,G.fx*1.25)*Math.PI)*.34,o=cp0.clone().add(V(0,-.24,.02).applyQuaternion(mq)),M=medal.g;M.scale.setScalar(S.s*(1+W.w.m*2+W.w.f*3));M.position.copy(o).lerp(S.H,up);M.position.y+=arc;M.quaternion.copy(mq).slerp(S.qC,up);M.updateMatrixWorld(true);
+    const sw=i=>{const a=V(-.105,.235,.01).applyMatrix4(M.matrixWorld),b=V(.105,.235,.01).applyMatrix4(M.matrixWorld),r=V(1,0,0).applyQuaternion(mq),l=a.clone().sub(b).dot(r)>0?a:b,n=l===a?b:a;return i?n:l};
+    man.draw(dt,null,{lf:.06+arc*.3,cr:.02,world:done&&G.away>.15?null:[sw(0),sw(1)]});if(done&&!G.bz){G.bz=1;W.pose='win';cheer(1);crowdU.e.value=1.1}return}
   belt.shape(e,rx,rz);belt.g.position.copy(cp0).lerp(wp,sst(G.fx*1.6));belt.g.quaternion.copy(mq).slerp(q,sst(G.fx*1.6));
   const hw=i=>{const sg=i?-1:1,c=cp0.clone().add(V(sg*.27,-.045,-.03).applyQuaternion(mq)),w=wp.clone().add(V(sg*(rx+.02),0,rz*.2*(1-e)-rz*.3*e).applyQuaternion(q).multiply(V(1,1,1)));const x=V(-sg*(rx+.03),0,rz*.5-rz*e).applyQuaternion(q).add(wp);return c.lerp(x,sst(G.fx*1.6))};
   man.draw(dt,null,{lf:.06+Math.sin(G.fx*Math.PI)*.25,cr:.02+Math.sin(G.fx*Math.PI)*.12,world:done&&G.away>.15?null:[hw(0),hw(1)],up:done?null:[V(.3,1,.2),V(-.3,1,.2)]});if(done&&!G.bz){G.bz=1;cheer(1);crowdU.e.value=1.1}}
@@ -232,9 +235,12 @@ function partStep(dt){const o=dO.m||(dO.m=new THREE.Object3D());drops.forEach((q
     if(q.l>0){const v=q.v.length();o.position.copy(q.p);o.quaternion.setFromUnitVectors(UP,q.v.clone().divideScalar(v||1));o.scale.set(q.s,q.s*(1+v*.55),q.s)}else{o.position.set(0,-9,0);o.scale.setScalar(.001)}o.updateMatrix();dropM.setMatrixAt(i,o.matrix)});dropM.instanceMatrix.needsUpdate=true}
 
 // ===== Ход на мача =====
-const NEWF=(i,l)=>new Fighter(i,{...l,wc:G.wc});
-function newOpp(i){G.opp=i;if(F[1])F[1].b.dispose();const f=NEWF(1,OPP[i]);F[1]=f;F[0].foe=f;f.foe=F[0];f.cpu=true;paintAll();if(G.mode==='menu')stageMenu();ops()}
-function setWeight(i){if(i===G.wc&&F[1])return;G.wc=i;save('boksW',i);if(F[0])F[0].b.dispose();F[0]=NEWF(0,ME);newOpp(G.opp)}
+const NEWF=(i,l)=>new Fighter(i,{...l,wc:G.wc,fem:G.g,tail:G.g,lash:G.g});
+function setFoe(look){G.foe=look;if(F[1])F[1].b.dispose();const f=NEWF(1,look);F[1]=f;F[0].foe=f;f.foe=F[0];f.cpu=true;paintAll()}
+function rebuild(){if(F[0])F[0].b.dispose();F[0]=NEWF(0,ME)}
+function newOpp(i){G.opp=i;setFoe(OPP[i]);if(G.mode==='menu')stageMenu();ops()}
+function setWeight(i){if(i===G.wc&&F[1])return;G.wc=i;save('boksW',i);rebuild();newOpp(G.opp)}
+function setSex(g){if(g===G.g&&F[1])return;G.g=g;save('boksG',g);rebuild();newOpp(G.opp)}
 const save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){}},load=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch(e){return d}};
 // ---- екип: цветове ----
 const COLS=[['#d3202e','червено'],['#1f62d6','синьо'],['#14203f','тъмносиньо'],['#f1f3f8','бяло'],['#17181c','черно'],['#1d8f4e','зелено'],['#f2c418','жълто'],['#FA961E','оранжево'],['#7a3fb0','лилаво'],['#e8579a','розово'],['#1597a8','тюркоаз'],['#c9a24a','златно']],PARTS=[['helm','Каска'],['shirt','Фланелка'],['short','Гащи'],['glove','Ръкавици']];
@@ -242,11 +248,12 @@ let gear=load('boksGear',{0:{},1:{}});
 function paintAll(two=G.two&&G.mode!=='menu'||G.scr==='gear'&&G.ti===1){for(const i of[0,1]){const f=F[i];if(!f)continue;const m=f.look.main;f.b.paint({helm:m,shirt:m,short:m,glove:m,...(i===0||two?gear[i]:{})})}}
 function gearUI(){vis();$('gr').innerHTML=PARTS.map(([p,n])=>`<div class="gl"><span>${L_(n)}</span><div role="group" aria-label="${L_(n)}">${COLS.map(([c,l])=>`<button class="sw" data-p="${p}" data-c="${c}" style="background:${c}" aria-label="${L_(n)}, ${L_(l)}" title="${L_(l)}" aria-pressed="${(gear[G.ti][p]||F[G.ti].look.main)===c}"></button>`).join('')}</div></div>`).join('');
   $('gr').querySelectorAll('button').forEach(b=>b.onclick=()=>{gear[G.ti][b.dataset.p]=b.dataset.c;save('boksGear',gear);const k=btns().indexOf(b);paintAll();gearUI();fi=k;mark(false)});$('g0b').setAttribute('aria-pressed',G.ti===0);$('g1b').setAttribute('aria-pressed',G.ti===1)}
-function weights(){$('wts').innerHTML=WC.map((w,i)=>`<button data-w="${i}" aria-pressed="${i===G.wc}">${L_(w.name)}</button>`).join('');$('wts').querySelectorAll('button').forEach(b=>b.onclick=()=>{setWeight(+b.dataset.w);weights();fi=OPP.length+ +b.dataset.w;mark(false)})}
+function weights(){$('wts').innerHTML=WC.map((w,i)=>`<button data-w="${i}" aria-pressed="${i===G.wc}">${L_(w.name)}</button>`).join('');$('wts').querySelectorAll('button').forEach(b=>b.onclick=()=>{setWeight(+b.dataset.w);weights();fi=btns().indexOf($('wts').children[G.wc]);mark(false)});$('gnd').innerHTML=['Мъже','Жени'].map((n,i)=>`<button data-g="${i}" aria-pressed="${i===G.g}">${L_(n)}</button>`).join('');$('gnd').querySelectorAll('button').forEach(b=>b.onclick=()=>{setSex(+b.dataset.g);weights();fi=btns().indexOf($('gnd').children[G.g]);mark(false)})}
+function setName(i,t,flag){const e=$('n'+i);e.textContent=t;if(flag){const s=document.createElement('i');s.className='flg';s.innerHTML=FLAG(flag);i?e.append(s):e.prepend(s)}}
 function stats(v){G.st=v;save('boksSt',v);document.body.classList.toggle('nost',!v);$('bst').setAttribute('aria-pressed',v)}
 function stageMenu(){F[0].reset(true);F[1].reset(true);F[0].pose=F[1].pose='';F[0].place(-.56,.08,Math.PI/2);F[1].place(.56,-.08,-Math.PI/2);ref.place(0,-1.7,0)}
 function start(two){dbg('старт: '+(two?'двама':'срещу компютъра')+', джойпади '+pads.length+', активни '+pads.filter(p=>p.act).length);G.startT=performance.now();audio();G.two=two;G.round=1;G.shown=false;G.mode='talk';F[0].cpu=false;F[1].cpu=!two;const ac=pads.filter(p=>p.act);F[0].src=ac[0]?ac[0].p.index:'kb';F[1].src=two?(ac[1]?ac[1].p.index:'kb'):'cpu';F[1].kbd=F[1].src==='kb';
-  for(const f of F){f.reset(true);f.pose='';f.down=0}if(two)F[1].hp=F[1].max=F[1].ghost=F[0].max;G.counted=1;paintAll();$('n0').textContent=L_(two?'Червен':'Ти');$('n1').textContent=L_(two?'Син':OPP[G.opp].name);
+  for(const f of F){f.reset(true);f.pose='';f.down=0}if(two)F[1].hp=F[1].max=F[1].ghost=F[0].max;G.counted=1;paintAll();G.prize='belt';if(G.tour)tourStart();else{setName(0,L_(two?'Червен':'Ти'));setName(1,L_(two?'Син':OPP[G.opp].name));posters_()}
   // съдията говори в центъра на ринга
   F[0].place(-.6,0,Math.PI/2);F[1].place(.6,0,-Math.PI/2);ref.place(.1,-1.1,0);G.win=null;G.tt=0;G.tv=0;G.touch=false;G.t=60;$('rnd').textContent=`${L_('Рунд')} 1 ${L_('от')} 3`;say('');show('hud');hud();camera(0,true)}
 const TALK=['Искам чист двубой! Слушайте командите ми и се пазете през цялото време.','Докоснете ръкавиците. Успех!'];
@@ -260,38 +267,38 @@ function endRound(){bell(3);G.mode='rest';say('');const[a,b]=F;let A=10,B=10;con
   if(G.round>=3)return finish(null);const T=$('n0').textContent,U=$('n1').textContent;
   card(L_('Край на рунд')+' '+G.round,A>B?`${L_('Рундът е за:')} ${T}`:B>A?`${L_('Рундът е за:')} ${U}`:'Рундът е равен.',[['',T,U],['Точни удари',a.rd.l,b.rd.l],['Блокирани удари',a.rd.b,b.rd.b],['Точки от съдиите',sum(a),sum(b)]],[['Следващ рунд',()=>{for(const f of F)f.hp=Math.min(f.max,f.hp+f.max*.3);G.round++;round()}]])}
 const sum=f=>f.pts.reduce((x,y)=>x+y,0),tot=()=>{if(G.counted)return;G.counted=1;for(const f of F)for(const k of'tlb')f.tot[k]+=f.rd[k]};
-function finish(ko){const[a,b]=F;if(ko)tot();const w=ko||(sum(a)>sum(b)?a:sum(b)>sum(a)?b:null);G.draw=!w;G.win=w||a;G.mode='end';G.et=0;G.shown=false;hint('');$('mash').hidden=true;G.ko=!!ko;G.rw=0;G.bz=0;dbg('край: '+(w?'печели '+w.i:'равен'));
-  if(w){w.pose='win';w.p=null;const l=w.foe;say(w.i===0&&!G.two?'Победа!':L_('Победител:')+' '+$('n'+w.i).textContent);if(w.i===0&&!G.two){try{const s=JSON.parse(localStorage.boks||'[]');if(!s.includes(OPP[G.opp].id))localStorage.boks=JSON.stringify([...s,OPP[G.opp].id])}catch(e){}ops()}}else{a.pose=b.pose='win';say('Равен мач')}
+function finish(ko){const[a,b]=F;if(ko)tot();const w=ko||(sum(a)>sum(b)?a:sum(b)>sum(a)?b:G.tour?(b.tot.l>a.tot.l||b.tot.l===a.tot.l&&b.hp/b.max>a.hp/a.max?b:a):null);G.draw=!w;G.win=w||a;G.mode='end';G.et=0;G.shown=false;hint('');$('mash').hidden=true;G.ko=!!ko;G.rw=0;G.bz=0;dbg('край: '+(w?'печели '+w.i:'равен'));
+  if(w){w.pose='win';w.p=null;const l=w.foe;say(w.i===0&&!G.two?'Победа!':L_('Победител:')+' '+$('n'+w.i).textContent);if(w.i===0&&!G.two&&!G.tour){try{const s=JSON.parse(localStorage.boks||'[]');if(!s.includes(OPP[G.opp].id+G.g))localStorage.boks=JSON.stringify([...s,OPP[G.opp].id+G.g])}catch(e){}ops()}}else{a.pose=b.pose='win';say('Равен мач')}
   document.body.classList.add('fin');cheer(1);crowdU.e.value=1;const pc=f=>f.tot.t?Math.round(f.tot.l/f.tot.t*100)+'%':'0%',T=$('n0').textContent,U=$('n1').textContent;
-  G.card=[w?(w.i===0&&!G.two?'Ти спечели мача':L_('Печели')+' '+$('n'+w.i).textContent):'Равен мач',ko?'Съдията спря мача.':w&&w.i===1&&!G.two?'Добър опит. Дръж блока и отговаряй веднага след избягване.':'Решение на съдиите след три рунда.',[['',T,U],...(ko?[]:[['Точки от съдиите',sum(a),sum(b)]]),['Точни удари',a.tot.l,b.tot.l],['Точност',pc(a),pc(b)],['Свалил съперника',b.kds,a.kds]],[['Реванш',()=>start(G.two)],['Към менюто',menu]]]}
+  G.card=[w?(w.i===0&&!G.two?'Ти спечели мача':L_('Печели')+' '+$('n'+w.i).textContent):'Равен мач',ko?'Съдията спря мача.':w&&w.i===1&&!G.two?'Добър опит. Дръж блока и отговаряй веднага след избягване.':'Решение на съдиите след три рунда.',[['',T,U],...(ko?[]:[['Точки от съдиите',sum(a),sum(b)]]),['Точни удари',a.tot.l,b.tot.l],['Точност',pc(a),pc(b)],['Свалил съперника',b.kds,a.kds]],G.tour?[['Продължи',()=>showBracket()]]:[['Реванш',()=>start(G.two)],['Към менюто',menu]]];if(G.tour)tourEnd(w===a);if(G.prize==='medal'&&w)w.pose='lose'}
 function card(t,p,rows,acts){$('ct').textContent=L_(t);$('cp').textContent=L_(p);const T=$('cs');T.replaceChildren(...rows.map((r,i)=>{const R=document.createElement('tr');r.forEach(v=>{const c=document.createElement(i?'td':'th');c.textContent=L_(v);R.append(c)});return R}));T.hidden=!rows.length;
   $('ca').replaceChildren(...acts.map(([n,f],i)=>{const b=document.createElement('button');b.textContent=L_(n);if(!i)b.className='go';b.onclick=f;return b}));show('card')}
 function pause(){if(G.mode==='pause')return resume();if(!['fight','intro','count','talk'].includes(G.mode))return;G.pm=G.mode;G.mode='pause';hush();card('Пауза',G.np?'':'Натисни „Продължи“, когато си готов.',[],[['Продължи',resume],['Към менюто',menu]])}
 function resume(){G.mode=G.pm;show('hud')}
-function menu(){document.body.classList.remove('fin');G.mode='menu';$('pop').textContent='';say('');hint('');$('mash').hidden=true;sub('');hush();G.two=false;paintAll(false);stageMenu();show('menu')}
+function menu(){document.body.classList.remove('fin');G.mode='menu';$('pop').textContent='';say('');hint('');$('mash').hidden=true;sub('');hush();G.two=false;if(G.tour){G.tour=null;setFoe(OPP[G.opp])}G.foe=OPP[G.opp];paintAll(false);stageMenu();show('menu')}
 let fi=0;
-function show(s){for(const n of['menu','ctl','card','load','gear'])$(n).hidden=n!==s;$('lang').hidden=s!=='menu'&&s!=='ctl';$('bst').hidden=s!=='hud';$('hud').hidden=!(s==='hud'||s==='card');G.scr=s;vis();fi=s==='menu'?btns().indexOf($('bgo')):0;mark(false)}
+function show(s){for(const n of['menu','ctl','card','load','gear','tour','brk'])$(n).hidden=n!==s;$('lang').hidden=!['menu','ctl','tour','brk'].includes(s);$('bst').hidden=s!=='hud';$('hud').hidden=!(s==='hud'||s==='card');G.scr=s;vis();fi=s==='menu'?btns().indexOf($('bgo')):0;mark(false)}
 const btns=()=>[...document.querySelectorAll('#'+G.scr+' button'),...($('lang').hidden?[]:$('lang').children)];
 function mark(on=true){document.querySelectorAll('.f').forEach(e=>e.classList.remove('f'));if(on||G.np){const b=btns()[fi];if(b){b.classList.add('f');if(on)b.scrollIntoView({block:'nearest'})}}}
 function nav(){if(wiz){wizStep();return}if(G.scr==='hud')return;if(G.scr==='ctl'){if(pads.some(p=>p.e[9]))$('bback').click();return}for(const p of pads){const n=p.e.nav,L=btns();if(n&&L.length){fi=cl(fi+(n==='r'||n==='d'?1:-1),0,L.length-1);if(G.scr==='menu'&&fi<OPP.length)pick(fi);mark()}if(p.e[0]&&L[fi]){audio();L[fi].click();return}}}
 function pick(i){if(i!==G.opp)newOpp(i)}
-function ops(){let won=[];if(!F[1])return;try{won=JSON.parse(localStorage.boks||'[]')}catch(e){}$('ops').innerHTML=OPP.map((o,i)=>`<button aria-pressed="${i===G.opp}" data-i="${i}"><u style="background:${o.main};box-shadow:0 0 0 2px #fff8"></u><span><b>${L_(o.name)}</b><small>${L_(o.info)}</small></span><span>${L_(won.includes(o.id)?'Победен':o.lvl)}</span></button>`).join('');$('ops').querySelectorAll('button').forEach(b=>b.onclick=()=>{fi=+b.dataset.i;pick(fi);mark(false)});mark(false)}
+function ops(){let won=[];if(!F[1])return;try{won=JSON.parse(localStorage.boks||'[]')}catch(e){}$('ops').innerHTML=OPP.map((o,i)=>`<button aria-pressed="${i===G.opp}" data-i="${i}"><u style="background:${o.main};box-shadow:0 0 0 2px #fff8"></u><span><b>${L_(o.name)}</b><small>${L_(o.info[G.g])}</small></span><span>${L_(won.includes(o.id+G.g)||!G.g&&won.includes(o.id)?(G.g?'Победена':'Победен'):o.lvl)}</span></button>`).join('');$('ops').querySelectorAll('button').forEach(b=>b.onclick=()=>{fi=+b.dataset.i;pick(fi);mark(false)});mark(false)}
 function padUI(){const n=G.np,e=$('pst');e.className=n?'on':'';e.textContent=L_(n&&pads.some(needs)?'Джойпадът е свързан, но трябва настройка. Отвори „Управление“.':n?(G.na>1?'Два джойпада са готови':n>1?'Първият джойпад е готов. За двама: натисни бутон и на втория.':'Джойпадът е готов'):padErr?'Браузърът не дава достъп до джойпада тук. Играй с клавиатура или отвори играта в Chrome.':'Включи джойпада и натисни бутон. Става и с клавиатура.');mark(false)}
 const PADB=[[6,96,34,58,24,'L2'],[7,366,34,58,24,'R2'],[4,96,62,72,16,''],[5,352,62,72,16,'']],PADC=[[3,392,110,'Y'],[0,392,178,'A'],[2,358,144,'X'],[1,426,144,'B']];
 $('pb').innerHTML=PADB.map(([b,x,y,w,h,t])=>`<rect class="b" data-b="${b}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+18}">${t}</text>`).join('')+PADC.map(([b,x,y,t])=>`<circle class="b" data-b="${b}" cx="${x}" cy="${y}" r="17"/><text x="${x}" y="${y+6}">${t}</text>`).join('')+'<circle class="b" cx="136" cy="134" r="33"/><circle id="sl" cx="136" cy="134" r="20" fill="#fff"/><circle class="b" cx="318" cy="196" r="33"/><circle id="sr" cx="318" cy="196" r="20" fill="#fff"/><path class="b" d="M190 168h20v18h18v20h-18v18h-20v-18h-18v-20h18z"/><rect class="b" data-b="9" x="282" y="112" width="26" height="16" rx="8"/><rect class="b" data-b="8" x="212" y="112" width="26" height="16" rx="8"/><text x="132" y="22" style="font-size:15px">L1 тяло, L2 блок</text><text x="388" y="22" style="font-size:15px">R1 ъперкът, R2 блок</text>';
 const ctb=()=>$('ctb').innerHTML=[['Движение','ляв стик','W A S D'],['Ляв прав','X / □','J'],['Десен прав','Y / △','K'],['Ляво кроше','A / ✕','U'],['Дясно кроше','B / ○','I'],['Ъперкът','RB / R1','O'],['Удар в тялото','LB / L1 + удар','Shift + удар'],['Блок','LT или RT / L2 или R2','интервал'],['Избягване','десен стик','Q E C X'],['Танц с крака','L3 (натисни левия стик)','V'],['Статистика','View / Share','B'],['Пауза','Menu / Options','Esc']].map(r=>'<tr>'+r.map(c=>`<td>${L_(c)}</td>`).join('')+'</tr>').join('');
 $('bgo').onclick=()=>start(false);$('b2').onclick=()=>start(true);$('bgr').onclick=()=>{G.ti=0;show('gear');paintAll();gearUI()};$('gbk').onclick=()=>{show('menu');paintAll(false)};$('g0b').onclick=()=>{G.ti=0;paintAll();gearUI()};$('g1b').onclick=()=>{G.ti=1;paintAll();gearUI()};$('bst').onclick=e=>{stats(!G.st);e.currentTarget.blur()};
-$('bct').onclick=()=>{lastB='';show('ctl')};$('bmap').onclick=wizard;$('brst').onclick=resetPads;$('bback').onclick=()=>show('menu');
+$('btr').onclick=()=>{show('tour');tourUI()};$('bct').onclick=()=>{lastB='';show('ctl')};$('bmap').onclick=wizard;$('brst').onclick=resetPads;$('bback').onclick=()=>show('menu');
 function padDraw(){if(G.scr!=='ctl')return;diag();const p=cur();document.querySelectorAll('#pb [data-b]').forEach(e=>e.classList.toggle('on',!!(p&&p.B[e.dataset.b])));$('sl').setAttribute('transform',`translate(${p?p.x*10:0} ${p?p.y*10:0})`);$('sr').setAttribute('transform',`translate(${p?p.rx*10:0} ${p?p.ry*10:0})`)}
 
-for(const b of $('lang').children)b.onclick=()=>{lastB='';setLang(b.dataset.l);ctb();ops();weights();padUI();if(window.d4Consent&&d4Consent.relang)d4Consent.relang();fi=btns().indexOf(b);mark(false)};
+for(const b of $('lang').children)b.onclick=()=>{lastB='';setLang(b.dataset.l);ctb();ops();weights();tourUI();if(G.scr==='brk')showBracket();padUI();if(window.d4Consent&&d4Consent.relang)d4Consent.relang();fi=btns().indexOf(b);mark(false)};
 setLang(lang);ctb();
 const idle={mx:0,mz:0,lean:[0,0,0],guard:false,body:false,press:null};
 function step(rdt){poll();nav();padDraw();for(const p of pads){if(p.e[9])pause();if(p.e[8]&&G.scr==='hud')stats(!G.st)}
   if(G.mode==='pause'){for(const k in hit)delete hit[k];return}
   let dt=rdt;if(G.slow>0){G.slow-=rdt;dt=rdt*(G.mode==='count'?.45:.12)}clockT+=dt;crowdU.t.value+=rdt;crowdU.e.value+=(.2-crowdU.e.value)*rdt*.8;
   if(G.popT>0&&(G.popT-=rdt)<=0)$('pop').style.opacity=0;
-  crowdU.c.value+=((G.chT>0?1:0)-crowdU.c.value)*Math.min(1,rdt*4);G.chT-=rdt;G.chN-=rdt;if(G.mode==='fight'&&G.chN<=0){const d=play(Math.random()<.5?'nashite':'yunatsi',.62)||6;G.chT=d-.8;G.chN=d+11+Math.random()*13}
+  crowdU.c.value+=((G.chT>0?1:0)-crowdU.c.value)*Math.min(1,rdt*4);G.chT-=rdt;G.chN-=rdt;if(G.mode==='fight'&&G.chN<=0){const d=play(Math.random()<.5||G.tour&&G.tour.kind==='oly'&&G.tour.me!=='bg'?'nashite':'yunatsi',.62)||6;G.chT=d-.8;G.chN=d+11+Math.random()*13}
   if(G.mode==='talk')talk(rdt);
   if(G.mode==='intro'){G.it+=rdt;if(G.it>1.5&&!G.bx){G.bx=1;speak('box');say('Бокс!');bell(1);cheer(.4)}if(G.it>2.2){G.bx=0;G.mode='fight';say('')}}
   const cs=F.map(f=>G.mode==='fight'?(f.cpu?think(f,dt):read(f)):idle);
@@ -302,7 +309,7 @@ function step(rdt){poll();nav();padDraw();for(const p of pads){if(p.e[9])pause()
     const up=o.cpu?G.ct-.8>G.upAt:G.mashv>=G.need;
     if(o.kds>=3&&G.ct>3.2||n>=10)finish(o.foe);else if(o.kds<3&&up&&G.ct>2.6){o.down=0;o.getUp();o.hp=o.max*(o.kds===1?.5:.38);o.sta=80;$('mash').hidden=true;G.mode='rise';G.rt=0;say('Бокс!')}}
   if(G.mode==='rise'){G.rt+=dt;if(G.rt>1.9){speak('box');G.mode='fight';say('')}}
-  if(G.mode==='end'){G.et+=rdt;if(!G.draw){const w=G.win,l=w.foe,f=V(Math.sin(w.yaw),0,Math.cos(w.yaw)),t=w.pos.clone().add(V(f.z*1.3,0,-f.x*1.3)).addScaledVector(f,-.25),k=l.kd?0:1-Math.exp(-dt*2.2);if(G.et>1.4&&l.kd)l.getUp();l.pose=l.kd?'':'lose';l.pos.x+=(cl(t.x,-RING,RING)-l.pos.x)*k;l.pos.z+=(cl(t.z,-RING,RING)-l.pos.z)*k}const go=G.et>2.5&&(pads.some(p=>p.e[0])||hit.Enter||hit.KeyJ);if((G.et>(G.draw?3:8.2)||go)&&!G.shown){G.shown=true;document.body.classList.remove('fin');say('');card(...G.card)}}
+  if(G.mode==='end'){G.et+=rdt;if(!G.draw){const w=G.win,l=w.foe,f=V(Math.sin(w.yaw),0,Math.cos(w.yaw)),t=w.pos.clone().add(V(f.z*1.5,0,-f.x*1.5)).addScaledVector(f,-.25),k=l.kd?0:1-Math.exp(-dt*2.2);if(G.et>1.4&&l.kd)l.getUp();l.pose=l.kd?'':'lose';l.pos.x+=(cl(t.x,-RING,RING)-l.pos.x)*k;l.pos.z+=(cl(t.z,-RING,RING)-l.pos.z)*k}const go=G.et>2.5&&(pads.some(p=>p.e[0])||hit.Enter||hit.KeyJ);if((G.et>(G.draw?3:G.prize?8.2:4.6)||go)&&!G.shown){G.shown=true;document.body.classList.remove('fin');say('');card(...G.card)}}
   F[0].step(dt,cs[0]);F[1].step(dt,cs[1]);refStep(dt);camera(rdt);partStep(dt);if(!$('hud').hidden)hud();for(const k in hit)delete hit[k]}
 
 // ===== Режим „За разработчици“ и отчет за грешки =====
@@ -323,10 +330,10 @@ async function boot(){const pr=(v,t)=>{$('lb').style.transform=`scaleX(${v})`;if
   try{ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'})}catch(e){$('lt').textContent=L_('Това устройство не може да покаже 3D графика.');fail('WebGL',e);return}
   ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
   scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(46,1,.08,60);const logo=document.querySelector('#sup img');try{await logo.decode();await Promise.race([document.fonts.load('700 40px Lato','Бокс'),new Promise(r=>setTimeout(r,1500))])}catch(e){}
-  G.wc=cl(load('boksW',1)|0,0,2);await pr(.1,'Събираме публиката');hall(scene,ren,logo);await pr(.4,'Боксьорите загряват');lazy('b'+G.wc,()=>bodyGeo(WC[G.wc]));lazy('b1',()=>bodyGeo(WC[1]));lazy('s'+G.wc,()=>shortsGeo(WC[G.wc]));await pr(.6);lazy('h',headGeo);lazy('g',gearGeo);await pr(.75);
+  G.wc=cl(load('boksW',1)|0,0,2);G.g=load('boksG',0)?1:0;await pr(.1,'Събираме публиката');hall(scene,ren,logo);await pr(.4,'Боксьорите загряват');lazy('b1',()=>bodyGeo(WC[1]));await pr(.6);lazy('h',headGeo);lazy('g',gearGeo);await pr(.75);
   for(const s of[-1,1]){lazy('gl'+s,()=>gloveGeo(s));lazy('hd'+s,()=>handGeo(s))}await pr(.85,'Съдията излиза на ринга');
   drops=Array.from({length:180},()=>({p:V(0,-9,0),v:V(),l:0,s:1}));dropM=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.0052,1),new THREE.MeshPhysicalMaterial({color:'#eef6ff',roughness:.04,transparent:true,opacity:.62,envMapIntensity:2}),180);dropM.frustumCulled=false;scene.add(dropM);
-  ref=new Walker(REF);man=new Walker({ref:1,suit:1,main:'#1b2b58',boots:'#b3121c',skin:'#e0b08c',hair:'#8b8d93',size:1.02});belt=new Belt(scene);G.chN=7;G.chT=0;G.mode='menu';F[0]=NEWF(0,ME);newOpp(0);weights();stats(load('boksSt',true));setDebug(load('boksDbg',false));await pr(1);
+  ref=new Walker(REF);man=new Walker({ref:1,suit:1,main:'#1b2b58',boots:'#b3121c',skin:'#e0b08c',hair:'#8b8d93',size:1.02});belt=new Belt(scene);medal=new Medal(scene);G.chN=7;G.chT=0;G.mode='menu';F[0]=NEWF(0,ME);newOpp(0);weights();stats(load('boksSt',true));setDebug(load('boksDbg',false));await pr(1);
   const fit=()=>{const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio||1,G.pr||1.75));ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?58:46;cam.updateProjectionMatrix()};fit();addEventListener('resize',fit);
   G.np=-1;menu();camera(0,true);let last=performance.now(),slow=0,n=0;
   if(window.__test)return;
