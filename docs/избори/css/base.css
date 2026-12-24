@@ -32,7 +32,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px;
 input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 3px solid var(--panel); border-radius: 50%; background: var(--accent); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--ink); font-weight: 700; text-align: center; }
-.btn:hover:not(:disabled) { border-color: var(--accent); } .btn:disabled { opacity: .55; }
+.btn:hover:not(:disabled) { border-color: var(--accent); } .btn:disabled, .btn[aria-disabled=true] { opacity: .55; } [data-why] { cursor: help; }
 .btn.primary { background: var(--btn); color: var(--on-btn); border-color: var(--btn); } .btn.primary:hover:not(:disabled) { filter: brightness(1.12); }
 .btn.ghost { background: transparent; } .btn.danger { background: #A32E24; color: #fff; border-color: #A32E24; } .btn.big { min-height: 52px; font-size: 17px; padding: 10px 24px; }
 .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); } .icon-btn:hover { background: var(--panel2); }

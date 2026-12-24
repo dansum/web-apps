@@ -130,11 +130,11 @@ G.Actions = {
     if (S.phase !== 'campaign') return 'Само по време на кампанията.';
     if (S.queue.length) return 'Първо реши чакащата ситуация.';
     var c = G.Actions.cost(S, a, t);
-    if (c.ap > S.ap) return 'Няма достатъчно време тази седмица.';
-    if (c.money > 0 && c.money > S.money) return 'Няма достатъчно пари.';
-    if (c.infl > S.infl) return 'Няма достатъчно влияние.';
-    if (c.energy > S.energy) return 'Лидерът е изтощен.';
-    if (a.perWeek && (S.used[a.id] || 0) >= a.perWeek) return 'Вече е направено тази седмица.';
+    if (c.ap > S.ap) return 'Иска ' + G.pl(c.ap, 'единица време', 'единици време') + ', а тази седмица ' + (S.ap > 0 ? 'ти ' + (S.ap === 1 ? 'остава ' : 'остават ') + S.ap : 'времето ти свърши') + '.';
+    if (c.money > 0 && c.money > S.money) return 'Струва ' + G.eur(c.money) + ', а в касата има ' + G.eur(Math.max(0, Math.floor(S.money))) + '.';
+    if (c.infl > S.infl) return 'Иска ' + c.infl + ' влияние, а имаш ' + Math.floor(S.infl) + '.';
+    if (c.energy > S.energy) return 'Лидерът е изтощен: иска ' + c.energy + ' енергия, а има ' + Math.floor(S.energy) + '.';
+    if (a.perWeek && (S.used[a.id] || 0) >= a.perWeek) return a.perWeek > 1 ? 'Вече е направено ' + a.perWeek + ' пъти тази седмица. Следващият път е другата седмица.' : 'Вече е направено тази седмица. Може отново другата седмица.';
     var r = a.can ? a.can(S, t) : true; return r === true || r === undefined ? true : (r || 'Не е възможно сега.');
   },
   /* коефициент от умората: при енергия под 35 ефектът пада */
