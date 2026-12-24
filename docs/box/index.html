@@ -31,6 +31,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ts{white-space:pre-wrap;font-weight:700;font-size:16px;margin-top:4px;text-shadow:0 1px 4px #000,0 0 8px #000}.nost .ts{display:none}
 #bst{display:block;margin:6px auto 0;pointer-events:auto;background:#081a3ecc;border:1px solid #fff8;border-radius:6px;padding:0 12px;min-height:32px;font-size:14px}#bst[aria-pressed=false]{opacity:.65}
 #sub{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);width:min(760px,92vw);text-align:center;font-size:clamp(19px,2.6vw,28px);font-weight:700;line-height:1.3;background:#081a3ed9;padding:12px 20px}
+.flg{display:inline-block;width:36px;height:24px;flex:none;box-shadow:0 0 0 1px #fff8}#n0 .flg{margin-right:10px}#n1 .flg{margin-left:10px}.flg svg{display:block;width:100%;height:100%}
 #clk{background:#fff;color:#0a2a66;text-align:center;padding:4px 16px 6px;min-width:104px}
 #clk .d{font-size:42px;font-variant-numeric:tabular-nums}#clk span{font-size:15px;font-weight:700}
 #msg{position:fixed;left:0;right:0;top:15%;text-align:center;font-size:clamp(56px,11vw,128px);text-shadow:0 4px 0 #0a2a66,0 8px 30px #000a;pointer-events:none}
@@ -62,7 +63,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .act .go{background:var(--btn);border-color:var(--btn);color:#fff;font-size:21px;padding-inline:30px}
 .act .q{background:transparent;color:#fff}
 .f{outline:3px solid #fff;outline-offset:3px}
-#wts{display:flex;gap:6px;width:min(400px,100%);margin-top:8px}#wts button{flex:1 1 auto;background:var(--pan);border:2px solid transparent;min-height:44px;padding:4px 8px;font-weight:700}#wts [aria-pressed=true]{border-color:#fff;background:var(--sel)}
+.seg{display:flex;gap:6px;width:min(400px,100%);margin-top:8px}.seg button{flex:1 1 auto;background:var(--pan);border:2px solid transparent;min-height:44px;padding:4px 8px;font-weight:700}.seg [aria-pressed=true]{border-color:#fff;background:var(--sel)}
 #pst{display:flex;gap:10px;align-items:center;font-weight:700;max-width:30em}
 #pst::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:#8ea3cc}#pst.on::before{background:#6fdc6a}
 #sup{margin-top:auto;padding-top:20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
@@ -73,8 +74,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
  <h1>Бокс на ринга</h1>
  <p class="lead">Три рунда по една минута. Удряй точно, пази се и печели с повече попадения.</p>
  <div class="ops" id="ops" role="group" aria-label="Избери съперник"></div>
- <div id="wts" role="group" aria-label="Категория"></div>
- <div class="act"><button class="go" id="bgo">Започни мача</button><button id="b2">Двама играчи</button><button class="q" id="bgr">Екип</button><button class="q" id="bct">Управление</button></div>
+ <div class="seg" id="gnd" role="group" aria-label="Мъже или жени"></div><div class="seg" id="wts" role="group" aria-label="Категория"></div>
+ <div class="act"><button class="go" id="bgo">Започни мача</button><button id="btr">Турнири</button><button id="b2">Двама играчи</button><button class="q" id="bgr">Екип</button><button class="q" id="bct">Управление</button></div>
  <div id="pst">Включи джойпада и натисни бутон</div>
  <div id="sup"><a href="https://obr.education" target="_blank" rel="noopener"><img alt="Образование без раници" src="media/obr-logo-light.svg"></a><a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a><claude-share></claude-share><span data-ai-note></span></div>
 </main>
@@ -124,6 +125,19 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;p
 #ber{position:fixed;right:12px;bottom:12px;z-index:6;max-width:min(420px,calc(100vw - 24px));background:#7a1118;border:2px solid #fff;padding:12px 16px}#ber p{margin:0}
 </style>
 <section id="gear" class="scr" hidden><h2>Екип</h2><div class="tab"><button id="g0b" aria-pressed="true">Червен ъгъл</button><button id="g1b" aria-pressed="false">Син ъгъл</button></div><div id="gr"></div><p style="margin:0;color:var(--mut)">Цветовете на синия ъгъл важат при игра за двама.</p><div class="act"><button class="go" id="gbk">Назад</button></div></section>
+<style>
+#tour .tk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;max-width:820px}
+#tour .tk button{text-align:left;background:var(--pan);border:2px solid transparent;padding:16px 18px;display:grid;gap:4px;align-content:start}#tour .tk button[aria-pressed=true]{border-color:#fff;background:var(--sel)}#tour .tk b{font-size:24px;line-height:1.15}#tour .tk span{color:var(--mut)}
+#tour h2,#brk h2{font-size:clamp(34px,5vw,56px);margin-bottom:14px;padding-right:140px}
+#tour .rw{display:flex;flex-wrap:wrap;gap:0 24px;max-width:820px}
+#cty{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-width:820px}#cty button{background:none;border:3px solid transparent;padding:3px;height:52px;border-radius:4px}#cty .flg{width:100%;height:100%}#cty [aria-pressed=true]{border-color:#fff}
+#ctn{margin:14px 0 6px;font-weight:700}
+#bk{flex:none;display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:10px 18px;max-width:1160px;overflow-x:auto;padding-bottom:6px}#bk>div{display:flex;flex-direction:column;justify-content:space-around;gap:10px}#bk h3{margin:0;font-size:16px;color:var(--mut)}
+.mt{background:var(--pan);border-left:4px solid #ffffff40}.mt.now{border-color:var(--acc);background:var(--sel)}.mt p{margin:0;display:flex;gap:8px;align-items:center;padding:6px 10px;min-height:36px;line-height:1.15;font-size:15px}.mt p+p{border-top:1px solid var(--line)}.mt .flg{width:26px;height:18px}.mt .me{font-weight:700}.mt .out{opacity:.5}
+#dyk{flex:none;max-width:760px;margin:16px 0 20px;background:#fff;color:#333;padding:12px 18px}#dyk b{color:#0a2a66}#dyk p{margin:2px 0 0}#brs{font-size:22px;font-weight:700;margin:0 0 12px}
+</style>
+<section id="tour" class="scr full" hidden><h2>Турнири</h2><div class="tk" id="tk"></div><div class="rw"><div class="seg" id="tg"></div><div class="seg" id="tw"></div></div><div id="ctb2"><p id="ctn"></p><div id="cty"></div></div><p style="margin:14px 0 0;color:var(--mut)">Боксьорите в турнирите са измислени.</p><div class="act"><button class="go" id="tgo">Започни турнира</button><button id="tre">Продължи турнира</button><button class="q" id="tbk">Назад</button></div></section>
+<section id="brk" class="scr full" hidden><h2 id="bkt"></h2><p id="brs"></p><div class="act" id="bka" style="margin-top:0"></div><div id="bk"></div><div id="dyk"><b>Знаеш ли?</b><p id="dykt"></p></div></section>
 <div id="dbx" hidden><pre id="dbt"></pre><button id="dbc">Копирай отчета</button></div>
 <div id="ber" role="alert" hidden><p>Нещо се обърка в играта. Копирай отчета и го изпрати, за да го оправим.</p><button id="erc">Копирай отчета</button><button id="erx">Затвори</button></div>
 <section id="card" class="scr" hidden><h2 id="ct"></h2><p id="cp" style="margin:0 0 10px;max-width:32em"></p><table id="cs"></table><div class="act" id="ca"></div></section>
@@ -133,6 +147,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;p
 <script src="js/body3d.js"></script>
 <script src="js/fall.js"></script>
 <script src="js/hall.js"></script>
+<script src="js/tour.js"></script>
 <script src="js/game.js"></script>
 <script src="../ai-note.js" defer></script>
 <script src="../consent.js" defer></script>
