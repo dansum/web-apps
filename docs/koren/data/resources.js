@@ -3745,7 +3745,7 @@
         "type": "exercise",
         "src": "khan-bg",
         "lang": "bg",
-        "title": "Загрявка: построяване на графиката на квадратна функция във вида с отделен точен квадрат (",
+        "title": "Загрявка: построяване на графиката на квадратна функция във вида с отделен точен квадрат",
         "url": "https://bg.khanacademy.org/math/9-klas/xee41df55c1c831f0:grafika-na-funktsiya/xee41df55c1c831f0:grafika-na-kvadratna-funktsiya-parabolichen-vid/e/graphing-quadratics-in-vertex-form-warmup"
       }
     ],

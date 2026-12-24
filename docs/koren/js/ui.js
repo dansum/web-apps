@@ -3374,6 +3374,7 @@ window.KOREN = window.KOREN || {};
         if (!K.mentor || typeof K.mentor.onWrongAnswer !== "function") return "";
         var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId, { confidence: state.confidence || null, session: session, hintsShown: state.hintsShown }); }, null);
         if (!r) return "";
+        if (r.html) { var hm = inline(r.html); hm.isRich = true; return hm; }
         return typeof r === "string" ? r : (r.message || "");
       }
 
@@ -3399,7 +3400,7 @@ window.KOREN = window.KOREN || {};
           if (msg) {
             var m = document.createElement("div"); m.className = "mentor-msg";
             var av = document.createElement("span"); av.className = "avatar"; av.setAttribute("aria-hidden", "true"); av.textContent = "🦉";
-            var mt = document.createElement("div"); mt.textContent = msg;
+            var mt = document.createElement("div"); if (msg.isRich) mt.appendChild(msg); else mt.textContent = msg;
             m.appendChild(av); m.appendChild(mt); fb.appendChild(m);
           } else {
             var p = document.createElement("p"); p.style.margin = "6px 0 0";
@@ -3441,7 +3442,7 @@ window.KOREN = window.KOREN || {};
             ed.appendChild(eb); ed.appendChild(inline(ex.explanation));
             fb.appendChild(ed);
           }
-          if (trivial && !ok && hints.length && !testMode) {
+          if (trivial && (!ok || (same && !small)) && hints.length && !testMode) {   // и при верен отговор, ако обяснението е само отговорът
             var st = document.createElement("div"); st.className = "explanation steps";
             var sb = document.createElement("b"); sb.textContent = "Как се стига до него:";
             st.appendChild(sb);
@@ -5354,6 +5355,14 @@ window.KOREN = window.KOREN || {};
     refreshMini();
     var h1 = app.querySelector("h1"); if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }
   }
+
+  /* Печат на прегледа след изпит: „Задачата и защо“ се отваря навсякъде, а после се връща както беше. */
+  window.addEventListener("beforeprint", function () {
+    document.querySelectorAll("details.er-more:not([open])").forEach(function (d) { d.open = true; d.setAttribute("data-print-open", ""); });
+  });
+  window.addEventListener("afterprint", function () {
+    document.querySelectorAll("details[data-print-open]").forEach(function (d) { d.open = false; d.removeAttribute("data-print-open"); });
+  });
 
   /* ---------- Тест за напредъка (15.4) ---------- */
   var lastCheckupResult = null;
