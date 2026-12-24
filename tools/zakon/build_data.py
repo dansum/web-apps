@@ -117,7 +117,8 @@ def local_text(path):
     if 'full-text.md' not in fs:
         t = per_article_text(fs) or ''
     else:
-        t = re.sub(r'(?m)^Чл\.\n(\d+[а-я]?)\.\n', r'Чл. \1. ', fs['full-text.md'])  # the number on a line of its own
+        t = re.sub(r'(?m)^(Раздел [IVX]+) (.+) Чл\.\n(?=\d+[а-я]?\.\n)', r'\1\n\2\nЧл.\n', fs['full-text.md'])
+        t = re.sub(r'(?m)^Чл\.\n(\d+[а-я]?)\.\n(?:(\(1\))\n)?', lambda m: f'Чл. {m[1]}. ' + (m[2] + ' ' if m[2] else ''), t)
     return re.sub(r'((?:[Чч]л\.|[Чч]лен|,|\sи|-)\s*\d+[а-лн-я])([¹²³⁴-⁹⁰]+)',  # "чл. 143я³" is "чл. 143я3"
                   lambda m: m[1] + m[2].translate(str.maketrans('¹²³⁴⁵⁶⁷⁸⁹⁰', '1234567890')), t)
 
@@ -298,8 +299,17 @@ def fix_articles(units):
                 seen.add(k)
                 part = ['# Чл. ' + num] + (['## ' + cap] if cap else []) + ([m[4]] if m[4] else []) + part[1:]
             out.append((k, part))
-    res, old = [], None
+    res, old, par = [], None, None
     for k, ls in out:
+        if k.startswith('par-'):  # "§ 9. В Закона за …: „Чл. 182б. …“": the articles quoted here are of the other act
+            par = k if re.search(r'(?:^|\n|\) ?)В (?:[А-Я]\S+ )?(?:Закона|закон|[Кк]одекса)\b|(?:^|\n|\) ?)В [А-Я][а-я-]+(?:ия|ния) [а-я ]*кодекс', '\n'.join(ls[1:3])) else None
+        elif k.startswith('h-'):
+            par = None
+        elif par and k.startswith('art-'):
+            cap = [ls[1][3:]] if len(ls) > 1 and ls[1].startswith('## ') else []
+            body = ls[1 + len(cap):]
+            res[-1] = (res[-1][0], res[-1][1] + '\n'.join(cap + [ls[0][2:] + '. ' + (body[0] if body else '')] + body[1:]) + '\n')
+            continue
         base = re.sub(r'(-d)+$', '', k)
         drop = old == base and k != base
         old = base if OLD_ED.match(ls[-1].strip()) else None
