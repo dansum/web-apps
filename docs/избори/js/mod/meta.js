@@ -96,8 +96,8 @@ M.SCENARIOS = [
     setup: function (S) { S.parties.me.trust = 66; }, mods: { 'income.donors': 1.15 } },
   /* режим за час: малко действия, малко екрани, скрити ефекти. acts и screens важат само в кампанията */
   { id: 'lesson', name: 'Кампания за един час', icon: 'graduation-cap', level: 'Лесен', cls: true, start: 7.5, money: 30000, weeks: 5, lock: 5, line: 'Последните пет седмици. Партията вече е над прага, а щабът решава само най-важното.',
-    has: ['Начален дял около 7,5%', 'Структури в 14 района и готови листи', 'Най-важните действия и пет екрана'], limit: 'Само 5 седмици. Ефектите в ситуациите се показват след избора.',
-    acts: ['rally', 'doors', 'meet', 'gotv', 'interview', 'poll', 'fund', 'rest', 'debatePrep', 'debateSpar'], screens: ['hq', 'map', 'program', 'economy', 'codex'],
+    has: ['Начален дял около 7,5%', 'Структури в 14 района и готови листи', 'Най-важните действия и пет екрана'], limit: 'Само 5 седмици. Точният ефект се вижда след избора.',
+    acts: ['rally', 'doors', 'meet', 'gotv', 'interview', 'poll', 'fund', 'rest', 'study', 'debatePrep', 'debateSpar'], screens: ['hq', 'map', 'program', 'economy', 'codex'],
     goal: { text: 'Поне 10% от гласовете', test: function (S, m) { return el(m) && el(m).share >= 10; } }, setup: classSetup },
   /* gen: кампанията е изиграна от играта, човекът влиза направо в изборната нощ или в преговорите */
   { id: 'night', name: 'Направо в изборната нощ', icon: 'vote', level: 'Лесен', cls: true, gen: true, start: 11, money: 25000, weeks: 10, lock: 10, line: 'Кампанията свърши. Остава да видиш какво е решила страната.', has: [], limit: '',
@@ -171,7 +171,7 @@ function make(d) {
 }
 function meta(S) { return G.m(S, 'meta', { el: [], gov: [], cats: {}, acts: {}, maxMoney: 0, minMoney: 0, draft: null, leader: '', cf: null, goal: null }); }
 G.on('newGame', function (S, opt) {
-  var m = meta(S), sc = M.scenario(S), L = G.byId(M.LEADERS, opt.leader), own = opt.draft; m.draft = opt.draft || null; m.leader = opt.leader || ''; m.home = opt.home || ''; m.spent0 = 0; if (sc.cls) m.hide = !(own && own.hide === false);
+  var m = meta(S), sc = M.scenario(S), L = G.byId(M.LEADERS, opt.leader), own = opt.draft; m.draft = opt.draft || null; m.leader = opt.leader || ''; m.home = opt.home || ''; m.spent0 = 0; if (sc.cls) m.hide = !!(own && own.hide);
   if (!own && !opt.scenario) return;
   var sh = G.Model.compute(S).share, t = {}; S.order.forEach(function (p) { t[p] = sh[p]; });
   if (sc.setup) sc.setup(S, opt); if (L) G.fx.apply(S, L.fx);

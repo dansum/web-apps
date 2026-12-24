@@ -11,6 +11,19 @@ U.on = function (root, ev, sel, fn) { root.addEventListener(ev, function (e) { v
 U.btn = function (label, attrs, o) { o = o || {}; return '<button type="button" class="btn ' + (o.cls || '') + '" ' + (attrs || '') + (o.disabled ? ' disabled' : '') + '>' + (o.icon ? U.icon(o.icon) : '') + '<span>' + label + '</span></button>'; };
 U.bar = function (v, o) { o = o || {}; v = G.clamp(v, 0, 100); return '<span class="bar" role="img" aria-label="' + (o.label || '') + ' ' + Math.round(v) + ' от 100"><i style="width:' + v + '%;' + (o.color ? 'background:' + o.color : '') + '"></i></span>'; };
 U.chips = function (S, fx) { var l = Array.isArray(fx) ? fx : G.fx.list(S, fx); return l.length ? '<ul class="chips">' + l.map(function (c) { return '<li class="chip ' + c.tone + '">' + U.icon(c.icon) + '<span>' + c.label + '</span><b>' + c.val + '</b></li>'; }).join('') + '</ul>' : ''; };
+/* ---- Ефект преди решението: само толкова, колкото играчът е научил ---- */
+var DIR = { '1': ['', 'нагоре', 'слабо нагоре', 'нагоре', 'силно нагоре'], '-1': ['', 'надолу', 'слабо надолу', 'надолу', 'силно надолу'] };
+U.arrow = function (dir, force) { return '<span class="dirw" aria-hidden="true">' + new Array(Math.max(1, force) + 1).join(dir > 0 ? '↑' : '↓') + '</span><span class="vh">' + DIR[dir][force ? force + 1 : 1] + '</span>'; };
+U.hideAll = function (S) { return !!(G.Meta && G.Meta.hideFx && G.Meta.hideFx(S)); };
+/* fx или готов списък → знаци; tag: 'ul' или 'span' (в бутон) */
+U.hint = function (S, fx, area, tag, lvl) {
+  var l = Array.isArray(fx) ? fx : G.fx.list(S, fx); if (!l.length) return ''; var hid = U.hideAll(S); l = G.Learn.blur(S, l, area, lvl); if (hid) l = l.filter(function (c) { return !c.dir && !c.text && c.val && c.val.indexOf('от') !== 0 && c.val.indexOf('около') !== 0; }); if (!l.length) return '';
+  var a = tag === 'span' ? 'span' : 'ul', b = tag === 'span' ? 'span' : 'li';
+  return '<' + a + ' class="chips fxh">' + l.map(function (c) { return '<' + b + ' class="chip ' + (c.tone || '') + '">' + U.icon(c.icon) + '<span>' + c.label + '</span><b>' + (c.val || c.text || U.arrow(c.dir, c.force)) + '</b></' + b + '>'; }).join('') + '</' + a + '>'; };
+U.clear = function (S, area) { var a = G.Learn.area(area), n = G.Learn.level(S, area); return '<p class="clr small muted">' + U.icon('graduation-cap') + '<span>Яснота „' + a.name + '“: ' + n + ' от 3. ' + (n < 3 ? G.Learn.SEE[n] + ' Точното излиза след решението.' : 'Числата са приблизителни, точното излиза след решението.') + '</span></p>'; };
+/* След решението: точният ефект */
+U.pack = function (S, l) { var g = l.filter(function (c) { return G.GROUPS.some(function (x) { return x.name === c.label; }); }); return g.length > 4 && g.every(function (c) { return c.val === g[0].val; }) ? [{ icon: 'users-round', label: g.length === G.GROUPS.length ? 'Всички групи' : 'Повечето групи', val: g[0].val, tone: g[0].tone }].concat(l.filter(function (c) { return g.indexOf(c) < 0; })) : l; };
+U.outcome = function (S, title, fx, extra) { document.querySelectorAll('.toast .outc').forEach(function (n) { n.closest('.toast').remove(); }); var l = U.pack(S, Array.isArray(fx) ? fx : G.fx.list(S, fx)); return '<span class="outc"><b>' + title + '</b>' + (extra ? '<span>' + extra + '</span>' : '') + (l.length ? '<span class="chips">' + l.slice(0, U.phone() ? 5 : 8).map(function (c) { return '<span class="chip ' + c.tone + '">' + U.icon(c.icon) + '<span>' + c.label + '</span><b>' + c.val + '</b></span>'; }).join('') + '</span>' : '') + '</span>'; };
 U.party = function (S, pid) { var p = S.parties[pid]; return '<span class="pty"><i style="background:' + p.color + '">' + U.icon(p.icon) + '</i><span>' + G.esc(p.name) + '</span></span>'; };
 U.empty = function (icon, text) { return '<div class="empty">' + U.icon(icon) + '<p>' + text + '</p></div>'; };
 
@@ -47,7 +60,7 @@ U.toast = function (text, tone, icon) {
   if (ach && (U.sceneOpen || hi.mods.length || w.children.length)) { later.push([text, tone, icon]); return; }
   var t = document.createElement('div'); t.className = 'toast ' + (tone || '') + (ach ? ' is-ach' : ''); t.arg = [text, tone, icon]; t.innerHTML = U.icon(icon || (tone === 'down' ? 'triangle-alert' : 'info')) + '<span>' + text + '</span>' + U.icon('x', 'tx');
   w.appendChild(t); while (w.children.length > (U.phone() ? 1 : 2)) w.firstChild.remove(); requestAnimationFrame(function () { place(w); }); place(w);
-  t.end = function () { t.remove(); next(); }; setTimeout(function () { if (t.isConnected) t.end(); }, G.clamp(1800 + t.textContent.length * 45, 3200, 7000)); };
+  t.end = function () { t.remove(); next(); }; setTimeout(function () { if (t.isConnected) t.end(); }, G.clamp(1800 + t.textContent.length * 45, 3200, t.querySelector('.outc') ? 11000 : 7000)); };
 function next() { var w = U.$('#toasts'); if (later.length && !U.sceneOpen && !hi.mods.length && !(w && w.children.length)) U.toast.apply(null, later.shift()); }
 
 /* На телефон второстепенните карти се сгъват. L: [[селектор, ключ, отворена]]. Заглавието на картата става бутон. */
@@ -124,7 +137,7 @@ function refocus(f) { if (!f || U.sceneOpen || hi.mods.length) return; var n = f
 U.refresh = function () { var y = window.scrollY, f = mark(); draw(); window.scrollTo(0, y); refocus(f); hsync(); if (G.save) G.save(U.S); };
 
 /* Сцени на цял екран: G.scenes[type] = { title:fn(S,item)->текст, icon, cls, render:fn(root,S,item,done), auto:fn(S,item,skill) } */
-U.openScene = function () {
+U.openScene = function () { document.querySelectorAll('.toast .outc').forEach(function (n) { n.closest('.toast').remove(); });
   var S = U.S, it = S.queue[0]; if (!it || U.sceneOpen) return; var sc = G.scenes[it.type]; U.sceneOpen = true;
   var d = document.createElement('div'); d.className = 'scene ' + (sc.cls || ''); d.innerHTML = '<div class="scene-box" role="dialog" aria-modal="true" aria-label="' + G.esc(sc.title ? sc.title(S, it) : '') + '" tabindex="-1"></div>';
   document.body.appendChild(d); document.body.classList.add('noscroll'); d.firstChild.focus(); app.inert = true; hold(); document.addEventListener('keydown', keys);
@@ -134,7 +147,10 @@ U.openScene = function () {
   U.gloss(d.firstChild);
 };
 /* Изпълнява действие от интерфейса, показва резултата и прерисува */
-U.act = function (id, t) { var S = U.S, r = G.Actions.run(S, id, t); if (r.error) { U.toast(r.error, 'down'); return r; } if (r.text) U.toast(r.text, r.tone); if (G.sound) G.sound('act'); U.refresh(); if (S.queue.length) U.openScene(); return r; };
+U.act = function (id, t) { var S = U.S, camp = S.phase === 'campaign', n0 = camp ? G.Model.national(S) : 0, r = G.Actions.run(S, id, t); if (r.error) { U.toast(r.error, 'down'); return r; }
+  var d = camp && S.phase === 'campaign' ? G.Model.national(S) - n0 : 0, list = r.fx ? G.fx.list(S, r.fx) : [], nat = Math.abs(d) >= .005 ? 'Дял в страната: ' + G.sign(d, 2) + ' п.п.' : '';
+  if (nat || list.length) G.Learn.setLast(S, id, { w: S.week, c: S.cycle, t: t === undefined ? null : t, nat: Math.round(d * 100) / 100 });
+  if (r.text) U.toast(id !== 'study' && (nat || list.length) ? U.outcome(S, r.text, list, nat) : r.text, r.tone); if (G.sound) G.sound('act'); U.refresh(); if (S.queue.length) U.openScene(); return r; };
 /* На телефон долу има четири екрана и „Още“ с останалите */
 U.more = function () { var S = U.S, vis = U.visible().slice(4); U.modal({ title: 'Още екрани', icon: 'layers', body: '<div class="more-grid">' + vis.map(function (s) { var b = s.badge ? s.badge(S) : ''; return '<button data-more="' + s.id + '"' + (s.id === U.cur ? ' aria-current="page"' : '') + '>' + U.icon(s.icon) + '<span>' + s.name + '</span>' + (b ? '<em>' + b + '</em>' : '') + '</button>'; }).join('') + '</div>', after: function (d) { U.on(d, 'click', '[data-more]', function (b) { d.querySelector('[data-close]').click(); U.go(b.dataset.more); }); } }); };
 var endAt = 0;

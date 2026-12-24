@@ -214,7 +214,7 @@ A({ id: 'org', name: 'Изграждане на структура', cat: 'field
   run: function (S, t) { var o = {}; o[t] = 1; return { text: 'Нова структура: ' + G.region(t).name + ', ниво ' + ((S.parties.me.org[t] || 0) + 1) + '.', fx: { org: o, xp: 2 }, tone: 'up' }; } });
 A({ id: 'gotv', name: 'Извеждане на вота', cat: 'field', icon: 'vote', target: 'region', desc: 'Списъци, телефони и транспорт до секциите. Умножава гласовете, които вече имаш. Само в последните четири седмици.',
   cost: { ap: 1, energy: 7, money: 4000 }, can: function (S, t) { return !E.isOfficial(S) ? 'Започва в последните четири седмици.' : t && !(S.parties.me.org[t] > 0) ? 'Трябва структура в района.' : true; },
-  preview: function (S, t) { return '+' + Math.round((R.GOTV + R.GOTV_ORG * (S.parties.me.org[t] || 0)) * eff(S, 'act.gotv', { region: t })) + '% гласове в района'; },
+  preview: function (S, t) { return 'Гласове в района: +' + Math.round((R.GOTV + R.GOTV_ORG * (S.parties.me.org[t] || 0)) * eff(S, 'act.gotv', { region: t })) + '%'; },
   run: function (S, t) { var o = {}; o[t] = (R.GOTV + R.GOTV_ORG * (S.parties.me.org[t] || 0)) * eff(S, 'act.gotv', { region: t }); return { text: 'Мобилизация: ' + G.region(t).name + '.', fx: { gotv: o, xp: 2 }, tone: 'up' }; } });
 /* Умора от срещи: S.m.meets = {група: брой}. Втора среща поред дава две трети, после все по-малко; забравя се с 30% на седмица */
 E.meetK = function (S, g) { var m = S.m.meets || {}, all = 0; for (var k in m) all += m[k]; return 1 / (1 + .5 * (m[g] || 0) + .1 * (all - (m[g] || 0))); };
