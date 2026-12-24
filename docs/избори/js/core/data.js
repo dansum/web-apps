@@ -78,7 +78,7 @@ G.RIVALS = [
     issues: [0,1,0,0,1,2,1,-1,-1,0], aff: { lost: 10, families: 2, diaspora: 4, youth: 1, seniors: -2, regions: 2, business: -3, public: -4 },
     reg: { 2: 3, 21: 3, 3: 3, 31: 2 }, style: { attack: .9, ground: .3, media: 1, focus: ['lost','families','diaspora'] }, trust: 42, org: 2 },
   { id: 'prog', name: 'Прогрес 21', short: 'П21', icon: 'rocket', color: '#8a6fe0', start: 12, pos: [8,14],
-    line: 'Съдебна реформа, дигитална държава, повече Европа.', leader: 'Елица Донева',
+    line: 'Съдебна реформа, дигитална държава, повече Европа.', leader: 'Елица Томанова',
     issues: [1,-1,0,1,-1,2,-1,1,2,2], aff: { youth: 7, business: 5, diaspora: 7, public: 2, families: 2, seniors: -8, regions: -8, lost: -3 },
     reg: { 23: 7, 24: 5, 25: 4, 16: 4, 3: 3 }, style: { attack: .5, ground: .4, media: .9, focus: ['youth','business','diaspora'] }, trust: 52, org: 2 },
   { id: 'narod', name: 'Народен път', short: 'НП', icon: 'flag', color: '#a5713f', start: 10, pos: [-6,-17],

@@ -103,3 +103,6 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 3px sol
 .term { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--accent); cursor: help; }
 #main:focus { outline: none; }
 .res li { position: relative; }
+
+@media (max-width: 380px) { .res { font-size: 12px; } .res li { gap: 2px; padding: 3px 0; } .res li > .ic { width: 13px; height: 13px; } }
+.nav .endweek .btn.wait { background: var(--panel); color: var(--head); border: 2px solid var(--btn); }

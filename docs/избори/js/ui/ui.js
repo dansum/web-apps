@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 var U = G.UI = { S: null, cur: 'hq', screens: [], theme: 'dark' };
-U.SHORT = { media: 'Медии', codex: 'Справки', rivals: 'Другите' };
+U.SHORT = { media: 'Медии', codex: 'Справки', rivals: 'Партии' };
 var app;
 U.$ = function (s, r) { return (r || document).querySelector(s); };
 U.icon = function (n, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (G.ICONS[n] || G.ICONS.circle) + '</svg>'; };
@@ -85,7 +85,7 @@ U.go = function (id, arg) { var old = U.cur, live = !hi.mods.length && !hi.free;
 
 function res(icon, label, val, tip, tone) { return '<li class="' + (tone || '') + '" tabindex="0" data-tip="' + tip + '">' + U.icon(icon) + '<span class="r-l">' + label + '</span><b>' + val + '</b></li>'; }
 /* Оценка за играча: последно проучване, не истинският дял */
-U.pollShare = function (S) { var p = S.polls && S.polls[0]; return p ? G.pct(p.s.me) : 'няма'; };
+U.pollShare = function (S) { var t = G.Media && G.Media.trend && S.phase === 'campaign' ? G.Media.trend(S) : null, p = S.polls && S.polls[0]; return t ? G.pct(t.me.v) : p ? G.pct(p.s.me) : 'няма'; };
 U.pollAge = function (S) { var p = S.polls && S.polls[0]; return p && p.w && S.phase === 'campaign' && p.w < S.week ? 'Проуч. от ' + p.w + '. седм.' : 'Проучване'; };
 function top(S) {
   var me = S.parties.me, camp = S.phase === 'campaign', left = S.weeks - S.week + 1;
@@ -97,7 +97,7 @@ function top(S) {
     res('shield-check', 'Доверие', Math.round(me.trust), 'Доверието влияе на вота във всички групи, на даренията и на преговорите.', me.trust < 40 ? 'low' : '') +
     res('users', 'Единство', Math.round(me.unity), 'Единство в партията. При ниско единство хора напускат, а после падат и правителства.', me.unity < 40 ? 'low' : '') +
     res('key-round', 'Влияние', Math.round(S.infl), 'Връзки и политическа тежест. Плащаш с тях за преговори и услуги.') +
-    (camp ? res('chart-line', U.pollAge(S), U.pollShare(S), 'Резултатът ти в последното проучване. Не се мести след всяко действие, а чак с ново проучване. Истинският може да е различен.') : '') + '</ul>') +
+    (camp ? res('chart-line', U.pollAge(S), U.pollShare(S), 'Средното от проучванията, по-новите тежат повече. Не се мести след всяко действие, а чак с ново проучване. Истинският може да е различен.') : '') + '</ul>') +
     '<div class="top-r" id="topSlot"></div><button class="icon-btn" id="themeBtn" aria-label="Смени светла и тъмна тема">' + U.icon(U.theme === 'dark' ? 'sun' : 'moon') + '</button></header>';
 }
 function draw() {
@@ -105,7 +105,7 @@ function draw() {
   document.documentElement.style.setProperty('--party', S.parties ? S.parties.me.color : '#FA961E');
   var camp = S.phase === 'campaign';
   app.className = 'ph-' + S.phase;
-  app.innerHTML = '<a class="skip" href="#main">Към съдържанието</a>' + top(S) + (vis.length > 1 ? '<nav class="nav" aria-label="Екрани">' + vis.map(function (s, i) { var b = s.badge ? s.badge(S) : ''; return '<button data-go="' + s.id + '"' + (vis.length > 5 && i > 3 ? ' class="xtra"' : '') + (s.id === U.cur ? ' aria-current="page"' : '') + '>' + U.icon(s.icon) + (U.SHORT[s.id] ? '<span class="ln">' + s.name + '</span><span class="sh">' + U.SHORT[s.id] + '</span>' : '<span>' + s.name + '</span>') + (b ? '<em>' + b + '</em>' : '') + '</button>'; }).join('') + (vis.length > 5 ? (function () { var r = vis.slice(4), on = r.filter(function (s) { return s.id === U.cur; })[0], n = r.filter(function (s) { return s.badge && s.badge(S); }).length; return '<button class="more" id="moreBtn"' + (on ? ' aria-current="page"' : '') + '>' + U.icon(on ? on.icon : 'layers') + '<span>' + (on ? U.SHORT[on.id] || on.name : 'Още') + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>'; })() : '') + (camp ? '<div class="endweek">' + (S.queue.length ? U.btn('Реши ситуацията', 'id="sceneBtn"', { icon: 'siren', cls: 'primary big' }) : U.btn(S.week === S.weeks ? 'Към изборния ден' : 'Край на седмицата', 'id="endBtn"', { icon: 'skip-forward', cls: 'primary big' })) + '</div>' : '') + '</nav>' : '') +
+  app.innerHTML = '<a class="skip" href="#main">Към съдържанието</a>' + top(S) + (vis.length > 1 ? '<nav class="nav" aria-label="Екрани">' + vis.map(function (s, i) { var b = s.badge ? s.badge(S) : ''; return '<button data-go="' + s.id + '"' + (vis.length > 5 && i > 3 ? ' class="xtra"' : '') + (s.id === U.cur ? ' aria-current="page"' : '') + '>' + U.icon(s.icon) + (U.SHORT[s.id] ? '<span class="ln">' + s.name + '</span><span class="sh">' + U.SHORT[s.id] + '</span>' : '<span>' + s.name + '</span>') + (b ? '<em>' + b + '</em>' : '') + '</button>'; }).join('') + (vis.length > 5 ? (function () { var r = vis.slice(4), on = r.filter(function (s) { return s.id === U.cur; })[0], n = r.filter(function (s) { return s.badge && s.badge(S); }).length; return '<button class="more" id="moreBtn"' + (on ? ' aria-current="page"' : '') + '>' + U.icon('layers') + '<span>' + 'Още' + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>'; })() : '') + (camp ? '<div class="endweek">' + (S.queue.length ? U.btn('Реши ситуацията', 'id="sceneBtn"', { icon: 'siren', cls: 'primary big' }) : U.btn(S.week === S.weeks ? 'Към изборния ден' : 'Край на седмицата', 'id="endBtn"', { icon: 'skip-forward', cls: S.ap > 0 ? 'big wait' : 'primary big' })) + '</div>' : '') + '</nav>' : '') +
     '<main id="main" tabindex="-1"><section class="scr scr-' + U.cur + '"></section></main>' +
     '';
   var s = G.byId(U.screens, U.cur); if (s) { s.render(U.$('.scr', app), S, U.arg); var sr = U.$('.scr', app); if (S.phase !== 'over' || U.cur !== 'codex') U.gloss(sr); if (!sr.querySelector('h1')) sr.insertAdjacentHTML('afterbegin', '<h1 class="vh">' + s.name + '</h1>'); }

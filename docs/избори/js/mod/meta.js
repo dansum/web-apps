@@ -255,7 +255,7 @@ M.score = function (S) {
 M.records = function () { var r = store.get('records'); return Array.isArray(r) ? r : []; };
 M.finish = function (S) {
   var m = meta(S), s = M.score(S); if (m.done) return s; var L = M.records(), old = L[0] ? L[0].total : 0;
-  m.done = { total: s.total, record: s.total > old, prev: old }; m.goal = s.goal; if (M.scenario(S).gen) { m.done.record = false; return s; } /* готовият резултат не е рекорд */
+  m.done = { total: s.total, record: s.total > old, prev: old }; m.goal = s.goal; if (M.scenario(S).gen || !s.best) { m.done.record = false; return s; } /* готовият резултат не е рекорд */
   L.push({ total: s.total, name: S.parties.me.name, sc: S.scenario, diff: S.difficulty, share: s.best ? Math.round(s.best.share * 10) / 10 : 0, seats: s.best ? s.best.seats : 0, goal: s.goal, seed: S.seed, t: Date.now() });
   L.sort(function (a, b) { return b.total - a.total; }); store.set('records', L.slice(0, 20));
   if (s.goal) { var g = store.get('goals') || []; if (g.indexOf(S.scenario) < 0) { g.push(S.scenario); store.set('goals', g); } }
@@ -276,11 +276,13 @@ M.validate = function (S) {
     if (!G.REGIONS.every(function (r) { return S.gotv[r.id] && S.att[r.id] && G.GROUPS.every(function (g) { return S.att[r.id][g.id]; }); })) return 'Липсват райони.';
     if (!num(G.Model.national(S))) return 'Числата в записа са повредени.';
     if (S.queue.some(function (q) { return !q || typeof q.type !== 'string' || !Object.prototype.hasOwnProperty.call(G.scenes, q.type); })) return 'В записа има непозната ситуация.';
+    if (S.queue.some(function (q) { return q.type === 'situation' && !G.Events.get(q.id); })) return 'В записа има непозната ситуация.';
+    try { var probe = G.clone(S); if (!isFinite(G.Model.national(probe))) return 'Числата в записа не излизат.'; if (probe.phase === 'campaign') { G.Economy.path(probe, 'me'); G.Media.programBudget(probe); } } catch (e) { return 'Записът е повреден.'; }
     return true;
   } catch (e) { return 'Записът е повреден.'; }
 };
 M.pack = function (S, label) { return { v: M.SAVE_V, t: Date.now(), label: label || '', party: S.parties.me.name, color: S.parties.me.color, icon: S.parties.me.icon, week: S.week, weeks: S.weeks, cycle: S.cycle, phase: S.phase, diff: S.difficulty, sc: S.scenario, S: S }; };
-M.read = function (k) { var p = store.get(k); return p && p.v === M.SAVE_V && p.S ? p : null; };
+M.read = function (k) { var p = store.get(k); return p && p.v === M.SAVE_V && p.S && typeof p.S === 'object' && typeof p.party === 'string' && isFinite(p.t) && p.phase ? p : null; };
 M.lastSave = null;
 /* Един раздел държи записа. Старият раздел спира да пише, докато играчът не избере „Продължи тук“ */
 M.TAB = String(Math.random()).slice(2, 10);
@@ -362,7 +364,7 @@ M.ACH = [
 ];
 M.achieved = function () { if (!M._ach) M._ach = store.get('ach') || {}; return M._ach; };
 M.onAchieve = null;
-M.achieve = function (id) { var a = G.byId(M.ACH, id), L = M.achieved(); if (!a || L[id]) return false; L[id] = Date.now(); store.set('ach', L); if (M.onAchieve) M.onAchieve(a); return true; };
+M.achieve = function (id) { var a = G.byId(M.ACH, id), L = M.achieved(); if (!a || L[id]) return false; var now = store.get('ach'); if (now && typeof now === 'object') for (var k in now) L[k] = L[k] || now[k]; /* друг раздел може да е добавил свои */ L[id] = Date.now(); store.set('ach', L); if (M.onAchieve) M.onAchieve(a); return true; };
 M.check = function (S) { if (quiet || !S || !S.stats || S.phase === 'start' || M.scenario(S).gen) return; var m = meta(S), L = M.achieved(); m.minMoney = Math.min(m.minMoney, S.money); m.maxMoney = Math.max(m.maxMoney, S.money);
   M.ACH.forEach(function (a) { if (L[a.id]) return; try { if (a.t(S, m)) M.achieve(a.id); } catch (e) {} }); };
 G.on('afterAction', M.check, 50); G.on('weekStart', M.check, 50);

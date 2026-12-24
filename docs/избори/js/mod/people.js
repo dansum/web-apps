@@ -47,7 +47,7 @@ P.SKILLS = [
   { id: 'story', b: 'trib', t: 2, cost: 35, icon: 'book-open', name: 'Истории с лица', req: ['square'], mods: { 'act.meet': 1.2, 'group.lost': 1.08 }, rule: 'Всяка среща с група вдига и ентусиазма с 1.' },
   { id: 'mic', b: 'trib', t: 2, cost: 40, icon: 'mic', name: 'Открит микрофон', req: ['reply'], act: 'pp_town', rule: 'Ново действие „Открит микрофон“: доверие и гласове в един район, с риск някой да те хване неподготвен.' },
   { id: 'tour', b: 'trib', t: 3, cost: 50, icon: 'bus', name: 'Голямата обиколка', any: ['story', 'mic'], act: 'pp_tour', rule: 'Ново действие „Голяма обиколка“: пет съседни района в една седмица.' },
-  { id: 'tribune', b: 'trib', t: 4, cost: 70, icon: 'flame', name: 'Народен трибун', req: ['tour'], need: ['cha', 6], ex: 'calmv', mods: { 'act.rally': 1.25, 'debate.attack': 1.15, 'risk.gain': 1.2 }, rule: 'Всеки митинг дава инерция +0,5. Цена: рискът от скандал расте с 20% по-бързо.' },
+  { id: 'tribune', b: 'trib', t: 4, cost: 70, icon: 'flame', name: 'Народен трибун', req: ['tour'], need: ['cha', 6], ex: 'calmv', mods: { 'act.rally': 1.25, 'debate.attack': 1.15, 'risk.gain': 1.2 }, rule: 'Първият митинг за седмицата дава инерция +0,5. Цена: рискът от скандал расте с 20% по-бързо.' },
   { id: 'calmv', b: 'trib', t: 4, cost: 70, icon: 'feather', name: 'Спокойният глас', req: ['tour'], need: ['deb', 6], ex: 'tribune', mods: { 'debate.calm': 1.25, 'trust.gain': 1.15, 'event.loss': .8, 'act.rally': .95 }, rule: 'Лошите новини удрят с 20% по-слабо. Цена: митингите са малко по-тихи.' },
 
   { id: 'coord', b: 'orga', t: 1, cost: 25, icon: 'network', name: 'Мрежа от координатори', mods: { 'cost.org': .82 } },
@@ -85,7 +85,7 @@ P.canSkill = function (S, id) {
   if (S.xp < k.cost) return 'Трябва още ' + (k.cost - S.xp) + ' опит.';
   return true;
 };
-P.buySkill = function (S, id) { var ok = P.canSkill(S, id), k = G.byId(P.SKILLS, id); if (ok !== true) return ok; S.xp -= k.cost; D(S).skills[id] = true;
+P.buySkill = function (S, id) { var ok = P.canSkill(S, id), k = G.byId(P.SKILLS, id); if (ok !== true) return ok; S.xp -= k.cost; E.mark(S, 'other'); D(S).skills[id] = true; E.mark(S, 'lists');
   if (id === 'reformer') { var rel = {}; G.RIVALS.forEach(function (r) { rel[r.id] = -10; }); G.fx.apply(S, { rel: rel }); mood(S, 'prag', -15); }
   if (id === 'bigpic') { S.apMax++; S.ap++; }
   E.log(S, k.icon, 'Ново умение: ' + k.name + '.', 'up'); return true; };
@@ -324,7 +324,7 @@ A({ id: 'pp_town', name: 'Открит микрофон', cat: 'field', icon: 'm
   preview: function (S, t) { return { groups: all(t, 1.5 * form(S, 'act.meet')), trust: 2 }; },
   run: function (S, t) { var bad = G.chance(S, c(.3 - .03 * D(S).stats.deb, .05, .3)); return bad ? { text: 'Открит микрофон ' + G.v(G.region(t).name) + ': въпрос остава без отговор и клипът тръгва.', fx: { groups: all(t, .5), regions: [t], trust: -2, momentum: -.4, xp: 5 }, tone: 'down' } : { text: 'Открит микрофон: ' + G.region(t).name + '. Залата си тръгва с отговори.', fx: { groups: all(t, 1.5 * form(S, 'act.meet')), regions: [t], trust: 2, xp: 4 }, tone: 'up' }; } });
 A({ id: 'pp_tour', name: 'Голяма обиколка', cat: 'field', icon: 'bus', target: 'region', desc: 'Избраният район и четирите най-близки до него. Пет града, три дни, един автобус.', cost: { ap: 3, energy: 28, money: 13000 }, perWeek: 1, show: sk('tour'),
-  can: function (S, t) { return t === 32 ? 'Автобусът не стига до чужбина.' : true; }, preview: function (S, t) { return 'Райони: ' + P.near(t).map(function (r) { return G.region(r).name; }).join(', '); },
+  can: function (S, t) { return t === 32 ? 'Автобусът не стига до чужбина.' : true; }, preview: function (S, t) { var r = P.near(t), g = {}; G.GROUPS.forEach(function (x) { if (x.id !== 'diaspora') g[x.id] = 1.7 * form(S, 'act.rally'); }); return { groups: g, regions: r, ent: 4, momentum: .4 + (P.has(S, 'tribune') ? .5 : 0), note: 'Райони: ' + r.map(function (x) { return G.region(x).name; }).join(', ') + '.' }; },
   run: function (S, t) { var r = P.near(t), g = {}; G.GROUPS.forEach(function (x) { if (x.id !== 'diaspora') g[x.id] = 1.7 * form(S, 'act.rally') * G.range(S, .85, 1.15); }); return { text: 'Голяма обиколка: ' + r.map(function (x) { return G.region(x).name; }).join(', ') + '.', fx: { groups: g, regions: r, ent: 4, momentum: .4, xp: 7 }, tone: 'up' }; } });
 A({ id: 'pp_recruit', name: 'Членска кампания', cat: 'party', icon: 'user-plus', target: 'none', desc: 'Нови членове и членски внос. Работи според структурите, които вече имаш.', cost: { ap: 1, energy: 5 }, perWeek: 1, show: sk('card'),
   run: function (S) { var n = Math.round((2500 + 420 * orgSum(S)) * E.diff(S).money * G.range(S, .85, 1.2)); return { text: 'Членска кампания: ' + G.eur(n) + ' и много нови лица.', fx: { money: n, ent: 4, unity: 1, xp: 2 }, tone: 'up' }; } });
@@ -413,7 +413,7 @@ G.on('newGame', function (S, opt) { S.m.people = base(); if (opt && opt.leaderSt
 G.on('income', function (S, rows) { var n = D(S) ? P.payroll(S) : 0; if (n) rows.push({ id: 'staff', name: 'Заплати на щаба', v: -n }); if (P.has(S, 'machine')) rows.forEach(function (r) { if (r.id === 'org') r.v = Math.round(r.v / 2); }); });
 G.on('afterAction', function (S, d) {
   var p = D(S); if (!p) return; var a = G.Actions.get(d.id), id = d.id, pr = function (k, n) { P.practice(S, k, n); };
-  if (id === 'rally' || id === 'pp_tour') { pr('cha', id === 'rally' ? 1.4 : 2.4); if (P.has(S, 'tribune')) G.fx.apply(S, { momentum: .5 }); }
+  if (id === 'rally' || id === 'pp_tour') { pr('cha', id === 'rally' ? 1.4 : 2.4); if (P.has(S, 'tribune') && (id !== 'rally' || S.used.rally === 1)) G.fx.apply(S, { momentum: .5 }); }
   else if (id === 'doors') { pr('sta', .5); pr('org', .5); } else if (id === 'org') pr('org', 1.3); else if (id === 'gotv' || id === 'pp_early' || id === 'pp_recruit') pr('org', .8);
   else if (id === 'meet' || id === 'pp_town') { pr('cha', .7); pr('deb', .5); if (P.has(S, 'story')) G.fx.apply(S, { ent: 1 }); } else if (id === 'team') pr('org', .6); else if (id === 'rest') pr('sta', .5);
   else if (/debate/.test(id)) pr('deb', 3); else if (a.cat === 'media') { pr('cha', .4); pr('deb', .5); } else if (a.cat === 'diplo') pr('int', .3);

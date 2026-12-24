@@ -73,3 +73,6 @@ kbd { display: inline-block; padding: 3px 8px; border: 1px solid var(--line); bo
 .m-lg li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); } .m-lg .muted { flex: none; } summary { min-height: 44px; line-height: 44px; font-weight: 700; cursor: pointer; }
 @media (max-width: 480px) { .scr-over td, .scr-over th { padding: 8px 5px; } }
 .hm-foot > a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media print { body:has(.modal) > *:not(.modal) { display: none !important; } .modal { position: static; display: block; padding: 0; background: none; } .modal-box { width: auto !important; border: 0; background: #fff; color: #000; } .modal-body { max-height: none; overflow: visible; } .modal header button, .modal footer { display: none; } .modal td { height: 28px; } }
+@media (max-height: 420px) { .nw-foot { position: static; } }

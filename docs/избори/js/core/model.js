@@ -118,6 +118,8 @@ M.shift = function (S, pid, eff, opt) {
     }
   });
 };
+/* Задържа националния дял на партия на дадена стойност (само p.base) */
+M.hold = function (S, pid, share) { for (var i = 0; i < 25; i++) { var x = M.national(S, pid); if (Math.abs(x - share) < .005) break; S.parties[pid].base += 8 * Math.log(share / Math.max(x, .01)); } };
 /* Нагласява p.base така, че националните дялове да са targets ({pid:%}). Ползва се само при начало. */
 M.calibrate = function (S, targets) {
   for (var it = 0; it < 60; it++) {

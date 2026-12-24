@@ -112,14 +112,17 @@ F.next = function (S, rid, RG) {
 F.gain = function (S, a, t, RG) {
   var nat = F.nat(S), slope = function (x) { x = G.clamp(x / 100, .008, 1); return x * (1 - x) * R.T; }, me = S.parties.me, W = allW(), fx = null;
   try { fx = a.preview ? a.preview(S, t) : null; } catch (e) { return null; }
+  /* каквото вдига цялата партия: инерция, доверие, единство, ентусиазъм и отзвукът в новините */
+  function wide(x) { var u = (fx.momentum || 0) + .09 * (fx.trust || 0) + .03 * (fx.unity || 0) + (fx.echo || 0) * G.Engine.diff(S).gain; return u * slope(x) + x * .36 * (fx.ent || 0) / 100 / (.82 + .36 * me.ent / 100); }
+  if (a.target === 'region' && fx && fx.regions && fx.regions.length > 1) { var one = fx.regions; fx = Object.assign({}, fx, { regions: null }); RG = RG || F.regions(S); return { loc: null, nat: G.sum(one.map(function (x) { var z = F.gain(S, { id: a.id, target: 'region', preview: function () { return { groups: fx.groups }; } }, x, RG); return z ? z.nat : 0; })) + wide(nat.me) }; }
   if (a.target === 'region') { if (!t) return null; var r = G.region(t), p = (RG || (RG = F.regions(S)))[t].s.me, loc = 0, tw = 0, d = G.Engine.diff(S).gain;
     if (a.id === 'org') loc = R.ORG * slope(p);
     else if (a.id === 'gotv') loc = p * (1 - p / 100) * (parseFloat(String(fx).replace(/^\+/, '')) || 0) / 100;
     else if (fx && fx.groups) { G.GROUPS.forEach(function (g) { var w = r.mix[g.id] * r.tk * g.turn, x = fx.groups[g.id] || 0, cur = Math.max(0, S.att[t][g.id].me || 0); tw += w; loc += w * x * (x > 0 ? d * G.mod(S, 'me', 'group.' + g.id) * G.clamp(1.15 - cur / 22, .12, 1) : 1); }); loc = loc / tw * slope(p); } else return null;
-    return { loc: loc, nat: loc * votersW(r) / W }; }
+    var ex = fx && typeof fx === 'object'; return { loc: loc + (ex ? wide(p) : 0), nat: loc * votersW(r) / W + (ex ? wide(nat.me) : 0) }; }
   if (!fx || typeof fx !== 'object' || !fx.groups) return null;
   var q = S.polls && S.polls[0], n = 0; for (var k in fx.groups) { var g = G.byId(G.GROUPS, k), w = 0; if (!g) continue; G.REGIONS.forEach(function (r) { if (!fx.regions || fx.regions.indexOf(r.id) >= 0) w += r.voters * r.mix[k] * r.tk * g.turn; }); n += fx.groups[k] * (fx.groups[k] > 0 ? G.Engine.diff(S).gain * G.mod(S, 'me', 'group.' + k) : 1) * slope(q && q.grp && q.grp[k] ? q.grp[k].me : nat.me) * w / W; }
-  return { loc: null, nat: n };
+  return { loc: null, nat: n + wide(nat.me) };
 };
 F.costHTML = function (S, a, t) { var c = G.Actions.cost(S, a, t), o = '';
   [['ap', 'clock', 'време', S.ap], ['money', 'wallet', 'пари', S.money], ['energy', 'battery-medium', 'енергия', S.energy], ['infl', 'key-round', 'влияние', S.infl]].forEach(function (k) { if (c[k[0]]) o += '<span class="cst' + (c[k[0]] > k[3] ? ' short' : '') + '">' + U.icon(k[1]) + '<span class="vh">' + k[2] + ' </span>' + (k[0] === 'money' ? G.eur(c.money) : Math.round(c[k[0]] * 10) / 10) + '</span>'; });
@@ -205,7 +208,7 @@ function view(S) {
     '<div class="maphead"><p class="small muted">' + HELP[u.layer] + '</p>' + (u.layer === 'demo' ? '<select id="mapGrp" aria-label="Група">' + G.GROUPS.map(function (g) { return '<option value="' + g.id + '"' + (g.id === u.grp ? ' selected' : '') + '>' + g.name + '</option>'; }).join('') + '</select>' : u.layer === 'riv' ? '<select id="mapRiv" aria-label="Съперник">' + G.RIVALS.map(function (g) { return '<option value="' + g.id + '"' + (g.id === u.riv ? ' selected' : '') + '>' + G.esc(S.parties[g.id].name) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
     '<div class="mapzoom' + (u.zoom ? ' big' : '') + '" data-keep="zoom"' + (u.zoom ? ' tabindex="0" aria-label="Увеличена карта, може да се плъзга"' : '') + '>' + U.mapSVG({ interactive: true, sel: u.sel, fill: L.fill, label: L.label, title: sum, name: 'Карта: ' + lay.n }) + '</div>' +
     '<div class="legend">' + L.legend + '<button type="button" class="btn ghost zoomb" id="mapZoom" aria-pressed="' + !!u.zoom + '">' + U.icon(u.zoom ? 'minus' : 'plus') + '<span>' + (u.zoom ? 'Цялата карта' : 'Увеличи') + '</span></button></div>' +
-    (polls ? '<p class="small muted src">' + (np ? 'Проучване има за ' + G.pl(np, 'район', 'района') + '. ' + (np < 32 ? 'Останалите са оценка на щаба по крепости и състав.' : '') : 'Няма проучване по райони. Показана е оценка на щаба по крепости, състав и дял в страната.') + '</p>' : '') + '</div></div>' +
+    (polls ? '<p class="small muted src">' + (np ? 'Проучване има за ' + (np === 32 ? '31 района и чужбина' : G.pl(np, 'район', 'района')) + '. ' + (np < 32 ? 'Останалите са оценка на щаба по крепости и състав.' : '') : 'Няма проучване по райони. Показана е оценка на щаба по крепости, състав и дял в страната.') + '</p>' : '') + '</div></div>' +
     '<aside class="card rpanel" aria-label="Избран район">' + panel(S, u, RG) + '</aside>' +
     '<div class="card rlist"><h3>Всички райони</h3>' + table(S, u, RG) + '</div></div>';
 }
@@ -218,6 +221,6 @@ U.screen({ id: 'map', name: 'Карта', icon: 'map', order: 20, phases: ['camp
   U.on(root, 'click', '[data-sort]', function (e) { var k = e.dataset.sort; if (u.sort === k) u.dir = -u.dir; else { u.sort = k; u.dir = k === 'name' || k === 'next' ? 1 : -1; } p(); });
   U.on(root, 'click', '#mapZoom', function () { u.zoom = u.zoom ? 0 : 1; p(); if (u.zoom && !KEEP.zoom) { var z = root.querySelector('.mapzoom'), s = root.querySelector('.selp'); if (s) { var a = s.getBoundingClientRect(), b = z.getBoundingClientRect(); z.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2; } } });
   U.on(root, 'change', '#mapGrp', function (e) { u.grp = e.value; p(); }); U.on(root, 'change', '#mapRiv', function (e) { u.riv = e.value; p(); });
-  U.on(root, 'click', '[data-run]', function (e) { var hq = G.m(S, 'hq', {}); hq.tgt = hq.tgt || {}; hq.tgt.region = u.sel; hq.last = { id: e.dataset.run, t: u.sel }; U.act(e.dataset.run, u.sel); });
+  U.on(root, 'click', '[data-run]', function (e) { var now = Date.now(); if (now - (F.ranAt || 0) < 350) return; F.ranAt = now; var hq = G.m(S, 'hq', {}); hq.tgt = hq.tgt || {}; hq.tgt.region = u.sel; hq.last = { id: e.dataset.run, t: u.sel }; U.act(e.dataset.run, u.sel); });
 } });
 })();

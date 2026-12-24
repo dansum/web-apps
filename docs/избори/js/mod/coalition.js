@@ -301,9 +301,10 @@ K.pledges = function (S) { var p = S.m.media && S.m.media.pledges, a = []; if (!
 /* ---- гласуване ---- общо за кабинета, законите и вота на недоверие
    st[pid] = 'for'|'against'|'abstain'|'out'; wob[pid] = колко депутати се отцепват */
 K.defect = function (S, p, u) { var x = P(S, p), k = clamp((62 - x.unity) / 170 + (u !== undefined && u < 8 ? (8 - u) / 130 : 0), 0, .25); return K.seats(S, p) * k; };
+/* Депутатът, който не е съгласен със своите, обикновено просто излиза от залата. „Против“ гласува само в разцепена партия */
 K.ballot = function (S, st, wob, gone) {
   var t = { rows: [], y: 0, n: 0, a: 0, out: 0 }; K.inHouse(S).forEach(function (p) { var s = K.seats(S, p), d = Math.min(s, Math.round((wob && wob[p]) || 0)), r = { p: p, y: 0, n: 0, a: 0, out: 0, st: st[p] || 'abstain', d: d }, m = { 'for': 'y', against: 'n', abstain: 'a', out: 'out' }[r.st], g = Math.min(s - d, Math.round((gone && gone[p]) || 0)); r[m] = s - d - g; r.out += g;
-    if (d) { if (r.st === 'for') { var h = Math.ceil(d / 2); r.a += h; r.n += d - h; } else if (r.st === 'against') { r.a += Math.ceil(d * .7); r.y += d - Math.ceil(d * .7); } else r.y += d; }
+    if (d) { if (r.st === 'for') { var split = P(S, p).unity < 40, h = Math.floor(d * (split ? .4 : .3)), n = split ? Math.floor((d - h) / 2) : 0; r.a += h; r.n += n; r.out += d - h - n; } else if (r.st === 'against') { r.a += Math.ceil(d * .7); r.y += d - Math.ceil(d * .7); } else r.y += d; }
     t.rows.push(r); t.y += r.y; t.n += r.n; t.a += r.a; t.out += r.out; });
   t.present = t.y + t.n + t.a; return t;
 };
