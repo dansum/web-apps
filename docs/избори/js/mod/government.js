@@ -92,6 +92,7 @@ Q.start = function (S) {
   S.gov.cab.concat(S.gov.support).forEach(function (p) { if (p !== S.gov.pm && p !== 'me') V.sat[p] = clamp(54 + (S.gov.u[p] || 0) * 1.1 - (S.gov.support.indexOf(p) >= 0 ? 6 : 0), 30, 85); });
   if (S.gov.pm !== 'me') V.sat[S.gov.pm] = 62;
   K.MIN.forEach(function (m) { V.mins[m.id] = minister(S, S.gov.ministries[m.id] || S.gov.pm); });
+  G.Ngo.start(S);
   Q.LAWS.forEach(function (l) { V.noise[l.id] = {}; K.inHouse(S).forEach(function (p) { if (p !== 'me') V.noise[l.id][p] = Math.round(G.range(S, -.38, .38) * 100) / 100; }); });
   V.prom = V.prom.filter(function (x) { return x.to === 'public' || x.done; }).concat((S.gov.promises || []).filter(function (x) { return S.gov.role === 'pm' ? x.to !== 'me' : x.to === 'me'; }).map(function (x) { return { id: x.id, issue: x.issue, dir: x.dir, to: x.to, text: x.text, due: x.due + V.q - 1, done: false }; }));
   V.budDue = true; Q.note(S); Q.log(S, 'landmark', S.gov.role === 'opposition' ? 'Новият кабинет встъпва. Ти си в опозиция.' : 'Кабинетът встъпва в длъжност.');
@@ -151,7 +152,7 @@ Q.lawScore = function (S, l, p, by, prep) {
   if (by === 'me' && p !== 'me') add('Отношения с теб', (S.parties.me.rel[p] || 0) * .006);
   if (l.maj === 'const') add('За Конституцията гласуват предпазливо', -.15);
   if (prep) { if (prep.am && s < .9) add('Смекчен текст', .5); if (prep.deals && prep.deals[p]) add(Q.DEALS[prep.deals[p]].n, Q.DEALS[prep.deals[p]].v); }
-  add('Резултатът от референдума', G.Realism.scoreBonus(S, l));
+  add('Резултатът от референдума', G.Realism.scoreBonus(S, l)); add(l.pv ? 'Отношението им към НПО' : 'Против работата ти с НПО', G.Ngo.score(S, l, p, by));
   add('Вътрешни настроения', (V.noise[l.id] || {})[p] || 0); return { s: s, st: stOf(s), parts: parts };
 };
 Q.lawVote = function (S, l, by, prep, o) { o = o || {}; var st = {}, wob = {}, sc = {}; K.inHouse(S).forEach(function (p) { var x = Q.lawScore(S, l, p, by, prep); sc[p] = x; st[p] = p === 'me' ? (by === 'me' ? 'for' : o.me || stOf(x.s)) : x.st; var soft = Math.max(0, .5 - Math.abs(x.s)) * .12 * K.seats(S, p); wob[p] = (K.defect(S, p) + soft + (p === 'me' && by === 'me' && (S.parties.me.issues[l.i] || 0) * l.d < 0 ? K.seats(S, 'me') * .08 : 0)); });
@@ -189,6 +190,7 @@ Q.enact = function (S, l, by, am) {
   for (var g in l.g) { V.lawg[g] = clamp(V.lawg[g] + l.g[g] * k * .75, -14, 12); if (by === 'me') V.mine[g] += l.g[g] * k * (Q.inCab(S) ? .1 : .3); }
   for (var p in V.sat) { var a = (S.parties[p].issues[l.i] || 0) * sg(l.d); V.sat[p] = clamp(V.sat[p] + (a <= -1 ? 6 * a : a >= 1 ? 2.5 * a : 0), 0, 100); }
   V.prom.forEach(function (x) { if (x.done) return; if ((x.pl && x.pl === l.pl) || (!x.pl && x.issue === l.i && x.dir === sg(l.d) && (Q.inCab(S) || by === 'me' || x.to === 'me'))) { x.done = 'kept'; if (x.to === 'me') { G.fx.apply(S, { unity: 3, trust: 1 }); Q.log(S, 'check', 'Изпълниха обещанието си към теб: ' + x.text + '.', 'up'); return; } V.rec.kept++; G.fx.apply(S, { trust: x.soft ? 2 : x.to === 'public' ? 4 : 1.5 }); if (V.sat[x.to] !== undefined) V.sat[x.to] = Math.min(100, V.sat[x.to] + 12); Q.log(S, 'check', 'Спазено обещание: ' + x.text + '.', 'up'); } });
+  if (l.pv) { G.Ngo.sat(S, l.pv, 12); if (by === 'me') { var pr = {}; for (var pq in l.pv) pr[pq] = Math.round(l.pv[pq] * 10); G.fx.apply(S, { rel: pr }); } }
   G.Realism.court(S, l, by); if (by === 'me') G.fx.apply(S, { xp: 6 }); Q.log(S, 'gavel', (by === 'me' ? 'Приет е твоят закон „' : 'Залата прие „') + l.name + '“. Ефектът идва след ' + G.pl(l.delay, 'тримесечие', 'тримесечия') + '.', by === 'me' ? 'up' : '');
 };
 function breakProm(S, x) { var V = V_(S); if (x.done) return; x.done = 'broken'; if (x.to === 'me') { G.fx.apply(S, { unity: -3, rel: rl(S.gov.pm, -10) }); Q.log(S, 'x', 'Не спазиха обещанието си към теб: ' + x.text + '.', 'down'); return; } V.rec.broken++; var pub = x.to === 'public'; if (pub) { G.fx.apply(S, x.soft ? { trust: -2 } : { trust: -5, unity: -2 }); for (var g in V.mood) V.mood[g] -= x.soft ? .4 : 1.2; } else { G.fx.apply(S, { trust: -1.5, rel: rl(x.to, -12) }); if (V.sat[x.to] !== undefined) V.sat[x.to] = Math.max(0, V.sat[x.to] - 18); } Q.log(S, 'x', 'Нарушено обещание' + (pub ? ' към хората: ' : ' към ' + nm(S, x.to) + ': ') + x.text + '.', 'down'); }
@@ -243,13 +245,13 @@ Q.ncReason = function (S) { var a = Q.IND.map(function (i) { return i.id; }).sor
 /* ================= край на тримесечието ================= */
 Q.appTarget = function (S, g) {
   var V = V_(S), ind = S.m.state.ind, parts = [{ t: 'Начално доверие', v: 47 }], a = 0; for (var i in W[g]) { var I = Q.ind(i), d = (ind[i] - V.start[i]) * (I.low ? -1 : 1); a += d * W[g][i]; } parts.push({ t: 'Състояние на държавата', v: clamp(a * 1.4, -28, 26) });
-  parts.push({ t: 'Приети закони', v: V.lawg[g] }); parts.push({ t: 'Бюджет, думи и събития', v: V.mood[g] }); parts.push({ t: 'Умора от властта', v: -1.15 * V.q }); if (ind.bal < -3) parts.push({ t: 'Дефицит над 3%', v: -(g === 'business' ? 4 : 1.5) }); return parts;
+  parts.push({ t: 'Приети закони', v: V.lawg[g] }); parts.push({ t: 'Бюджет, думи и събития', v: V.mood[g] }); var nm = G.Ngo.mood(S, g); if (Math.abs(nm) >= .1) parts.push({ t: 'Работа с НПО', v: nm }); parts.push({ t: 'Умора от властта', v: -1.15 * V.q }); if (ind.bal < -3) parts.push({ t: 'Дефицит над 3%', v: -(g === 'business' ? 4 : 1.5) }); return parts;
 };
 function economy(S) {
   var V = V_(S), st = S.m.state, I = st.ind, b = st.bud, o = V.off, n = {}, mq = function (id) { return (V.mins[id].q - 52) * .1; }, base = function (k) { return Q.ind(k).base; };
   st.drift = (st.drift || 0) + .03; /* сметките растат сами */
   V.eff = V.eff.filter(function (e) { if (e.q > V.q) return true; for (var i in e.ind) o[i] = (o[i] || 0) + e.ind[i]; Q.log(S, 'trending-up', 'Вече се усеща: „' + Q.law(e.id).name + '“.'); return false; });
-  var x = function (k) { return o[k] || 0; };
+  var x = function (k) { return (o[k] || 0) + G.Ngo.off(S, k); };
   n.health = base('health') - 3 + (b.health - 6) * 9 + mq('health') + x('health'); n.edu = base('edu') - 2 + (b.edu - 4.4) * 11 + mq('edu') + x('edu'); n.safety = base('safety') - 2 + (b.order - 2.6) * 11 + mq('mvr') + (b.def - 2) * 2 + x('safety');
   n.inst = base('inst') + mq('just') - (I.bal < -3 ? 2 : 0) + x('inst'); n.gap = base('gap') + 3 - (b.local - 2) * 8 - (b.infra - 3.6) * 3 - mq('reg') * .8 + x('gap'); n.eu = base('eu') + mq('fin') * .5 + mq('reg') * .6 + (I.admin - 40) * .15 + x('eu');
   n.green = base('green') - 2 + (b.green - .9) * 14 + mq('energy') * .5 + mq('env') * .5 + x('green'); n.admin = base('admin') - 1 + (b.admin - 1.8) * 5 + mq('digi') + x('admin');
@@ -301,7 +303,7 @@ function orgN(me) { var t = 0; for (var k in me.org) t += me.org[k]; return t; }
 Q.happen = function (S, all) {
   var V = V_(S), g = S.gov, n = 0; function push(o) { o.type = 'gov'; E.push(S, o); n++; }
   if (g.rot && V.q >= g.rot.q) { push({ k: 'rot' }); }
-  G.Realism.quarter(S, push);
+  G.Ngo.quarter(S); G.Realism.quarter(S, push);
   /* недоволни партньори */
   var ps = n > 1 ? [] : Object.keys(V.sat).filter(function (p) { return p !== g.pm && V.sat[p] < 30; }).sort(function (a, b) { return V.sat[a] - V.sat[b]; });
   if (ps.length && n < 2) { if (g.role === 'pm') { if (G.chance(S, .75)) { var pu = Q.fresh(S, Q.fit(S, Q.PU), function (u) { return 'pu:' + u.id; }), u1 = pu.length ? G.pick(S, pu).id : null; if (u1) { Q.ask(S, 'pu:' + u1); push({ k: 'partner', p: ps[0], u: u1 }); } else if (V.sat[ps[0]] < 18 && G.chance(S, .55)) Q.quit(S, ps[0]); } } else if (V.sat[ps[0]] < 18 && G.chance(S, .55)) Q.quit(S, ps[0]); else V.sat[ps[0]] += G.int(S, 0, 9); }
@@ -394,13 +396,14 @@ var EVMIN = { exam: 'edu', crash: 'reg' }; /* събития за определ
 Q.ctx = function (S, e) { var V = V_(S), x = {}, ps = Q.targets(S, { target: 'partner' }).filter(function (p) { return p !== 'me'; }); if (ps.length) x.p = G.pick(S, ps); var ms = K.MIN.filter(function (m) { return V.mins[m.id].q < 60; }); if (ms.length) x.m = G.pick(S, ms).id; if (EVMIN[e.id] && V.mins[EVMIN[e.id]]) x.m = EVMIN[e.id]; if ((e.id === 'minscandal' || EVMIN[e.id]) && x.m) { var o = V.mins[x.m].p; if (o !== 'me') x.p = o; else delete x.p; } return x; };
 Q.draw = function (S) { var V = V_(S), sea = (V.q - 1) % 4 + 1, L = Q.EV.filter(function (e) { return (!e.w || e.w.indexOf(sea) >= 0) && e.r.indexOf(S.gov.role) >= 0 && G.Realism.ok(S, e) && !Q.asked(S)['ev:' + e.id]; }).map(function (e) { return { e: e, x: Q.ctx(S, e) }; }).filter(function (o) { return !o.e.c || o.e.c(S, V, o.x); }); L = Q.fresh(S, L, function (o) { return 'ev:' + o.e.id; }); if (!L.length) return null; var o = G.pick(S, L); V.seen[o.e.id] = V.q; Q.ask(S, 'ev:' + o.e.id); return { k: 'ev', id: o.e.id, x: o.x }; };
 Q.gv = function (S, v, x) {
-  if (!v) return; x = x || {}; var V = V_(S), k; for (k in v.ind || {}) bump(S, k, v.ind[k]); for (k in V.mood) V.mood[k] += (v.all || 0) + ((v.g || {})[k] || 0); for (k in v.mine || {}) V.mine[k] += v.mine[k];
+  if (!v) return; x = x || {}; var V = V_(S), k; for (k in v.ind || {}) bump(S, k, v.ind[k]); for (k in V.mood) V.mood[k] += (v.all || 0) + ((v.g || {})[k] || 0); for (k in v.mine || {}) V.mine[k] += v.mine[k]; if (v.ngo) G.Ngo.gv(S, v.ngo);
   if (v.sat) { if (x.p && V.sat[x.p] !== undefined) V.sat[x.p] = clamp(V.sat[x.p] + v.sat, 0, 100); } if (v.satPm && V.sat[S.gov.pm] !== undefined) V.sat[S.gov.pm] = clamp(V.sat[S.gov.pm] + v.satPm, 0, 100); if (v.satAll) for (k in V.sat) V.sat[k] = clamp(V.sat[k] + v.satAll, 0, 100); if (v.stab) V.stab = clamp(V.stab + v.stab, 0, 100); if (v.run) S.m.state.run = Math.round((S.m.state.run + v.run) * 100) / 100;
   for (k in v.shock || {}) V.shock[k] += v.shock[k]; if (v.fire && x.m) V.mins[x.m] = minister(S, V.mins[x.m].p); if (v.swapEdu) V.mins.edu = minister(S, V.mins.edu.p, 45);
 };
 Q.gvList = function (S, v, x) { var o = [], k, I; if (!v) return o; function add(icon, label, n, d, unit) { if (n) o.push({ icon: icon, label: label, val: G.sign(n, d || 0) + (unit || ''), tone: n > 0 ? 'up' : 'down' }); }
   if (v.all) add('users', 'Одобрение на кабинета', v.all, 1); for (k in v.g || {}) { I = G.byId(G.GROUPS, k); add(I.icon, I.name, v.g[k], 1); } for (k in v.mine || {}) { I = G.byId(G.GROUPS, k); add(I.icon, I.name + ' към теб', v.mine[k], 1); }
   for (k in v.ind || {}) { I = Q.ind(k); if (v.ind[k]) o.push({ icon: I.icon, label: I.name, val: G.sign(v.ind[k], v.ind[k] % 1 ? 1 : 0), tone: (v.ind[k] > 0) !== I.low ? 'up' : 'down' }); } if (v.shock) { if (v.shock.growth) add('chart-line', 'Растеж за кратко', v.shock.growth, 1); if (v.shock.infl) o.push({ icon: 'coins', label: 'Инфлация за кратко', val: G.sign(v.shock.infl, 1), tone: v.shock.infl > 0 ? 'down' : 'up' }); }
+  if (v.ngo) { var ns = G.Ngo.side(v.ngo); for (k in ns) if (S.parties[k]) add('handshake', 'Отношения с „' + S.parties[k].name + '“', ns[k]); }
   if (v.run) add('wallet', 'Бюджет годишно', v.run, 2, '% от БВП'); if (v.sat && x && x.p) add('handshake', 'Доволство: ' + S.parties[x.p].name, v.sat); if (v.satPm && S.gov.pm !== 'me') add('handshake', 'Доволство на премиера', v.satPm); if (v.stab) add('gauge', 'Стабилност', v.stab); if (v.fire) o.push({ icon: 'user', label: 'Нов министър', val: 'да', tone: '' }); return o; };
 /* Какво да покаже сцената: {icon,title,text,note,vote,opts:[{l,n,chips,p,dis}]} */
 function pc(p) { return p < .02 ? 'почти никакъв' : p > .98 ? 'почти сигурен' : 'около ' + Math.max(5, Math.min(95, Math.round(20 * p) * 5)) + '%'; }
