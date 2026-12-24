@@ -3431,7 +3431,7 @@ window.KOREN = window.KOREN || {};
           var expl = String(ex.explanation || "").replace(/<[^>]*>/g, "").trim();
           var trivial = !expl || expl.replace(/\s+/g, "").length <= 28;
           // Г-10: „Верен отговор: 20 m. Защо: 20 m.“ – повторението не се показва.
-          var bare = function (x) { return String(x == null ? "" : x).replace(/<[^>]*>/g, "").toLowerCase().replace(/[−–]/g, "-").replace(/,/g, ".").replace(/[\s.!„“"]+$|^[\s„“"]+/g, "").replace(/\s+/g, ""); };
+          var bare = function (x) { return String(x == null ? "" : x).replace(/<[^>]*>/g, "").replace(/^\s*≈\s*/, "").toLowerCase().replace(/[−–]/g, "-").replace(/,/g, ".").replace(/[\s.!„“"]+$|^[\s„“"]+/g, "").replace(/\s+/g, ""); };
           var given = res && res.expected != null && res.expected !== "" ? res.expected : ans, rightTxt = [bare(given), bare(given) + bare(ex.unit)];
           if (ex.type === "choice") rightTxt.push(bare((ex.choices || [])[ex.answer]));
           var same = !!bare(expl) && rightTxt.indexOf(bare(expl)) >= 0;

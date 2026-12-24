@@ -1687,7 +1687,9 @@ window.KOREN = window.KOREN || {};
       }
       case "multi": {
         var exp = (ex.answer || []).slice().sort(function (a, b) { return a - b; });
-        expected = exp.map(function (i) { return ch[i]; }).join("; ");   // не „ · “: в сметките се чете като умножение
+        // не „ · “: в сметките се чете като умножение; „ • “ – ако изборите са цели изречения или имат „;“ в себе си
+        expected = exp.map(function (i) { return ch[i]; });
+        expected = expected.join(expected.some(function (c) { return /[.?!]\s*$|;/.test(String(c).replace(/&[a-z]+;|<[^>]*>/gi, "")); }) ? " • " : "; ");
         var got = (Array.isArray(ua) ? ua : (ua == null ? [] : [ua])).map(function (x) { return typeof x === "number" ? x : parseInt(x, 10); })
           .filter(function (x, i, a) { return !isNaN(x) && a.indexOf(x) === i; }).sort(function (a, b) { return a - b; });
         correct = got.length === exp.length && got.every(function (x, i) { return x === exp[i]; });
