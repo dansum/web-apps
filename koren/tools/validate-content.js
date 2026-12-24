@@ -412,7 +412,7 @@ C.skills.forEach(function (s) {
   if (choiceIdx.length >= 4 && choiceIdx.every(function (a) { return a === choiceIdx[0]; })) wrn(w, "всички " + choiceIdx.length + " задачи с избор имат верен отговор на място " + (choiceIdx[0] + 1) + " — разместете избора");
   if (s.generator) {
     if (typeof C.generators[s.generator] !== "function") err(w, "несъществуващ генератор „" + s.generator + "“" + (genOrigin[s.generator] ? "" : " (никой файл не го регистрира)"));
-    else generatorUse[s.generator] = (generatorUse[s.generator] || []).concat(s.id);
+    else [s.generator].concat(C.generators[s.generator].parts || []).forEach(function (g) { generatorUse[g] = (generatorUse[g] || []).concat(s.id); });
   }
   perSubject[s.subject] = perSubject[s.subject] || { skills: 0, exercises: 0, generators: 0, planned: 0 };
   perSubject[s.subject].skills++;

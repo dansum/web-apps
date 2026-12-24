@@ -1317,6 +1317,13 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   M.rosterClear(); M.rosterAdd(g.student); M.rosterAdd(b.student); M.rosterAdd(M.parseStudentFile(good + " ", "Ученик 1.json").student);
   ok(!M.rosterAdd(M.parseStudentFile(good, "друго.json").student) && M.roster().length === 3, "T07-10: същият файл втори път не се добавя");
   eq(M.roster().map(function (r) { return r.name; }), ["Ученик 1", "img src=x onerror=1", "Ученик 1 (2)"], "Р1-В4: еднаквите имена се различават");
+  // v0.7.0: по-нов файл на същия ученик сменя стария; по-стар или на друг ученик – не.
+  M.rosterClear(); M.rosterAdd(M.parseStudentFile(good, "7.json").student);
+  var nw = JSON.parse(good); nw.skills["math.a.one"].lastPracticed += 60000;
+  var other = JSON.parse(good); other.created += 5000;
+  eq([M.rosterUpdate(M.parseStudentFile(JSON.stringify(nw), "7.json").student), M.rosterUpdate(M.parseStudentFile(good, "7.json").student),
+    M.rosterUpdate(M.parseStudentFile(JSON.stringify(other), "7.json").student), M.roster().length], ["new", "old", null, 1], "v0.7.0: по-нов файл сменя стария");
+  M.rosterClear(); M.rosterAdd(g.student); M.rosterAdd(b.student); M.rosterAdd(M.parseStudentFile(good + " ", "Ученик 1.json").student);
   var sk = Ex.getSkills({ subject: "math", grade: 5 });
   var rows = M._classRows("x", sk);
   ok(rows.length === 3 && rows.every(function (r) { return r.real && !r.demo; }) && rows[1].unbacked === 1, "Р1-В4: таблото показва внесените ученици вместо демото");
@@ -1589,6 +1596,31 @@ ok(!E.checkAnswer({ type: "number", prompt: "Превърни 0,62 мкм в н�
   ok(many(d, "77", 1, "math.y.d", { hintsShown: 1 }).every(function (m) { return m.indexOf("169 + 360") >= 0; }), "Г-15: вече показаната подсказка не се повтаря");
   function r(ans, u) { var c = E.checkAnswer({ type: "number", prompt: "Колко грама са 2 кг?", answer: ans }, u); return c.correct ? "вярно" : c.invalid ? "бележка" : "грешно"; }
   eq([r(2000, "2.000"), r(23105, "23,105"), r(2000, "2 000"), r(2000, "3.000"), r(3, "2.667"), r(2.5, "2.500")], ["бележка", "бележка", "вярно", "бележка", "грешно", "вярно"], "М-05: точка или запетая в хилядите е бележка, а не опит");
+  // ---- v0.7.0: „0.5“ при дроб; искана десетична дроб; единици с думи ----
+  function q(ex, u) { var c = E.checkAnswer(ex, u); return c.correct ? "вярно" : c.needDecimal ? "десетична" : c.invalid ? "бележка" : "грешно"; }
+  var fr = { type: "text", prompt: "Каква част е оцветена?", answer: ["1/2", "0,5"] };
+  eq([q(fr, "0.5"), q(fr, "0,5"), q(fr, "2/4"), q(fr, "0.6"), q({ type: "text", prompt: "Коя част?", answer: ["1/3"] }, "0.3")], ["вярно", "вярно", "вярно", "грешно", "грешно"], "v0.7.0: точка вместо запетая в отговор дроб");
+  eq([q(fr, "1:2"), E.checkAnswer(fr, "1:2").needSlash, q({ type: "text", prompt: "Отношението?", answer: ["2:3"] }, "3:2")], ["бележка", true, "грешно"], "v0.7.0: дроб с две точки е бележка");
+  function tx(p, a, u) { return q({ type: "text", prompt: p, answer: a }, u); }
+  eq([tx("Колко запетаи трябват?", ["2", "две"], "2 запетаи"), tx("Колко запетаи трябват?", ["2", "две"], "3 запетаи"), tx("Докога е Възраждането?", ["1878"], "1878 г."),
+    tx("Кой принцип въвежда Монтескьо? Колко са?", ["3", "три"], "три власти"), tx("Скорост на светлината?", ["300000 km/s"], "300 000 km/s"),
+    tx("Напиши формулата на магнезиев хлорид.", ["MgCl2"], "mgcl2"), tx("Напиши формулата на магнезиев хлорид.", ["MgCl2"], "MgCl₂"),
+    tx("Подреди от най-малката към най-голямата.", ["1/4, 1/3, 1/2"], "1/4 < 1/3 < 1/2"), tx("Подреди от най-малката към най-голямата.", ["1/4, 1/3, 1/2"], "1/4 > 1/3 > 1/2"),
+    tx("Как се казва синът на дядо Либен?", ["Павлин"], "Павлина"), tx("Как се казва синът на дядо Либен?", ["Павлин"], "Павлин")],
+    ["вярно", "грешно", "вярно", "бележка", "вярно", "бележка", "вярно", "вярно", "грешно", "грешно", "вярно"], "v0.7.0: число с дума, формула с малки букви, подреждане");
+  eq([tx("Напиши формулата на магнезиев хлорид.", ["MgCl2", "MgСl2"], "mgcl2"), tx("Кой е първият български космонавт? (фамилия)", ["Иванов"], "Иванова"), tx("Кой е първият български космонавт? (фамилия)", ["Иванов"], "иванов"),
+    tx("През коя година се обединява Германия?", ["1990"], "1990г."), tx("Каква е температурата на кипене на водата? Напиши числото.", ["100", "100 °C"], "100 C"), tx("Каква е температурата на кипене на водата? Напиши числото.", ["100", "100 °C"], "100°"),
+    tx("На колко власти се дели държавната власт?", ["три", "3"], "3 държави"), tx("На колко власти се дели държавната власт?", ["три", "3"], "3 власти"), tx("На колко власти се дели държавната власт?", ["три", "3"], "4 власти")],
+    ["бележка", "грешно", "вярно", "вярно", "вярно", "вярно", "бележка", "вярно", "грешно"], "v0.7.0: повторна проверка на записите");
+  var cx = { type: "number", prompt: "Температура?", answer: -5, unit: "°C" }, ms = { type: "number", prompt: "Скорост?", answer: 20, unit: "m/s" };
+  eq([q(cx, "-5 C"), q(cx, "-5 градуса Целзий"), q(cx, "5 C"), q(ms, "20 метра в секунда"), q(ms, "20 км/ч")], ["вярно", "вярно", "грешно", "вярно", "грешно"], "v0.7.0: °C и m/s с думи");
+  var h2 = { type: "number", prompt: "Реши x + 2 = 4,5.", answer: 2.5 };
+  eq([q(h2, "х = 2,5"), q(h2, "2½"), q(h2, "2,5."), q(h2, "(2,5)"), q(h2, "(-2,5)"), q(h2, "2,4.")], ["вярно", "вярно", "вярно", "вярно", "грешно", "грешно"], "v0.7.0: кирилско х, ½, точка накрая и скоби");
+  var xe = { type: "number", prompt: "Реши x + 2 = −4. Колко е x?", answer: -6 };
+  eq([q(xe, "x = -6"), q(xe, "минус 6"), q(xe, "—6"), q(xe, "x=6"), q(xe, "k = -6"), q(xe, "-6")], ["вярно", "вярно", "вярно", "грешно", "бележка", "вярно"], "v0.7.0: „x = …“, „минус …“ и дълго тире");
+  var de = { type: "number", prompt: "Запиши оцветената част с <b>десетична</b> дроб.", answer: 0.6 };
+  eq([q(de, "3/5"), q(de, "0.6"), q(de, "0,5"), q({ type: "number", prompt: "Запиши 3/5 като десетична дроб.", answer: 0.6 }, "3/5"), q({ type: "number", prompt: "Колко е 3 : 5?", answer: 0.6 }, "3/5")], ["десетична", "вярно", "грешно", "десетична", "вярно"], "v0.7.0: искана десетична дроб");
+  eq([q({ type: "number", prompt: "Скорост?", answer: 20, unit: "km/h" }, "20 км в час"), q({ type: "number", prompt: "Дял?", answer: 24, unit: "%" }, "24 на сто"), q({ type: "number", prompt: "Скорост?", answer: 20, unit: "km/h" }, "20 м в час")], ["вярно", "вярно", "грешно"], "v0.7.0: единици с думи");
 })();
 
 // ---- v0.6.15, Г-01, Г-02, Г-07: недовършен изпит и преглед на грешките ----
@@ -2217,6 +2249,27 @@ later.push(function () {
   var ses = E.startPractice("math.a.one", 6); ses.items[0].exercise = kid;
   var sr = E.submitAnswer(ses, "112", {});
   eq([sr.invalid, sr.sos, ses.index, ses.answers.length], [true, "112", 0, 0], "М-36: 112 не е опит – задачата остава, нищо не се записва");
+})();
+
+// ---- v0.7.0: задачи от друг файл и картинка в задачата ----
+(function () {
+  console.log("v0.7.0: задачи с картинка");
+  var x = makeCtx(fakeStorage(false)), K = x.ctx.KOREN, E = x.E;
+  function pic(alt, more) { return Object.assign({ type: "number", prompt: "Колко е часът?", answer: 3, hints: ["а", "б"], explanation: "Виж.", fig: { alt: alt, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"></svg>' } }, more || {}); }
+  function skill(id, gen) { var s = { id: id, subject: "math", unitId: "math.a", grade: 1, title: id, prereqs: [], lesson: [], exercises: [pic("обикновена", { fig: undefined })] }; if (gen) s.generator = gen; return s; }
+  K.registerTasks({ "math.x.before": [pic("първа"), pic("втора")] });
+  K.registerGenerator("own1", function () { return pic("обикновена", { prompt: "Своя", fig: undefined }); });
+  K.registerTaskGenerator("math.x.before", "pic1", function () { return pic("от генератор", { prompt: "Нова" }); });
+  K.registerSkills([skill("math.x.before", "own1"), skill("math.x.after")]);
+  K.registerTasks({ "math.x.after": [pic("трета")] });
+  K.registerTaskGenerator("math.x.after", "pic2", function () { return pic("от генератор"); });
+  var S = {}; K.content.skills.forEach(function (s) { S[s.id] = s; });
+  eq([S["math.x.before"].exercises.length, S["math.x.after"].exercises.length, S["math.x.before"].generator, S["math.x.after"].generator], [3, 2, "mix:math.x.before", "pic2"], "задачите се добавят и преди, и след файла на предмета");
+  var got = {}, rng = E.makeRng(5); for (var i = 0; i < 40; i++) got[E._runGenerator("mix:math.x.before", rng).prompt] = 1;
+  eq(Object.keys(got).sort(), ["Нова", "Своя"], "двата генератора се редуват");
+  var many = E.startPractice("math.x.before", 5);
+  ok(many && many.items.filter(function (it) { return it.exercise.prompt === "Колко е часът?" && it.exercise.fig; }).length === 2, "две картинки с едно условие и един отговор са различни задачи");
+  eq([E.validateExercise(pic("")).length, E.validateExercise(pic("ок", { fig: { alt: "ок", svg: "<img>" } })).length, E.validateExercise(pic("ок")).length], [1, 1, 0], "картинка без описание или без SVG е грешка");
 })();
 
 later.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).catch(function (e) { ok(false, "грешка в проверка: " + (e && e.stack)); }).then(function () {
