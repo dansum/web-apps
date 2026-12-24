@@ -260,8 +260,10 @@ function title(k, t) {
   const m = (t || '').match(/^# (.+)/); return m ? m[1].trim() : k;
 }
 const label = k => title(k, latest(k));
-function keyOf(n, l) { const k = 'art-' + pad(n, 3) + (l ? '-' + pad(LET.indexOf(l) + 1, 2) : ''); return exists(k) ? k : null; }
-function artNum(k) { const m = k.match(/^art-(\d+)(?:-(\d+))?$/); return m ? String(+m[1]) + (m[2] ? LET[+m[2] - 1] : '') : null; }
+/* '94', 'а1' -> art-094-01-01 */
+const artKey = (n, l) => 'art-' + pad(n, 3) + (l ? '-' + pad(LET.indexOf(l[0]) + 1, 2) + (l[1] ? '-' + pad(l.slice(1), 2) : '') : '');
+function keyOf(n, l) { const k = artKey(n, l); return exists(k) ? k : null; }
+function artNum(k) { const m = k.match(/^art-(\d+)(?:-(\d+)(?:-(\d+))?)?$/); return m ? String(+m[1]) + (m[2] ? LET[+m[2] - 1] || '' : '') + (m[3] ? +m[3] : '') : null; }
 
 /* ---------------- rule 1: legislator's notes ---------------- */
 const ACTS = [[/обявен[аио]?\s+за\s+противоконституционн/i, 'обявена за противоконституционна'], [/предишн[аиео]\s+((?:ал|т|чл)\.\s*[\dа-я]+)/i, 'преномерирана (предишна $1)'], [/отм\./i, 'отменена'], [/изм\.\s*и\s*доп\./i, 'изменена и допълнена'], [/доп\./i, 'допълнена'], [/изм\./i, 'изменена'], [/загл\./i, 'изменено заглавие'], [/(^|[^а-яА-Я])нов[аио]?([^а-яА-Я]|$)/i, 'създадена']];
@@ -326,7 +328,7 @@ function parse(k, t) {
 }
 
 /* ---------------- rule 3: references inside the act and to other acts ---------------- */
-const RX = /(?<![а-яА-Я])(?:чл\.\s*(\d+)([абвгдежзиклмнопрстуфхцчшщюя])?(?:,\s*ал\.\s*(\d+))?(?:,\s*т\.\s*(\d+))?|ал\.\s*(\d+)(?:,\s*т\.\s*(\d+))?|т\.\s*(\d+))/g;
+const RX = /(?<![а-яА-Я])(?:чл\.\s*(\d+)([абвгдежзиклмнопрстуфхцчшщюя]\d{0,2})?(?:,\s*ал\.\s*(\d+))?(?:,\s*т\.\s*(\d+))?|ал\.\s*(\d+)(?:,\s*т\.\s*(\d+))?|т\.\s*(\d+))/g;
 const EXT = /^\s*(?:от|на)\s+(?!тази|настоящ|този)[А-Я„"]/;
 function refsSeg(k, seg, ctxP, nextPath) {
   return esc(seg).replace(RX, (m, an, al, ap, at, pp, pt, ti, off, str) => {
@@ -334,7 +336,7 @@ function refsSeg(k, seg, ctxP, nextPath) {
       const rest = str.slice(off + m.length);
       if (nextPath && /^\s*(?:от|на)\s*$/.test(rest)) {
         const slug = PATH2SLUG[nextPath];
-        if (slug) return `<a class="ref" href="#${slug}/art-${pad(an, 3)}${al ? '-' + pad(LET.indexOf(al) + 1, 2) : ''}">${m}</a>`;
+        if (slug) return `<a class="ref" href="#${slug}/${artKey(an, al)}">${m}</a>`;
       }
       return m;
     }
@@ -454,7 +456,7 @@ function describe(k, a, b) {
 }
 
 /* ---------------- home ---------------- */
-const ABBR = { 'kodeks-1986-dv026-kt': 'КТ', 'kodeks-1999-dv110-65242': 'КСО', 'kodeks-1968-dv026-nk': 'НК', 'kodeks-2005-dv086-973': 'НПК', 'kodeks-2007-dv059-3951': 'ГПК', 'kodeks-2006-dv030-1655': 'АПК',
+const ABBR = { 'zakon-2002-dv032-zspd': 'ЗСПД', 'zakon-1996-dv089-znch': 'ЗНЧ', 'zakon-1993-dv056-zapsmp': 'ЗАПСП', 'zakon-1991-dv077-zmsma': 'ЗМСМА', 'zakon-1999-dv067-zds': 'ЗДСл', 'zakon-1969-dv092-zann': 'ЗАНН', 'kodeks-1986-dv026-kt': 'КТ', 'kodeks-1999-dv110-65242': 'КСО', 'kodeks-1968-dv026-nk': 'НК', 'kodeks-2005-dv086-973': 'НПК', 'kodeks-2007-dv059-3951': 'ГПК', 'kodeks-2006-dv030-1655': 'АПК',
   'kodeks-2005-dv105-1225': 'ДОПК', 'kodeks-2009-dv047-22498': 'СК', 'kodeks-2014-dv019-82965': 'ИК', 'kodeks-2011-dv009-10005': 'ИК', 'kodeks-2015-dv102-15535': 'КЗ', 'kodeks-2005-dv103-1172': 'КЗ', 'kodeks-2005-dv042-292': 'КМЧП',
   'kodeks-1970-dv055-ktk': 'КТК', 'zakon-1991-dv048-tz': 'ТЗ', 'zakon-1950-dv275-zzd': 'ЗЗД', 'zakon-1949-dv022-zn': 'ЗН', 'zakon-2006-dv063-zdvds': 'ЗДДС', 'zakon-2001-dv001-zut': 'ЗУТ', 'zakon-1997-dv117-zmdt': 'ЗМДТ',
   'zakon-1998-dv070-zzo': 'ЗЗО', 'zakon-1999-dv020-zdp': 'ЗДвП', 'zakon-2000-dv055-zdoi': 'ЗДОИ', 'zakon-2002-dv001-zzld': 'ЗЗЛД', 'zakon-2015-dv079-15077': 'ЗПУО', 'zakon-1995-dv112-zvo': 'ЗВО', 'zakon-2000-dv048-zzd': 'ЗЗДет',
@@ -557,7 +559,7 @@ async function folHome() {
     const ch = await getJSON('data/ch/' + s + '.json'), a = IDX.acts.find(x => x.slug === s);
     for (const [k, seen] of Object.entries(f[s])) {
       const xs = ch[k] || [], last = xs[xs.length - 1], nw = xs.slice(Math.min(xs.length, +seen || 0));
-      const m = k.match(/^art-(\d+)(?:-(\d+))?$/), lab = m ? 'чл. ' + (+m[1]) + (m[2] ? LET[+m[2] - 1] : '') : k;
+      const m = artNum(k), lab = m ? 'чл. ' + m : k;
       rows.push({ nw: nw.length, d: last ? last[0] : '', html: `<li${nw.length ? ' class="nw"' : ''}><a href="#${s}/${k}">${esc(actTitle(a))}, ${esc(lab)}</a>
         <div class="cnt">${nw.length ? `<b>${plural(nw.length, 'ново изменение', 'нови изменения')}</b> от последното ви посещение · ` : ''}${last ? `последно изменение ${fmt(last[0])}, ДВ ${esc(last[1])}` : 'без изменения според бележките'}</div></li>` });
     }
@@ -955,7 +957,7 @@ async function route() {
   else if (rest && !rest.startsWith('!')) {
     S.at = nowAt(rest);  // an address without a date is the latest text
     if (atp && A.H) { const i = ix(atp); if (i != null) S.at = i; else msg = 'Няма такава дата. Показан е последният текст.'; }
-    if (!exists(rest)) { const m = rest.match(/^art-0*(\d+)(?:-(\d+))?$/); S.key = null; msg = `В този закон няма ${m ? 'чл. ' + m[1] + (m[2] ? LET[+m[2] - 1] || '' : '') : 'такава разпоредба'}. Показано е началото на текста.`; }
+    if (!exists(rest)) { const m = artNum(rest); S.key = null; msg = `В този закон няма ${m ? 'чл. ' + m : 'такава разпоредба'}. Показано е началото на текста.`; }
   }
   const prevKey = S.key;
   if (rest && rest.startsWith('!')) S.tab = rest.slice(1);
