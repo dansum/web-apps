@@ -7,7 +7,7 @@ G.GROUPS = [
   { id: 'seniors',  name: 'Пенсионерите',       icon: 'coffee',         turn: .62, about: 'Най-редовните гласоподаватели' },
   { id: 'families', name: 'Работещите семейства', icon: 'baby',         turn: .50, about: 'Заплата, наем, детска градина' },
   { id: 'business', name: 'Бизнесът',           icon: 'briefcase',      turn: .56, about: 'От квартален магазин до ИТ фирма' },
-  { id: 'public',   name: 'Учителите и лекарите', icon: 'graduation-cap', turn: .60, about: 'Хората в публичния сектор' },
+  { id: 'public',   name: 'Учителите и лекарите', icon: 'graduation-cap', turn: .60, about: 'Училища, университети и болници' },
   { id: 'regions',  name: 'Малките градове',    icon: 'tractor',        turn: .48, about: 'И селата, далеч от столицата' },
   { id: 'lost',     name: 'Разочарованите',     icon: 'cloud-off',      turn: .13, about: 'Не гласуват. Който ги върне, обръща изборите' },
   { id: 'diaspora', name: 'Българите в чужбина', icon: 'plane',         turn: .30, about: 'Гласовете им се броят в общия резултат за страната' }
@@ -31,8 +31,8 @@ G.IDEALS = {
   seniors:  [[-1,.6],[2,2],[1.5,1.6],[1,.4],[1.5,1.1],[0,.5],[1,.7],[-1,.7],[-.5,.7],[-1.5,.8]],
   families: [[.5,1.2],[.5,.9],[1,1.3],[1,1.5],[.5,.9],[1,.7],[.5,.7],[0,.6],[.5,.6],[1,.7]],
   business: [[2,2],[-1.5,1.1],[-1,.7],[-.5,.5],[.5,.6],[1.5,1.2],[-.5,.5],[-.5,.9],[1.5,1],[1.5,1.2]],
-  public:   [[-1,1],[1,.9],[1.5,1.7],[2,1.8],[0,.5],[.5,.7],[.5,.6],[.5,.5],[.5,.7],[-1,.9]],
-  regions:  [[0,.7],[1.5,1.1],[1.5,1.2],[1,.7],[1.5,.9],[0,.5],[2,2.1],[-1.5,1],[-1,.8],[-.5,.5]],
+  public:   [[-1,1],[1,.9],[1.5,1.7],[2,1.8],[0,.5],[.5,.7],[.5,.6],[.5,.5],[.5,.7],[.5,.4]],
+  regions:  [[0,.7],[1.5,1.1],[1.5,1.2],[1,.7],[1.5,.9],[0,.5],[2,2.1],[-1.5,1],[-1,.8],[-1,.7]],
   lost:     [[0,.8],[1,1],[1,1],[.5,.5],[1,1],[2,2.2],[1,1],[-.5,.5],[-1,.9],[0,.4]],
   diaspora: [[.5,.7],[0,.4],[.5,.9],[.5,.7],[0,.5],[2,2],[1,.9],[.5,.5],[1,1.4],[2,1.6]]
 };
@@ -74,7 +74,7 @@ G.RIVALS = [
     issues: [-2,2,2,2,0,0,1,0,0,-2], aff: { seniors: 9, public: 5, regions: 3, families: 0, youth: -6, business: -9, lost: -2, diaspora: -8 },
     reg: { 14: 4, 10: 4, 12: 3, 5: 3, 15: 3, 6: 3 }, style: { attack: .3, ground: .9, media: .5, focus: ['seniors','public','regions'] }, trust: 48, org: 4 },
   { id: 'nova', name: 'Ясен глас', short: 'ЯГ', icon: 'megaphone', color: '#d467ab', start: 12, pos: [1,-13],
-    line: 'Нови хора, силни думи, референдум за всичко голямо.', leader: 'Борис Лилов',
+    line: 'Нови хора, силни думи, референдум по всеки голям въпрос.', leader: 'Борис Лилов',
     issues: [0,1,0,0,1,2,1,-1,-1,0], aff: { lost: 10, families: 2, diaspora: 4, youth: 1, seniors: -2, regions: 2, business: -3, public: -4 },
     reg: { 2: 3, 21: 3, 3: 3, 31: 2 }, style: { attack: .9, ground: .3, media: 1, focus: ['lost','families','diaspora'] }, trust: 42, org: 2 },
   { id: 'prog', name: 'Прогрес 21', short: 'П21', icon: 'rocket', color: '#8a6fe0', start: 12, pos: [8,14],
@@ -86,7 +86,7 @@ G.RIVALS = [
     issues: [-1,1,1,1,2,0,1,-2,-2,-1], aff: { regions: 5, lost: 6, seniors: 4, families: 0, public: -2, business: -5, youth: -5, diaspora: 1 },
     reg: { 3: 4, 31: 3, 4: 2, 29: 3, 14: 2 }, style: { attack: .95, ground: .4, media: .8, focus: ['regions','lost','seniors'] }, trust: 40, org: 2 },
   { id: 'reg', name: 'Регионален съюз', short: 'РС', icon: 'landmark', color: '#3f9fc4', start: 10, pos: [6,-2],
-    line: 'Силни кметове, пътища и сделки. Важно е първо нашата област.', leader: 'Хари Маринов',
+    line: 'Силни кметове, пътища и сделки. Нашата област е на първо място.', leader: 'Хари Маринов',
     issues: [1,1,0,0,0,-2,2,-1,0,-1], aff: { regions: 10, business: 1, seniors: 1, families: -1, youth: -6, public: -1, lost: -3, diaspora: -4 },
     reg: { 22: 12, 5: 11, 8: 10, 21: 9, 11: 8, 1: 7, 12: 7 }, style: { attack: .2, ground: 1, media: .2, focus: ['regions','business'] }, trust: 38, org: 4 },
   { id: 'eco', name: 'Зелен избор', short: 'ЗИ', icon: 'leaf', color: '#3fae74', start: 5, pos: [-9,16],

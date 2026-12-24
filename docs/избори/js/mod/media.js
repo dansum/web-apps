@@ -33,8 +33,8 @@ function newCycle(S, m) {
 
 /* ================= Проучвания ================= */
 M.HOUSES = [
-  { id: 'mera', name: 'Везна', n: 1000, cost: 8500, wait: 1, lean: { me: -.2 }, about: 'Лице в лице по домовете. Бавно, но без познат наклон. Първото ѝ проучване за годината е голямо: по 80 души във всеки район.' },
-  { id: 'puls', name: 'Пулс 7', n: 800, cost: 3800, wait: 0, lean: { prog: 1.6, eco: 1, me: .9, nova: .6, hora: -1.9, reg: -1.4, red: -.6 }, about: 'Онлайн панел. Бързо и евтино, но възрастните почти липсват.' },
+  { id: 'mera', name: 'Везна', n: 1000, cost: 8500, wait: 1, lean: { me: -.2 }, about: 'Лице в лице по домовете. Бавно, но не надценява никоя партия. Първото ѝ проучване за годината е голямо: по 80 души във всеки район.' },
+  { id: 'puls', name: 'Пулс 7', n: 800, cost: 3800, wait: 0, lean: { prog: 1.6, eco: 1, me: .9, nova: .6, hora: -1.9, reg: -1.4, red: -.6 }, about: 'Онлайн панел. Бързо и евтино, но възрастните хора почти не участват.' },
   { id: 'kompas', name: 'Компас груп', n: 1000, cost: 5500, wait: 0, lean: { red: 1.4, hora: 1.3, reg: .7, me: -1.1, prog: -.9, eco: -.7, nova: -.5 }, about: 'Домашни телефони. Надценява старите партии с верни избиратели.' },
   { id: 'agora', name: 'Агора данни', n: 2400, cost: 17000, wait: 1, lean: {}, about: 'Голяма смесена извадка. Най-точно и най-скъпо.' }
 ];
@@ -79,7 +79,7 @@ function order(S, hid, o) {
   var txt = say(S, p); publish(S, p); return { text: txt, fx: { xp: 1 } };
 }
 var A = G.Actions.define;
-A({ id: 'poll', name: 'Национално проучване', cat: 'media', icon: 'chart-line', target: 'none', perWeek: 2, desc: 'Поръчваш на агенция. Всяка има своя цена, скорост и наклон; избираш я в „Медии и данни“. По подразбиране: „Везна“.',
+A({ id: 'poll', name: 'Национално проучване', cat: 'media', icon: 'chart-line', target: 'none', perWeek: 2, desc: 'Поръчваш на агенция. Всяка има своя цена, скорост и отклонение; избираш я в „Медии и данни“. По подразбиране: „Везна“.',
   cost: function (S, t) { return { money: (G.byId(M.HOUSES, t) || M.HOUSES[0]).cost }; },
   run: function (S, t) { return order(S, (G.byId(M.HOUSES, t) || M.HOUSES[0]).id, { own: true }); } });
 M.regCost = function (n) { return Math.round(2400 * Math.pow(n, .82)); };
@@ -101,7 +101,7 @@ A({ id: 'focus', name: 'Фокус група', cat: 'media', icon: 'scan-eye', 
     return { text: 'Фокус група „' + gx(t).name + '“: най-важна е темата „' + ix(top).name + '“ (' + lean(top, k.i[top][0]) + ').', fx: { xp: 3 } }; } });
 function lean(i, v) { return Math.abs(v) < .5 ? 'искат баланс' : v > 0 ? ix(i).hi : ix(i).lo; }
 M.TRACK = { weeks: 4, cost: 5200 };
-A({ id: 'track', name: 'Следене на тенденции', cat: 'media', icon: 'activity', target: 'none', desc: 'Собствено проучване всяка седмица за 4 седмици, 700 души. 5200 € на седмица се плащат в края ѝ.',
+A({ id: 'track', name: 'Следене на тенденции', cat: 'media', icon: 'activity', target: 'none', desc: 'Собствено проучване всяка седмица за 4 седмици, 700 души. Струва 5200 € на седмица, плащаш в края на всяка.',
   cost: { money: 2500 }, can: function (S) { return M.data(S).track > 1 ? 'Следенето вече върви.' : true; }, run: function (S) { M.data(S).track = M.TRACK.weeks; return { text: 'Щабът започва да следи тенденциите всяка седмица.', fx: { xp: 1 } }; } });
 
 /* Среден резултат от проучванията (това, което играчът може да знае). adj: махни измерения наклон на агенциите */
@@ -152,13 +152,15 @@ M.CHANNELS = [
   { id: 'radio', name: 'Радио', icon: 'radio', amp: .85, ref: 9000, min: 1500, prod: 1000, spill: .6, geo: true, reach: { youth: .3, seniors: .6, families: .9, business: .9, public: .6, regions: .85, lost: .5, diaspora: 0 }, about: 'Хората в колите и магазините. Евтино за районни кампании.' },
   { id: 'boards', name: 'Билборди', icon: 'signpost', amp: .75, ref: 12000, min: 2000, prod: 2500, spill: .9, geo: true, reach: { youth: .7, seniors: .5, families: .9, business: .8, public: .7, regions: .5, lost: .7, diaspora: 0 }, about: 'Помнят се лесно, казват малко. Почти не се насочват към група.' },
   { id: 'social', name: 'Клипове за социалните мрежи', icon: 'share-2', amp: 1.15, ref: 12000, min: 1000, prod: 800, spill: .15, geo: false, reach: { youth: 1.15, seniors: .25, families: .85, business: .75, public: .65, regions: .5, lost: .8, diaspora: 1.2 }, about: 'Екип, който снима и публикува от профилите на партията. Плащаш за производство, а не за показване: от октомври 2025 г. Facebook и Instagram не приемат платена политическа реклама в ЕС, Google също. Омръзва бързо.', tire: 1.6 },
-  { id: 'print', name: 'Печат', icon: 'newspaper', amp: .6, ref: 6000, min: 1000, prod: 600, spill: .5, geo: true, reach: { youth: .05, seniors: 1, families: .3, business: .7, public: .9, regions: .8, lost: .2, diaspora: .1 }, about: 'Малък, но верен и гласуващ читател. Омръзва бавно.', tire: .6 },
-  { id: 'influ', name: 'Инфлуенсъри', icon: 'sparkles', amp: 1.2, ref: 11000, min: 3000, prod: 500, spill: .25, geo: false, reach: { youth: 1.35, seniors: .05, families: .55, business: .3, public: .2, regions: .3, lost: 1, diaspora: .9 }, about: 'Силни сред младите. Чужда уста, чужди гафове: носят риск.', risk: 1.5 }
+  { id: 'print', name: 'Печат', icon: 'newspaper', amp: .6, ref: 6000, min: 1000, prod: 600, spill: .5, geo: true, reach: { youth: .05, seniors: 1, families: .3, business: .7, public: .9, regions: .8, lost: .2, diaspora: .1 }, about: 'Малко, но верни читатели, които гласуват. Омръзва бавно.', tire: .6 },
+  { id: 'influ', name: 'Инфлуенсъри', icon: 'sparkles', amp: 1.2, ref: 11000, min: 3000, prod: 500, spill: .25, geo: false, reach: { youth: 1.35, seniors: .05, families: .55, business: .3, public: .2, regions: .3, lost: 1, diaspora: .9 }, about: 'Силни сред младите. Но ако някой от тях сгафи, ще обвинят и теб.', risk: 1.5 },
+  { id: 'web', name: 'Новинарски сайтове', icon: 'panels-top-left', amp: 1.05, ref: 14000, min: 2000, prod: 900, spill: .45, geo: false, reach: { youth: .7, seniors: .35, families: .9, business: 1.1, public: 1, regions: .5, lost: .7, diaspora: 1.1 }, about: 'Банери и платени статии, отбелязани като политическа реклама. Стигат до хората, които четат новини от телефона.' },
+  { id: 'pod', name: 'Подкасти', icon: 'podcast', amp: .95, ref: 8000, min: 1500, prod: 700, spill: .2, geo: false, reach: { youth: 1, seniors: .1, families: .7, business: 1.2, public: .9, regions: .25, lost: .6, diaspora: 1 }, about: 'Водещият чете рекламата ти със свои думи. Малко слушатели, но слушат внимателно.', tire: .8 }
 ];
 M.TONES = [
-  { id: 'pos', name: 'Позитивен', icon: 'sun', about: 'Какво ще направиш. Без вреда и без шум.' },
+  { id: 'pos', name: 'Позитивен', icon: 'sun', about: 'Казваш какво ще направиш. Не вреди на никого, но и не вдига шум.' },
   { id: 'con', name: 'Контраст', icon: 'swords', about: 'Ти срещу избран съперник. По-силно, но разваля отношенията и носи риск. При доверие под 45 се обръща срещу теб.' },
-  { id: 'fear', name: 'Страх', icon: 'siren', about: 'Работи сред тревожните групи, гони младите и образованите и всяка седмица яде доверие.' }
+  { id: 'fear', name: 'Страх', icon: 'siren', about: 'Работи сред тревожните групи, отблъсква младите и образованите и всяка седмица отнема доверие.' }
 ];
 var FEAR = { seniors: 1.5, regions: 1.45, lost: 1.5, families: 1.1, youth: -.4, business: .35, public: .2, diaspora: .3 };
 /* Последните 4 седмици: неуговореното време е по-скъпо и ограничено. Договореното преди това върви на нормална цена.
@@ -254,7 +256,7 @@ M.setBudget = function (S, id, v) {
   var fit = Math.max(1, Math.floor(v / h.min)), cut = 0; if (on.length > fit) { var pw = {}; on.forEach(function (a) { var e = M.adWeek(S, a, { known: true }); pw[a.id] = M.avg(e.fx.groups) * e.geo; }); on.sort(function (a, b) { return pw[b.id] - pw[a.id] || b.budget - a.budget; }); on.slice(fit).forEach(function (a) { M.adStop(S, a.id); cut++; }); on = on.slice(0, fit); was = G.sum(on.map(function (a) { return a.budget; })); }
   var spare = v - h.min * on.length, over = G.sum(on.map(function (a) { return Math.max(0, a.budget - h.min); })), left = v, late = M.late(S);
   on.forEach(function (a, i) { a.budget = i === on.length - 1 ? left : h.min + Math.floor(spare * (over ? Math.max(0, a.budget - h.min) / over : 1 / on.length) / 100) * 100; left -= a.budget; if (!late) a.res = a.budget; });
-  return { text: h.name + ': ' + G.eur(v) + ' на седмица.' + (cut ? ' Парите не стигат за минимума на всяка, затова ' + (cut === 1 ? 'най-слабата кампания спира.' : G.pl(cut, 'кампания спира', 'по-слаби кампании спират') + '.') : '') };
+  return { text: h.name + ': ' + G.eur(v) + ' на седмица.' + (cut ? ' Парите не стигат за минимума на всяка кампания, затова ' + (cut === 1 ? 'най-слабата кампания спира.' : G.pl(cut, 'кампания спира', 'по-слаби кампании спират') + '.') : '') };
 };
 function paid(S, id, n) { var m = M.data(S); m.chSpent = m.chSpent || {}; m.chSpent[id] = (m.chSpent[id] || 0) + n; }
 
@@ -298,7 +300,7 @@ G.on('afterAction', function (S, d) { var m = M.data(S), a = G.Actions.get(d.id)
 
 /* ================= Безплатна медия ================= */
 M.SHOWS = [
-  { id: 'morning', name: '„Добро утро, избиратели“', icon: 'coffee', risk: 'нисък', diff: -.1, k: .8, reach: { seniors: 1.1, families: .9, regions: .9, public: .6, lost: .3, youth: .1, business: .3 }, about: 'Сутрешно студио с кекс. Меки въпроси, широка и по-възрастна публика.' },
+  { id: 'morning', name: '„Добро утро, избиратели“', icon: 'coffee', risk: 'нисък', diff: -.1, k: .8, reach: { seniors: 1.1, families: .9, regions: .9, public: .6, lost: .3, youth: .1, business: .3 }, about: 'Приятелско сутрешно предаване с лесни въпроси и широка, по-възрастна публика.' },
   { id: 'podcast', name: '„Без грим“', icon: 'podcast', risk: 'среден', diff: 0, k: 1.05, energy: -5, reach: { youth: 1.3, lost: 1, diaspora: 1.1, families: .4, business: .4 }, about: 'Подкаст от 90 минути. Няма къде да се скриеш, но публиката е млада и търпелива.' },
   { id: 'hot', name: '„Горещият стол“', icon: 'flame', risk: 'висок', diff: .13, k: 1.55, reach: { business: 1.1, public: 1, diaspora: .8, seniors: .7, families: .7, regions: .5, lost: .7, youth: .4 }, about: 'Вечерно политическо предаване. Водещата помни всяка твоя стара дума. Гледат го и другите медии.' }
 ];
@@ -328,12 +330,12 @@ M.holeText = function (h) { return G.num(Math.round(h / 10) * 10) + '\u00a0мл�
 M.itvQuestion = function (S, it) {
   var m = M.data(S), b = M.programBudget(S), pool = [], hot = it.show === 'hot' ? 1.8 : it.show === 'morning' ? .5 : 1;
   function add(k, w, arg) { if (m.asked.indexOf(k + (arg || '')) < 0) pool.push({ k: k, w: w, arg: arg }); }
-  if (b.hole > 200) add('hole', hot * Math.min(4, b.hole / 250)); var u = m.turns[m.turns.length - 1]; if (u && u.w > 3) add('uturn', 2.5 * hot, u.i);
+  if (b.hole > 200 && m.t - m.lastHole >= 4) add('hole', hot * Math.min(4, b.hole / 250)); var u = m.turns[m.turns.length - 1]; if (u && u.w > 3) add('uturn', 2.5 * hot, u.i);
   if (M.live(S).some(function (a) { return a.tone === 'fear'; })) add('fear', 2 * hot); if (S.risk > 35) add('risk', 2 * hot);
   m.pledges.forEach(function (p) { if (!M.pledgeFits(S, p.id)) add('clash', 3 * hot, p.id); });
   add('issue', 3, it.issue); G.ISSUE_IDS.forEach(function (i) { if (i !== it.issue) add('issue', .5 * S.salience[i], i); });
   var q = pool.length ? G.weighted(S, pool, function (x) { return x.w; }) : { k: 'issue', arg: it.issue }; if (q.k === 'issue' && !S.parties.me.issues[q.arg]) q = { k: 'vague', arg: q.arg };
-  m.asked.push(q.k + (q.arg || '')); if (m.asked.length > 7) m.asked.shift(); it.q = q.k; it.arg = q.arg;
+  if (q.k === 'hole') m.lastHole = m.t;   m.asked.push(q.k + (q.arg || '')); if (m.asked.length > 7) m.asked.shift(); it.q = q.k; it.arg = q.arg;
 };
 M.itvText = function (S, it) {
   if (it.q === 'issue') return Q[it.arg][S.parties.me.issues[it.arg] < 0 ? 0 : 1];
@@ -348,21 +350,21 @@ M.itvOptions = function (S, it) {
   function add(id, icon, label, text, p, good, bad) { o.push({ id: id, icon: icon, label: label, text: text, p: clamp(p + skill - .09 * (m.habit[id] || 0), .08, .93), good: good, bad: bad }); }
   function neg(v) { var x = {}; for (var g in sh.reach) x[g] = r2(-v * k * sh.reach[g]); return x; }
   function flat(v) { var x = {}; for (var g in sh.reach) x[g] = r2(v * k * sh.reach[g]); return x; }
-  add('facts', 'calculator', 'С числа', it.q === 'issue' ? Q[it.arg][2] : it.q === 'hole' ? 'Вадиш сметката и показваш всеки източник на пари.' : 'Отговаряш с дати, числа и документи.',
+  add('facts', 'calculator', 'Отговори с числа', it.q === 'issue' ? Q[it.arg][2] : it.q === 'hole' ? 'Вадиш сметката и показваш всеки източник на пари.' : 'Отговаряш с дати, числа и документи.',
     .6 + known + (it.show === 'morning' ? -.12 : 0) + (it.q === 'hole' ? (m.covers.length ? .02 : -.22) - Math.min(.2, b.hole / 5000) : it.q === 'clash' || it.q === 'risk' ? -.15 : it.q === 'vague' ? -.12 : 0),
     { groups: reach(S, topic, 1 * k, sh.reach, true), trust: wk ? 2 : 0, xp: 3 }, { groups: neg(.3), trust: -1.5 });
   add('honest', 'hand-heart', 'Честно признание', it.q === 'vague' ? 'Казваш, че щабът още спори, и обясняваш защо.' : it.q === 'issue' ? 'Признаваш кой ще загуби от мярката и какво му предлагаш.' : 'Казваш какво е сгрешено и какво правиш по въпроса.',
     .74 + (wk ? .1 : 0) + (it.show === 'podcast' ? .08 : 0), { groups: flat(.22), trust: wk ? 2 : 1, xp: 2 }, { ent: -4, groups: neg(.3) });
   var sal = {}; sal[lead] = .18;
-  add('bridge', 'target', 'Мост към темата ти', 'Отговаряш с едно изречение и се връщаш на „' + ix(lead).name + '“.', .72 + (it.show === 'hot' ? -.2 : it.show === 'morning' ? .06 : 0) - (wk ? .16 : 0) - (topic === lead && !wk ? .3 : 0),
+  add('bridge', 'target', 'Премини към своята тема', 'Отговаряш с едно изречение и се връщаш на „' + ix(lead).name + '“.', .72 + (it.show === 'hot' ? -.2 : it.show === 'morning' ? .06 : 0) - (wk ? .16 : 0) - (topic === lead && !wk ? .3 : 0),
     { groups: reach(S, lead, 0.85 * k, sh.reach, true), sal: sal, xp: 2 }, { trust: -2.5, ent: -1 });
   var rel = {}, rr = {}; rel[rv] = -7; rr[rv] = { trust: -3 };
-  add('attack', 'sword', 'Насреща', 'Обръщаш въпроса към „' + S.parties[rv].name + '“: те какво направиха?', .52 + (it.show === 'hot' ? .12 : 0) + (S.parties.me.trust - 50) / 150 - (it.show === 'morning' ? .1 : 0),
+  add('attack', 'sword', 'Контраатака', 'Обръщаш въпроса към „' + S.parties[rv].name + '“: те какво направиха?', .52 + (it.show === 'hot' ? .12 : 0) + (S.parties.me.trust - 50) / 150 - (it.show === 'morning' ? .1 : 0),
     { groups: { lost: r2(1.1 * k), families: r2(.4 * k), diaspora: r2(.4 * k) }, rivals: rr, rel: rel, ent: 2, xp: 2 }, { trust: -2.5, risk: 4, rel: rel }); if (G.Rivals && G.Rivals.pact && G.Rivals.pact(S, rv)) o[o.length - 1].text += ' Това нарушава договорката ви.';
-  if (it.q === 'hole') { var cut = M.cutOption(S); if (cut) add('cut', 'minus', 'Отстъпка в ефир', cut.text, 1.2, { trust: 1, ent: -4, unity: -3 }, {}); }
+  if (it.q === 'hole') { var cut = M.cutOption(S); if (cut) add('cut', 'minus', 'Отстъпи пред камерите', cut.text, 1.2, { trust: 1, ent: -4, unity: -3 }, {}); }
   return o;
 };
-M.cutOption = function (S) { var best = null; COST_KEYS.forEach(function (i) { var st = S.parties.me.issues[i], to = st > 0 ? Math.ceil(st) - 1 : st < 0 ? Math.floor(st) + 1 : 0, d = cost(i, st) - cost(i, to); if (st && d > 0 && (!best || d > best.d)) best = { i: i, to: to, d: d }; }); return best && { i: best.i, to: best.to, text: 'Сваляш обещанията по „' + ix(best.i).name + '“ с една степен. Сметката олеква ' + G.s(M.holeText(best.d)) + '.' }; };
+M.cutOption = function (S) { var best = null; COST_KEYS.forEach(function (i) { var st = S.parties.me.issues[i], to = st > 0 ? Math.ceil(st) - 1 : st < 0 ? Math.floor(st) + 1 : 0, d = cost(i, st) - cost(i, to); if (st && d > 0 && (!best || d > best.d)) best = { i: i, to: to, d: d }; }); return best && { i: best.i, to: best.to, text: 'Сваляш обещанията по „' + ix(best.i).name + '“ с една степен. Разходите по програмата намаляват ' + G.s(M.holeText(best.d)) + '.' }; };
 /* Истинският отзвук ползва истинските нагласи, затова може да изненада */
 M.itvAnswer = function (S, it, id) {
   var m = M.data(S), o = G.byId(M.itvOptions(S, it), id), sh = G.byId(M.SHOWS, it.show), ok = G.chance(S, o.p), fx = G.clone(ok ? o.good : o.bad), k = sh.k * G.Actions.form(S) * (it.k || 1), topic = it.q === 'issue' || it.q === 'vague' ? it.arg : it.issue, lead = m.line ? m.line.issue : it.issue;
@@ -371,7 +373,7 @@ M.itvAnswer = function (S, it, id) {
   if (id === 'attack' && G.Rivals && G.Rivals.breakPact) G.Rivals.breakPact(S, it.rival, fx);
   if (sh.energy && !it.forced) fx.energy = (fx.energy || 0) + sh.energy;
   G.fx.apply(S, fx); sync(S); if (id !== 'cut') { for (var h in m.habit) m.habit[h] = r2(m.habit[h] * .6); m.habit[id] = (m.habit[id] || 0) + 1; } S.stats.decisions++;
-  var T = { facts: [M.programBudget(S).hole > 1000 ? 'Казваш го толкова уверено, че водещата не вади калкулатора. Дупката си остава.' : 'Числата издържат. Клипът обикаля мрежата.', 'Едно число не излиза и водещата го забелязва първа.'], honest: ['Публиката оценява, че не увърташ.', 'Звучи като признание без изход. Екипът клюмва.'], bridge: ['На другия ден всички цитират точно твоята тема.', '„Това не беше въпросът.“ Залата се смее.'], attack: ['Съперникът прекарва седмицата в обяснения.', 'Изглежда като бягство от въпроса.'], cut: ['Сметката олеква. Партията мърмори, икономистите кимат.', 'Отстъпваш, но никой не разбра от какво. Сметката остава.'] }[id][ok ? 0 : 1];
+  var T = { facts: [M.programBudget(S).hole > 1000 ? 'Казваш го толкова уверено, че водещата не вади калкулатора. Дупката си остава.' : 'Числата издържат. Клипът обикаля мрежата.', 'Едно от числата е грешно и водещата го забелязва първа.'], honest: ['Публиката оценява, че не увърташ.', 'Звучи така, сякаш и ти не знаеш какво да правиш. Екипът клюмва.'], bridge: ['На другия ден всички цитират точно твоята тема.', '„Това не беше въпросът.“ Залата се смее.'], attack: ['Съперникът прекарва седмицата в обяснения.', 'Изглежда като бягство от въпроса.'], cut: ['Програмата вече струва по-малко. Партията мърмори, но икономистите одобряват.', 'Отстъпваш, но никой не разбра от какво. Дупката в сметката остава.'] }[id][ok ? 0 : 1];
   G.Engine.log(S, 'mic', (it.forced ? 'Въпрос за парите: ' : 'Интервю ' + G.v(sh.name) + ': ') + T, ok ? 'up' : 'down'); return { ok: ok, text: T, fx: fx };
 };
 G.scenes.interview = {
@@ -388,7 +390,7 @@ A({ id: 'interview', name: 'Интервю', cat: 'media', icon: 'mic', target: 
   cost: { ap: 1, energy: 10 }, preview: function (S, t) { return { groups: reach(S, t, .22, null, true) }; },
   run: function (S, t) { G.Engine.push(S, { type: 'interview', issue: t, k: S.used.interview > 1 ? .55 : 1 }); return { fx: { groups: reach(S, t, .22), xp: 2 } }; } });
 function pressK(S) { return clamp(.35 + .2 * (M.data(S).t - M.data(S).lastPress), .4, 1.2) * G.Actions.form(S); }
-A({ id: 'press', name: 'Пресконференция', cat: 'media', icon: 'newspaper', target: 'issue', perWeek: 1, desc: 'Поставя темата в новините за седмицата. Ако викаш медиите твърде често, идват само операторите.',
+A({ id: 'press', name: 'Пресконференция', cat: 'media', icon: 'newspaper', target: 'issue', perWeek: 1, desc: 'Поставя темата в новините за седмицата. Ако викаш медиите твърде често, журналистите спират да идват.',
   cost: { ap: 1, energy: 6, money: 1200 }, preview: function (S, t) { var sal = {}; sal[t] = r2(.35 * pressK(S)); return { groups: reach(S, t, .6 * pressK(S), null, true), sal: sal }; },
   run: function (S, t) { var m = M.data(S), k = pressK(S) * G.range(S, .75, 1.25), sal = {}; sal[t] = r2(.35 * pressK(S)); m.lastPress = m.t;
     return { text: 'Пресконференция за „' + ix(t).name + '“. ' + (k > .85 ? 'Темата води новините.' : k > .55 ? 'Кратко отразяване.' : 'Залата е полупразна.'), fx: { groups: reach(S, t, .6 * k), sal: sal, momentum: k > .95 ? .4 : 0, xp: 3 }, tone: k > .85 ? 'up' : '' }; } });
@@ -397,10 +399,10 @@ A({ id: 'article', name: 'Статия с подпис', cat: 'media', icon: 'pe
   cost: { ap: 1, energy: 4 }, preview: function (S, t) { return { groups: reach(S, t, .55, READ, true), trust: 1 }; },
   run: function (S, t) { return { text: 'Статия на лидера за „' + ix(t).name + '“.', fx: { groups: reach(S, t, .55 * G.Actions.form(S), READ), trust: G.chance(S, .5) ? 1 : 0, infl: 1, xp: 5 } }; } });
 function checkP(S, t) { var r = S.parties[t]; return clamp(.5 + (S.parties.me.trust - 50) / 110 + (55 - (r ? r.trust : 50)) / 160 - .12 * (S.used.factcheck || 0) + (S.infl - 20) / 400, .15, .88); }
-A({ id: 'factcheck', name: 'Проверка на факти', cat: 'media', icon: 'search-check', target: 'rival', perWeek: 1, desc: 'Екипът проверява твърденията на съперник и публикува източниците. Ако грешката е твоя, заглавието също е за теб.',
+A({ id: 'factcheck', name: 'Проверка на факти', cat: 'media', icon: 'search-check', target: 'rival', perWeek: 1, desc: 'Екипът проверява твърденията на съперник и публикува източниците. Ако екипът сгреши, в новините ще говорят за твоята грешка.',
   cost: { ap: 1, energy: 3, money: 1800 }, preview: function (S, t) { return 'Шанс около ' + Math.round(checkP(S, t) * 100) + '%. Успех: доверието в съперника −4. Провал: твоето −3.'; },
   run: function (S, t) { var ok = G.chance(S, checkP(S, t)), rel = {}, rv = {}; rel[t] = ok ? -9 : -5; if (ok) rv[t] = { trust: -4, momentum: -.4 }; var n = S.parties[t].name;
-    return { text: ok ? 'Проверката издържа: „' + n + '“ обяснява старите си числа.' : 'Проверката съдържа грешка. „' + n + '“ я размахва по телевизията.', tone: ok ? 'up' : 'down', fx: ok ? { trust: 1, rivals: rv, rel: rel, groups: { public: .4, youth: .3, diaspora: .4 }, xp: 4 } : { trust: -3, rel: rel, xp: 1 } }; } });
+    return { text: ok ? 'Проверката се оказа точна: „' + n + '“ обяснява старите си числа.' : 'Проверката съдържа грешка. „' + n + '“ я размахва по телевизията.', tone: ok ? 'up' : 'down', fx: ok ? { trust: 1, rivals: rv, rel: rel, groups: { public: .4, youth: .3, diaspora: .4 }, xp: 4 } : { trust: -3, rel: rel, xp: 1 } }; } });
 
 /* ================= Програма ================= */
 /* Ориентировъчна годишна цена на една степен, млн. €: [към lo, към hi]. Плюс = пести. Условни числа за играта */
@@ -414,15 +416,15 @@ M.PLEDGES = [
   { id: 'kinder', name: 'Място в градина и ясла за всяко дете', icon: 'baby', issue: 'edu', side: 0, cost: 420, groups: { families: 3.4, youth: 1, seniors: -.5 }, gov: 'Строежът отнема две години. Ако закъснее, семействата помнят.' },
   { id: 'hospital', name: 'Болница на не повече от 45 минути', icon: 'heart-pulse', issue: 'health', side: 1, cost: 520, groups: { regions: 3.4, seniors: 1.6, business: -1 }, gov: 'Трябват не само стени, а и лекари. Синдикатите ще искат своето.' },
   { id: 'taxpeace', name: 'Никакъв нов данък цял мандат', icon: 'percent', issue: 'tax', side: 0, cost: 250, groups: { business: 4, families: .8, public: -1.6 }, gov: 'Връзва ти ръцете: дупка в бюджета се затваря само със съкращения.' },
-  { id: 'phone', name: 'Всяка услуга от телефона до две години', icon: 'smartphone', issue: 'digital', side: 1, cost: 160, groups: { youth: 2.2, diaspora: 3, business: 1.2, seniors: -1.4, public: -1.2 }, gov: 'Чиновниците ще се бавят. Закъснението се вижда от всеки телефон.' },
+  { id: 'phone', name: 'Всяка услуга от телефона до две години', icon: 'smartphone', issue: 'digital', side: 1, cost: 160, groups: { youth: 2.2, diaspora: 3, business: 1.2, seniors: -1.6, regions: -1, public: .4 }, gov: 'Чиновниците ще се бавят и всеки, който отвори телефона си, ще го забележи.' },
   { id: 'audit', name: 'Пълна проверка на големите поръчки', icon: 'scale', issue: 'justice', side: 1, cost: 60, groups: { lost: 3.4, diaspora: 2, regions: -1.4, business: -.8 }, rel: { reg: -12, red: -6 }, gov: 'Партньорите ти може да се окажат в списъка. Коалицията ще се тресе.' },
   { id: 'homes', name: '10 000 достъпни жилища под наем', icon: 'home', issue: 'welfare', side: 1, cost: 460, groups: { youth: 3.6, families: 1.6, business: -1.2, regions: -.6 }, gov: 'Общините трябва да дадат терени. Първите ключове са след средата на мандата.' }
 ];
 M.COVERS = [
   { id: 'grey', name: 'Сива икономика и контрабанда', icon: 'search', v: 350, groups: { business: -.5, regions: -.7 }, about: 'Всички го обещават, затова икономистите признават само половината.', real: .5 },
-  { id: 'staff', name: 'По-малко администрация', icon: 'building-2', v: 420, groups: { public: -2, business: .6 }, about: 'Реални пари, но и реални хора.' },
+  { id: 'staff', name: 'По-малко администрация', icon: 'building-2', v: 420, groups: { regions: -1.6, seniors: -.6, business: .6 }, about: 'Спестява истински пари, но истински хора губят работата си.' },
   { id: 'excise', name: 'Акцизи върху хазарта и цигарите', icon: 'dices', v: 300, groups: { lost: -1.3, regions: -.7, families: -.3 }, about: 'Бързи приходи. Плащат ги предимно по-бедните.' },
-  { id: 'capex', name: 'По-малко строежи', icon: 'hard-hat', v: 450, groups: { regions: -2, business: -.9 }, about: 'Пътищата чакат. Кметовете звънят.' },
+  { id: 'capex', name: 'По-малко строежи', icon: 'hard-hat', v: 450, groups: { regions: -2, business: -.9 }, about: 'Ремонтите на пътища се отлагат и кметовете са недоволни.' },
   { id: 'profit', name: 'Данък върху свръхпечалбите', icon: 'banknote', v: 900, groups: { business: -2.6, diaspora: -.4, lost: .5 }, about: 'Банки и енергийни фирми плащат веднъж, после наемат адвокати.' },
   { id: 'debt', name: 'Нов държавен дълг', icon: 'landmark', v: 800, groups: { business: -2, youth: -1, diaspora: -.8 }, about: 'Най-лесното днес. Лихвите плаща следващият кабинет, може би твоят.', debt: true }
 ];
@@ -459,7 +461,7 @@ M.stanceDelta = function (S, i, to, known) {
 M.setStance = function (S, i, to) {
   var me = S.parties.me, from = me.issues[i]; to = clamp(to, -2, 2); if (to === from) return; var c = M.stanceCost(S, i, to), hold = S.week <= 3 ? G.Model.national(S) : 0; G.fx.apply(S, c.fx); if (!c.cheap) { var m = M.data(S); m.turns.push({ w: S.week, i: i, from: from, to: to }); }
   sync(S); if (hold) G.Model.hold(S, 'me', hold); /* в началото хората още не знаят старата програма: новата не носи готови гласове */
-  G.Engine.mark(S, 'prog'); S.stats.decisions++; G.Engine.log(S, ix(i).icon, 'Програма, „' + ix(i).name + '“: ' + M.stanceText(i, to) + (c.cheap ? '.' : '. Медиите го наричат завой.'), c.cheap ? '' : 'down'); return c;
+  G.Engine.mark(S, 'prog'); S.stats.decisions++; G.Engine.log(S, ix(i).icon, 'Позиция по „' + ix(i).name + '“: ' + M.stanceText(i, to) + (c.cheap ? '.' : '. Медиите го наричат завой.'), c.cheap ? '' : 'down'); return c;
 };
 M.stanceText = function (i, v) { var a = Math.abs(v); return a < .5 ? 'баланс' : (a >= 1.5 ? 'твърдо за ' : 'по-скоро за ') + quote(v > 0 ? ix(i).hi : ix(i).lo); };
 function quote(s) { return '„' + s + '“'; }
@@ -483,7 +485,7 @@ G.on('weekStart', function (S) {
   m.ads.filter(function (a) { return a.left <= 0; }).forEach(function (a) { G.Engine.log(S, M.channel(a.ch).icon, 'Рекламата приключи: ' + M.channel(a.ch).name.toLowerCase() + ', „' + ix(a.issue).name + '“, общо ' + G.eur(a.spent) + '.'); });
   m.ads = m.ads.filter(function (a) { return a.left > 0; });
   /* проучвания */
-  m.pending = m.pending.filter(function (x) { if (x.due > m.t) return true; G.Engine.log(S, 'chart-line', 'Готово проучване: ' + say(S, x.p)); publish(S, x.p); return false; });
+  m.pending = m.pending.filter(function (x) { if (x.due > m.t) return true; G.Engine.log(S, 'chart-line', 'Готово проучване. ' + say(S, x.p)); publish(S, x.p); return false; });
   if (m.track > 0 && S.week > 1) { publish(S, field(S, 'own', { n: 700, own: true })); m.track--; if (!m.track) G.Engine.log(S, 'activity', 'Договорът за следене на тенденциите изтече.'); }
   if (m.t >= m.nextFree) {
     var h = S.polls.length ? G.pick(S, M.HOUSES.filter(function (x) { return x.id !== m.lastFree; })) : M.HOUSES[0], p = field(S, h.id, S.polls.length ? {} : { kind: 'all', n: 80 * G.REGIONS.length, rn: 80 }); m.lastFree = h.id; var t = say(S, p); if (p.kind === 'all') p.note = 'голяма извадка за старта, по 80 души във всеки район'; publish(S, p);

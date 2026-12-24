@@ -67,20 +67,20 @@ K.util = function (S, D, p, o) {
   var others = cab.filter(function (q) { return q !== p; }), cs = 0, sw = 0;
   others.forEach(function (q) { var n = K.seats(S, q); cs += n * K.compat(S, p, q); sw += n; });
   if (sw) add('compat', 'Близост с останалите в кабинета', (cs / sw - 50) * (full ? .3 : .15));
-  if (h === 'me' && p !== 'me') { add('rel', 'Отношения с теб', (me.rel[p] || 0) * .16); add('rep', 'Твоето доверие и дадена дума', (me.trust - 50) * .12 - (S.flags.brokenPacts || 0) * 5); }
+  if (h === 'me' && p !== 'me') { add('rel', 'Отношения с теб', (me.rel[p] || 0) * .16); add('rep', 'Доверието в теб и в думата ти', (me.trust - 50) * .12 - (S.flags.brokenPacts || 0) * 5); }
   if (p === 'me') { if (h !== 'me') add('rel', 'Отношения с вносителя', (me.rel[h] || 0) * .1); }
-  if (full) { var got = K.portfolio(S, D, p), fair = 100 * K.seats(S, p) / Math.max(1, K.sum(S, cab)); add('min', 'Министерства: ' + Math.round(got) + ' при справедливи ' + Math.round(fair) + ' от 100', clamp((got - fair) * .8 - (others.length ? 3 : 0), -34, 18)); }
+  if (full) { var got = K.portfolio(S, D, p), fair = 100 * K.seats(S, p) / Math.max(1, K.sum(S, cab)); add('min', 'Министерства: тежест ' + Math.round(got) + ' от 100, а справедливо е ' + Math.round(fair), clamp((got - fair) * .8 - (others.length ? 3 : 0), -34, 18)); }
   else add('min', 'Без министри, но и без отговорност', -4);
   if (D.expert) { if (p !== h) add('pm', 'Премиер без партия', 6); else add('pm', 'Отстъпен премиерски пост', -5); }
   else if (D.pm === p) add('pm', 'Премиерът е наш', p === h ? 8 : 24);
   else if (p === h) add('pm', 'Премиерът е чужд', -14);
   else if (D.pm !== h) add('pm', 'Премиерът е от трета партия', -9);
   else if (full && K.seats(S, p) > K.seats(S, h) * .85) add('pm', 'Почти равни сме, а премиерът е ваш', -8);
-  if (p !== h) add('base', full ? 'Властта струва гласове' : 'Споделена вина за чужд кабинет', full ? -K.PRICE : -K.PRICE * .7);
+  if (p !== h) add('base', full ? 'Властта струва гласове' : 'Ще ни обвиняват за чужд кабинет', full ? -K.PRICE : -K.PRICE * .7);
   if (D.agree) add('agree', 'Писмено споразумение', p === h ? -1 : 5);
   if (D.rot) add('rot', 'Ротация на премиера', D.rot === p ? 12 : p === h ? -6 : -2);
   if (D.speaker) add('speaker', 'Председател на парламента', D.speaker === p ? 6 : -1);
-  cab.concat(sup).forEach(function (q) { if (q === p) return; var r = K.red(S, p, q); if (r === 'mine') add('red', 'Ти обяви червена линия към тях', -8); else if (r) add('red', 'Червена линия: ' + K.nm(S, q), full && cab.indexOf(q) >= 0 ? -30 : -16); });
+  cab.concat(sup).forEach(function (q) { if (q === p) return; var r = K.red(S, p, q); if (r === 'mine') add('red', 'Червена линия, обявена от теб', -8); else if (r) add('red', 'Червена линия: ' + K.nm(S, q), full && cab.indexOf(q) >= 0 ? -30 : -16); });
   var tot = K.sum(S, cab.concat(sup)); if (tot < R.MAJORITY) add('maj', 'Сборът е ' + tot + ' от нужните ' + R.MAJORITY, -14); else if (p !== h && tot - K.seats(S, p) >= R.MAJORITY) add('maj', 'Имате мнозинство и без нас', -5);
   add('press', 'Нови избори, ако и това се провали', [0, 3, 8, 13][C.mandate] + (C.second ? 4 : 0));
   var T = C.talk[p] || {}; if (h === 'me' && T.good) add('good', 'Срещите на четири очи', T.good);
@@ -200,7 +200,7 @@ K.tick = function (S) { /* изтича ден: другите също гово
     var gs = K.groups(S).filter(function (p) { return p !== 'me'; });
     if (gs.length > 1 && G.chance(S, .4)) { var a = G.pick(S, gs), b = gs.filter(function (q) { return q !== a; }).sort(function (x, y) { return K.compat(S, a, y) - K.compat(S, a, x); })[0], up = G.chance(S, .65), d = up ? 1.5 : -1.5;
       C.alt[a] = clamp((C.alt[a] || 0) + d, 0, 13); C.alt[b] = clamp((C.alt[b] || 0) + d, 0, 13);
-      K.log(S, 'eye', up ? K.cap(K.nm(S, a)) + ' и ' + K.nm(S, b) + ' са видени на дълъг обяд. Цената им расте.' : K.cap(K.nm(S, a)) + ' и ' + K.nm(S, b) + ' се скараха за министерства. Цената им пада.', up ? 'down' : 'up'); }
+      K.log(S, 'eye', up ? K.cap(K.nm(S, a)) + ' и ' + K.nm(S, b) + ' обядваха дълго заедно. Сега ще искат повече.' : K.cap(K.nm(S, a)) + ' и ' + K.nm(S, b) + ' се скараха за министерства. Сега ще искат по-малко.', up ? 'down' : 'up'); }
   }
 };
 K.cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -226,7 +226,7 @@ K.wish = function (S, D, p) {
   return best;
 };
 K.applyWish = function (S, D, w) { var k = w.key; if (k[0] === 'min') D.min[k[1]] = k[2] || D.min[k[1]]; if (k[0] === 'prog') D.prog[k[1]] = k[2]; if (k[0] === 'agree') D.agree = true; if (k[0] === 'speaker') D.speaker = k[1]; if (k[0] === 'rot') D.rot = k[1]; if (k[0] === 'expert') { D.expert = true; D.pm = D.holder; } };
-var SAY = { yes: ['Подписваме. Черпите вие.', 'Добре. Утре го обявяваме заедно.', 'С това можем да излезем пред хората си.'], near: ['Почти. Липсва едно нещо.', 'Не е зле, но така не можем да го защитим.', 'Близо сме. Още една крачка.'], no: ['Това е меню без основно ястие.', 'Очаквахме сериозно предложение.', 'Нашите депутати биха се засмели.'], out: ['Ставаме от масата. Приятна работа.', 'Благодарим за кафето. Дотук бяхме.'] };
+var SAY = { yes: ['Подписваме. Черпите вие.', 'Добре. Утре го обявяваме заедно.', 'С това можем да излезем пред хората си.'], near: ['Почти. Липсва едно нещо.', 'Не е зле, но така не можем да го защитим.', 'Близо сме. Още една крачка.'], no: ['Тук липсва най-важното за нас.', 'Очаквахме сериозно предложение.', 'Депутатите ни ще ни се присмеят, ако приемем това.'], out: ['Ставаме от масата. Приятна работа.', 'Благодарим за кафето. Дотук бяхме.'] };
 K.propose = function (S) {
   var C = K.C(S), D = C.deal, ps = Object.keys(D.partners), ok = true, res = []; if (C.stage !== 'mine') return { error: 'Мандатът не е при теб.' };
   if (!ps.length) { C.signed = true; return { ok: true, res: [] }; }
@@ -252,13 +252,13 @@ K.hidText = function (S, p, k) { var H = K.C(S).hid[p]; return k === 'must' ? '�
 K.meet = function (S, p) { /* среща на четири очи: цял ден */
   var C = K.C(S), T = C.talk[p]; if (T.st === 'out') return { error: 'Вече не вдигат телефона.' }; if (T.good >= 9) return { error: 'Казахте си всичко.' };
   var g = Math.round((3 + 2 * G.fate(S, 'cm' + p + C.mandate + '.' + T.good) + S.parties.me.trust / 50)); T.good = Math.min(9, T.good + g); T.pat = Math.min(T.max, T.pat + 1); G.fx.apply(S, { rel: mk(p, 3) });
-  K.log(S, 'coffee', 'Среща на четири очи ' + G.s(K.nm(S, p)) + ': +' + g + ' към нагласата.', 'up'); K.tick(S); K.deadline(S); return { ok: true, text: 'Разговорът помогна: +' + g + ' към нагласата им.' };
+  K.log(S, 'coffee', 'Среща на четири очи ' + G.s(K.nm(S, p)) + ': нагласата им се вдига с ' + g + '.', 'up'); K.tick(S); K.deadline(S); return { ok: true, text: 'Разговорът помогна: нагласата им се вдига с ' + g + '.' };
 };
 
 /* ---- чужд мандат: твоите ходове ---- */
 K.moves = { /* fn(S,arg) */
   court: function (S, p) { var C = K.C(S), T = C.talk[p]; if (S.infl < 3) return { error: 'Нужни са 3 точки влияние.' }; S.infl -= 3; T.good = Math.min(9, T.good + 4); G.fx.apply(S, { rel: mk(p, 4) }); return { text: 'Топъл разговор ' + G.s(K.nm(S, p)) + '. Ще го помнят, ако мандатът дойде при теб.' }; },
-  spoil: function (S) { var C = K.C(S); if (S.infl < 8) return { error: 'Нужни са 8 точки влияние.' }; S.infl -= 8; C.spoil += 5; var leak = G.fate(S, 'spoil' + C.mandate + '.' + C.spoil) < .3; G.fx.apply(S, { rel: mk(C.holder, leak ? -14 : -5), trust: leak ? -3 : 0, risk: leak ? 4 : 1 }); return { text: leak ? 'Преговорите се разклатиха, но се разбра кой е пуснал слуха.' : 'Един неудобен въпрос на точното място. Партньорите се гледат накриво.', tone: leak ? 'down' : 'up' }; },
+  spoil: function (S) { var C = K.C(S); if (S.infl < 8) return { error: 'Нужни са 8 точки влияние.' }; S.infl -= 8; C.spoil += 5; var leak = G.fate(S, 'spoil' + C.mandate + '.' + C.spoil) < .3; G.fx.apply(S, { rel: mk(C.holder, leak ? -14 : -5), trust: leak ? -3 : 0, risk: leak ? 4 : 1 }); return { text: leak ? 'Преговорите се разклатиха, но се разбра кой е пуснал слуха.' : 'Задаваш един неудобен въпрос и партньорите вече не си вярват.', tone: leak ? 'down' : 'up' }; },
   lobby: function (S) { var C = K.C(S); if (S.infl < 5) return { error: 'Нужни са 5 точки влияние.' }; S.infl -= 5; C.lobby = (C.lobby || 0) + .5; return { text: 'Президентът те изслуша внимателно. Шансът за третия мандат расте.' }; }
 };
 K.move = function (S, id, arg) { var C = K.C(S); if (C.moves <= 0) return { error: 'Нямаш повече ходове при този мандат.' }; var r = K.moves[id](S, arg); if (!r.error) { C.moves--; K.log(S, 'user', r.text, r.tone); } return r; };
@@ -266,7 +266,7 @@ K.move = function (S, id, arg) { var C = K.C(S); if (C.moves <= 0) return { erro
 K.openOffer = function (S) { var C = K.C(S); C.stage = 'invite'; C.deal = G.clone(C.offer); C.base = G.clone(C.offer); C.rounds = 3; C.say = ''; };
 /* Сам предлагаш подкрепа отвън */
 K.volunteer = function (S, role) { var C = K.C(S), D = null, best = null; K.plans(S, C.holder, { with: 'me' }).slice(0, 12).forEach(function (pl) { if (role === 'support') { var s = G.clone(pl.D.partners); s.me = 'support'; pl = K.score(S, K.autoDeal(S, C.holder, s), {}); } var o = 99; for (var q in pl.us) if (q !== 'me') o = Math.min(o, pl.us[q]); if (!best || o > best) { best = o; D = pl.D; } });
-  if (!D || best < -9) { C.moves = Math.max(0, C.moves - 1); K.log(S, 'user', 'Предложи се, но те не смятат, че сборът излиза.', 'down'); return { error: 'Благодарят учтиво. Сметката им не излиза с теб.' }; } C.offer = D; K.openOffer(S); return { ok: true }; };
+  if (!D || best < -9) { C.moves = Math.max(0, C.moves - 1); K.log(S, 'user', 'Предложи подкрепа, но те не виждат полза от нея.', 'down'); return { error: 'Благодарят учтиво, но не виждат полза от подкрепата ти.' }; } C.offer = D; K.openOffer(S); return { ok: true }; };
 K.counter = function (S) { /* всички преценяват твоя вариант */
   var C = K.C(S), D = C.deal, bad = null, bu = 0; K.all(D).forEach(function (p) { if (p === 'me') return; var u = K.util(S, D, p).u; /* приели са поканата: отказват само ако стане по-лошо */ if (C.base && C.base.partners[p] === D.partners[p] && u >= K.util(S, C.base, p).u - .01) return; if (u < bu) { bu = u; bad = p; } });
   if (bad === null) { C.signed = true; C.say = 'Приемаме така.'; K.log(S, 'handshake', 'Договорката ' + G.s(K.nm(S, C.holder)) + ' е готова.', 'up'); return { ok: true }; }
@@ -286,7 +286,7 @@ K.price = function (S, D) {
   var me = S.parties.me, step = 0, pl = 0, pledged = {}, fx = { trust: 0, unity: 0 }, why = []; if (D.partners.me === undefined && D.holder !== 'me') return { fx: {}, why: [] };
   K.pledges(S).forEach(function (x) { if (x.issue) pledged[x.issue] = 1; });
   G.ISSUE_IDS.forEach(function (i) { var d = Math.abs((D.prog[i] || 0) - (me.issues[i] || 0)); step += d; if (d && pledged[i] && ((D.prog[i] || 0) - (me.issues[i] || 0)) * (me.issues[i] || 0) < 0) pl += d; /* повече в посоката на обещанието не е отстъпка */ });
-  if (step) { fx.unity -= step * .9; fx.trust -= step * .4; why.push(G.pl(step, 'отстъпена крачка', 'отстъпени крачки') + ' в програмата'); }
+  if (step) { fx.unity -= step * .9; fx.trust -= step * .4; why.push(G.pl(step, 'отстъпка', 'отстъпки') + ' в програмата'); }
   if (pl) { fx.trust -= pl * 1.5; why.push('отстъпка по публично обещание'); }
   K.all(D).forEach(function (p) { if (p === 'me') return; if (K.red(S, 'me', p)) { var rc = (G.Rivals && G.Rivals.redlineCost && G.Rivals.redlineCost(S, p)) || { trust: -12, unity: -10 }; fx.trust += rc.trust || 0; fx.unity += rc.unity || 0; if (rc.ent) fx.ent = (fx.ent || 0) + rc.ent; if (rc.groups) fx.groups = rc.groups; why.push('твоята червена линия към ' + K.nm(S, p)); } var c = K.compat(S, 'me', p); if (c < 42) { fx.unity -= (42 - c) / 6; why.push('трудно обясним партньор: ' + K.nm(S, p)); } });
   if (D.holder === 'me' && (D.pm !== 'me' || D.expert)) { fx.unity -= D.expert ? 2 : 6; why.push('премиерът не е твой'); }
