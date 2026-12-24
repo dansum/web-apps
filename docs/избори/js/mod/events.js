@@ -54,6 +54,12 @@ X.all = {};
   o.forEach(function (x) { var t = x[2] - m; a += x[0] * x[0]; b += x[0] * x[1]; d += x[1] * x[1]; p += x[0] * t; q += x[1] * t; }); var D = a * d - b * b; if (D) X.lean = [(p * d - q * b) / D, (q * a - p * b) / D]; })();
 (typeof EVENTS !== 'undefined' ? EVENTS : []).forEach(function (e) { X.all[e.id] = adapt(e); });
 Object.keys(C.list).forEach(function (id) { X.all[id] = C.list[id]; });
+/* Доверието идва от това как решаваш, не от посоката: средното за двете страни на всяка тема се изравнява */
+(function () {
+  var D = {}, all = Object.keys(X.all).map(function (k) { return X.all[k]; });
+  all.forEach(function (s) { (s.options || []).forEach(function (o) { for (var k in o.dir || {}) { if (!o.dir[k]) continue; var d = D[k] = D[k] || { '1': [0, 0], '-1': [0, 0] }, z = d[o.dir[k] > 0 ? 1 : -1]; z[0] += (o.fx && o.fx.trust) || 0; z[1]++; } }); });
+  all.forEach(function (s) { (s.options || []).forEach(function (o) { var x = 0, n = 0; for (var k in o.dir || {}) { var d = D[k]; if (!o.dir[k] || !d || !d[1][1] || !d[-1][1]) continue; var a = d[1][0] / d[1][1], b = d[-1][0] / d[-1][1]; x += ((o.dir[k] > 0 ? a : b) - (a + b) / 2); n++; } if (!n || !o.fx) return; var t = Math.round(((o.fx.trust || 0) - x / n) * 2) / 2; if (t) o.fx.trust = t; else delete o.fx.trust; }); });
+})();
 X.get = function (id) { return X.all[id]; };
 /* Други модули могат да добавят своя ситуация в същия формат като crises.js */
 X.define = function (id, s) { if (!s.kind) s.kind = 'extern'; X.all[id] = C.add(id, s); return X.all[id]; };
@@ -215,8 +221,16 @@ function news(S) {
     m.news.unshift({ c: S.cycle, w: S.week, text: x.text, icon: x.icon, sal: x.sal }); G.Engine.log(S, x.icon, x.text); }
   if (m.news.length > 40) m.news.length = 40;
 }
+/* „За час“: ситуациите за седмицата зависят само от числото на класа, за да могат групите да ги сравняват */
+function sameWeek(S) {
+  var sc = G.Meta && G.Meta.scenario ? G.Meta.scenario(S) : null; if (!sc || sc.id !== 'lesson' || S.cycle > 1) return false; var m = M(S), keep = S.rng, w;
+  S.rng = (Math.imul(S.seed | 0, 7919) + 104729) | 0; var L = G.shuffle(S, pool(S, function (s) { return (s.kind === 'news' || s.kind === 'solo') && !s.cond && modeOk(S, s); }).sort(function (a, b) { return a.id < b.id ? -1 : 1; })), n = [0, 1, 2, 2, 1, 1], at = 0;
+  for (w = 1; w < S.week; w++) at += n[Math.min(w, 5)] - (w === 1 ? 1 : 0); if (S.week > 1) for (w = 0; w < n[Math.min(S.week, 5)]; w++) { var s = L[(at + w) % L.length]; S.rng = (Math.imul(S.seed | 0, 31) + at + w) | 0; put(S, s, ctx(S, s)); }
+  S.rng = keep; m.last = S.queue.length; return true;
+}
 function week(S) {
   if (S.phase !== 'campaign') return; var m = M(S), n0 = S.queue.length, urgent = 0; m.turn++;
+  if (sameWeek(S)) return;
   news(S);
   if (S.week === 1) { m.last = 0; return; } /* първата седмица е за щаба */
   /* 1. продължения с настъпил срок: най-много две */

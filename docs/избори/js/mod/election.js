@@ -188,6 +188,8 @@ E.prefs = function (S, res) {
     for (var i = 0; i < len; i++) { var nmx = i === 0 && c && c.name && !/^Служебен/.test(c.name) ? c.name : person(); while (seen[nmx]) nmx = person(); seen[nmx] = 1;
       var pc = i === 0 ? G.clamp(8 + pop * .22 + G.gauss(z) * 4, 3, 45) : G.clamp(2.6 + G.gauss(z) * 1.5 + (G.chance(z, .13) ? G.range(z, 4, 13) : 0), .3, 24);
       L.push({ no: i + 1, name: nmx, pct: Math.round(pc * 10) / 10, votes: Math.round(total * pc / 100) }); }
+    /* бюлетина без преференция се зачита за водача (чл. 278, ал. 5 ИК) */
+    var oth = 0; L.forEach(function (p, i) { if (i) oth += p.pct; }); if (L.length) { L[0].pct = Math.round((100 - Math.min(70, oth)) * 10) / 10; L[0].votes = Math.round(total * L[0].pct / 100); }
     var ord = L.slice().sort(function (a, b) { var A = a.pct >= 7, B = b.pct >= 7; return A && B ? b.pct - a.pct : A ? -1 : B ? 1 : a.no - b.no; });
     ord.forEach(function (p, i) { p.in = i < n; p.up = p.in && p.no > n; p.lost = !p.in && p.no <= n; });
     if (n) out[r.id] = ord.filter(function (p, i) { return i < n || p.lost; });

@@ -72,3 +72,5 @@
 @media (max-width: 860px) and (max-height: 480px) { .db.play, .db.reveal { min-height: 0; } .db-stage.n1 .db-pod, .db-stage.n1 .db-pod:not(.me) { display: flex; align-items: center; gap: 10px; } .db-stage .desk { display: none !important; } .db-stage .who { flex: 1; } .db-hand { grid-template-columns: repeat(3, 1fr); } .play .db-bar { flex-wrap: nowrap; padding: 4px 0; } .play .db-det { flex: 1 1 40%; min-height: 0; } .play .db-bar .btn { flex: none; min-height: 44px; } .db-rev { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 860px) { .db.reveal .db-g .db-spark { grid-column: 1 / 4; } .db.reveal .db-g em { grid-row: 2; grid-column: 4; justify-self: end; } .db.reveal .db-g b { grid-column: 3 / 5; } }
 .db-w li.tot { border-top: 1px solid var(--line); padding-top: 8px; }
+
+@media (max-width: 720px) { .db-dec.stick { display: contents; } .db-dec.stick > .row { position: sticky; z-index: 2; bottom: 0; background: var(--bg); padding: 8px 0; border-top: 1px solid var(--line); } }

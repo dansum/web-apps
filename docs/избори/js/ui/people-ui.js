@@ -132,7 +132,7 @@ G.scenes.people.render = function (root, S, it, done) {
   if (it.done) return result();
   var sc = P.scene(S, it), cs = P.choices(S, it);
   root.innerHTML = '<div class="pp-scene"><h1>' + U.icon(sc.icon) + ' ' + e(sc.title) + '</h1><p>' + e(sc.text) + '</p>' + (sc.why && sc.why.length ? '<h3>Какво се е натрупало</h3><ul class="pp-why">' + sc.why.map(function (x) { return '<li><span>' + x[0] + '</span><b class="num down">' + G.sign(x[1]) + '</b></li>'; }).join('') + '</ul>' : '') +
-    '<div class="stack">' + cs.map(function (c, i) { return '<button class="pp-opt" data-i="' + i + '"' + (c.dis ? ' disabled' : '') + '><b>' + U.icon(c.icon) + ' ' + e(c.label) + '</b><span>' + e(c.dis || c.desc) + '</span>' + U.chips(S, c.fx) + '</button>'; }).join('') + '</div></div>';
+    '<div class="stack">' + cs.map(function (c, i) { return '<button class="pp-opt" data-i="' + i + '"' + (c.dis ? ' disabled' : '') + '><b>' + U.icon(c.icon) + ' ' + e(c.label) + '</b><span>' + e(c.dis || c.desc) + '</span>' + (G.Meta.hideFx(S) ? '' : U.chips(S, c.fx)) + '</button>'; }).join('') + '</div></div>';
   U.on(root.firstChild, 'click', '[data-i]', function (b) { if (it.done || P.choose(S, it, +b.dataset.i) === null) return; if (G.save) G.save(S); result(); });
 };
 })();
