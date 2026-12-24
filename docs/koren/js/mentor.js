@@ -535,7 +535,7 @@ window.KOREN = window.KOREN || {};
     ".mn-tag.mn-rev{background:var(--mn-rev-soft);color:var(--mn-rev-ink)}.mn-tag.mn-new{background:var(--mn-ok-soft);color:var(--mn-ok-ink)}.mn-tag.mn-done{background:var(--mn-done-soft);color:var(--mn-done-ink)}",
     ".mn-entry{background:var(--mn-soft);border-radius:10px;padding:10px 12px;margin:8px 0}.mn-entry p{margin:4px 0;white-space:pre-wrap;word-break:break-word}.mn-entry small{color:var(--mn-muted)}",
     ".mn-tip{border-left:4px solid var(--mn-accent);padding:6px 12px;margin:10px 0;background:var(--mn-soft);border-radius:0 10px 10px 0}.mn-tip p{margin:4px 0}.mn-tip small{color:var(--mn-muted)}",
-    ".mn-msg{min-height:1.3em;color:var(--mn-accent);font-weight:700}",
+    ".mn-msg{min-height:1.3em;color:var(--mn-accent);font-weight:700}.mn-msg.mn-err{color:var(--mn-danger)}",
     ".mn-demo{display:inline-block;background:var(--mn-warn-soft);color:var(--mn-warn-ink);border:2px dashed var(--mn-warn-line);border-radius:10px;padding:6px 12px;font-weight:700;letter-spacing:.04em;margin:0 0 10px}",
     ".mn-heat-wrap{overflow:auto;max-height:85vh;max-width:100%;border:1px solid var(--mn-line);border-radius:10px}",
     ".mn-heat{border-collapse:separate;border-spacing:2px;font-size:.82rem}",
@@ -546,6 +546,7 @@ window.KOREN = window.KOREN || {};
     ".mn-heat td.mn-p{min-width:44px;height:26px;border-radius:4px;text-align:center;font-variant-numeric:tabular-nums;padding:0 4px}",
     ".mn-heat th.mn-subjh{white-space:nowrap;padding:4px 6px;font-size:.8rem}",
     ".mn-heat tr.mn-me td.mn-name{font-weight:700;color:var(--mn-accent)}.mn-heat tr.mn-me td.mn-c,.mn-heat tr.mn-me td.mn-p{box-shadow:inset 0 0 0 2px var(--mn-rev-ink)}",
+    "@media print{.mn-heat-wrap{overflow:visible;max-height:none;border:0}.mn-heat{font-size:.68rem;border-spacing:1px}.mn-heat th,.mn-heat th.mn-name,.mn-heat td.mn-name{position:static}.mn-heat th.mn-subjh{writing-mode:vertical-rl;transform:rotate(180deg);padding:2px}.mn-heat td.mn-p{min-width:0;padding:0 2px}.mn-heat td.mn-name{white-space:normal;padding:0 4px 0 0}.mn-heat td,.mn-legend *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}",
     ".mn-heat tfoot td{font-size:.75rem;color:var(--mn-muted);text-align:center}",
     ".mn-heat tr.mn-unbacked td.mn-name{color:var(--mn-warn-ink);font-weight:700}.mn-heat td.mn-unb{box-shadow:inset 0 0 0 2px var(--mn-warn-line);color:var(--mn-warn-ink);font-weight:700}",
     ".mn-risk{color:var(--mn-danger);font-weight:700}",
@@ -1471,7 +1472,7 @@ window.KOREN = window.KOREN || {};
         go.disabled = true; msg.textContent = "Свързвам се…";
         C.join(c, n, p).then(function (res) {
           go.disabled = false;
-          if (!res.ok) { msg.textContent = res.error; return; }
+          if (!res.ok) { failMsg(msg, res.error); return; }
           if (!res.remote) { redraw("Готово. Вече си в класа. Учителят вижда напредъка ти."); return; }
           // Номерът вече има напредък от друго устройство.
           msg.textContent = "";
@@ -2247,7 +2248,10 @@ window.KOREN = window.KOREN || {};
   var EXPR_Q = ["Провери реда на действията: първо скобите, после умножение и деление, накрая събиране и изваждане. Кое направи първо?",
     "Пресметни израза на части и запиши всеки междинен резултат. Къде може да е грешката — в действието или в знака?",
     "Провери знаците: минус по минус дава плюс, минус по плюс дава минус. Важи ли това на всяка стъпка?"];
+  // Съвет за знаците само когато в условието или в отговора има минус.
+  function exprQ(ex) { return /[−–-]\s*[\d(a-z]/i.test(plain(ex.prompt)) || numAnswers(ex).some(function (x) { return x < 0; }) ? EXPR_Q : EXPR_Q.slice(0, 2); }
   function numberHint(ex, ua, subj) {
+    ua = String(ua == null ? "" : ua).replace(/^\s*\(\s*([-+−–]?[\d.,]+)\s*\)\s*$/, "$1");
     var u = parseNum(ua), tol = Number(ex.tolerance) || 0, all = numAnswers(ex);
     // сравняваме с най-близкия приет отговор
     var a = all.length ? all.reduce(function (b, x) { return isNaN(u) || Math.abs(x - u) >= Math.abs(b - u) ? b : x; }, all[0]) : NaN;
@@ -2290,7 +2294,7 @@ window.KOREN = window.KOREN || {};
     // Алгебра (има латинска променлива): въпрос по вида на задачата, не „кое действие“ (доклад 8, т. 5).
     var P0 = plain(ex.prompt).toLowerCase();
     // T04-2: уравнение – проверка чрез заместване и пренасяне със смяна на знака.
-    if (/уравнени|(^|[^a-z])x\s*[+\-−–·=]|=.*(^|[^a-z])x([^a-z]|$)/.test(P0) && /=/.test(P0)) return { kind: "equation", q: pick([
+    if (isEquation(P0)) return { kind: "equation", q: pick([
       "Замести своя отговор на мястото на x. Двете страни равни ли са? Ако не са, коя е по-голяма?",
       "Събери неизвестните от едната страна, а числата – от другата. Смени ли знака на всяко пренесено число?",
       "Провери стъпката, в която делиш на коефициента пред x. Знакът му плюс ли е или минус?"]) };
@@ -2301,11 +2305,11 @@ window.KOREN = window.KOREN || {};
       var x = nums[i], y = nums[j];
       var ops = [x + y, x - y, x * y, y !== 0 ? x / y : NaN];
       if (ops.some(function (o) { return !isNaN(o) && near(o, u, tol); }))
-        return isExpr ? { kind: "order", q: pick(EXPR_Q) } : { kind: "operation", q: "Изглежда си направил(а) действие с числата от условието. Кое действие наистина пасва — събиране, изваждане, умножение или деление? Подчертай ключовите думи." };
+        return isExpr ? { kind: "order", q: pick(exprQ(ex)) } : { kind: "operation", q: "Изглежда си направил(а) действие с числата от условието. Кое действие наистина пасва — събиране, изваждане, умножение или деление? Подчертай ключовите думи." };
     }
     var rel = Math.abs(u - a) / Math.max(Math.abs(a), 1e-9);
     var P = plain(ex.prompt).toLowerCase();
-    if (isExpr && subj !== "history") return { kind: "order", q: pick(EXPR_Q) };
+    if (isExpr && subj !== "history") return { kind: "order", q: pick(exprQ(ex)) };
     var hsq = subj === "math" && rel > 0.05 ? hsMathHint(P) : null;
     if (hsq) return { kind: "math-topic", q: pick(hsq) };
     if (subj === "history" && /колко (години|века|столетия|дни|месеца)|продължил|траял/.test(P))
@@ -2938,9 +2942,24 @@ window.KOREN = window.KOREN || {};
   var roster = [];
   var ROSTER_MAX = 60, FILE_MAX = 5 * 1024 * 1024, ROSTER_SKILLS_MAX = 6000;
   function num0(v) { v = +v; return isFinite(v) && v >= 0 ? v : 0; }
+  // Уравнение е само ако се търси x: „Реши…“, „Намери x“, „корените на…“ или само равенство с x. „y = −cos 3x“ и „при x = 5“ не са.
+  function isEquation(p) {
+    if (!/=/.test(p) || !/(^|[^a-z])\d*x([^a-z]|$)/.test(p)) return false;
+    if (/f\s*\(|графика|функци|(^|[^a-z])y\s*=/.test(p) && !/уравнени|реши/.test(p)) return false;
+    if (/колко[^.]{0,30}(корен|решени)|сбор[аъ]?т?\s+на|произведени|умножиш|губим|дискриминант/.test(p)) return false;   // пита за брой или сбор, не за x
+    var q = p.replace(/при\s+x\s*=\s*[-−–]?[\d.,\/]+/g, " ");
+    if (!/=/.test(q)) return false;
+    return /уравнени|(^|[^а-я])реши|корен|(намери|колко е|на колко е равно|стойност(та)? на)\s+(неизвестното\s+)?x([^a-z²³(]|$)/.test(q) || !/[а-я]{4,}/.test(q);
+  }
+  M._isEquation = isEquation;
   function cleanStudentName(n, i) {
     n = String(n == null ? "" : n).replace(/\.json$/i, "").replace(/\s*\(\d+\)$/, "")
       .replace(/^koren-napredak-?/i, "").replace(/-?\d{4}-\d{2}-\d{2}$/, "").replace(/[\u0000-\u001f<>"'`\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+    // „И.П.“ отива в името на файла като „I.P“ – връщаме го на кирилица.
+    if (/^[A-Z][a-z]{0,2}(\.[A-Z][a-z]{0,2})+\.?$/.test(n)) {
+      var back = {}; Object.keys(TRANSLIT).forEach(function (c) { if (!back[TRANSLIT[c]]) back[TRANSLIT[c]] = c.toUpperCase(); });
+      n = n.replace(/\.$/, "").split(".").map(function (x) { return back[x.toLowerCase()] || x; }).join(".") + ".";
+    }
     return n || "Ученик " + (i + 1);
   }
   // parseStudentFile(text|obj, name) → {ok:true, student} | {ok:false, reason}
@@ -2976,7 +2995,7 @@ window.KOREN = window.KOREN || {};
     });
     var sig = typeof text === "string" ? textSig(text) : null;
     return { ok: true, student: { name: cleanStudentName(name, roster.length), sig: sig, skills: skills, unbacked: unbacked,
-      guessy: fast >= 8 && fast / Math.max(1, timed) >= 0.3, lastAt: lastAt || null, points: chk.points } };
+      guessy: fast >= 8 && fast / Math.max(1, timed) >= 0.3, lastAt: lastAt || null, points: chk.points, created: num0(obj.created) || null } };
   };
   function textSig(t) {
     var x = 2166136261;
@@ -2985,9 +3004,22 @@ window.KOREN = window.KOREN || {};
   }
   // T07-10: същият файл втори път → не се добавя.
   M.rosterHas = function (student) { return !!(student && student.sig && roster.some(function (r) { return r.sig === student.sig; })); };
+  // v0.7.0: по-нов файл на същия ученик (същото име и същият напредък по дата на създаване) сменя стария.
+  // Връща "new" (сменен), "old" (внесеният е по-нов) или null (друг ученик).
+  M.rosterUpdate = function (student) {
+    if (!student || !student.created) return null;
+    for (var i = 0; i < roster.length; i++) {
+      var r = roster[i];
+      if (r.created !== student.created || (r.base || r.name) !== student.name) continue;
+      if ((student.lastAt || 0) < (r.lastAt || 0)) return "old";
+      student.base = student.name; student.name = r.name; roster[i] = student;
+      return "new";
+    }
+    return null;
+  };
   M.rosterAdd = function (student) {
     if (!student || roster.length >= ROSTER_MAX || M.rosterHas(student)) return false;
-    var base = student.name, n = 2;
+    var base = student.base = student.name, n = 2;
     while (roster.some(function (r) { return r.name === student.name; })) student.name = base + " (" + (n++) + ")";
     roster.push(student);
     return true;
@@ -3032,7 +3064,7 @@ window.KOREN = window.KOREN || {};
     card.appendChild(h("label", { for: "mn-roster-file", class: "sr-only" }, "Файлове с напредък на учениците"));
     card.appendChild(h("div", { class: "mn-row" }, file));
     file.addEventListener("change", function () {
-      var files = Array.prototype.slice.call(file.files || []), left = files.length, bad = [], added = 0, flagged = 0;
+      var files = Array.prototype.slice.call(file.files || []), left = files.length, bad = [], added = 0, renewed = 0, flagged = 0;
       if (!left) return;
       msg.textContent = "Чета файловете…";
       function done() {
@@ -3040,7 +3072,8 @@ window.KOREN = window.KOREN || {};
         M.renderTeacherView(el);
         var m = el.querySelector("#mn-roster-msg");
         if (m) {
-          var t = "Внесени: " + plural(added, "ученик", "ученици") + ".";
+          var t = added || !renewed ? "Внесени: " + plural(added, "ученик", "ученици") + "." : "";
+          if (renewed) t += (t ? " " : "") + "Обновени с по-нов файл: " + plural(renewed, "ученик", "ученици") + ".";
           if (flagged) t += " При " + plural(flagged, "ученик", "ученици") + " има нива без решени задачи – отбелязани са с ⚠.";
           if (bad.length) t += " Не са внесени: " + bad.join("; ") + ".";
           m.textContent = t;
@@ -3054,7 +3087,10 @@ window.KOREN = window.KOREN || {};
         var r = new FileReader();
         r.onload = function () {
           var res = M.parseStudentFile(String(r.result || ""), f.name);
-          if (res.ok && M.rosterHas(res.student)) bad.push(nm + " (вече е внесен)");
+          var upd = res.ok && !M.rosterHas(res.student) ? M.rosterUpdate(res.student) : null;
+          if (res.ok && M.rosterHas(res.student) && !upd) bad.push(nm + " (вече е внесен)");
+          else if (upd === "new") { renewed++; if (res.student.unbacked) flagged++; }
+          else if (upd === "old") bad.push(nm + " (вече има по-нов файл)");
           else if (res.ok && M.rosterAdd(res.student)) { added++; if (res.student.unbacked) flagged++; }
           else bad.push(nm + " (" + (res.reason || "не е файл с напредък").replace(/\.$/, "") + ")");
           done();
@@ -3098,7 +3134,7 @@ window.KOREN = window.KOREN || {};
   function loadOnline(el, key, note) {
     var C = CL();
     return C.fetchClass(key).then(function (res) {
-      if (!res.ok) { onlineNote = res.error; M.renderTeacherView(el); focusOnline(el); return; }
+      if (!res.ok) { onlineNote = res.error; onlineBad = true; M.renderTeacherView(el); focusOnline(el); return; }
       keyTry = "";
       var k = res.cls, n = 0;
       M.rosterClear();
@@ -3127,7 +3163,7 @@ window.KOREN = window.KOREN || {};
     function save(newList, okText) {
       msg.textContent = "Записвам…";
       C.setAssignments(oc.key, newList).then(function (r) {
-        if (!r.ok) { msg.textContent = r.error; return; }
+        if (!r.ok) { failMsg(msg, r.error); return; }
         oc.assignments = r.assignments; onlineNote = okText;
         M.renderTeacherView(el); focusOnline(el);
       });
@@ -3191,11 +3227,20 @@ window.KOREN = window.KOREN || {};
     var sk = (progress && progress.skills) || {}, from = (+a.created || 0) * 1000;
     return (a.skills || []).some(function (id) { return ((sk[id] && sk[id].history) || []).some(function (x) { return x && +x.t >= from; }); });
   }
+  // Грешка: в червено, докато текстът не се смени.
+  var onlineBad = false;
+  function failMsg(msg, text) {
+    msg.textContent = text; msg.classList.add("mn-err");
+    if (typeof MutationObserver !== "function") return;
+    var o = new MutationObserver(function () { o.disconnect(); msg.classList.remove("mn-err"); });
+    o.observe(msg, { childList: true, characterData: true, subtree: true });
+  }
   function classOnlineCard(el) {
     var C = CL();
     var card = h("section", { class: "mn-card", id: "mn-co", "aria-labelledby": "mn-h-co" }, h("h2", { id: "mn-h-co", text: "Клас онлайн" }));
-    var msg = h("p", { class: "mn-msg", id: "mn-co-msg", role: "status", "aria-live": "polite", tabindex: "-1" }, onlineNote);
-    onlineNote = "";
+    var msg = h("p", { class: "mn-msg", id: "mn-co-msg", role: "status", "aria-live": "polite", tabindex: "-1" });
+    if (onlineBad) failMsg(msg, onlineNote); else msg.textContent = onlineNote;
+    onlineNote = ""; onlineBad = false;
     card.appendChild(h("p", { class: "mn-muted", text: "Създай клас и кажи кода на учениците. Всеки се свързва от „Моят напредък“ → „Клас онлайн“ с номера си в класа. Така виждаш напредъка им без файлове." }));
     card.appendChild(h("p", { class: "mn-muted", text: "Не пиши имена на ученици и името на училището. Данните се трият сами на 31 август." }));
     // Нов клас
@@ -3215,7 +3260,7 @@ window.KOREN = window.KOREN || {};
       mk.disabled = true; msg.textContent = "Създавам класа…";
       C.createClass(t, parseInt(grade.value, 10) || null).then(function (res) {
         mk.disabled = false;
-        if (!res.ok) { msg.textContent = res.error; return; }
+        if (!res.ok) { failMsg(msg, res.error); return; }
         onlineNew = res.cls;
         loadOnline(el, res.cls.teacherKey, "Класът „" + res.cls.label + "“ е създаден. Кодът е " + C.fmtCode(res.cls.code) + ".");
       });
@@ -3258,7 +3303,7 @@ window.KOREN = window.KOREN || {};
             C.deleteClass(k.key).then(function (r) {
               if (r.ok && onlineClass && onlineClass.key === k.key) { onlineClass = null; M.rosterClear(); }
               if (r.ok && onlineNew && onlineNew.teacherKey === k.key) onlineNew = null;
-              onlineNote = r.ok ? "Класът „" + k.label + "“ е изтрит." : r.error;
+              onlineNote = r.ok ? "Класът „" + k.label + "“ е изтрит." : r.error; onlineBad = !r.ok;
               M.renderTeacherView(el); focusOnline(el);
             });
           });
@@ -3288,7 +3333,7 @@ window.KOREN = window.KOREN || {};
         free.disabled = true; free.textContent = "Освобождавам…"; msg.textContent = "Освобождавам номер " + n + "…";
         C.removeSeat(onlineClass.key, n).then(function (r) {
           free.disabled = false; free.textContent = "Освободи номера";
-          if (!r.ok) { msg.textContent = r.error; return; }
+          if (!r.ok) { failMsg(msg, r.error); return; }
           if (!r.deleted) { msg.textContent = "Номер " + n + " не е зает."; return; }
           loadOnline(el, onlineClass.key, "Номер " + n + " е освободен. Напредъкът му в класа е изтрит. Ученикът може да се свърже пак с нов ПИН.");
         });

@@ -56,7 +56,7 @@
   }
   function hands(cx, cy, r, hour, small) {
     var m = at(cx, cy, r * (small ? 0.58 : 0.7), 90), h = at(cx, cy, r * (small ? 0.46 : 0.47), 90 - hour * 30);
-    return L(cx, cy, m[0], m[1], "ln " + (small ? "w3" : "w4")) + L(cx, cy, h[0], h[1], "ln-acc " + (small ? "w4" : "w5")) + dot(cx, cy, small ? 3.5 : 5);
+    return L(cx, cy, h[0], h[1], "ln " + (small ? "w4" : "w5")) + L(cx, cy, m[0], m[1], "ln-acc") + dot(cx, cy, small ? 3.5 : 5);
   }
   function polyline(f, x1, x2, step, X, Y) {
     var pts = [], x;
@@ -71,8 +71,8 @@
   var clock3 = (function () {
     var cx = 105, cy = 110, r = 95, s = SVG(340, 220) + clock(cx, cy, r) + hands(cx, cy, r, 3);
     // легенда вдясно: образец на всяка стрелка и какво показва
-    s += L(218, 40, 278, 40, "ln w4") + T(218, 64, "голяма стрелка", "t-s t-b") + T(218, 82, "показва минутите", "t-s");
-    s += L(218, 136, 256, 136, "ln-acc w5") + T(218, 160, "малка стрелка", "t-s t-b t-acc") + T(218, 178, "показва часа", "t-s");
+    s += L(218, 40, 278, 40, "ln-acc") + T(218, 64, "голяма стрелка", "t-s t-b t-acc") + T(218, 82, "показва минутите", "t-s");
+    s += L(218, 136, 256, 136, "ln w5") + T(218, 160, "малка стрелка", "t-s t-b") + T(218, 178, "показва часа", "t-s");
     return s + "</svg>";
   })();
 
