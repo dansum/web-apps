@@ -41,10 +41,10 @@ M.fit = function (issues) { var sal = {}, o = {}; G.ISSUE_IDS.forEach(function (
 
 /* Лидер: старт (fx) и постоянни множители (mods) */
 M.LEADERS = [
-  { id: 'tribune', name: 'Трибун', icon: 'megaphone', line: 'Площадът слуша. Счетоводството чака.', plus: 'Митинги +15%, ентусиазъм +8', minus: 'Дарения −10%, риск +5', fx: { ent: 8, risk: 5 }, mods: { 'act.rally': 1.15, 'income.donors': .9 } },
+  { id: 'tribune', name: 'Трибун', icon: 'megaphone', line: 'Умее да говори пред площада, но не обича сметките.', plus: 'Митинги +15%, ентусиазъм +8', minus: 'Дарения −10%, риск +5', fx: { ent: 8, risk: 5 }, mods: { 'act.rally': 1.15, 'income.donors': .9 } },
   { id: 'organizer', name: 'Организатор', icon: 'network', line: 'Знае по име всеки координатор.', plus: 'Структури −15% цена, обиколки +12%, единство +6', minus: 'Реклами −10%', fx: { unity: 6 }, mods: { 'cost.org': .85, 'act.doors': 1.12, 'act.ads': .9 } },
   { id: 'expert', name: 'Експерт', icon: 'graduation-cap', line: 'Чете законите до последната алинея.', plus: 'Доверие +6, срещи с групи +15%', minus: 'Митинги −15%, ентусиазъм −5', fx: { trust: 6, ent: -5 }, mods: { 'act.meet': 1.15, 'act.rally': .85 } },
-  { id: 'manager', name: 'Мениджър', icon: 'briefcase', line: 'Всяко евро има ред в таблицата.', plus: '+25 000 €, дарения +12%', minus: 'Почивката възстановява 10% по-малко, единство −6', fx: { unity: -6 }, money: 25000, mods: { 'income.donors': 1.12, 'energy.rest': .9 } },
+  { id: 'manager', name: 'Мениджър', icon: 'briefcase', line: 'Знае за какво отива всяко евро.', plus: '+25 000 €, дарения +12%', minus: 'Почивката възстановява 10% по-малко, единство −6', fx: { unity: -6 }, money: 25000, mods: { 'income.donors': 1.12, 'energy.rest': .9 } },
   { id: 'star', name: 'Познато лице', icon: 'tv', line: 'Всички го знаят. Не всички му вярват.', plus: 'Реклами +12%, влияние +12', minus: 'Доверие −6, риск от скандал +15%', fx: { infl: 12, trust: -6 }, mods: { 'act.ads': 1.12, 'risk.gain': 1.15 } }
 ];
 /* Корени: точки по групи. Плюсът струва, минусът връща. Остатъкът става пари. */
@@ -61,9 +61,9 @@ function inGov(m) { return (m.gov || []).some(function (g) { return g.type !== '
 /* start: начален дял, money: каса (умножава се по трудността), setup: промени след ядрото, week: всяка седмица, mods: множители, goal.test(S, m) след вота.
    m = S.m.meta: el[] резултати от вота, gov[] кабинети, cats{} брой действия по категории */
 M.SCENARIOS = [
-  { id: 'classic', name: 'От нулата', icon: 'sprout', level: 'Среден', start: 3, money: 90000, weeks: 20, line: 'Нова партия, седем съперници, една кампания. Най-равният старт.',
+  { id: 'classic', name: 'От нулата', icon: 'sprout', level: 'Среден', start: 3, money: 90000, weeks: 20, line: 'Нова партия, седем съперници, една кампания. Без предимства и без стари грехове.',
     has: ['Начален дял около 3%', 'Без структури в районите'], limit: 'Няма особени ограничения.', goal: { text: 'Първа политическа сила', test: function (S, m) { return el(m) && el(m).rank === 1; } } },
-  { id: 'protest', name: 'След протестите', icon: 'flame', level: 'Среден', start: 5, money: 22000, weeks: 20, line: 'Площадът ти даде име. Сега иска партия, а каса почти няма.',
+  { id: 'protest', name: 'След протестите', icon: 'flame', level: 'Среден', start: 5, money: 22000, weeks: 20, line: 'Протестите ти донесоха известност. Сега хората искат партия, а пари почти няма.',
     has: ['Ентусиазъм 85, доверие 62', 'Съдебната реформа вълнува всички', 'Разочарованите те слушат'], limit: 'Ентусиазмът спада с всяка седмица, единството е 48, членският внос е наполовина.',
     goal: { text: 'Поне 22% от гласовете', test: function (S, m) { return el(m) && el(m).share >= 22; } }, bonus: { lost: 4, youth: 3 },
     setup: function (S) { var me = S.parties.me; me.ent = 85; me.trust = Math.max(me.trust, 62); me.unity = 48; S.salience.justice = 2; S.turnoutMood = 1.08; }, week: function (S) { G.fx.apply(S, { ent: S.week > 1 ? -2 : 0 }); }, mods: { 'income.members': .5 } },
@@ -72,32 +72,32 @@ M.SCENARIOS = [
     goal: { text: 'Остани първа сила с поне 25%', test: function (S, m) { return el(m) && el(m).rank === 1 && el(m).share >= 25; } }, bonus: { seniors: 3, regions: 3, youth: -4, lost: -5 },
     setup: function (S) { var me = S.parties.me; me.trust = 30; me.unity = 58; me.ent = 32; S.risk = 45; S.infl = 45; allOrg(S, function (r) { return r.id === 32 ? 1 : 3; }); }, week: function (S) { if (S.week > 1) { S.parties.me.base -= .8; if (!G.Engine.isOfficial(S)) G.fx.apply(S, { risk: 2 }); } }, mods: { 'trust.gain': .65 } },
   { id: 'region', name: 'Нашият край', icon: 'map-pinned', level: 'Среден', start: 4, money: 70000, weeks: 20, home: true, line: 'В родните области те познават по име. Отвъд тях трябва да обясняваш откъде идваш.',
-    has: ['Структури ниво 4 в избрания край', 'Силна подкрепа у дома'], limit: 'В останалите райони тръгваш с 3 точки назад, а медийната реклама е с 15% по-слаба.',
+    has: ['Структури от ниво 4 в избрания край', 'Силна подкрепа у дома'], limit: 'В останалите райони тръгваш с 3 точки назад, а медийната реклама е с 15% по-слаба.',
     goal: { text: 'Поне 60 места в парламента', test: function (S, m) { return el(m) && el(m).seats >= 60; } },
     setup: function (S, o) { var h = G.byId(M.HOMES, o.home) || M.HOMES[0]; allOrg(S, function (r) { return h.r.indexOf(r.id) >= 0 ? 4 : 0; }); G.REGIONS.forEach(function (r) { S.parties.me.reg[r.id] = h.r.indexOf(r.id) >= 0 ? 9 : -3; }); }, mods: { 'act.ads': .85 } },
   { id: 'techno', name: 'Технократите', icon: 'monitor-smartphone', level: 'Среден', start: 3.5, money: 130000, weeks: 20, line: 'Бивши служебни министри с таблици и добра репутация. Никой не е стъпвал на митинг.',
-    has: ['Доверие 72', 'Влияние 40, силна подкрепа от бизнеса и чужбина'], limit: 'Митингите са с 30% по-слаби, малките градове не те познават, ентусиазъм 30.',
+    has: ['Доверие 72', 'Влияние 40, силна подкрепа от бизнеса и чужбина'], limit: 'Митингите са с 30% по-слаби, малките градове не те познават, а ентусиазмът е само 30.',
     goal: { text: 'Влез в правителство с доверие поне 75', test: function (S, m) { return inGov(m) && (m.gov.filter(function (g) { return g.type !== 'opposition'; })[0].trust >= 75); } }, bonus: { business: 3, diaspora: 3, public: 1, regions: -5, seniors: -3 },
     setup: function (S) { var me = S.parties.me; me.trust = 72; me.ent = 30; S.infl = 40; }, mods: { 'act.rally': .7 } },
   { id: 'snap', name: 'Предсрочни избори', icon: 'timer', level: 'Труден', start: 5, money: 150000, weeks: 8, lock: 8, line: 'Кабинетът падна снощи. До вота има осем седмици и никой не е готов, включително ти.',
-    has: ['Каса 150 000 €', 'Структури ниво 1 в големите райони'], limit: 'Само 8 седмици, от които 4 са официална кампания. Инфраструктура няма да построиш, избирай къде да удариш.',
+    has: ['Каса 150 000 €', 'Структури от ниво 1 в големите райони'], limit: 'Само 8 седмици, от които 4 са официална кампания. Няма време за структури навсякъде, затова избери най-важните райони.',
     goal: { text: 'Поне 16% от гласовете', test: function (S, m) { return el(m) && el(m).share >= 16; } }, setup: function (S) { allOrg(S, function (r) { return r.seats >= 10 ? 1 : 0; }); S.parties.me.ent = 60; } },
   { id: 'edge', name: 'На ръба на прага', icon: 'activity', level: 'Експерт', start: 4, money: 35000, weeks: 12, line: 'Всяко проучване те поставя ту над, ту под 4%. Грешката му е по-голяма от преднината ти.',
-    has: ['Начален дял 4%', 'Структури ниво 2 в три големи района'], limit: 'С една единица време по-малко на седмица, даренията са с 20% по-ниски, а доверието е 45.',
+    has: ['Начален дял 4%', 'Структури от ниво 2 в три големи района'], limit: 'Имаш с една единица време по-малко на седмица, даренията са с 20% по-ниски, а доверието е 45.',
     goal: { text: 'Влез в парламента и участвай в правителство', test: function (S, m) { return el(m) && el(m).seats > 0 && inGov(m); } },
     setup: function (S) { S.parties.me.trust = 45; [23, 3, 16].forEach(function (r) { S.parties.me.org[r] = 2; }); }, mods: { ap: .8, 'income.donors': .8 } },
-  { id: 'split', name: 'След разцеплението', icon: 'swords', level: 'Труден', start: 5.5, money: 80000, weeks: 20, line: 'Половината ръководство излезе с печата и телефонния указател. Другата половина се гледа накриво.',
-    has: ['Начален дял 5,5%', 'Структури ниво 2 в половината райони'], limit: 'Единство 28. Без лекуване партията се пропуква още и при единство под 45 всяка седмица губиш доверие.',
+  { id: 'split', name: 'След разцеплението', icon: 'swords', level: 'Труден', start: 5.5, money: 80000, weeks: 20, line: 'Половината ръководство напусна и взе печата и списъка с контактите. Останалите не си вярват.',
+    has: ['Начален дял 5,5%', 'Структури от ниво 2 в половината райони'], limit: 'Единство 28. Ако не я сплотиш, партията се пропуква още, а при единство под 45 всяка седмица губиш доверие.',
     goal: { text: 'Поне 20% и единство 60 в изборния ден', test: function (S, m) { return el(m) && el(m).share >= 20 && el(m).unity >= 60; } },
     setup: function (S) { S.parties.me.unity = 28; S.parties.me.trust = 47; S.infl = 35; allOrg(S, function (r) { return r.id % 2 ? 2 : 0; }); }, week: function (S) { if (S.parties.me.unity < 45 && S.week > 1) G.fx.apply(S, { trust: -1, unity: -.8 }); } },
-  { id: 'clean', name: 'Чистата кампания', icon: 'feather', level: 'Експерт', start: 3, money: 90000, weeks: 20, line: 'Публичен залог: малък бюджет, нито един рисков ход. Журналистите броят.',
+  { id: 'clean', name: 'Чистата кампания', icon: 'feather', level: 'Експерт', start: 3, money: 90000, weeks: 20, line: 'Публичен залог: малък бюджет, нито един рисков ход. Журналистите следят всеки разход.',
     has: ['Доверие 66', 'Даренията са с 15% по-високи'], limit: 'Целта пропада при действие от категория „Рискови“ или при разходи над 600 000 €.',
     goal: { text: 'Поне 12%, доверие 70 и спазен залог', test: function (S, m) { return el(m) && el(m).share >= 12 && el(m).trust >= 70 && !el(m).dark && el(m).spent <= 600000; } },
     setup: function (S) { S.parties.me.trust = 66; }, mods: { 'income.donors': 1.15 } },
   /* режим за час: малко действия, малко екрани, скрити ефекти. acts и screens важат само в кампанията */
   { id: 'lesson', name: 'Кампания за един час', icon: 'graduation-cap', level: 'Лесен', cls: true, start: 7.5, money: 30000, weeks: 5, lock: 5, line: 'Последните пет седмици. Партията вече е над прага, а щабът решава само най-важното.',
     has: ['Начален дял около 7,5%', 'Структури в 14 района и готови листи', 'Най-важните действия и пет екрана'], limit: 'Само 5 седмици. Точният ефект се вижда след избора.',
-    acts: ['rally', 'doors', 'meet', 'gotv', 'interview', 'poll', 'fund', 'rest', 'study', 'debatePrep', 'debateSpar'], screens: ['hq', 'map', 'program', 'economy', 'codex'],
+    acts: ['rally', 'doors', 'meet', 'posters', 'concert', 'gotv', 'interview', 'poll', 'fund', 'rest', 'study', 'debatePrep', 'debateSpar'], screens: ['hq', 'map', 'program', 'economy', 'codex'],
     goal: { text: 'Поне 10% от гласовете', test: function (S, m) { return el(m) && el(m).share >= 10; } }, setup: classSetup },
   /* gen: кампанията е изиграна от играта, човекът влиза направо в изборната нощ или в преговорите */
   { id: 'night', name: 'Направо в изборната нощ', icon: 'vote', level: 'Лесен', cls: true, gen: true, start: 11, money: 25000, weeks: 10, lock: 10, line: 'Кампанията свърши. Остава да видиш какво е решила страната.', has: [], limit: '',
@@ -194,7 +194,7 @@ M.counterfactuals = function (S) {
   tr('ent', 'Ентусиазъм с 20 точки по-висок', function (me) { me.ent = c(me.ent + 20, 0, 100); });
   tr('unity', 'Единство 85 в изборния ден', function (me) { me.unity = Math.max(me.unity, 85); });
   var big = G.REGIONS.slice().sort(function (x, y) { return y.voters - x.voters; }).slice(0, 10);
-  tr('org', 'Още две нива структури в десетте най-големи района', function (me) { big.forEach(function (r) { me.org[r.id] = c((me.org[r.id] || 0) + 2, 0, 5); }); });
+  tr('org', 'Структури с две нива по-високи в десетте най-големи района', function (me) { big.forEach(function (r) { me.org[r.id] = c((me.org[r.id] || 0) + 2, 0, 5); }); });
   tr('gotv', 'Извеждане на вота (+10%) в десетте най-големи района', function (me, C) { C.gotv = G.clone(S.gotv); big.forEach(function (r) { C.gotv[r.id].me = Math.min(30, (C.gotv[r.id].me || 0) + 10); }); });
   var best = null; G.ISSUES.forEach(function (i) { [-1, 1].forEach(function (s) { var v = c(Math.round(S.parties.me.issues[i.id]) + s, -2, 2); if (v === S.parties.me.issues[i.id]) return; var P = Object.assign({}, S.parties, { me: Object.assign({}, S.parties.me, { issues: Object.assign({}, S.parties.me.issues) }) }); P.me.issues[i.id] = v; var d = G.Model.national(Object.assign({}, S, { parties: P })) - b; if (!best || d > best.d) best = { d: d, i: i, s: s }; }); });
   if (best) out.push({ id: 'issue', cost: issueCost(S, best.i.id, best.s), text: 'Програма, която по „' + best.i.name + '“ клони повече към „' + (best.s > 0 ? best.i.hi : best.i.lo) + '“', d: Math.round(best.d * 100) / 100 });
@@ -224,14 +224,14 @@ G.on('phase', function (S, ph) {
 }, 50);
 
 /* ---- Точки и ранг ---- */
-M.RANKS = [[0, 'Листовка на вятъра', 'Чистачките я прибраха още в понеделник.'], [200, 'Почетен кандидат', 'Името ти остана в бюлетината, а опитът при теб.'], [350, 'Резерва на листата', 'Почти в залата. Почти.'], [500, 'Народен представител', 'Имаш място, микрофон и пропуск за паркинга.'], [650, 'Партиен лидер', 'Когато говориш, другите си водят бележки.'], [820, 'Държавна фигура', 'Решенията ти ще ги учат и после ще спорят за тях.'], [1000, 'Легенда на щаба', 'Стратезите на съперниците искат записките ти.']];
+M.RANKS = [[0, 'Листовка на вятъра', 'Още в понеделник никой не помнеше кампанията ти.'], [200, 'Почетен кандидат', 'Името ти остана в бюлетината, а опитът при теб.'], [350, 'Резерва на листата', 'Съвсем малко не стигна, за да влезеш в залата.'], [500, 'Народен представител', 'Имаш място, микрофон и пропуск за паркинга.'], [650, 'Партиен лидер', 'Когато говориш, другите си водят бележки.'], [820, 'Държавна фигура', 'Решенията ти ще се изучават и дълго ще се спори за тях.'], [1000, 'Легенда на щаба', 'Стратезите на съперниците искат записките ти.']];
 /* отчети от миналите мандати (архив) и от сегашния */
 function govRec(S) { var l = (Array.isArray(S.m.archive) ? S.m.archive : []).map(function (a) { return a && a.record; }), r = S.gov && S.m.government && S.m.government.record; if (r) l.push(r); return l.filter(function (x) { return x && typeof x === 'object'; }); }
 function numOf(o, keys) { for (var i = 0; i < keys.length; i++) { var v = o[keys[i]]; if (typeof v === 'number' && isFinite(v)) return v; if (Array.isArray(v)) return v.length; } return 0; }
 M.score = function (S) {
   record(S); var m = meta(S), me = S.parties.me, E = m.el, best = E.slice().sort(function (a, b) { return b.share - a.share; })[0], cats = [], why, v, d = G.Engine.diff(S);
   why = []; v = 0;
-  if (best) { v = c(best.share * 2.4, 0, 75) + (best.seats ? 8 : 0) + (best.rank === 1 ? 17 : best.rank === 2 ? 9 : best.rank === 3 ? 5 : 0); why.push('Най-добър вот: ' + G.pct(best.share) + ' и ' + G.pl(best.seats, 'място', 'места') + '.'); why.push(best.rank === 1 ? 'Първа политическа сила.' : 'Място в класирането: ' + best.rank + '.'); if (E.length > 1) { v += 6; why.push('Издържани кампании: ' + E.length + '.'); } } else why.push('Играта приключи преди вота.');
+  if (best) { v = c(best.share * 2.4, 0, 75) + (best.seats ? 8 : 0) + (best.rank === 1 ? 17 : best.rank === 2 ? 9 : best.rank === 3 ? 5 : 0); why.push('Най-добър вот: ' + G.pct(best.share) + ' и ' + G.pl(best.seats, 'място', 'места') + '.'); why.push(best.rank === 1 ? 'Първа политическа сила.' : 'Място в класирането: ' + best.rank + '.'); if (E.length > 1) { v += 6; why.push('Изиграни кампании: ' + E.length + '.'); } } else why.push('Играта приключи преди вота.');
   cats.push({ id: 'result', name: 'Резултат', icon: 'vote', w: .4, v: c(v, 0, 100), why: why });
   why = []; v = 0; var g = m.gov.concat(S.gov && !m.gov.length ? [S.gov] : []), rec = govRec(S);
   if (g.length) { var led = g.some(function (x) { return x.pm === 'me'; }), part = g.some(function (x) { return x.type !== 'opposition'; }); v += led ? 25 : part ? 18 : 12; why.push(led ? (g.every(function (x) { return x.pm !== 'me' || x.expert; }) ? 'Партията води кабинета с премиер експерт.' : 'Премиерът е от партията.') : part ? 'Партньор в правителството.' : 'Опозиция в парламента.');
@@ -242,13 +242,13 @@ M.score = function (S) {
   } else why.push('Без участие в управлението.');
   cats.push({ id: 'power', name: 'Управление', icon: 'landmark', w: .25, v: c(v, 0, 100), why: why });
   var dark = m.cats.dark || 0, over = E.some(function (e) { return e.spent > G.RULES.SPEND_CAP; }); v = me.trust * .75 + (100 - S.risk) * .15 + (dark ? -7 * dark : 12) - (over ? 25 : 0);
-  why = ['Доверие в края: ' + Math.round(me.trust) + ' от 100.', dark ? 'Рискови ходове: ' + dark + '.' : 'Нито един рисков ход.']; if (over) why.push('Преминат е законовият таван на разходите.');
+  why = ['Доверие в края: ' + Math.round(me.trust) + ' от 100.', dark ? 'Рискови ходове: ' + dark + '.' : 'Нито един рисков ход.']; if (over) why.push('Законовият таван на разходите е надхвърлен.');
   cats.push({ id: 'honest', name: 'Почтеност', icon: 'scale', w: .2, v: c(v, 0, 100), why: why });
   var org = 0, k; for (k in me.org) org += me.org[k]; v = me.unity * .45 + Math.min(40, org * .7) + c(S.money / 8000, -15, 15);
   cats.push({ id: 'party', name: 'Партия', icon: 'users', w: .15, v: c(v, 0, 100), why: ['Единство: ' + Math.round(me.unity) + ' от 100.', 'Структури: ' + G.num(org) + ' нива общо.', 'В касата: ' + G.eur(S.money) + '.'] });
   cats.forEach(function (x) { x.v = Math.round(x.v); });
   var sc = M.scenario(S), goal = false; try { goal = !!sc.goal.test(S, m); } catch (e) {}
-  var coef = { easy: .8, normal: 1, hard: 1.2, iron: 1.4 }[d.id] || 1, base = G.sum(cats.map(function (x) { return x.v * x.w; })) * 10, total = Math.round(base * coef + (goal ? 100 : 0)), inn = best && best.seats > 0, rank = M.RANKS.filter(function (r) { return total >= r[0]; }).pop(); if (inn && total < 500) rank = inGov(m) ? [0, 'Партньор във властта', 'Подписът ти е под договора. Сега го пазят и двете страни.'] : [0, 'Депутат от последния ред', 'В залата си. Сега остава и да се чуе.']; if (!inn && total >= 500) rank = M.RANKS[2];
+  var coef = { easy: .8, normal: 1, hard: 1.2, iron: 1.4 }[d.id] || 1, base = G.sum(cats.map(function (x) { return x.v * x.w; })) * 10, total = Math.round(base * coef + (goal ? 100 : 0)), inn = best && best.seats > 0, rank = M.RANKS.filter(function (r) { return total >= r[0]; }).pop(); if (inn && total < 500) rank = inGov(m) ? [0, 'Партньор във властта', 'Подписа коалиционния договор. Сега двете страни трябва да го спазват.'] : [0, 'Депутат от последния ред', 'Вече си в залата. Остава и да се чуе, че си там.']; if (!inn && total >= 500) rank = M.RANKS[2];
   return { cats: cats, base: Math.round(base), coef: coef, goal: goal, goalText: sc.goal.text, total: total, rank: rank[1], line: rank[2], best: best || null };
 };
 /* Записва равносметката и рекорда веднъж */
@@ -277,7 +277,7 @@ M.validate = function (S) {
     if (!num(G.Model.national(S))) return 'Числата в записа са повредени.';
     if (S.queue.some(function (q) { return !q || typeof q.type !== 'string' || !Object.prototype.hasOwnProperty.call(G.scenes, q.type); })) return 'В записа има непозната ситуация.';
     if (S.queue.some(function (q) { return q.type === 'situation' && !G.Events.get(q.id); })) return 'В записа има непозната ситуация.';
-    try { var probe = G.clone(S); if (!isFinite(G.Model.national(probe))) return 'Числата в записа не излизат.'; if (probe.phase === 'campaign') { G.Economy.path(probe, 'me'); G.Media.programBudget(probe); } } catch (e) { return 'Записът е повреден.'; }
+    try { var probe = G.clone(S); if (!isFinite(G.Model.national(probe))) return 'Числата в записа не съвпадат.'; if (probe.phase === 'campaign') { G.Economy.path(probe, 'me'); G.Media.programBudget(probe); } } catch (e) { return 'Записът е повреден.'; }
     return true;
   } catch (e) { return 'Записът е повреден.'; }
 };
@@ -328,20 +328,20 @@ M.ACH = [
   { id: 'doors', name: 'Здравейте, един въпрос', icon: 'door-open', d: '20 обиколки от врата на врата.', t: function (S, m) { return m.acts.doors >= 20; } },
   { id: 'gotv', name: 'Хайде, ставай', icon: 'vote', d: 'Изведи вота 8 пъти в една игра.', t: function (S, m) { return m.acts.gotv >= 8; } },
   { id: 'fund', name: 'Всяко евро е вписано', icon: 'hand-coins', d: '10 вечери за дарители.', t: function (S, m) { return m.acts.fund >= 10; } },
-  { id: 'rich', name: 'Пълна каса', icon: 'piggy-bank', d: 'Половин милион евро в касата, без сценарият да ги е дал.', t: function (S) { return S.money >= 5e5; } },
+  { id: 'rich', name: 'Пълна каса', icon: 'piggy-bank', d: 'Събери половин милион евро в касата, ако сценарият не ти ги дава наготово.', t: function (S) { return S.money >= 5e5; } },
   { id: 'debt', name: 'На червено', icon: 'wallet', d: 'Приключи седмица с празна каса.', hid: 1, t: function (S, m) { return m.minMoney < 0; } },
   { id: 'debtback', name: 'Счетоводно чудо', icon: 'trending-up', d: 'От минус до над 100 000 € в касата.', hid: 1, t: function (S, m) { return m.minMoney < 0 && S.money >= 1e5; } },
-  { id: 'trust', name: 'Дума на място', icon: 'shield-check', d: 'Доверие 80.', t: function (S) { return S.parties.me.trust >= 80; } },
+  { id: 'trust', name: 'Държи на думата си', icon: 'shield-check', d: 'Доверие 80.', t: function (S) { return S.parties.me.trust >= 80; } },
   { id: 'unity', name: 'Като един', icon: 'users', d: 'Единство 92.', t: function (S) { return S.parties.me.unity >= 92; } },
   { id: 'tired', name: 'Още едно кафе', icon: 'coffee', d: 'Свали енергията на лидера под 8.', hid: 1, t: function (S) { return S.energy < 8; } },
-  { id: 'sleep', name: 'Партия на възглавницата', icon: 'cloud-off', d: '8 почивни дни в една игра.', hid: 1, t: function (S, m) { return m.acts.rest >= 8; } },
+  { id: 'sleep', name: 'Наспан лидер', icon: 'cloud-off', d: '8 почивни дни в една игра.', hid: 1, t: function (S, m) { return m.acts.rest >= 8; } },
   { id: 'poll10', name: 'Двуцифрени', icon: 'chart-line', d: 'Над 10% в проучване.', t: function (S) { var p = poll(S); return p && p.me >= 10 && S.scenario !== 'decline'; } },
   { id: 'poll1', name: 'На върха на графиката', icon: 'trending-up', d: 'Първо място в проучване.', t: function (S) { var p = poll(S); return p && S.scenario !== 'decline' && G.RIVALS.every(function (r) { return (p[r.id] || 0) < p.me; }); } },
   { id: 'friends', name: 'Телефонът звъни', icon: 'handshake', d: 'Отношения над 50 с двама съперници.', t: function (S) { var n = 0; G.RIVALS.forEach(function (r) { if (S.parties.me.rel[r.id] >= 50) n++; }); return n >= 2; } },
   { id: 'enemies', name: 'Сам срещу всички', icon: 'swords', d: 'Отношения под −40 с петима съперници.', hid: 1, t: function (S) { var n = 0; G.RIVALS.forEach(function (r) { if (S.parties.me.rel[r.id] <= -40) n++; }); return n >= 5; } },
   { id: 'enter', name: 'Имаме група', icon: 'door-open', d: 'Премини прага от 4%.', t: function (S, m) { return e1(m, function (e) { return e.seats > 0; }); } },
   { id: 'edge', name: 'На косъм', icon: 'activity', d: 'Влез в парламента с по-малко от 4,5%.', hid: 1, t: function (S, m) { return e1(m, function (e) { return e.seats > 0 && e.share < 4.5; }); } },
-  { id: 'almost', name: 'Още три автобуса', icon: 'hourglass', d: 'Остани под прага с поне 3,5%.', hid: 1, t: function (S, m) { return e1(m, function (e) { return e.seats === 0 && e.share >= 3.5; }); } },
+  { id: 'almost', name: 'Малко не достигна', icon: 'hourglass', d: 'Остани под прага с поне 3,5%.', hid: 1, t: function (S, m) { return e1(m, function (e) { return e.seats === 0 && e.share >= 3.5; }); } },
   { id: 'seats40', name: 'Цял сектор', icon: 'users-round', d: '40 места в парламента.', t: function (S, m) { return e1(m, function (e) { return e.seats >= 40; }); } },
   { id: 'win', name: 'Първа сила', icon: 'trophy', d: 'Спечели изборите.', t: function (S, m) { return e1(m, function (e) { return e.rank === 1; }); } },
   { id: 'major', name: '121', icon: 'crown', d: 'Самостоятелно мнозинство.', t: function (S, m) { return e1(m, function (e) { return e.seats >= 121; }); } },
@@ -351,7 +351,7 @@ M.ACH = [
   { id: 'pm', name: 'Мандатът е изпълнен', icon: 'landmark', d: 'Премиер от твоята партия.', t: function (S, m) { return m.gov.some(function (g) { return g.pm === 'me'; }); } },
   { id: 'partner', name: 'По-малкият партньор', icon: 'handshake', d: 'Влез в кабинет, воден от друга партия.', t: function (S, m) { return m.gov.some(function (g) { return g.type !== 'opposition' && g.pm && g.pm !== 'me'; }); } },
   { id: 'puzzle', name: 'Майстор на пъзели', icon: 'layers', d: 'Кабинет с поне трима партньори.', t: function (S, m) { return m.gov.some(function (g) { return g.type !== 'opposition' && g.partners.length >= 3; }); } },
-  { id: 'oppo', name: 'Отсреща', icon: 'eye', d: 'Стани опозиция.', t: function (S, m) { return m.gov.some(function (g) { return g.type === 'opposition'; }); } },
+  { id: 'oppo', name: 'От другата страна', icon: 'eye', d: 'Стани опозиция.', t: function (S, m) { return m.gov.some(function (g) { return g.type === 'opposition'; }); } },
   { id: 'cycle', name: 'Пак избори', icon: 'refresh-cw', d: 'Започни втора кампания с една и съща партия.', t: function (S) { return S.cycle >= 2; } },
   { id: 'twice', name: 'Два пъти не е случайност', icon: 'medal', d: 'Спечели два пъти поред.', hid: 1, t: function (S, m) { return m.el.some(function (e, i) { return i && e.rank === 1 && m.el[i - 1].rank === 1; }); } },
   { id: 'clean', name: 'Чисти ръце', icon: 'feather', d: 'Първа сила без нито един рисков ход.', t: function (S, m) { return e1(m, function (e) { return e.rank === 1 && !e.dark; }); } },
