@@ -83,3 +83,5 @@
 @media (max-width: 400px) { .pw-next .btn { font-size: 15px; } .pw-next .btn.primary .ic { display: none; } }
 .pw-risk { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; } .pw-risk li { display: flex; gap: 8px; align-items: flex-start; } .pw-risk .ic { color: var(--accent); flex: none; margin-top: 2px; }
 .carry { list-style: none; margin: 8px 0 0; padding: 0; max-width: 560px; } .carry li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); } .carry span { flex: 1; min-width: 0; } .carry b { flex: none; white-space: nowrap; }
+.pw-prom .grow > p { margin: 4px 0; } .pw-pl { margin-top: 6px; width: 100%; text-align: left; } .pw-pl b { display: flex; gap: 6px; align-items: center; }
+@media (min-width: 900px) { .pw-fp .pw-prom { grid-template-columns: 1fr 1fr; gap: 14px 24px; } }
