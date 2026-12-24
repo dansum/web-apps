@@ -1734,6 +1734,8 @@ window.KOREN = window.KOREN || {};
           if (wordFromPrompt(parts.unit, ex.prompt)) parts.unit = null;
           else { invalid = true; noUnit = true; correct = false; break; }
         }
+        // „5√2“ при задача с единица: това е израз с корен, а не грешна единица → бележка, не опит.
+        if (parts.unit !== null && /[√∛]/.test(parts.unit)) { invalid = true; correct = false; break; }
         if (parts.unit !== null && !unitMatches(parts.unit, ex.unit)) {
           // Кратна единица от същото семейство: „0,6 кДж“ = 600 Дж.
           var fg = unitFactor(casedUnit(parts.unit) || canonUnit(parts.unit)), fe = unitFactor(casedUnit(ex.unit) || canonUnit(ex.unit));
