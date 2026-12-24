@@ -28,7 +28,7 @@ Q.BUD = [
   { id: 'biz', name: 'Подкрепа за бизнеса', v: 1.3, issue: 'tax', icon: 'briefcase', g: { business: 5 } }, { id: 'admin', name: 'Администрация', v: 1.8, issue: 'digital', icon: 'building-2', g: { regions: 2, seniors: 1 }, inv: true }
 ];
 Q.TAX = [
-  { id: 'rich', name: 'Данъци върху доходи и печалби', k: .55, icon: 'percent', g: { business: -4.5, youth: -.8, lost: .6, 'public': .4 } }, { id: 'vat', name: 'ДДС и акцизи', k: .7, icon: 'coins', g: { seniors: -3, families: -3, regions: -3, lost: -2, youth: -2, 'public': -2, business: -1 } },
+  { id: 'rich', name: 'Данъци върху доходи и печалби', k: .55, icon: 'percent', g: { business: -4.5, youth: -.8, lost: .6, 'public': .4 } }, { id: 'vat', name: 'ДДС и акцизи', k: .7, icon: 'coins', g: { seniors: -3, families: -3, regions: -3, lost: -2, youth: -2, 'public': -2, business: -1 }, dn: { seniors: -1.2, families: -1.2, regions: -1.2, lost: -.8, youth: -.8, 'public': -.8, business: -2.5 } },
   { id: 'soc', name: 'Осигуровки', k: .7, icon: 'hand-coins', g: { business: -3.5, families: -2.5, youth: -1.5, seniors: 1 } }
 ];
 /* Закони. i: тема, d: посока и сила, ind: показатели (след delay тримесечия), bud: % от БВП годишно (+ печели), g: групи, pl: изпълнени знакови обещания */
@@ -118,7 +118,7 @@ var stOf = function (s, a) { return s > (a || .3) ? 'for' : s < -(a || .3) ? 'ag
 Q.budVote = function (S, bud, dry, mine) { var st = {}, wob = {}; K.inHouse(S).forEach(function (p) { st[p] = stOf(Q.budScore(S, p, bud), .15); wob[p] = K.defect(S, p); }); if (mine) { st.me = mine; wob.me = 0; } else if (S.gov.role === 'opposition') st.me = 'against'; else if (S.gov.role !== 'pm') st.me = 'for'; var t = dry ? K.ballot(S, st, {}) : K.roll(S, st, wob, function () { return G.rnd(S); }), v = { res: t, pass: K.passes(t) }; if (dry) v.odds = K.odds(S, st, wob); return v; };
 function applyBudget(S, bud) {
   var V = V_(S), st = S.m.state, k = Q.inCab(S) ? 1 : 1; Q.BUD.forEach(function (b) { var d = bud[b.id] - st.bud[b.id]; for (var g in b.g) V.mood[g] += clamp(b.g[g] * d * (d < 0 ? 1.3 : 1), -9, 7) * k; });
-  Q.TAX.forEach(function (t) { var d = bud[t.id] - st.bud[t.id]; for (var g in t.g) V.mood[g] += t.g[g] * d * .9; });
+  Q.TAX.forEach(function (t) { var d = bud[t.id] - st.bud[t.id]; var k = d < 0 && t.dn || t.g; for (var g in k) V.mood[g] += k[g] * d * .9; });
   Q.budBreaks(S, bud).forEach(function (x) { if (x.pl === 'taxpeace' || S.gov.role === 'pm') breakProm(S, x); });
   for (var p in V.sat) { var s = 0; Q.BUD.forEach(function (b) { s += clamp(want(S, p, b) * (bud[b.id] - st.bud[b.id]) * 6, -9, 7); }); V.sat[p] = clamp(V.sat[p] + clamp(s, -14, 10), 0, 100); }
   V.bh = V.bh || []; Q.BUD.concat(Q.TAX).forEach(function (b) { var d = r1(bud[b.id] - st.bud[b.id]); if (d) V.bh.push({ q: V.q, id: b.id, d: d }); });
