@@ -31,7 +31,7 @@
 .pw-tot { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; } .pw-tot b { font-size: 24px; } .pw-tot .y b { color: var(--up); } .pw-tot .n b { color: var(--down); } .pw-tot .need { margin-left: auto; } .pw-tot .need b { font-size: 18px; }
 .pw-line { position: relative; margin: 10px 0 16px; } .pw-line > div { display: flex; height: 18px; border-radius: 6px; overflow: hidden; background: var(--bg); } .pw-line em { position: absolute; top: -5px; bottom: -5px; width: 3px; background: var(--ink); border-radius: 2px; }
 .pw-bal i.y { background: var(--up); } .pw-bal i.n { background: var(--down); } .pw-bal i.a { background: var(--ink2); } .pw-bal i.o { background: var(--line); }
-.pw-rows { display: grid; gap: 6px; } .pw-rows li { display: grid; grid-template-columns: 26px minmax(90px, 1fr) minmax(0, 1.4fr) minmax(96px, auto); gap: 10px; align-items: center; } .pw-rows .nm { line-height: 1.2; } .pw-rows .tr > span { display: flex; height: 14px; border-radius: 4px; overflow: hidden; } .pw-rows .cn { font-size: 14px; text-align: right; }
+.pw-rows { display: grid; gap: 6px; } .pw-rows li { display: grid; grid-template-columns: 26px minmax(90px, 1fr) minmax(0, 1.4fr) minmax(0, 150px); gap: 10px; align-items: center; } .pw-rows .nm { line-height: 1.2; } .pw-rows .tr > span { display: flex; height: 14px; border-radius: 4px; overflow: hidden; } .pw-rows .cn { font-size: 14px; text-align: right; }
 @media (prefers-reduced-motion: no-preference) { .pw-bal.anim .pw-rows li { animation: pwin .35s ease-out both; } .pw-bal.anim .pw-line > div { animation: pwgrow 2s ease-out both; transform-origin: left; } @keyframes pwin { from { opacity: 0; transform: translateX(-10px); } } @keyframes pwgrow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } } }
 
 .pw-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; } .pw-kpi li { display: grid; gap: 4px; align-content: start; } .pw-kpi b { font-size: 26px; line-height: 1.1; }
@@ -82,3 +82,4 @@
 .pw-laws + p .btn { width: 100%; }
 @media (max-width: 400px) { .pw-next .btn { font-size: 15px; } .pw-next .btn.primary .ic { display: none; } }
 .pw-risk { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; } .pw-risk li { display: flex; gap: 8px; align-items: flex-start; } .pw-risk .ic { color: var(--accent); flex: none; margin-top: 2px; }
+.carry { list-style: none; margin: 8px 0 0; padding: 0; max-width: 560px; } .carry li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); } .carry span { flex: 1; min-width: 0; } .carry b { flex: none; white-space: nowrap; }

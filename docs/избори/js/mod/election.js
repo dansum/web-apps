@@ -88,9 +88,9 @@ var DAY = E.DAY = {
     make: function (S) { return { rid: G.pick(S, G.REGIONS.filter(function (r) { return r.seats >= 8 && r.id !== ABROAD; })).id }; },
     text: function (S, d) { return 'Район ' + nm(d.rid) + ': трима членове на комисии, предложени от партията, ги няма. Единият е болен, вторият не вдига, а третият е обещал на друга партия. В комисията са длъжни да са безпристрастни, който и да ги е предложил.'; },
     opts: [
-      { id: 'sub', icon: 'user-plus', label: 'Прати заместници', teams: 1, hint: 'Опазва протоколите в района и носи около +3% твои гласове там.',
-        run: function (S, t, d) { gotv(S, d.rid, 4); M(S).fx.cut[d.rid] = Math.max(M(S).fx.cut[d.rid] || 0, .4); return { text: 'Заместниците пристигат с документите и с кафе за цялата комисия.', tone: 'up', fx: {} }; } },
-      { id: 'local', icon: 'users', label: 'Да се оправят местните', teams: 0, hint: 'Излиза, ако структурата в района е поне 2. Иначе губиш гласове там.',
+      { id: 'sub', icon: 'user-plus', label: 'Прати заместници', teams: 1, hint: 'Комисиите работят в пълен състав: по-малко грешки в протоколите и по-малко натиск в района.',
+        run: function (S, t, d) { M(S).fx.cut[d.rid] = Math.max(M(S).fx.cut[d.rid] || 0, .6); return { text: 'Заместниците пристигат с документите и с кафе за цялата комисия.', tone: 'up', fx: { trust: 1 } }; } },
+      { id: 'local', icon: 'users', label: 'Да се оправят местните', teams: 0, hint: 'Става само ако структурата в района е поне ниво 2. Иначе губиш гласове там.',
         run: function (S, t, d) { var ok = (S.parties.me.org[d.rid] || 0) >= 2; if (!ok) plus(M(S).fx.gotv, d.rid, -4); return ok ? { text: 'Местната структура намира заместници за половин час.', tone: 'up', fx: { unity: 1 } } : { text: 'Местната структура е един човек с два телефона. Местата остават празни до вечерта.', tone: 'down', fx: { unity: -1 } }; } }] },
   storm: { time: '14:00', icon: 'cloud-off', title: 'Буря и прекъснат ток',
     make: function (S) { return { rid: G.pick(S, G.REGIONS.filter(function (r) { return r.urban < .6 && r.seats >= 6; })).id }; },
@@ -257,7 +257,7 @@ E.commentary = function (S) {
     /* прагът */
     if (o.pct > 12) for (var i = 0; i < S.order.length; i++) { p = S.order[i]; if (p === 'oth') continue; var now = o.share[p] >= 4;
       if (side[p] !== undefined && side[p] !== now && t - (cool['t' + p] || -99) > 30) { cool['t' + p] = t; var gap = Math.round(Math.abs(o.votes[p] - .04 * o.total));
-        say(t, now ? 'trending-up' : 'trending-down', now ? q(S, p) + ' минава прага: ' + E.fmt(o.share[p]) + ', само ' + G.pl(gap, 'глас', 'гласа') + ' над чертата.' : q(S, p) + ' пада под 4%: не достигат ' + G.pl(gap, 'глас', 'гласа') + '. Ако остане така, местата отиват при другите.', p === 'me' ? (now ? 'up' : 'down') : '', { big: p === 'me' }); }
+        say(t, now ? 'trending-up' : 'trending-down', now ? q(S, p) + ' минава прага: ' + E.fmt(o.share[p]) + ', само ' + G.pl(gap, 'глас', 'гласа') + ' над чертата.' : q(S, p) + ' пада под 4%: ' + (gap === 1 ? 'не достига ' : 'не достигат ') + G.pl(gap, 'глас', 'гласа') + '. Ако остане така, местата отиват при другите.', p === 'me' ? (now ? 'up' : 'down') : '', { big: p === 'me' }); }
       side[p] = now; }
     /* готови райони */
     G.REGIONS.forEach(function (r) { var g = o.reg[r.id]; if (g.frac < 1 || regDone[r.id]) return; regDone[r.id] = 1; if (r.id === ABROAD) return; var w = E.leader(S, g.share), strong = real(S).filter(function (x) { return x !== 'me' && (S.parties[x].reg[r.id] || 0) >= 4 && m.base.win[r.id] === x; })[0], was = m.base.win[r.id];

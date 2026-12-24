@@ -109,7 +109,7 @@ X.preview = function (S, o, c) {
   var fx = full(S, o, o.fx, c), out = { up: [], down: [], cost: [], gain: [], fit: X.fit(S, o), p: o.p === undefined ? null : X.chance(S, o, c), region: fx.regions ? fx.regions[0] : null, next: !!(o.next || (o.lose && o.lose.next)), prom: !!o.prom };
   Object.keys(fx.groups || {}).sort(function (a, b) { return Math.abs(fx.groups[b]) - Math.abs(fx.groups[a]); }).forEach(function (g) { var v = fx.groups[g]; if (Math.abs(v) >= .2) (v > 0 ? out.up : out.down).push({ g: g, big: Math.abs(v) >= 1.6 }); });
   if (fx.money < 0) out.cost.push({ icon: 'wallet', t: G.eur(-fx.money) }); if (fx.infl < 0) out.cost.push({ icon: 'key-round', t: G.pl(-fx.infl, 'точка влияние', 'точки влияние') });
-  if (fx.energy < 0) out.cost.push({ icon: 'battery-medium', t: 'енергия' });
+  if (fx.energy < 0) out.cost.push({ icon: 'battery-medium', t: Math.round(-fx.energy) + ' енергия' });
   [['money', 'Пари', 'wallet'], ['infl', 'Влияние', 'key-round'], ['trust', 'Доверие', 'shield-check'], ['unity', 'Единство', 'users'], ['ent', 'Ентусиазъм', 'flame'], ['momentum', 'Инерция', 'trending-up'], ['energy', 'Енергия', 'battery-medium']].forEach(function (x) {
     var v = fx[x[0]]; if (v > 0) out.gain.push({ icon: x[2], t: x[1], up: true }); else if (v < 0 && ['money', 'infl', 'energy'].indexOf(x[0]) < 0) out.gain.push({ icon: x[2], t: x[1], up: false }); });
   if (fx.local) out.gain.unshift({ icon: 'map-pinned', t: 'Район ' + G.region(fx.localIn).name, up: fx.local > 0 });
@@ -181,7 +181,7 @@ X.progress = function (S, q) {
   }
   return { ok: true };
 };
-function keep(S, q) { q.state = 'kept'; G.fx.apply(S, X.resolve(S, q.keep || { trust: 5, groups: { lost: 1.2 }, ent: 2, xp: 6 })); G.Engine.log(S, 'check', 'Спазено обещание: ' + q.text + '. Хората го забелязаха.', 'up'); }
+function keep(S, q) { q.state = 'kept'; G.fx.apply(S, X.resolve(S, q.keep || { trust: 5, groups: { lost: 1.2 }, ent: 2, xp: 6 })); G.Engine.log(S, 'check', 'Изпълнено обещание: ' + q.text + '. Хората го забелязаха.', 'up'); }
 G.on('afterAction', function (S, d) {
   var a = G.Actions.get(d.id), m = M(S);
   m.promises.forEach(function (q) { if (q.state !== 'open') return; var k = q.check || {};
