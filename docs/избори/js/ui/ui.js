@@ -8,7 +8,10 @@ U.$ = function (s, r) { return (r || document).querySelector(s); };
 U.icon = function (n, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (G.ICONS[n] || G.ICONS.circle) + '</svg>'; };
 /* Делегиране: U.on(root,'click','[data-act]', function(el, e){...}) — веднъж на възел, не се трупа при повторно рисуване */
 U.on = function (root, ev, sel, fn) { root.addEventListener(ev, function (e) { var t = e.target.closest(sel); if (t && root.contains(t)) fn(t, e); }); };
-U.btn = function (label, attrs, o) { o = o || {}; return '<button type="button" class="btn ' + (o.cls || '') + '" ' + (attrs || '') + (o.disabled ? ' disabled' : '') + '>' + (o.icon ? U.icon(o.icon) : '') + '<span>' + label + '</span></button>'; };
+/* Сив бутон, който казва защо не работи: натискането показва причината, вместо да мълчи */
+U.off = function (why) { return ' aria-disabled="true" data-why="' + G.esc(why) + '"'; };
+document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-why]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); U.toast(G.esc(t.dataset.why), 'down', 'lock'); }, true);
+U.btn = function (label, attrs, o) { o = o || {}; return '<button type="button" class="btn ' + (o.cls || '') + '" ' + (attrs || '') + (o.disabled ? (o.why ? U.off(o.why) : ' disabled') : '') + '>' + (o.icon ? U.icon(o.icon) : '') + '<span>' + label + '</span></button>'; };
 U.bar = function (v, o) { o = o || {}; v = G.clamp(v, 0, 100); return '<span class="bar" role="img" aria-label="' + (o.label || '') + ' ' + Math.round(v) + ' от 100"><i style="width:' + v + '%;' + (o.color ? 'background:' + o.color : '') + '"></i></span>'; };
 U.chips = function (S, fx) { var l = Array.isArray(fx) ? fx : G.fx.list(S, fx); return l.length ? '<ul class="chips">' + l.map(function (c) { return '<li class="chip ' + c.tone + '">' + U.icon(c.icon) + '<span>' + c.label + '</span><b>' + c.val + '</b></li>'; }).join('') + '</ul>' : ''; };
 /* ---- Ефект преди решението: само толкова, колкото играчът е научил ---- */
@@ -96,7 +99,7 @@ function tips() { var tip = document.createElement('div'); tip.id = 'tip'; tip.s
 
 /* Екран: { id, name, icon, order, phases:['campaign'], badge:fn(S)->число|'' , render:fn(root,S), hidden:bool } — render получава празен <section> при всяко рисуване */
 U.screen = function (s) { s.phases = s.phases || ['campaign']; U.screens.push(s); U.screens.sort(function (a, b) { return (a.order || 50) - (b.order || 50); }); };
-U.visible = function () { var S = U.S; return U.screens.filter(function (s) { return !s.hidden && s.phases.indexOf(S.phase) >= 0; }); };
+U.visible = function () { var S = U.S; return U.screens.filter(function (s) { return !s.hidden && s.phases.indexOf(S.phase) >= 0 && (!s.show || s.show(S)); }); };
 U.go = function (id, arg) { var old = U.cur, live = !hi.mods.length && !hi.free; if (live) hset(here(scrollY), true); U.cur = id; U.arg = arg; hi.going = true; try { U.refresh(); } finally { hi.going = false; } if (U.cur !== old) hpush(here()); hi.key = U.cur + '|' + U.ph; window.scrollTo(0, 0); };
 
 function res(icon, label, val, tip, tone) { return '<li class="' + (tone || '') + '" tabindex="0" data-tip="' + tip + '">' + U.icon(icon) + '<span class="r-l">' + label + '</span><b>' + val + '</b></li>'; }

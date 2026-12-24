@@ -8,7 +8,7 @@ E.newGame = function (opt) {
   opt = opt || {};
   var d = G.byId(G.DIFFICULTIES, opt.difficulty) || G.DIFFICULTIES[1];
   var S = {
-    v: 1, soft: 1, seed: opt.seed || 1, rng: (opt.seed || 1) | 0, difficulty: d.id, scenario: opt.scenario || 'classic', mode: opt.mode || 'mix',
+    v: 1, soft: 1, seed: opt.seed || 1, rng: (opt.seed || 1) | 0, difficulty: d.id, scenario: opt.scenario || 'classic', mode: opt.mode || 'mix', sim: opt.sim || 'game', heat: opt.heat || 'mild',
     phase: 'campaign', cycle: 1, week: 1, weeks: opt.weeks || 20, ap: R.AP, apMax: R.AP, money: opt.money || 90000 * d.money, spent: 0,
     energy: 100, infl: 20, xp: 0, risk: 0, order: ['me'], parties: {}, att: {}, gotv: {}, mob: {}, salience: {}, turnoutMood: 1,
     queue: [], log: [], flags: {}, m: {}, polls: [], hist: [], used: {}, result: null, stats: { actions: 0, decisions: 0 }
@@ -130,11 +130,11 @@ G.Actions = {
     if (S.phase !== 'campaign') return 'Само по време на кампанията.';
     if (S.queue.length) return 'Първо реши чакащата ситуация.';
     var c = G.Actions.cost(S, a, t);
-    if (c.ap > S.ap) return 'Няма достатъчно време тази седмица.';
-    if (c.money > 0 && c.money > S.money) return 'Няма достатъчно пари.';
-    if (c.infl > S.infl) return 'Няма достатъчно влияние.';
-    if (c.energy > S.energy) return 'Лидерът е изтощен.';
-    if (a.perWeek && (S.used[a.id] || 0) >= a.perWeek) return 'Вече е направено тази седмица.';
+    if (c.ap > S.ap) return 'Иска ' + G.pl(c.ap, 'единица време', 'единици време') + ', а тази седмица ' + (S.ap > 0 ? 'ти ' + (S.ap === 1 ? 'остава ' : 'остават ') + S.ap : 'времето ти свърши') + '.';
+    if (c.money > 0 && c.money > S.money) return 'Струва ' + G.eur(c.money) + ', а в касата има ' + G.eur(Math.max(0, Math.floor(S.money))) + '.';
+    if (c.infl > S.infl) return 'Иска ' + c.infl + ' влияние, а имаш ' + Math.floor(S.infl) + '.';
+    if (c.energy > S.energy) return 'Лидерът е изтощен: иска ' + c.energy + ' енергия, а има ' + Math.floor(S.energy) + '.';
+    if (a.perWeek && (S.used[a.id] || 0) >= a.perWeek) return a.perWeek > 1 ? 'Вече е направено ' + a.perWeek + ' пъти тази седмица. Следващият път е другата седмица.' : 'Вече е направено тази седмица. Може отново другата седмица.';
     var r = a.can ? a.can(S, t) : true; return r === true || r === undefined ? true : (r || 'Не е възможно сега.');
   },
   /* коефициент от умората: при енергия под 35 ефектът пада */
