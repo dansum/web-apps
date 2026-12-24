@@ -119,6 +119,16 @@ def refresh(lex, data):
                 B.read_event(e, a['gen'], a['path'], issues)
                 a['amend'].append(e)
                 print('  ново', it['slug'], x['dv'], (e.get('by') or {}).get('title', '-')[:60])
+        if not krb:  # the notes are read again: the units of the text may have been split since the last time
+            have = {e['dv']: e for e in a['amend']}
+            place = {k: i for i, k in enumerate(a['order'])}
+            for dv, ks in notes.items():
+                if dv in have:
+                    e = have[dv]
+                    e['touched'] = sorted({k for k in e['touched'] + ks if k in place}, key=place.get)
+                elif order(dv) > order(born) and sum(k.startswith('art-') for k in ks) > 3:  # missing in the official line
+                    a['amend'].append({'what': 'изм. и доп.', 'dv': dv, 'date': known.get(dv), 'touched': ks})
+                    print('  само в бележките', it['slug'], dv, len(ks))
         a['amend'].sort(key=lambda e: order(e['dv']))
         for e in a['amend']:
             e['date'] = e.get('date') or known.get(e['dv'])
@@ -173,13 +183,20 @@ def refresh(lex, data):
                 if c > 1 and c >= .2 * sum(order(x[0]) > order(dv) for x in fnd) and dv not in dvs and order(born) < order(dv) < last:
                     a['amend'].append({'what': 'изм.', 'dv': dv, 'date': known.get(dv), 'touched': [], 'cited': 1,
                                        'sum': why_missing(a['gen'], dv, fnd, issues)})
-                    print('  само цитирано', it['slug'], dv, c)
+                    e = a['amend'][-1]
+                    B.read_event(e, a['gen'], a['path'], issues)
+                    if e.get('by'):  # the source has it after all
+                        del e['cited']
+                    print('  само цитирано', it['slug'], dv, c, (e.get('by') or {}).get('title', '-')[:60])
             a['amend'].sort(key=lambda e: order(e['dv']))
             for _, got in fnd:  # decisions of the Constitutional Court
                 for m in re.finditer(r'(Решение № \d+) на Конституционния съд от \d{4} г\. ?[-–] ?бр\. (\d+) от (\d{4})', got[0][1]):
                     for e in a['amend']:
                         if e['dv'] == f'{m[2]}/{m[3]}' and not e.get('by'):
                             e['what'] = m[1] + ' на Конституционния съд'
+        for e in a['amend']:  # the list of provisions may have grown
+            if not e.get('by') and re.match('Засегнат|Променен', e.get('sum') or ''):
+                e['sum'] = B.summary(e, [], e['touched']) or e['sum']
         json.dump(a, open(fn, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         it.update({k: v for k, v in B.index_entry(a, a['kind'], it['kb']).items() if k in ('amend', 'found', 'last')})
         no = [e['dv'] for e in a['amend'] if not e['date']]

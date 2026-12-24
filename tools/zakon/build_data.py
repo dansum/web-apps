@@ -528,7 +528,7 @@ TEXT_CACHE = {}
 def amender_text(path):
     if path not in TEXT_CACHE:
         # "1.В чл. 283": the space after the number is missing in some acts
-        TEXT_CACHE[path] = re.sub(r'(?m)^(§?\s*\d+[а-я]?\.)(?=[А-Я])', r'\1 ', local_text(path) or '')
+        TEXT_CACHE[path] = re.sub(r'(?m)^(§?\s*\d+[а-я]?\.)(?=[А-Я])', r'\1 ', re.sub(r'(?m)^(§\s*\d+[а-я]?\.\s*В)(?=Закона|Кодекса)', r'\1 ', local_text(path) or ''))
     return TEXT_CACHE[path]
 
 
@@ -544,6 +544,12 @@ ALIAS = {
     'Закона за българските лични документи': ['Закона за българските документи за самоличност'],
     'Закона за защита от домашното насилие': ['Закона за защита срещу домашното насилие'],
     'Закона за защита от дискриминация': ['Закона за защита срещу дискриминацията', 'Закона за защита срещу дискриминация', 'Закона за защита от дискриминацията'],
+    'Закона за собствеността и ползването на земеделските земи': ['Закона за собствеността и ползуването на земеделските земи'],
+    'Закона за семейни помощи за деца': ['Закона за семейните помощи за деца'],
+    'Закона за движението по пътищата': ['Закона за движение по пътищата'],
+    'Кодекса за социално осигуряване': ['Кодекса за социалното осигуряване'],
+    'Кодекса на търговското корабоплаване': ['Кодекса за търговското корабоплаване'],
+    'Кодекса на търговското мореплаване': ['Кодекса за търговското мореплаване'],
 }
 
 
@@ -557,7 +563,8 @@ def named(text, gen):
 
 def own_zid(title, gen):
     """An act for the amendment of the act `gen` ("Законо за" is a misprint in the source)."""
-    return bool(named(title, gen) and re.match(r'^Законо? за (изменение|допълнение)', title))
+    return bool(named(title, gen) and (re.match(r'^Законо? за (изменение|допълнение)', title)
+                                      or title.startswith(gen)))  # the record names ДВ, бр. 64/2023 only "Закона за …"
 
 
 BORN = {}  # {name of the act: its first issue}: an instruction can also name the act by "(обн., ДВ, бр. 42 от 2005 г."
@@ -586,7 +593,7 @@ def excerpt_for(text, gen, whole):
         return '\n'.join(b.strip('\n') for b in blocks if not other_act(b, gen)).strip()
     blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + text)
     rx = re.compile(r'(?:^|\s)[Вв]ъ?\s+' + name_rx(gen) + r'(?:\s|\s*\(|,)')
-    r2 = re.compile(r'^§\s*\d+[а-я]?\.\s*В\s+(?:чл|ал|т|§)[^"„“\n]{0,90}?\s(?:от|на)\s+' + name_rx(gen) + r'(?:\s|\s*\(|,)')
+    r2 = re.compile(r'^§\s*\d+[а-я]?\.\s*В\s+(?:чл|ал|т|§)(?:[^"„“\n]|["„“][а-я]["“”]){0,90}?\s(?:от|на)\s+' + name_rx(gen) + r'(?:\s|\s*\(|,)')
     # the name must be in the instruction itself, not in the quoted new text of another act
     unquoted = lambda t: t.count('"') % 2 == 0 and len(re.findall('[„“”]', t)) % 2 == 0
     keep = [b.strip() for b in blocks if r2.search(b.strip()) or named_by_issue(b, gen) or any(unquoted(b[:m.start()]) for m in rx.finditer(b[:1500]))]
@@ -683,7 +690,7 @@ def summary(ev, ops, touched):
         where = f'в {art_label(ex["a"])} ' if ex.get('a') else ''
         s += f'. Например {where}„{ex["p"][0][0]}“ става „{ex["p"][0][1]}“'
     if not s and touched:
-        names = [unit_label(k) for k in touched]
+        names = [unit_label(k) for k in touched if not k.startswith('h-')] or ['заглавия в текста']  # headings have no short name
         s = ('Променен е ' if len(names) == 1 else 'Променени са ') + ', '.join(names[:6]) + \
             (f' и още {len(names) - 6}' if len(names) > 6 else '') + '. Какво точно, не е известно: ' + \
             ('указанията не са разчетени' if ev.get('by') else 'изменящият закон не е в източника')
