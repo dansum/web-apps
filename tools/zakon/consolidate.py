@@ -433,10 +433,13 @@ R_VERB = re.compile(r'се\s+(?:заменя|заличава|добавя|съ�
 def expand(lst):
     """'2, 3 и 5' / '2 - 4' / '10а и 10б' -> ['2', '3', '5'] ..."""
     out = []
-    for part in re.split(r'\s*(?:,|и)\s*', lst.strip()):
+    for part in re.split(r'\s*,\s*|\s+и\s+|(?<=\d)и\s*(?=\d)', lst.strip()):  # "чл. 10и" is one article
         m = re.match(r'^(\d+)([а-я]?)\s*-\s*(\d+)([а-я]?)$', part)
         if m and not m.group(2) and not m.group(4) and int(m.group(3)) - int(m.group(1)) < 60:
             out += [str(n) for n in range(int(m.group(1)), int(m.group(3)) + 1)]
+        elif m and not m.group(2) and int(m.group(3)) - int(m.group(1)) < 60:  # 103 - 116и
+            out += [str(n) for n in range(int(m.group(1)), int(m.group(3)) + 1)]
+            out += [m.group(3) + x for x in LET[:LET.index(m.group(4)) + 1]]
         elif m and m.group(1) == m.group(3) and m.group(2) and m.group(4):
             a, b = LET.index(m.group(2)), LET.index(m.group(4))
             out += [m.group(1) + LET[i] for i in range(a, b + 1)]
@@ -452,14 +455,14 @@ def expand(lst):
 
 
 REF = re.compile(r'(?P<art>(?:чл\.|[Чч]лен(?:ове)?|[Чч]л\.)\s*(?P<artn>' + NUMLIST + r'))|'
-                 r'(?P<par>§\s*(?P<parn>' + NUMLIST + r'))|'
+                 r'(?P<par>(?:§|[Пп]араграфи?(?=\s+\d))\s*(?P<parn>' + NUMLIST + r'))|'
                  r'(?P<al>(?:ал\.|[Аа]линеи|[Аа]линея|[Аа]л\.)\s*(?P<aln>' + NUMLIST + r'))|'
                  r'(?P<t>(?:т\.|[Тт]очки|[Тт]очка|[Тт]\.)\s*(?P<tn>' + NUMLIST + r'))|'
                  r'(?P<b>(?:букви|буква|[Бб]укви|[Бб]уква|б\.)\s*(?P<bn>' + Q + r'(?:\s*(?:,|и)\s*' + Q + r')*|[а-я]\b))|'
                  r'(?P<s>изречени[ея]\s+(?P<sn>първо|второ|трето|четвърто|пето|шесто|седмо|последно))|'
                  r'(?P<intro>текста\s+преди\s+(?:т\.|точка|буква))|'
                  r'(?P<cap>заглавието)|'
-                 r'(?P<sec>(?:от|в|на)\s+(?:допълнителн|преходн|заключителн)\w*(?:\s+и\s+(?:преходн|заключителн)\w*)?\s+разпоредби)')
+                 r'(?P<sec>(?:от|в|на)\s+(?:допълнителн|преходн|заключителн)\w*(?:\s+и\s+(?:преходн|заключителн)\w*)?\s+разпоредб[аи])')
 
 
 def qv(qs, tok):
@@ -683,12 +686,12 @@ def addr_of(ctx, model=None):
 
 
 # глава тридесет и втора "а": the quotes round the letter would close the quoted new text too early
-R_SEC_LETTER = re.compile(r'((?:^["„“]?|[Сс]ъздава(?:т)?\s+(?:се\s+)?(?:нов[аи]?\s+)?)(?:Глава|Раздел|Дял|глава|раздел|дял)\s[^\n"„“”:.]{1,45}?)\s*["„“]([а-я])["“”]', re.M)
+R_SEC_LETTER = re.compile(r'((?:^["„“]?|[Сс]ъздава(?:т)?\s+(?:се\s+)?(?:нов[аи]?\s+)?)(?:Глава|Раздел|Дял|Част|ЧАСТ|глава|раздел|дял|част)\s[^\n"„“”:.]{1,45}?)\s*["„“]([а-я])["“”]', re.M)
 
 
 INNER = '\x01'
 R_ANNEX = re.compile(r'^(?:§\s*\d+[а-я]?\.\s*|\d+\.\s*|[а-я]{1,2}\)\s*)?(?:(?:В|Във)\s+)?[Пп]риложени[ея]\w*\s+(?:№|⟦|към|[IVX])')
-R_CREATE = re.compile(r'^[^\n]*[Сс]ъздава[^\n"„“”]*?чл\.\s*[^\n"„“”]*?(\d+[а-я]?)\s*:[ \t]*\n?["„“]', re.M)
+R_CREATE = re.compile(r'^[^\n]*[Сс]ъздава[^\n"„“”]*?чл\.\s*[^\n"„“”]*?(\d+(?:[а-я]\d{0,2})?)\s*:[ \t]*\n?["„“]', re.M)
 R_ITEM = re.compile(r'(?:§\s*\d|\d+\.\s|[а-я]{1,2}\)\s|Преходн|Заключителн|Допълнителн|ПРЕХОДН|ЗАКЛЮЧИТЕЛН|ДОПЪЛНИТЕЛН)')
 
 
@@ -716,6 +719,10 @@ def inner_quotes(t):
         pos = end
     return ''.join(out) + t[pos:]
 
+# "§ 5. В (§ 4 от) преходните и заключителните разпоредби на Закона за изменение и допълнение на …": not a § of the act itself
+R_OTHER_ZID = re.compile(r'^(?:§\s*\d+[а-я]?|\d+)\.\s*(?:В\s+)?(?:(?:§|[Пп]араграфи?)\s*' + NUMLIST + r'\s+от\s+)?(?:(?:преходн|заключителн)\w+\s+'
+                         r'(?:и\s+(?:преходн|заключителн)\w+\s+)?разпоредб[аи]\s+(?:на|към)\s+)?Закона\s+за\s+(?:изменение|допълнение)')
+
 
 def parse_instructions(excerpt):
     """Amending text -> list of ops. Each op: dict(k=kind, ctx=context, ...)."""
@@ -732,7 +739,7 @@ def parse_instructions(excerpt):
             mp = re.match(r'^§\s*(\d+[а-я]?)\.', s)
             cur_par = mp.group(1) if mp else None
         parent = stack.get(level - 1, {}) if level > 0 else {}
-        annex = parent.get('annex') or bool(R_ANNEX.match(s) or re.match(r'^(?:§\s*\d+[а-я]?|\d+)\.\s*В\s+(?:преходн\w+ и )?(?:заключителн\w+ разпоредби на )?Закона\s+за\s+(?:изменение|допълнение)', s))  # "В приложение № 1 към чл. 248": not a change of чл. 248
+        annex = parent.get('annex') or bool(R_ANNEX.match(s) or R_OTHER_ZID.match(s))  # "В приложение № 1 към чл. 248": not a change of чл. 248
         own = {} if annex else refs(subject_part(s), qs)
         ctx = {'annex': True} if annex else merge_ctx(parent, own)
         stack[level] = ctx
@@ -791,8 +798,15 @@ def expand_targets(its, s, qs, parent, ctx):
     return out
 
 
+# "глава двадесет и втора „Име“, раздел V „Име“ с чл. 191 - 193 се отменя": the names of the sections say nothing new
+R_SEC_NAME = re.compile(r'((?:[Чч]аст|[Дд]ял|[Гг]лава|[Рр]аздел|[Пп]одраздел)\s+[^⟦⟧:;,.]{1,45}?)\s*' + Q +
+                        r'(?=\s*(?:,|с\s+чл\.|със\s+чл\.|се\s+(?:отменя|създава)|(?:под)?раздел\s|глава\s))')
+
+
 def item_ops(s, qs, ctx):
     ops, used = [], []
+    if not re.search(r'[Сс]ъздава(?:т)?\s+се|[Нн]аименованието', s[:s.find(QO)] if QO in s else ''):
+        s = R_SEC_NAME.sub(r'\1', s)
 
     def take(m, op):
         used.append((m.start(), m.end()))
@@ -933,7 +947,11 @@ def item_ops(s, qs, ctx):
     for m in R_REP.finditer(s):
         if free(m):
             subj = s[:m.start()] if not s[m.start():].startswith(('Отменя', 'отменя')) else s[m.end():]
+            subj = re.sub(r'^\s*§\s*\d+[а-я]?\.\s*', '', subj)  # the number in the amending act: not a § that is repealed
+            subj = re.sub(r'\((?:обн|ДВ)[^()]*(?:\([^()]*\)[^()]*)*\)', ' ', subj)
             r = refs(subj, qs)
+            if r.get('art') and re.search(r'[Гг]лава|[Рр]аздел', subj):  # "с чл. 100 - 106 и чл. 108 - 111"
+                r['art'] = [n for x in re.findall(r'чл\.\s*(' + NUMLIST + ')', subj) for n in expand(x)]
             c = merge_ctx(ctx, r)
             if not r and re.search(r'[Гг]лава|[Рр]аздел', subj):
                 take(m, {'k': 'skip'})
