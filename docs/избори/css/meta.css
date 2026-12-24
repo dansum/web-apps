@@ -1,7 +1,7 @@
 /* рамка: начален екран, съветник, записи, енциклопедия, край */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .mt { margin-top: 8px; } .mt2 { margin-top: 16px; } .nowrap { flex-wrap: nowrap; } .nowrap > .btn { flex: none; }
-:root[data-text="110"] :is(.scr, .modal-body, .scene-box > *) { zoom: 1.1; } :root[data-text="120"] :is(.scr, .modal-body, .scene-box > *) { zoom: 1.2; }
+:root[data-text="110"] :is(.scr, .modal-body, .scene-box > *) { zoom: 1.1; } :root[data-text="120"] :is(.scr, .modal-body, .scene-box > *) { zoom: 1.2; } :root[data-text="150"] :is(.scr, .modal-body, .scene-box > *) { zoom: 1.5; }
 :root[data-motion=less] *, :root[data-motion=less] *::before, :root[data-motion=less] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 
 /* начало */

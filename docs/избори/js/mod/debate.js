@@ -15,7 +15,7 @@ D.TYPES = {
   trap:    { name: 'Капан', icon: 'crosshair', fam: 'press', cost: 12, pow: 1.2, beats: ['fact', 'promise', 'talk'], extra: 'Ако успее, отнема 18 самообладание.' },
   past:    { name: 'Препратка към миналото', icon: 'history', fam: 'press', cost: 8, pow: 1.08, beats: ['promise', 'story', 'talk'], extra: 'С досие за опонента е с една трета по-силна.' },
   counter: { name: 'Контра', icon: 'shield', fam: 'style', cost: 8, pow: 1.2, beats: ['attack', 'trap', 'past'], extra: 'Силна само срещу натиск. Иначе удря въздуха.' },
-  humor:   { name: 'Хумор', icon: 'laugh', fam: 'style', cost: 5, pow: 1.12, beats: ['calm', 'counter', 'talk'], extra: 'Евтин, но винаги има риск шегата да падне.' },
+  humor:   { name: 'Хумор', icon: 'laugh', fam: 'style', cost: 5, pow: 1.12, beats: ['calm', 'counter', 'talk'], extra: 'Евтин, но винаги има риск шегата да не мине.' },
   calm:    { name: 'Спокойствие', icon: 'waves', fam: 'style', cost: -20, pow: .95, beats: ['attack', 'trap', 'counter'], extra: 'Връща 20 самообладание.' },
   talk:    { name: 'Общи приказки', icon: 'wind', fam: 'style', cost: -6, pow: .35, beats: [], extra: 'Пълнеж. Подготовката го маха от тестето.' }
 };
@@ -178,7 +178,7 @@ function oppWeights(S, d, pid) {
     var w = ld[t] || .5, ev = 0; d.aud.forEach(function (g) { var b = base(S, pid, 'me', t, g, is); ev += b.taste + b.pos; }); ev /= d.aud.length;
     w *= Math.exp(c(ev, -4, 6) * .13 * ai); if (ask.fav.indexOf(t) >= 0) w *= 1.35;
     if (prev[prev.length - 1] === t) w *= .3;
-    mine.forEach(function (m) { if (T[t].beats.indexOf(m) >= 0) w *= 1 + .22 * ai; if (T[m].beats.indexOf(t) >= 0) w *= 1 - .1 * ai; });
+    mine.forEach(function (m) { if (T[t].beats.indexOf(m) >= 0) w *= 1 + (ai > 1 ? .45 : .22) * ai; if (T[m].beats.indexOf(t) >= 0) w *= 1 - .1 * ai; });
     if (d.oc[pid] < 28) { if (T[t].fam === 'press') w *= 1.7; if (t === 'calm') w *= 1.6; if (t === 'fact') w *= .6; }
     if (t === 'counter' && !mine.some(function (m) { return T[m].fam === 'press'; })) w *= .35;
     o[t] = w;
@@ -187,7 +187,7 @@ function oppWeights(S, d, pid) {
 function intents(S, d) {
   d.opps.forEach(function (pid) {
     var w = oppWeights(S, d, pid), t = G.weighted(S, TK, function (k) { return w[k]; });
-    var p = c(.12 + .24 * d.prep + .13 * (d['file_' + pid] || 0), 0, .9); d.intent[pid] = { t: t, known: G.chance(S, p) };
+    var p = c(.12 + .24 * d.prep + .13 * (d['file_' + pid] || 0) - Math.max(0, E.diff(S).ai - .9) * .6, 0, .9); d.intent[pid] = { t: t, known: G.chance(S, p) };
   });
 }
 /* Какво вижда играчът: { fam, known, t|null, odds:[{t,p}] }. Вероятностите в рамките на семейството са по навиците на лидера. */
@@ -209,7 +209,7 @@ function mineAt(S, d, card, opp, theirs) {
   }); return o;
 }
 /* Сила на опонента според трудността: по-плавно от „Лидер“ към „Стратег“ */
-D.force = function (ai) { return ai <= .9 ? .72 + .41 * ai : 1.089 + .2 * (ai - .9); };
+D.force = function (ai) { return ai <= .9 ? .72 + .41 * ai : 1.089 + .75 * (ai - .9); };
 function oppAt(S, d, pid, t, mine) {
   var ai = E.diff(S).ai, prev = d.opp[pid].slice(-4).filter(function (x) { return x === t; }).length, k = T[t].pow * D.OPP * D.force(ai) * d.form[pid] * (1 - .1 * prev) * (d.oc[pid] < 25 ? .72 : 1) * (D.ASKS[d.asks[d.r]].fav.indexOf(t) >= 0 ? 1.2 : 1), o = {};
   if (mine) k *= relMul(t, D.rel(t, mine), mine); else if (t === 'counter') k *= .5;

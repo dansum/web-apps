@@ -60,14 +60,14 @@ G.m = function (S, name, init) { if (!S.m[name]) S.m[name] = init || {}; return 
 
 /* ---- форматиране на български ---- */
 G.pct = function (n, d) { return n.toFixed(d === undefined ? 1 : d).replace('.', ',') + '%'; };
-G.num = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); };
+G.num = function (n) { n = Math.round(n); return Math.abs(n) < 10000 ? String(n) : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); };
 G.eur = function (n) {
   var a = Math.abs(n), s = n < 0 ? '−' : '';
   if (a >= 1e6) return s + (a / 1e6).toFixed(2).replace('.', ',') + '\u00a0млн.\u00a0€';
   if (a >= 1e4) return s + Math.round(a / 1e3) + '\u00a0хил.\u00a0€';
   return s + G.num(a) + '\u00a0€';
 };
-G.sign = function (n, d) { return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(d || 0).replace('.', ','); };
+G.sign = function (n, d) { if (!+Math.abs(n).toFixed(d || 0)) n = 0; return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(d || 0).replace('.', ','); };
 G.esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
 /* G.pl(3,'мандат','мандата') → „3 мандата“ */
 G.pl = function (n, one, many) { return G.num(n) + '\u00a0' + (Math.round(n) === 1 ? one : many); };

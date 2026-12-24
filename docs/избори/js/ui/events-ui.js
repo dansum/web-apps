@@ -53,7 +53,7 @@ G.scenes.situation.render = function (root, S, it, done) {
       var d = it.done, o = s.options[d.i];
       root.innerHTML = head + '<p class="ev-choice"><span class="muted">Решението ти</span><strong>' + G.esc(X.text(S, o.label, it.c)) + '</strong></p>' +
         (d.won === null ? '' : '<p class="ev-roll ' + (d.won ? 'up' : 'down') + '">' + U.icon('dices') + (d.won ? 'Успя' : 'Не успя') + ' при ' + G.pct(d.p * 100, 0) + ' шанс</p>') +
-        '<p class="ev-body">' + G.esc(d.text) + '</p>' + U.chips(S, d.chips) + whyHtml(o, d) + (d.region ? '<p class="small muted">Промените при групите са само в район „' + G.region(d.region).name + '“.</p>' : '') +
+        '<p class="ev-body">' + G.esc(d.text) + '</p>' + U.chips(S, d.chips) + (U.econ ? U.econ.spot(S, s.id) : '') + whyHtml(o, d) + (d.region ? '<p class="small muted">Промените при групите са само в район „' + G.region(d.region).name + '“.</p>' : '') +
         (d.fit ? '<p class="small ' + (d.fit > 0 ? 'up' : 'down') + '">' + (d.fit > 0 ? 'Решението съвпада с програмата ти и това носи доверие.' : 'Решението противоречи на програмата ти и това струва доверие.') + '</p>' : '') +
         (d.prom ? '<p class="ev-note">' + U.icon('clock') + '<span>Обещание до края на седмица ' + d.prom.due + ': ' + G.esc(d.prom.text) + '.</span></p>' : '') + (d.next ? '<p class="ev-note">' + U.icon('git-branch') + '<span>Това още не е краят. Очаквай продължение.</span></p>' : '') +
         (s.fact ? '<aside class="ev-fact"><h2>' + U.icon('lightbulb') + (s.real ? 'Какво стана наистина' : 'Знаеш ли?') + '</h2><p>' + G.esc(s.fact) + '</p>' + srcHtml(s) + '</aside>' : '') +

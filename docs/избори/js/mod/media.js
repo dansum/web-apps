@@ -27,13 +27,13 @@ G.on('newGame', function (S) {
 }, -20);
 function half(n) { return clamp(Math.round(n * 2) / 2, -2, 2); }
 function newCycle(S, m) {
-  m.fam = r2(M.fam(S) * .4); m.cycle = S.cycle; m.ads = []; m.chSpent = {}; m.pending = []; m.track = 0; m.wear = {}; m.line = null; m.sig = { on: 0, off: 0 }; m.nextFree = m.t; m.capPaid = 0; m.capWarn = 0; m.lastHole = m.t; m.lastPress = m.t - 9;
+  m.fam = r2(M.fam(S) * .4); m.cycle = S.cycle; S.polls = []; m.ads = []; m.chSpent = {}; m.pending = []; m.track = 0; m.wear = {}; m.line = null; m.sig = { on: 0, off: 0 }; m.nextFree = m.t; m.capPaid = 0; m.capWarn = 0; m.lastHole = m.t; m.lastPress = m.t - 9;
   m.pastPledges = m.pledges; m.pledges = []; m.covers = []; m.turns = []; sync(S);
 }
 
 /* ================= Проучвания ================= */
 M.HOUSES = [
-  { id: 'mera', name: 'Мярка', n: 1000, cost: 8500, wait: 1, lean: { me: -.2 }, about: 'Лице в лице по домовете. Бавно, но без познат наклон. Първото ѝ проучване за годината е голямо: по 80 души във всеки район.' },
+  { id: 'mera', name: 'Везна', n: 1000, cost: 8500, wait: 1, lean: { me: -.2 }, about: 'Лице в лице по домовете. Бавно, но без познат наклон. Първото ѝ проучване за годината е голямо: по 80 души във всеки район.' },
   { id: 'puls', name: 'Пулс 7', n: 800, cost: 3800, wait: 0, lean: { prog: 1.6, eco: 1, me: .9, nova: .6, hora: -1.9, reg: -1.4, red: -.6 }, about: 'Онлайн панел. Бързо и евтино, но възрастните почти липсват.' },
   { id: 'kompas', name: 'Компас груп', n: 1000, cost: 5500, wait: 0, lean: { red: 1.4, hora: 1.3, reg: .7, me: -1.1, prog: -.9, eco: -.7, nova: -.5 }, about: 'Домашни телефони. Надценява старите партии с верни избиратели.' },
   { id: 'agora', name: 'Агора данни', n: 2400, cost: 17000, wait: 1, lean: {}, about: 'Голяма смесена извадка. Най-точно и най-скъпо.' }
@@ -79,7 +79,7 @@ function order(S, hid, o) {
   var txt = say(S, p); publish(S, p); return { text: txt, fx: { xp: 1 } };
 }
 var A = G.Actions.define;
-A({ id: 'poll', name: 'Национално проучване', cat: 'media', icon: 'chart-line', target: 'none', perWeek: 2, desc: 'Поръчваш на агенция. Всяка има своя цена, скорост и наклон; избираш я в „Медии и данни“. По подразбиране: „Мярка“.',
+A({ id: 'poll', name: 'Национално проучване', cat: 'media', icon: 'chart-line', target: 'none', perWeek: 2, desc: 'Поръчваш на агенция. Всяка има своя цена, скорост и наклон; избираш я в „Медии и данни“. По подразбиране: „Везна“.',
   cost: function (S, t) { return { money: (G.byId(M.HOUSES, t) || M.HOUSES[0]).cost }; },
   run: function (S, t) { return order(S, (G.byId(M.HOUSES, t) || M.HOUSES[0]).id, { own: true }); } });
 M.regCost = function (n) { return Math.round(2400 * Math.pow(n, .82)); };
@@ -146,10 +146,10 @@ function reach(S, i, k, map, known) { var o = {}; G.GROUPS.forEach(function (g) 
 /* ================= Реклами ================= */
 /* reach: охват по групи; ref: бюджет на седмица за добро присъствие в цялата страна; spill: колко хора извън целта я виждат */
 M.CHANNELS = [
-  { id: 'tv', name: 'Телевизия', icon: 'tv', amp: 1.55, ref: 26000, min: 8000, prod: 6000, spill: .75, geo: false, reach: { youth: .25, seniors: 1.15, families: .85, business: .55, public: .8, regions: 1, lost: .8, diaspora: .1 }, about: 'Най-широк охват сред възрастните. Скъпа е и я гледат всички, и несъгласните.' },
+  { id: 'tv', name: 'Телевизия', icon: 'tv', amp: 1.55, ref: 26000, min: 8000, prod: 6000, spill: .75, geo: false, reach: { youth: .25, seniors: 1.15, families: .85, business: .55, public: .8, regions: 1, lost: .8, diaspora: .1 }, about: 'Най-широк охват сред възрастните. Скъпа е и я гледат всички, дори несъгласните.' },
   { id: 'radio', name: 'Радио', icon: 'radio', amp: .85, ref: 9000, min: 1500, prod: 1000, spill: .6, geo: true, reach: { youth: .3, seniors: .6, families: .9, business: .9, public: .6, regions: .85, lost: .5, diaspora: 0 }, about: 'Хората в колите и магазините. Евтино за районни кампании.' },
   { id: 'boards', name: 'Билборди', icon: 'signpost', amp: .75, ref: 12000, min: 2000, prod: 2500, spill: .9, geo: true, reach: { youth: .7, seniors: .5, families: .9, business: .8, public: .7, regions: .5, lost: .7, diaspora: 0 }, about: 'Помнят се лесно, казват малко. Почти не се насочват към група.' },
-  { id: 'social', name: 'Социални мрежи', icon: 'share-2', amp: 1.15, ref: 12000, min: 1000, prod: 800, spill: .15, geo: true, reach: { youth: 1.15, seniors: .25, families: .85, business: .75, public: .65, regions: .5, lost: .8, diaspora: 1.2 }, about: 'Точно насочване по група и район. Омръзва бързо.', tire: 1.6 },
+  { id: 'social', name: 'Клипове за социалните мрежи', icon: 'share-2', amp: 1.15, ref: 12000, min: 1000, prod: 800, spill: .15, geo: false, reach: { youth: 1.15, seniors: .25, families: .85, business: .75, public: .65, regions: .5, lost: .8, diaspora: 1.2 }, about: 'Екип, който снима и публикува от профилите на партията. Плащаш за производство, а не за показване: от октомври 2025 г. Facebook и Instagram не приемат платена политическа реклама в ЕС, Google също. Омръзва бързо.', tire: 1.6 },
   { id: 'print', name: 'Печат', icon: 'newspaper', amp: .6, ref: 6000, min: 1000, prod: 600, spill: .5, geo: true, reach: { youth: .05, seniors: 1, families: .3, business: .7, public: .9, regions: .8, lost: .2, diaspora: .1 }, about: 'Малък, но верен и гласуващ читател. Омръзва бавно.', tire: .6 },
   { id: 'influ', name: 'Инфлуенсъри', icon: 'sparkles', amp: 1.2, ref: 11000, min: 3000, prod: 500, spill: .25, geo: false, reach: { youth: 1.35, seniors: .05, families: .55, business: .3, public: .2, regions: .3, lost: 1, diaspora: .9 }, about: 'Силни сред младите. Чужда уста, чужди гафове: носят риск.', risk: 1.5 }
 ];
@@ -161,7 +161,7 @@ M.TONES = [
 var FEAR = { seniors: 1.5, regions: 1.45, lost: 1.5, families: 1.1, youth: -.4, business: .35, public: .2, diaspora: .3 };
 /* Последните 4 седмици: неуговореното време е по-скъпо и ограничено. Договореното преди това върви на нормална цена.
    FAM: познатост 0–1, трупа се от седмиците с реклама. PRESS: бюджет, при който хората започват да се отегчават. */
-var LATE = { price: 2, amp: 1, room: .5 }, FAM = { lo: .45, hi: 2.1, up: .09, ref: 16000, keep: .95 }, PRESS = 64000;
+var LATE = { price: 2, amp: 1, room: .5 }, FAM = { lo: 1.1, hi: 1.9, up: .09, ref: 16000, keep: .95 }, PRESS = 64000;
 M.LATE = LATE;
 M.fam = function (S) { var m = M.data(S); if (typeof m.fam !== 'number') { var t = 0, k; for (k in m.chSpent || {}) t += m.chSpent[k]; m.fam = r2(1 - Math.exp(-t / 90000)); } return m.fam; };
 /* Каква част от бюджета е договорена на нормална цена. Кампания без поле res (стар запис) се смята за договорена. */
@@ -187,7 +187,7 @@ M.adWeek = function (S, c, o) {
   f *= tired * syn * thin * line * G.mod(S, 'me', 'act.ads', { channel: c.ch, issue: c.issue });
   var groups = {}, me = S.parties.me, all = !c.groups || !c.groups.length;
   G.GROUPS.forEach(function (g) {
-    var aim = all ? .85 : c.groups.indexOf(g.id) >= 0 ? 1.35 : ch.spill * .7, r = M.reson(S, g.id, c.issue, o.known), t = 1;
+    var aim = all ? .8 : c.groups.indexOf(g.id) >= 0 ? 1.7 : ch.spill * .7, r = M.reson(S, g.id, c.issue, o.known), t = 1;
     if (c.tone === 'con') t = me.trust < 45 ? .55 : 1.2;
     if (c.tone === 'fear') { t = Math.abs(FEAR[g.id]); if (FEAR[g.id] < 0) r = -Math.abs(r); }
     var v = r2(f * ch.reach[g.id] * aim * r * (r < 0 ? 1.15 : 1) * t); if (v) groups[g.id] = v;
@@ -369,7 +369,7 @@ M.itvAnswer = function (S, it, id) {
   if (id === 'attack' && G.Rivals && G.Rivals.breakPact) G.Rivals.breakPact(S, it.rival, fx);
   if (sh.energy && !it.forced) fx.energy = (fx.energy || 0) + sh.energy;
   G.fx.apply(S, fx); sync(S); if (id !== 'cut') { for (var h in m.habit) m.habit[h] = r2(m.habit[h] * .6); m.habit[id] = (m.habit[id] || 0) + 1; } S.stats.decisions++;
-  var T = { facts: ['Числата издържат. Клипът обикаля мрежата.', 'Едно число не излиза и водещата го забелязва първа.'], honest: ['Публиката оценява, че не увърташ.', 'Звучи като признание без изход. Екипът клюмва.'], bridge: ['На другия ден всички цитират точно твоята тема.', '„Това не беше въпросът.“ Залата се смее.'], attack: ['Съперникът прекарва седмицата в обяснения.', 'Изглежда като бягство от въпроса.'], cut: ['Сметката олеква. Партията мърмори, икономистите кимат.', 'Отстъпваш, но никой не разбра от какво. Сметката остава.'] }[id][ok ? 0 : 1];
+  var T = { facts: [M.programBudget(S).hole > 1000 ? 'Казваш го толкова уверено, че водещата не вади калкулатора. Дупката си остава.' : 'Числата издържат. Клипът обикаля мрежата.', 'Едно число не излиза и водещата го забелязва първа.'], honest: ['Публиката оценява, че не увърташ.', 'Звучи като признание без изход. Екипът клюмва.'], bridge: ['На другия ден всички цитират точно твоята тема.', '„Това не беше въпросът.“ Залата се смее.'], attack: ['Съперникът прекарва седмицата в обяснения.', 'Изглежда като бягство от въпроса.'], cut: ['Сметката олеква. Партията мърмори, икономистите кимат.', 'Отстъпваш, но никой не разбра от какво. Сметката остава.'] }[id][ok ? 0 : 1];
   G.Engine.log(S, 'mic', (it.forced ? 'Въпрос за парите: ' : 'Интервю ' + G.v(sh.name) + ': ') + T, ok ? 'up' : 'down'); return { ok: ok, text: T, fx: fx };
 };
 G.scenes.interview = {
@@ -431,6 +431,7 @@ M.programBudget = function (S, over) {
   G.ISSUE_IDS.forEach(function (i) { var v = -cost(i, st[i]); if (Math.abs(v) >= 1) rows.push({ kind: 'issue', id: i, name: ix(i).name, v: v }); bal += v; });
   ((over && over.pledges) || m.pledges.map(function (p) { return p.id; })).forEach(function (id) { var p = M.pledge(id); rows.push({ kind: 'pledge', id: id, name: p.name, v: -p.cost }); bal -= p.cost; });
   ((over && over.covers) || m.covers).forEach(function (id) { var c = G.byId(M.COVERS, id), v = c.v * (c.real || 1); rows.push({ kind: 'cover', id: id, name: c.name, v: v }); bal += v; });
+  if (G.Economy) G.Economy.data(S).spot.forEach(function (x) { var v = (x.l.b || 0) * 1280; if (Math.abs(v) >= 1) rows.push({ kind: 'word', id: x.id, name: x.name, v: v }); bal += v; });
   return { rows: rows, balance: Math.round(bal), hole: Math.max(0, Math.round(-bal)) };
 };
 /* Трайният ефект на обещанията и покритията стои в parties.me.aff; m.aff помни каква част е наша */

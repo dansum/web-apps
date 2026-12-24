@@ -61,3 +61,5 @@
   .ec-p td[data-l] { grid-column: span 2; text-align: left; font-weight: 700; } .ec-p td[data-l]::before { content: attr(data-l); display: block; font-weight: 400; font-size: 13px; color: var(--ink2); }
 }
 .ec > .tabs { margin-bottom: 0; }
+.ec-heads .card { overflow-x: auto; }
+@media (max-width: 380px) { .ec-heads .ec-t td { font-size: 14px; } .ec-t th, .ec-t td { padding-left: 2px; padding-right: 2px; } }
