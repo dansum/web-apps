@@ -71,7 +71,7 @@ G.on('newGame', function (S) { M(S); });
 /* ---- текст и ефекти в контекста на историята ---- */
 X.text = function (S, str, c) {
   c = c || {};
-  return String(str).replace(/\{region\}/g, c.r ? G.region(c.r).name : 'страната').replace(/„\{rival\}“/g, c.v && S.parties[c.v] ? '„' + S.parties[c.v].name + '“' : 'съперник').replace(/\{rival\}/g, c.v && S.parties[c.v] ? S.parties[c.v].name : 'съперник').replace(/\{party\}/g, S.parties.me.name).replace(/\{promise\}/g, c.p || '').replace(/„„/g, '„').replace(/““/g, '“');
+  return String(str).replace(/\{deficit\}/g, function () { return G.pct(Math.max(0, G.Economy.planDeficit(S))); }).replace(/\{region\}/g, c.r ? G.region(c.r).name : 'страната').replace(/„\{rival\}“/g, c.v && S.parties[c.v] ? '„' + S.parties[c.v].name + '“' : 'съперник').replace(/\{rival\}/g, c.v && S.parties[c.v] ? S.parties[c.v].name : 'съперник').replace(/\{party\}/g, S.parties.me.name).replace(/\{promise\}/g, c.p || '').replace(/„„/g, '„').replace(/““/g, '“');
 };
 function subst(v, c) { return v === '$r' ? c.r : v === '$v' ? c.v : v; }
 /* Ефектът с истинските райони, съперници и модификатори. Това се показва и това се прилага. */
@@ -206,9 +206,12 @@ function ctx(S, s) { var c = {}; if (s.region) c.r = s.region(S); if (s.rival) c
 function inWindow(S, s) { var f = S.week / S.weeks; return !s.w || (f >= s.w[0] && f <= s.w[1]); }
 function fresh(S, s) { return !M(S).seen[s.id]; }
 function pool(S, fn) { return Object.keys(X.all).map(function (k) { return X.all[k]; }).filter(fn); }
+/* Твърдения за страната в ситуациите: след управление важат само ако още са верни */
+function now(S, id) { return G.Economy.state(S, id); }
+var NEED = { budgetjuly: function (S) { return S.cycle === 1 || now(S, 'bal') < -3; }, nobudget: function (S) { return S.cycle === 1; }, ec_freeze: function (S) { return now(S, 'infl') > 2.2; }, ec_euro: function (S) { return now(S, 'infl') > 2; }, onegate: function (S) { return now(S, 'admin') < 65; }, registers: function (S) { return now(S, 'admin') < 65; }, commercialcourt: function (S) { return now(S, 'inst') < 62; } };
 function modeOk(S, s) { return s.kind !== 'news' ? S.mode !== 'real' : S.mode === 'real' ? s.real : S.mode === 'fiction' ? !s.real : true; }
 function draw(S) {
-  var ok = function (s) { return inWindow(S, s) && modeOk(S, s) && (!s.cond || s.cond(S)); };
+  var ok = function (s) { return inWindow(S, s) && modeOk(S, s) && (!s.cond || s.cond(S)) && (!NEED[s.id] || NEED[s.id](S)); };
   var a = pool(S, function (s) { return (s.kind === 'news' || s.kind === 'solo') && ok(s) && fresh(S, s); });
   /* всичко ново е минало: връщат се най-старите, но не и видените в тази кампания */
   if (!a.length) a = pool(S, function (s) { return (s.kind === 'news' || s.kind === 'solo') && ok(s) && M(S).seen[s.id] < S.cycle; });
@@ -217,7 +220,7 @@ function draw(S) {
 function put(S, s, c) { M(S).seen[s.id] = S.cycle; return X.push(S, s.id, c); }
 function news(S) {
   var m = M(S), n = G.chance(S, .9) ? (G.chance(S, .3) ? 2 : 1) : 0;
-  while (n--) { var i = C.news.map(function (_, k) { return k; }).filter(function (k) { return !m.newsSeen[k]; }); if (!i.length) { m.newsSeen = {}; continue; }
+  while (n--) { var i = C.news.map(function (_, k) { return k; }).filter(function (k) { return !m.newsSeen[k] && (!C.news[k].c || C.news[k].c(S)); }); if (!i.length) { m.newsSeen = {}; continue; }
     var k = G.pick(S, i), x = C.news[k]; m.newsSeen[k] = 1; G.fx.apply(S, { sal: x.sal }); if (x.fx) G.fx.apply(S, x.fx);
     m.news.unshift({ c: S.cycle, w: S.week, text: x.text, icon: x.icon, sal: x.sal }); G.Engine.log(S, x.icon, x.text); }
   if (m.news.length > 40) m.news.length = 40;
