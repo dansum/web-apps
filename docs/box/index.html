@@ -46,7 +46,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
  <div><div class="d n r"><span id="n1"></span></div><div class="bar"><i class="g" id="g1"></i><i id="h1" style="background:var(--blue)"></i></div><div class="bar st"><i id="s1"></i></div><div class="ts" id="t1" style="text-align:right"></div></div>
 </div>
 <div id="msg" class="d" role="status"></div><div id="pop" class="d"></div>
-<div id="hint" hidden></div><div id="sub" role="status" hidden></div>
+<div id="hint" hidden></div><div id="sub" role="status" hidden></div><div id="cmt" hidden></div><div id="rpl" class="d" hidden>Повторение</div>
+<style>
+#cmt{position:fixed;left:18px;bottom:18px;max-width:min(460px,calc(100vw - 36px));background:#fff;color:#0a2a66;border-left:6px solid var(--acc);padding:8px 14px;font-weight:700;line-height:1.3;pointer-events:none}
+#hint:not([hidden])~#cmt{bottom:96px}
+#rpl{position:fixed;left:max(20px,4vw);top:4vh;font-size:clamp(28px,4vw,44px);border-left:8px solid var(--acc);padding-left:14px;text-shadow:0 2px 10px #000;pointer-events:none}
+#trp{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));background:#081a3ee6;padding:10px 18px 14px;text-align:center;pointer-events:none}#trt{font-size:20px;font-weight:700}#trb{font-size:clamp(30px,5vw,50px);line-height:1.2;color:#fff;margin:2px 0}#trs{color:var(--mut);line-height:1.35}
+</style>
+<div id="trp" hidden><div id="trt"></div><div id="trb" class="d"></div><div id="trs"></div><div class="bar" style="height:10px;margin-top:8px"><i id="trf" style="background:var(--acc)"></i></div></div>
 <div id="mash" class="d" hidden>Стани! Натискай бързо <span id="mk">A</span><div class="bar"><i id="mb" style="background:#fff"></i></div></div>
 
 <style>
@@ -63,7 +70,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .act .go{background:var(--btn);border-color:var(--btn);color:#fff;font-size:21px;padding-inline:30px}
 .act .q{background:transparent;color:#fff}
 .f{outline:3px solid #fff;outline-offset:3px}
-.seg{display:flex;gap:6px;width:min(400px,100%);margin-top:8px}.seg button{flex:1 1 auto;background:var(--pan);border:2px solid transparent;min-height:44px;padding:4px 8px;font-weight:700}.seg [aria-pressed=true]{border-color:#fff;background:var(--sel)}
+.seg{display:flex;gap:6px;width:min(400px,100%);margin-top:8px}.duo{display:flex;gap:10px;width:min(400px,100%)}.duo .seg{width:auto;flex:1 1 auto}.duo .seg button{font-size:15px;padding:4px 7px}.seg button{flex:1 1 auto;background:var(--pan);border:2px solid transparent;min-height:44px;padding:4px 8px;font-weight:700}.seg [aria-pressed=true]{border-color:#fff;background:var(--sel)}
 #pst{display:flex;gap:10px;align-items:center;font-weight:700;max-width:30em}
 #pst::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:#8ea3cc}#pst.on::before{background:#6fdc6a}
 #sup{margin-top:auto;padding-top:20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
@@ -74,8 +81,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
  <h1>Бокс на ринга</h1>
  <p class="lead">Три рунда по една минута. Удряй точно, пази се и печели с повече попадения.</p>
  <div class="ops" id="ops" role="group" aria-label="Избери съперник"></div>
- <div class="seg" id="gnd" role="group" aria-label="Мъже или жени"></div><div class="seg" id="wts" role="group" aria-label="Категория"></div>
- <div class="act"><button class="go" id="bgo">Започни мача</button><button id="btr">Турнири</button><button id="b2">Двама играчи</button><button class="q" id="bgr">Екип</button><button class="q" id="bct">Управление</button></div>
+ <div class="duo"><div class="seg" id="gnd" role="group" aria-label="Мъже или жени"></div><div class="seg" id="sty" role="group" aria-label="Стил"></div></div><div class="seg" id="wts" role="group" aria-label="Категория"></div>
+ <div class="act"><button class="go" id="bgo">Започни мача</button><button id="btr">Турнири</button><button id="bmr">Още игри</button><button id="b2">Двама играчи</button><button class="q" id="bgr">Екип</button><button class="q" id="bct">Управление</button></div>
  <div id="pst">Включи джойпада и натисни бутон</div>
  <div id="sup"><a href="https://obr.education" target="_blank" rel="noopener"><img alt="Образование без раници" src="media/obr-logo-light.svg"></a><a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a><claude-share></claude-share><span data-ai-note></span></div>
 </main>
@@ -138,9 +145,23 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;p
 </style>
 <section id="tour" class="scr full" hidden><h2>Турнири</h2><div class="tk" id="tk"></div><div class="rw"><div class="seg" id="tg"></div><div class="seg" id="tw"></div></div><div id="ctb2"><p id="ctn"></p><div id="cty"></div></div><p style="margin:14px 0 0;color:var(--mut)">Боксьорите в турнирите са измислени.</p><div class="act"><button class="go" id="tgo">Започни турнира</button><button id="tre">Продължи турнира</button><button class="q" id="tbk">Назад</button></div></section>
 <section id="brk" class="scr full" hidden><h2 id="bkt"></h2><p id="brs"></p><div class="act" id="bka" style="margin-top:0"></div><div id="bk"></div><div id="dyk"><b>Знаеш ли?</b><p id="dykt"></p></div></section>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:10px;max-width:1120px}.tiles button{text-align:left;background:var(--pan);border:2px solid #ffffff22;padding:14px 16px;display:grid;gap:3px;align-content:start;min-height:112px}.tiles button:hover{background:var(--sel)}.tiles b{font-size:21px;line-height:1.15}.tiles span{color:var(--mut);line-height:1.35}.tiles i{font-style:normal;font-weight:700;align-self:end;color:#ffd08a}
+#more h2,#cls h2,#alb h2{font-size:clamp(34px,5vw,56px);margin-bottom:14px;padding-right:140px}#more h3{margin:20px 0 0;font-size:18px}#more .seg{width:min(620px,100%)}#sts button[aria-pressed=true]::before{content:"✓ "}
+.fcs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;max-width:760px}#abg{justify-content:flex-start;max-width:1120px}.fc{background:var(--c);border:3px solid #fff;padding:10px 12px;width:172px;text-align:left;display:grid;gap:3px;align-content:start}.fc b{font-size:17px;line-height:1.15}.fc span{font-size:14px;line-height:1.3}.fc i{font-style:normal;font-weight:700}.fc.off{background:#33415f;border-color:#ffffff55}
+#story{justify-content:flex-end;background:linear-gradient(#081a3e00 40%,#081a3ef5 78%)}#stt{font-size:clamp(28px,4.4vw,48px)}#stw{font-weight:700;color:#ffd08a;margin:12px 0 0;font-size:20px}#stx{font-size:clamp(20px,2.6vw,27px);line-height:1.35;margin:4px 0 0;max-width:34em;min-height:2.7em}
+#mathq{align-items:center;justify-content:center;text-align:center;background:#081a3ed9}#mqt{font-size:clamp(44px,9vw,96px)}#mqo{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(480px,100%);margin:20px 0 12px}#mqo button{font-size:34px;font-weight:700;background:#fff;color:#0a2a66;border:4px solid #fff;padding:14px}#mqo .ok{background:var(--btn);color:#fff}#mqo .no{background:#7a1118;color:#fff}#mathq .bar{width:min(480px,100%);height:12px}#mqw{font-size:24px;font-weight:700}
+#cln{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;max-width:940px;margin:12px 0}#cln label{display:flex;align-items:center;gap:10px;font-weight:700}#cln input{flex:1;font:inherit;font-weight:400;padding:10px 12px;border:2px solid #fff;background:#fff;color:#0a2a66;min-height:46px;width:100%}
+#clb{flex:none;display:grid;gap:10px 18px;max-width:1160px;overflow-x:auto}#clb>div{display:flex;flex-direction:column;justify-content:space-around;gap:10px}#clb h3{margin:0;font-size:16px;color:var(--mut)}#cst{font-size:22px;font-weight:700;margin:0 0 12px}
+</style>
+<section id="more" class="scr full" hidden><h2>Още игри</h2><div class="tiles" id="mrg"></div><h3>Настройки</h3><div class="seg" id="sts"></div><div class="seg" id="mlv"></div><div class="act"><button class="go" id="mbk">Назад</button></div></section>
+<section id="story" class="scr" hidden><h2 id="stt"></h2><p id="stw"></p><p id="stx" role="status"></p><div class="act"><button class="go" id="stn">Напред</button><button class="q" id="stq">Към менюто</button></div></section>
+<section id="mathq" class="scr" hidden><div id="mqw"></div><div id="mqt" class="d"></div><div id="mqo"></div><div class="bar"><i id="mqf" style="background:var(--acc)"></i></div><p id="mqr" role="status"></p></section>
+<section id="cls" class="scr full" hidden><h2>Турнир за клас</h2><div id="cls1"><p style="margin:0;font-weight:700">Колко деца?</p><div class="seg" id="cnt" data-n=""></div><div id="cln"></div><p style="margin:0;color:var(--mut)">Имената остават само на този компютър.</p><div class="act"><button class="go" id="cln1">Направи схемата</button><button id="clr">Продължи турнира</button><button class="q" id="clk1">Назад</button></div></div><div id="cls2" hidden><p id="cst"></p><div class="act" style="margin-top:0"><button class="go" id="clg">Следващият мач</button><button id="cnw">Нов турнир</button><button class="q" id="clk2">Назад</button></div><div id="clb"></div></div></section>
+<section id="alb" class="scr full" hidden><h2>Карти за честна игра</h2><div class="fcs" id="abg"></div><div class="act"><button class="go" id="abk">Назад</button><button class="q" id="abk2">Към менюто</button></div></section>
 <div id="dbx" hidden><pre id="dbt"></pre><button id="dbc">Копирай отчета</button></div>
 <div id="ber" role="alert" hidden><p>Нещо се обърка в играта. Копирай отчета и го изпрати, за да го оправим.</p><button id="erc">Копирай отчета</button><button id="erx">Затвори</button></div>
-<section id="card" class="scr" hidden><h2 id="ct"></h2><p id="cp" style="margin:0 0 10px;max-width:32em"></p><table id="cs"></table><div class="act" id="ca"></div></section>
+<section id="card" class="scr" hidden><h2 id="ct"></h2><p id="cp" style="margin:0 0 10px;max-width:32em"></p><table id="cs"></table><div id="cf" class="fcs"></div><div class="act" id="ca"></div></section>
 <section id="load" class="scr"><h1>Бокс на ринга</h1><div class="bar"><i id="lb" style="background:#fff;transform:scaleX(.05)"></i></div><p id="lt">Подготвяме ринга</p></section>
 <script src="vendor/three.min.js"></script>
 <script src="js/lang.js"></script>
@@ -148,6 +169,8 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;p
 <script src="js/fall.js"></script>
 <script src="js/hall.js"></script>
 <script src="js/tour.js"></script>
+<script src="js/lines.js"></script>
+<script src="js/modes.js"></script>
 <script src="js/game.js"></script>
 <script src="../ai-note.js" defer></script>
 <script src="../consent.js" defer></script>

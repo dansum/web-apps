@@ -1,4 +1,4 @@
-const VER='2.1';
+const VER='3.0';
 // дневник за режима „За разработчици“
 const LOG=[],T00=performance.now();function dbg(m){LOG.push(((performance.now()-T00)/1000).toFixed(1)+'s '+m);if(LOG.length>120)LOG.shift()}
 // ===== Език: ключът е българският текст =====
