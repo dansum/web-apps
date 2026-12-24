@@ -88,7 +88,7 @@ function bindEditor(root, S) {
   U.on(root, 'click', '[data-wish]', function (b) { var T = C.talk[b.dataset.wish]; if (T.wish) { K.applyWish(S, D, T.wish); T.wish = null; T.say = 'Това вече е друг разговор.'; } done(); });
 }
 function sumBar(S, D) { var t = K.sum(S, K.all(D)), cab = K.sum(S, K.cab(D)); return '<div class="pw-sum"><b class="' + (t >= 121 ? 'up' : 'down') + '">' + t + '</b><span>от 121' + (t !== cab ? '<span class="wide-only"> (' + cab + ' в кабинета)</span>' : '') + '</span></div>'; }
-function price(S, D) { var p = K.price(S, D); return U.chips(S, p.fx) + (p.why.length ? '<p class="small muted">' + p.why.map(esc).join(', ') + '.</p>' : '<p class="small muted">Засега без цена за партията.</p>'); }
+function price(S, D) { var p = K.price(S, D); return U.hint(S, p.fx, 'pol') + (p.why.length ? '<p class="small muted">' + p.why.map(esc).join(', ') + '.</p>' : '<p class="small muted">Засега без цена за партията.</p>'); }
 
 function mine(root, S) {
   var C = K.C(S), D = C.deal, oth = K.inHouse(S).filter(function (p) { return p !== 'me'; }).sort(function (a, b) { return (D.partners[b] ? 1 : 0) - (D.partners[a] ? 1 : 0) || K.compat(S, 'me', b) - K.compat(S, 'me', a); }), tot = K.sum(S, K.all(D)), left = K.DAYS - C.day + 1; track(S, D);

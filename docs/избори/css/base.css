@@ -106,3 +106,10 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 3px sol
 
 @media (max-width: 380px) { .res { font-size: 12px; } .res li { gap: 2px; padding: 3px 0; } .res li > .ic { width: 13px; height: 13px; } }
 .nav .endweek .btn.wait { background: var(--panel); color: var(--head); border: 2px solid var(--btn); }
+
+/* Учене и посоки */
+.dirw { letter-spacing: -1px; font-weight: 700; } .chips.fxh .chip b { font-weight: 600; } .clr { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; } .clr .ic { flex: none; margin-top: 2px; }
+.outc { display: grid; gap: 6px; } .outc .chip { font-size: 13px; }
+.rng { font-size: 17px !important; line-height: 1.3; white-space: normal; }
+.knw ul { list-style: none; margin: 10px 0 0; padding: 0; } .knw li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .knw li > div { flex: 1; min-width: 0; } .knw li b { display: flex; align-items: center; gap: 8px; } .knw li small { display: block; } .knw .csts { display: inline-flex; vertical-align: middle; }
+.fxh .chip { max-width: 100%; } .fxh .chip > span:not(.ic) { white-space: normal; flex: 0 1 auto; } .fxh .chip > b { flex: 0 1 auto; }

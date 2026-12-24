@@ -10,11 +10,14 @@ function whyHtml(o, d) {
   if (!G.Meta || !G.Meta.why || d.won === false) return ''; var l = []; d.chips.forEach(function (c) { var g = G.GROUPS.filter(function (x) { return x.name === c.label; })[0]; if (g) l.push({ g: g.id, v: num(c.val) }); });
   var w = G.Meta.why(o.dir, l); return w.length ? '<div class="ev-why"><b>Защо</b>' + w.map(function (x) { return '<p>' + U.icon(x.s > 0 ? 'trending-up' : 'trending-down', '') + '<span>' + x.text + '</span></p>'; }).join('') + '</div>' : '';
 }
+function areaOf(S, it) { var s = X.get(it.id); return s && s.issue ? G.Learn.areaOf(s.issue) : 'pol'; }
 function optHtml(S, it, o, i, lock) {
-  var v = X.preview(S, o, it.c), ok = lock === true;
-  if (hidden(S)) v = { up: [], down: [], cost: v.cost, gain: [], fit: 0, p: null, next: false, prom: false };
+  var v = X.preview(S, o, it.c), ok = lock === true, hid = hidden(S), ar = areaOf(S, it), n = G.Learn.level(S, ar), eff = '';
+  if (hid) v = { up: [], down: [], cost: v.cost, gain: [], fit: 0, p: null, next: false, prom: false };
+  else if (n !== 1) { eff = U.hint(S, G.fx.list(S, X.fxOf(S, o, it.c)).filter(function (c) { return !(num(c.val) < 0 && /^(Пари|Енергия|Влияние)$/.test(c.label)); }), ar, 'span'); v.up = []; v.down = []; v.gain = []; }
+  else { v.up.forEach(function (x) { x.big = false; }); v.down.forEach(function (x) { x.big = false; }); }
   var tags = [];
-  if (v.p !== null) tags.push('<span class="ev-tag warn">' + U.icon('dices') + G.pct(v.p * 100, 0) + ' шанс за успех</span>');
+  if (v.p !== null) tags.push('<span class="ev-tag warn">' + U.icon('dices') + (n > 1 ? G.pct(v.p * 100, 0) + ' шанс за успех' : G.Learn.odds(S, v.p, ar)) + '</span>');
   if (v.fit) tags.push('<span class="ev-tag ' + (v.fit > 0 ? 'up' : 'down') + '">' + U.icon(v.fit > 0 ? 'check' : 'triangle-alert') + (v.fit > 0 ? 'В духа на програмата ти' : 'Противоречи на програмата ти') + '</span>');
   if (v.next) tags.push('<span class="ev-tag">' + U.icon('git-branch') + 'Ще има продължение</span>');
   if (v.prom) tags.push('<span class="ev-tag">' + U.icon('clock') + 'Обещание със срок</span>');
@@ -22,6 +25,7 @@ function optHtml(S, it, o, i, lock) {
     '<strong>' + G.esc(X.text(S, o.label, it.c)) + '</strong>' +
     (ok ? '' : '<span class="ev-line down">' + lock + '</span>') +
     (v.cost.length ? '<span class="ev-line"><em>Цена</em>' + v.cost.map(function (c) { return '<span class="ev-g">' + U.icon(c.icon) + c.t + '</span>'; }).join('') + '</span>' : '') +
+    (eff ? '<span class="ev-line"><em>' + (n ? 'Ефект' : 'Посока') + '</em>' + eff + '</span>' : '') +
     (v.up.length ? '<span class="ev-line"><em class="up">Печелиш</em>' + names(v.up) + '</span>' : '') +
     (v.down.length ? '<span class="ev-line"><em class="down">Губиш</em>' + names(v.down) + '</span>' : '') +
     (v.gain.length ? '<span class="ev-line"><em>Още</em>' + v.gain.map(function (g) { var good = g.bad ? false : g.t === 'Риск от скандал' ? true : g.up; return '<span class="ev-g ' + (good ? 'up' : 'down') + '">' + U.icon(g.icon) + g.t + ' ' + (g.up ? 'нагоре' : 'надолу') + '</span>'; }).join('') + '</span>' : '') +
@@ -48,7 +52,7 @@ G.scenes.situation.render = function (root, S, it, done) {
       (steps.length ? '<p class="ev-prev small">' + U.icon('undo-2') + '<span>Дотук: ' + steps.map(function (x) { return G.esc(x.choice); }).join(' → ') + '</span></p>' : '') + (it.done ? '' : '<p class="ev-body">' + G.esc(X.text(S, s.body, it.c)) + '</p>') + '</header>';
     if (!it.done) {
       var lk = X.locks(S, it);
-      root.innerHTML = head + '<div class="ev-opts" role="group" aria-label="Възможни решения">' + s.options.map(function (o, i) { return optHtml(S, it, o, i, lk[i]); }).join('') + '</div><p class="ev-foot small muted"><span class="ev-kbd">Клавиши 1–' + s.options.length + ' избират. </span>В касата: ' + G.eur(S.money) + ', влияние: ' + Math.floor(S.infl) + '.' + (hidden(S) ? ' Ефектите ще видиш след избора.' : '') + '</p>';
+      root.innerHTML = head + '<div class="ev-opts" role="group" aria-label="Възможни решения">' + s.options.map(function (o, i) { return optHtml(S, it, o, i, lk[i]); }).join('') + '</div><p class="ev-foot small muted"><span class="ev-kbd">Клавиши 1–' + s.options.length + ' избират. </span>В касата: ' + G.eur(S.money) + ', влияние: ' + Math.floor(S.infl) + '.' + (hidden(S) ? ' Ефектите ще видиш след избора.' : '') + '</p>' + (hidden(S) ? '' : U.clear(S, areaOf(S, it)));
     } else {
       var d = it.done, o = s.options[d.i];
       root.innerHTML = head + '<p class="ev-choice"><span class="muted">Решението ти</span><strong>' + G.esc(X.text(S, o.label, it.c)) + '</strong></p>' +

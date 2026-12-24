@@ -398,7 +398,7 @@ def({ id: 'leak', name: 'Изтекъл компромат', cat: 'dark', icon: 
   run: function (S, t) { var f = dark(S, 'leak', t); if (((st(S).intel[t] || {}).lvl || 0) >= 2) f.risk = Math.round(f.risk * .75); return { text: 'Един плик тръгна към три редакции.', fx: f }; } });
 def({ id: 'trolls', name: 'Мрежа от фалшиви профили', cat: 'dark', icon: 'ghost', target: 'rival', perWeek: 1, desc: 'Три седмици „обикновени хора“ без снимки хвалят теб и мразят тях. Евтино, шумно и проследимо.',
   cost: { ap: 1, money: 8000 }, can: function (S, t) { return merged(S, t) || darkCan(S, 'trolls'); },
-  preview: function (S) { return 'Три седмици: млади и разочаровани около +0,9 за теб, доверието в тях пада. Риск +' + Math.round(OPS.trolls.risk * G.mod(S, 'me', 'risk.gain')) + '.'; },
+  preview: function (S) { return 'Три седмици: млади и разочаровани +0,9 за теб, доверието в тях пада. Риск +' + Math.round(OPS.trolls.risk * G.mod(S, 'me', 'risk.gain')) + '.'; },
   run: function (S, t) { return { text: 'Сто нови профила изведнъж имат мнение за ' + q(S, t) + '.', fx: dark(S, 'trolls', t) }; } });
 X.slushSum = function (S) { return Math.round(42000 * Math.sqrt(G.Engine.diff(S).money) / 1000) * 1000; };
 def({ id: 'slush', name: 'Пари без име', cat: 'dark', icon: 'coins', target: 'none', perWeek: 1, desc: 'Куфарче от „приятел на партията“, което не минава през регистъра. Идва до края на седмицата. Приятелят ще се обади.',

@@ -111,6 +111,7 @@ X.can = function (S, o, c) {
 X.locks = function (S, item) { var a = X.get(item.id).options.map(function (o) { return X.can(S, o, item.c); }); if (a.every(function (x) { return x !== true; })) a[a.length - 1] = true; return a; };
 X.chance = function (S, o, c) { return o.p === undefined ? 1 : G.clamp(typeof o.p === 'function' ? o.p(S, c) : o.p, .05, .95); };
 /* Посока на ефектите преди избора, без точни числа. Цената в пари и влияние е точна. */
+X.fxOf = function (S, o, c) { return full(S, o, o.fx, c); };
 X.preview = function (S, o, c) {
   var fx = full(S, o, o.fx, c), out = { up: [], down: [], cost: [], gain: [], fit: X.fit(S, o), p: o.p === undefined ? null : X.chance(S, o, c), region: fx.regions ? fx.regions[0] : null, next: !!(o.next || (o.lose && o.lose.next)), prom: !!o.prom };
   Object.keys(fx.groups || {}).sort(function (a, b) { return Math.abs(fx.groups[b]) - Math.abs(fx.groups[a]); }).forEach(function (g) { var v = fx.groups[g]; if (Math.abs(v) >= .2) (v > 0 ? out.up : out.down).push({ g: g, big: Math.abs(v) >= 1.6 }); });
