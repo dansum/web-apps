@@ -46,3 +46,4 @@
 @media (max-width: 860px) { .pp-rows .none .pp-c, .pp-rows .none .pp-st, .pp-rows .none .pp-p { display: none; } .pp-rows .none .btn { grid-row: 1; } .pp-rows .none { padding: 6px 12px; } .pp-staff > .card { gap: 6px; } .pp-foot .btn { flex: 1; } .pp-filt .row { gap: 6px; } .pp-sort { flex: 1; } .pp-sort select { flex: 1; } }
 .pp-sort select { min-width: 150px; }
 @media (max-width: 860px) { .pp-sort { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; } .pp-sort > span { flex: none; overflow: visible; } .pp-sort select { min-width: 0; } }
+.pp-lock { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
