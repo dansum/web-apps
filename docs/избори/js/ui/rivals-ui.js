@@ -71,7 +71,7 @@ function mergeInfo(S, id) {
   if (S.phase !== 'campaign' || X.isMerged(S, id) || X.pollOf(S, id) >= 9) return '';
   return '<details class="rv-merge"><summary>Условия за обща листа</summary><ul>' + X.mergeCan(S, id).map(function (c) { return '<li class="' + (c[1] ? 'up' : 'down') + '">' + U.icon(c[1] ? 'check' : 'x') + '<span>' + c[0] + (c[2] ? ' <small class="muted">(' + c[2] + ')</small>' : '') + '</span></li>'; }).join('') + '</ul></details>';
 }
-function logRows(S, l, who) { return l.length ? '<ul class="rv-log">' + l.map(function (x) { return '<li><span class="num">с. ' + x.w + '</span>' + (who ? dot(S, x.pid, 's') : U.icon(x.icon)) + '<p>' + (who ? '<b>' + S.parties[x.pid].name + ':</b> ' : '') + x.text + '</p></li>'; }).join('') + '</ul>' : '<p class="muted small">Още няма забелязани ходове.</p>'; }
+function logRows(S, l, who) { return l.length ? '<ul class="rv-log">' + l.map(function (x) { return '<li><span class="num">седм. ' + x.w + '</span>' + (who ? dot(S, x.pid, 's') : U.icon(x.icon)) + '<p>' + (who ? '<b>' + S.parties[x.pid].name + ':</b> ' : '') + x.text + '</p></li>'; }).join('') + '</ul>' : '<p class="muted small">Още няма забелязани ходове.</p>'; }
 
 function dossier(S) {
   var id = view.sel, P = S.parties[id], D = G.byId(G.RIVALS, id), p = poll(S, id), cp = X.compat(S, 'me', id), r = X.rel(S, 'me', id);
