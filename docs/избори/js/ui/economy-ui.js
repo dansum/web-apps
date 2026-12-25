@@ -38,6 +38,7 @@ var WHY = {
   pension: 'Парите стигат до магазина още същия месец, а разходът се повтаря всяка година.', teachers: 'По-добрите учители личат в икономиката чак когато учениците им започнат работа.', kinder: 'Когато има място в градината, повече родители се връщат на работа.',
   hospital: 'Строи се скъпо и бавно. По-здравите хора работят по-дълго.', taxpeace: 'Фирмите планират спокойно, но кредиторите се питат откъде ще дойдат парите в лоша година.', phone: 'По-малко часове пред гишето, повече за работа.',
   audit: 'По-чисти поръчки и по-евтин заем, защото рискът е по-малък.', homes: 'Наемите растат малко по-бавно, а строежът се плаща от бюджета.',
+  screen: 'Болестите се откриват рано и повече хора работят по-дълго.', longday: 'Родителите могат да приемат работа на смени и на пълен ден.', parttime: 'По-малко родители напускат работа съвсем.', firstjob: 'Повече млади хора започват работа тук, вместо да заминат.',
   grey: 'Част от скритите пари излизат на светло. По-малка част, отколкото обещават политиците.', staff: 'По-малко заплати в бюджета и по-малко харчене в първите години.', excise: 'Цигарите и хазартът поскъпват веднага, а приходите в бюджета растат.', capex: 'Бюджетът харчи по-малко, но без нови пътища икономиката расте по-бавно.', debt: 'Сметката не изчезва, а расте с лихвата.', profit: 'Парите идват бързо, но банките и енергийните фирми отлагат част от инвестициите си.'
 };
 function whyRows(S, id, h) {
@@ -219,7 +220,7 @@ E.link = function () { return '<p class="ec-lnk small"><span class="muted">Еф�
 /* known: точно, за вече приетото */
 E.gov = function (S, over, known) { return (known ? effRow : effDim.bind(null, S))(known ? 'В п.п.:' : '', effOf(X.path(S, 'gov'), X.path(S, 'gov', over), ['infl', 'growth', 'debt', 'ext'])); };
 /* След избор в ситуация */
-E.spot = function (S, id) { var f = X.data(S).spotFx, v; if (!f || f.id !== id) return ''; v = f.v; return effRow('В п.п.:', [['infl', 'инфлация, първите 5 г.', v[1], v[3]], ['growth', 'растеж след 10 г.', v[0]], ['debt', 'държ. дълг след 10 г.', v[2]]]); };
+E.spot = function (S, id) { var f = X.data(S).spotFx, v; if (!f || f.id !== id) return ''; v = f.v; return effRow('В п.п.:', [['infl', 'инфлация, първите 5 г.', v[1], v[3]], ['growth', 'растеж след 10 г.', v[0]], ['debt', 'държавен дълг след 10 г.', v[2]]]); };
 E.card = function (S) { var a = X.path(S, 'me'), b = X.path(S, 'base'), n = X.grade(S, 'me'); return '<section class="card ec-hq"><h2>Икономика до ' + X.year(S, 10) + ' г.</h2><p class="small muted">Прогноза с твоята програма и разлика спрямо „Без промяна“</p><ul>' + MAIN.map(function (id) { var i = X.ind(id), v = X.at(a, id, 10), d = v - X.at(b, id, 10), t = tone(i, d); return '<li><span>' + U.icon(i.icon) + SH[id] + '</span><b class="num">' + val(i, v) + '</b><b class="num ' + cls(t) + '">' + (rd(d, i.d) ? sg(d, i.d) + ' п.п.' : 'същото') + '</b></li>'; }).join('') + '</ul>' + U.btn('Оценка ' + n + ' от 100', 'id="hqEco" data-eco', { icon: 'arrow-right' }) + '</section>'; };
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-eco]'); if (b) U.go('economy'); });
 })();
