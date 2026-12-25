@@ -25,12 +25,8 @@ U.advice.push(function (S) {
 });
 /* ---- управление ---- */
 U.real.dash = function (S) {
-  if (!X.on(S)) return ''; var t = X.gov(S), P = X.pop(S), h = '';
+  if (!X.on(S)) return ''; var t = X.gov(S), h = '';
   if (t.read.length || t.kc.length) h += '<section class="card"><h2>' + U.icon('gavel') + 'Закони, които чакат решение</h2><ul class="pw-prom">' + t.read.map(function (x) { return '<li>' + U.icon('hourglass') + '<div class="grow"><b>' + Q.law(x.id).name + '</b><span class="small muted">Второ четене в началото на следващото тримесечие</span></div></li>'; }).concat(t.kc.map(function (x) { return '<li>' + U.icon('scale') + '<div class="grow"><b>' + Q.law(x.id).name + '</b><span class="small muted">Конституционният съд решава след ' + G.pl(Math.max(1, x.q - Q.V(S).q), 'тримесечие', 'тримесечия') + '</span></div></li>'; })).join('') + '</ul></section>';
-  function k(l, v, b, up) { var d = v - b; return '<li><span class="small muted">' + l + '</span><b>' + v.toFixed(1).replace('.', ',') + ' хил.</b><span class="small ' + (Math.abs(d) < .1 ? 'muted' : d > 0 === up ? 'up' : 'down') + '">' + (Math.abs(d) < .1 ? 'без промяна' : G.sign(d, 1) + ' хил. спрямо 2025 г.') + '</span></li>'; }
-  var W = X.popWhy(S), N = { birth: 'Родени', death: 'Починали', inn: 'Заселени', out: 'Изселени' }, why = []; for (var z in W) W[z].forEach(function (x) { why.push({ n: N[z], t: x.t, v: x.v, good: (x.v > 0) === (z === 'birth' || z === 'inn') }); }); why.sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
-  h += '<section class="card rl-pop"><h2>' + U.icon('users') + 'Население: ' + (P.n / 1000).toFixed(2).replace('.', ',') + ' млн. души</h2><p class="muted">' + (P.h.length > 1 ? 'От началото: ' + G.sign(P.n - P.h[0], 1) + ' хил. души. ' : '') + 'Числата са за една година. Те се променят бавно и зависят от решенията ти.</p><ul class="pw-kpi">' + k('Родени', P.birth, X.BASE.birth, true) + k('Починали', P.death, X.BASE.death, false) + k('Заселени от чужбина', P.inn, X.BASE.inn, true) + k('Изселени в чужбина', P.out, X.BASE.out, false) + '</ul>' +
-    (why.length ? '<details><summary>Защо се променят числата</summary><ul class="wk-l wk-y">' + why.slice(0, 7).map(function (x) { return '<li><b class="' + (x.good ? 'up' : 'down') + '">' + G.sign(x.v, 1) + '</b><span>' + x.n + ': ' + x.t + '</span></li>'; }).join('') + '</ul></details>' : '') + '<p class="small muted">Начални данни: НСИ за 2025 г. Влиянието на решенията ти е опростено за целите на играта.</p></section>';
   return h;
 };
 U.screen({ id: 'govref', name: 'Референдум', icon: 'vote', order: 14, phases: ['government'], show: function (S) { return X.on(S); }, badge: function (S) { var f = S.gov && Q.V(S) && Q.V(S).stage && X.on(S) && X.gov(S).ref; return f ? '1' : ''; },

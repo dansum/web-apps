@@ -77,24 +77,7 @@ X.gov = T;
 /* Населението: НСИ за 2025 г. В хиляди на година */
 X.BASE = { n: 6423.2, birth: 50.2, death: 99.5, inn: 44.6, out: 9.6, year: 2025 };
 X.pop = function (S) { var d = S.m.pop; return d || (S.m.pop = { n: X.BASE.n, birth: X.BASE.birth, death: X.BASE.death, inn: X.BASE.inn, out: X.BASE.out, h: [X.BASE.n], q: 0, p: 0 }); };
-/* Какво ги движи: стойности спрямо началото, в хиляди души на година */
-X.popWhy = function (S) {
-  var I = S.m.state.ind, L = S.m.state.laws, B = function (k) { return Q.ind(k).base; }, o = { birth: [], death: [], inn: [], out: [] };
-  function add(k, t, v) { v = r1(v); if (Math.abs(v) >= .1) o[k].push({ t: t, v: v }); }
-  add('birth', 'По-малко жени на възраст за деца', -.55 * X.pop(S).q / 4); add('birth', 'Образование и детски градини', (I.edu - B('edu')) * .06); add('birth', 'Доходи', (I.growth - 2.1) * .5 - Math.max(0, I.infl - 3.6) * .3);
-  add('death', 'Здравеопазване', -(I.health - B('health')) * .16);
-  add('inn', 'Растеж и работа', (I.growth - 2.1) * 2.2); add('inn', 'Доверие в институциите', (I.inst - B('inst')) * .12);
-  add('out', 'Растеж и работа', -(I.growth - 2.1) * 1.4); add('out', 'Разлики между районите', (I.gap - B('gap')) * .1); add('out', 'Цени', Math.max(0, I.infl - 3.6) * .6);
-  Q.LAWS.forEach(function (l) { if (L[l.id] && l.pop) for (var k in l.pop) add(k, 'Закон „' + l.name + '“', l.pop[k]); });
-  if (L.kinder) add('birth', 'Място в градина за всяко дете', 1.1); if (L.homes) add('birth', 'Общински жилища', .6); return o;
-};
-function popStep(S) {
-  var P = X.pop(S), W = X.popWhy(S), k; P.q++;
-  for (k in W) { var t = X.BASE[k] + G.sum(W[k].map(function (x) { return x.v; })); P[k] = Math.max(2, Math.round((P[k] + (t - P[k]) * .3) * 100) / 100); }
-  P.n = Math.round((P.n + (P.birth - P.death + P.inn - P.out) / 4) * 10) / 10; P.h.push(P.n); if (P.h.length > 40) P.h.shift();
-  /* по-малко хора, по-малко данъци: разликата спрямо очакваното влиза в бюджета */
-  var net = P.birth - P.death + P.inn - P.out, d = clamp((-14.2 - net) * .0006, -.02, .02); S.m.state.run = Math.round((S.m.state.run - d) * 1000) / 1000; P.p = Math.round((P.p - d) * 1000) / 1000;
-}
+/* Какво ги движи и как се променят: js/mod/demog.js */
 /* ---- Две четения: true, ако законът спира до второто ---- */
 X.first = function (S, l, pr, v) { if (!X.on(S) || l.maj === 'const') return false; T(S).read.push({ id: l.id, q: Q.V(S).q + 1, am: !!pr.am, y: v.res.y, deals: G.clone(pr.deals || {}) }); Q.log(S, 'gavel', '„' + l.name + '“ мина на първо четене с ' + v.res.y + ' гласа. Второто е следващото тримесечие.', 'up'); return true; };
 X.reading = function (S, id) { return X.on(S) && T(S).read.filter(function (x) { return x.id === id; })[0]; };
@@ -189,7 +172,7 @@ function reread(S, x, push) {
 }
 /* В началото на тримесечието; push слага въпрос. Връща броя на въпросите */
 X.quarter = function (S, push) {
-  if (!X.on(S)) return; var t = T(S), V = Q.V(S); popStep(S);
+  if (!X.on(S)) return; var t = T(S), V = Q.V(S);
   t.read.filter(function (x) { return x.q <= V.q; }).forEach(function (x) { reread(S, x, push); }); t.read = t.read.filter(function (x) { return x.q > V.q; });
   t.kc.filter(function (x) { return x.q <= V.q; }).forEach(function (x) { rule(S, x); }); t.kc = t.kc.filter(function (x) { return x.q > V.q; });
   refStep(S, push); if (V.q === 2 && S.m.cal && S.m.cal.c === S.cycle && !S.m.cal.aft && (S.m.cal.aft = 1)) audit(S, S.m.cal, 1);
