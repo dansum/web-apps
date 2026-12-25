@@ -174,7 +174,8 @@ Q.passed = function (S, l, am, v) { v.veto = vetoRoll(S, l); if (v.veto) { E.pus
 Q.failed = function (S, l, v) { var V = V_(S); V.laws[l.id] = { st: 'failed', q: V.q }; G.fx.apply(S, { unity: -1 }); if (Q.inCab(S)) V.stab -= 2; Q.log(S, 'x', '„' + l.name + '“ не мина: ' + v.res.y + ' „за“ от ' + (v.need ? v.need + ' нужни' : v.res.present + ' присъстващи') + '.', 'down'); };
 function payDeals(S, pr) { var V = V_(S); for (var p in pr.deals) { var d = pr.deals[p]; if (d === 'money') { S.m.state.run -= .06; V.off.inst = (V.off.inst || 0) - .8; } if (V.sat[p] !== undefined) V.sat[p] = Math.min(100, V.sat[p] + 5); G.fx.apply(S, { rel: rl(p, 5) });
   if (d === 'word') { var is = G.ISSUES.slice().sort(function (a, b) { return Math.abs(S.parties[p].issues[b.id]) - Math.abs(S.parties[p].issues[a.id]); }).filter(function (i) { return Q.LAWS.some(function (l) { return l.i === i.id && sg(l.d) === sg(S.parties[p].issues[i.id]) && !S.m.state.laws[l.id] && !l.maj; }) && !V.prom.some(function (x) { return x.to === p && x.issue === i.id; }); })[0]; if (is) { var dir = sg(S.parties[p].issues[is.id]); V.prom.push({ id: p + is.id + V.q, issue: is.id, dir: dir, to: p, text: is.name + ': закон за „' + (dir > 0 ? is.hi : is.lo) + '“', due: V.q + 4, done: false }); } } } }
-function vetoRoll(S, l) { if (l.maj === 'const') return false; var pr = K.president(S), c = .06 + .13 * Math.max(0, -(pr.lean[l.i] || 0) * sg(l.d)) * Math.abs(l.d); return G.chance(S, c); }
+/* един закон се връща най-много веднъж в цялата игра */
+function vetoRoll(S, l) { var old = S.m.vetoed || (S.m.vetoed = {}); if (l.maj === 'const' || old[l.id]) return false; var pr = K.president(S), c = .06 + .13 * Math.max(0, -(pr.lean[l.i] || 0) * sg(l.d)) * Math.abs(l.d), hit = G.chance(S, c); if (hit) old[l.id] = 1; return hit; }
 /* Обещанията към хората: освен изричните, и трите най-силни позиции от програмата. Закон, който вече е в сила, значи изпълнено обещание */
 Q.fits = function (x, l) { return x.pl ? x.pl === l.pl : x.issue === l.i && x.dir === sg(l.d); };
 Q.promLaws = function (S, x) { var L = S.m.state.laws; return Q.LAWS.filter(function (l) { return G.Realism.ok(S, l) && Q.fits(x, l) && !L[l.id]; }); };
@@ -231,7 +232,7 @@ Q.quit = function (S, p) {
 };
 Q.fall = function (S, why, own) { var V = V_(S); if (V.stage !== 'play') return; V.stage = 'fell'; V.end = why; G.Realism.fell(S); V.falls++; S.queue = S.queue.slice(0, 1); V.canAgain = V.falls < 2 && V.q <= 11; Q.log(S, 'triangle-alert', why, 'down'); if (S.gov.role === 'pm') G.fx.apply(S, own ? { trust: 3, unity: -4 } : { trust: -4, unity: -7, momentum: -2 }); else if (S.gov.role === 'opposition') G.fx.apply(S, { ent: 6, momentum: 1 }); S.gov.stab = 0; Q.record(S, why); };
 Q.again = function (S) { var V = V_(S); V.again = true; V.stage = 'wait'; (S.m.archive = S.m.archive || []).push({ cycle: S.cycle, gov: S.gov, fell: V.end }); S.gov = null; E.setPhase(S, 'coalition'); };
-Q.toCampaign = function (S) { var V = V_(S); E.nextCampaign(S, { weeks: V.stage === 'fell' ? 10 : 20, why: V.end || 'Мандатът на Народното събрание изтича.' }); };
+Q.toCampaign = function (S) { var V = V_(S); E.nextCampaign(S, { weeks: V.stage === 'fell' ? E.EARLY : E.WEEKS, why: V.end || 'Мандатът на Народното събрание изтича.' }); };
 /* Вот на недоверие: кой как гласува. o: {me, save:{pid:1}, calm} */
 Q.ncVote = function (S, o) {
   o = o || {}; var V = V_(S), g = S.gov, st = {}, wob = {}, all = Q.avg(V.appr); K.inHouse(S).forEach(function (p) { var c = g.cab.indexOf(p) >= 0, s = g.support.indexOf(p) >= 0, sat = V.sat[p] === undefined ? 60 : V.sat[p], x;
@@ -479,14 +480,14 @@ E.nextCampaign = function (S, opt) {
   var sub = (sh.me || 0) >= 1 ? Math.round((sh.me || 0) * 4500 * E.diff(S).money) : 0; S.m.debt = { owed: Math.max(0, -S.money), sub: sub }; S.money = Math.max(S.money, 0) + sub; S.spent = 0;
   if (sub) E.log(S, 'landmark', 'Държавна субсидия според гласовете: ' + G.eur(sub) + '.', 'up');
   G.ISSUE_IDS.forEach(function (i) { S.salience[i] = 1; });
-  S.gotv = {}; S.mob = {}; G.REGIONS.forEach(function (r) { S.gotv[r.id] = {}; }); S.turnoutMood = clamp((S.turnoutMood || .92) * ((opt.weeks || 20) <= 10 ? .94 : 1.02) + G.gauss(S) * .02, .74, 1.08); /* предсрочните избори уморяват */
+  S.gotv = {}; S.mob = {}; G.REGIONS.forEach(function (r) { S.gotv[r.id] = {}; }); S.turnoutMood = clamp((S.turnoutMood || .92) * ((opt.weeks || E.WEEKS) <= E.EARLY ? .94 : 1.02) + G.gauss(S) * .02, .74, 1.08); /* предсрочните избори уморяват */
   /* Какво остава от миналия вот: част от дела става новата основа на партията (S.m.carry, за екрана на щаба) */
   if (sh.me > 1) { var kp = carryRows(S);
     var goal = sh.me * clamp(G.sum(kp.map(function (x) { return x[1]; })), .35, .85), now = G.Model.national(S), lo = -30, hi = 30, b0 = me.base; if (now > sh.me * .9) goal = sh.me * .9; else if (now > goal) goal = now; if (Math.abs(goal - now) > .05) { for (var it = 0; it < 24; it++) { var md = (lo + hi) / 2; me.base = b0 + md; if (G.Model.national(S) < goal) lo = md; else hi = md; } now = G.Model.national(S); }
     S.m.carry = { c: S.cycle + 1, from: r1(sh.me), to: r1(now), rows: kp.map(function (x) { return { n: x[0], v: r1(sh.me * x[1]) }; }) }; var kd = r1(S.m.carry.to - G.sum(S.m.carry.rows.map(function (x) { return x.v; }))); if (Math.abs(kd) >= .1) S.m.carry.rows.push({ n: 'Доверие, програма и съперници', v: kd }); } else delete S.m.carry;
   if (S.m.state && S.m.state.ind) { var I = S.m.state.ind; if (I.infl > 5) S.salience.welfare = 1.5; if (I.health < 40) S.salience.health = 1.5; if (I.inst < 30) S.salience.justice = 1.6; if (I.safety < 45) S.salience.order = 1.4; if (I.gap > 62) S.salience.local = 1.5; }
   S.gov = null; S.result = null; if (V && V.record) S.m.government = { record: V.record }; else S.m.government = {}; S.m.coalition = null; delete S.m.coalition;
-  S.cycle++; S.week = 1; S.weeks = opt.weeks || 20; S.used = {}; S.queue = []; S.gotv = {}; S.mob = {}; G.REGIONS.forEach(function (r) { S.gotv[r.id] = {}; }); S.energy = 100; S.risk *= .5; S.infl = Math.round(clamp(S.infl * .7, 15, 80)); S.apMax = Math.round(R.AP + (G.mod(S, 'me', 'ap') - 1) * R.AP); S.ap = S.apMax;
+  S.cycle++; S.week = 1; S.weeks = opt.weeks || E.WEEKS; S.pace = E.paceOf(S.weeks); S.used = {}; S.queue = []; S.gotv = {}; S.mob = {}; G.REGIONS.forEach(function (r) { S.gotv[r.id] = {}; }); S.energy = 100; S.risk *= .5; S.infl = Math.round(clamp(S.infl * .7, 15, 80)); S.apMax = Math.round(R.AP + (G.mod(S, 'me', 'ap') - 1) * R.AP); S.ap = S.apMax;
   E.setPhase(S, 'campaign'); E.log(S, 'flag', (opt.why ? opt.why + ' ' : '') + 'До новите избори има ' + G.pl(S.weeks, 'седмица', 'седмици') + '.'); G.emit('newCampaign', S, opt);
   if (S.m.carry && S.m.carry.c === S.cycle) G.Model.hold(S, 'me', S.m.carry.to); /* числото в картата е истинският начален дял */
   if (S.xp > 160) { E.log(S, 'graduation-cap', 'Част от опита от миналата кампания вече не върши работа: остават 160 точки.', ''); S.xp = 160; }
@@ -513,7 +514,7 @@ Q.botQuarter = function (S, skill) {
   }
 };
 G.phases.government = { auto: function (S, skill) {
-  if (!S.gov) return E.nextCampaign(S, { weeks: 10, why: 'Няма кабинет.' }); if (!V_(S) || !V_(S).stage) Q.start(S); var V, n = 0;
+  if (!S.gov) return E.nextCampaign(S, { weeks: E.EARLY, why: 'Няма кабинет.' }); if (!V_(S) || !V_(S).stage) Q.start(S); var V, n = 0;
   function flush() { while (S.queue.length && n++ < 400) { var it = S.queue[0]; G.scenes[it.type].auto(S, it, skill || 0); if (S.queue[0] === it) E.done(S); } }
   while (S.phase === 'government' && n++ < 400) { V = V_(S); flush(); if (V.stage === 'fell' && V.canAgain) return Q.again(S); if (V.stage !== 'play') return Q.toCampaign(S); Q.botQuarter(S, skill || 0); flush(); if (V.stage === 'play') Q.endQuarter(S); }
   if (S.phase === 'government') Q.toCampaign(S);

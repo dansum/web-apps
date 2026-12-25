@@ -22,10 +22,10 @@ function relOf(d, k) { var o = {}; for (var p in d) o[p] = Math.round(d[p] * k);
 /* ================= КАМПАНИЯ ================= */
 N.cost = function (S, l) {
   var a = N.lv(l), b = N.lv(N.camp(S).lvl), d = Math.abs(l - N.camp(S).lvl), fx = { groups: diff(a, b, 'g'), rel: relOf(diff(a, b, 'pv'), 22) };
-  if (S.week > 3) { fx.trust = -r1(1.5 * d * (1 + .5 * N.camp(S).turns)); fx.unity = -d; } return fx;
+  if (!G.Engine.early(S)) { fx.trust = -r1(1.5 * d * (1 + .5 * N.camp(S).turns)); fx.unity = -d; } return fx;
 };
 N.set = function (S, l) {
-  var c = N.camp(S); if (l === c.lvl || S.phase !== 'campaign') return null; var fx = N.cost(S, l), hold = S.week <= 3 ? G.Model.national(S) : 0; G.fx.apply(S, fx); if (hold) G.Model.hold(S, 'me', hold); if (S.week > 3) c.turns++; c.lvl = l; S.stats.decisions++;
+  var c = N.camp(S); if (l === c.lvl || S.phase !== 'campaign') return null; var fx = N.cost(S, l), hold = G.Engine.early(S) ? G.Model.national(S) : 0; G.fx.apply(S, fx); if (hold) G.Model.hold(S, 'me', hold); if (!G.Engine.early(S)) c.turns++; c.lvl = l; S.stats.decisions++;
   E.log(S, N.lv(l).icon, 'Политика към НПО: ' + N.lv(l).name.toLowerCase() + '.'); return fx;
 };
 G.on('newCampaign', function (S) { var c = N.camp(S); c.work = 0; c.turns = 0; });
@@ -167,5 +167,5 @@ ngo('ngo_foreign', { hot: true, icon: 'globe', issue: 'europe', head: 'Даре�
     ['Еднакви отчети за всички, без думата „агент“', 'f+1.2 b-.6 d+1 l+.6 y+.4 p+.4 r-.4 e-3 rel:narod-3', 'Предлагаш един формуляр за организации, медии и партии. Привържениците на регистъра го намират за твърде мек, а някои организации се оплакват от още документи.']
   ], fact: 'На 2 декември 2026 г. Народното събрание обсъди законопроект за регистрация на чуждестранните агенти, но времето на заседанието изтече, преди да се гласува.', src: src('БТА, 2.12.2026 г.', 'https://www.bta.bg/bg/news/bulgaria/1259351-parlamentat-zapochna-obsazhdaneto-no-plenarnoto-vreme-ne-stigna-da-glasuva-zako') });
 
-G.bot = (G.bot || []).concat(function (S, skill) { if (S.phase !== 'campaign' || S.queue.length || !skill || S.week !== 6) return; var a = G.Actions.get('ngowork'); if (G.Actions.can(S, a) === true) G.Actions.run(S, 'ngowork'); });
+G.bot = (G.bot || []).concat(function (S, skill) { if (S.phase !== 'campaign' || S.queue.length || !skill || S.week !== G.Engine.till(S, 6)) return; var a = G.Actions.get('ngowork'); if (G.Actions.can(S, a) === true) G.Actions.run(S, 'ngowork'); });
 })();

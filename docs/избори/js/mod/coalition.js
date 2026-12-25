@@ -352,7 +352,7 @@ K.finish = function (S) {
   C.stage = 'done'; G.Engine.log(S, 'landmark', inCab ? (g.role === 'pm' ? 'Кабинетът ти е избран. Започва управлението.' : 'Влизаш в кабинета на ' + K.nm(S, pm) + '.') : 'Има нов кабинет: ' + cab.map(function (p) { return P(S, p).short; }).join(' + ') + (isSup ? '. Подкрепяш го отвън.' : '. Ти си опозиция.'), inCab ? 'up' : '');
   G.Engine.setPhase(S, 'government');
 };
-K.toElections = function (S) { G.Engine.nextCampaign(S, { weeks: 10, why: 'Трите проучвателни мандата се провалиха. Служебен кабинет подготвя предсрочни избори.' }); };
+K.toElections = function (S) { G.Engine.nextCampaign(S, { weeks: G.Engine.EARLY, why: 'Трите проучвателни мандата се провалиха. Служебен кабинет подготвя предсрочни избори.' }); };
 
 /* ---- влизане във фазата ---- */
 G.on('phase', function (S, ph) { if (ph === 'coalition') { var o = S.m.government && S.m.government.again; K.init(S, { second: !!o }); } });

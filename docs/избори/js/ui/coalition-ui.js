@@ -140,7 +140,7 @@ function voted(root, S) {
   U.on(root, 'click', '#cNext', function () { K.afterVote(S); U.refresh(); window.scrollTo(0, 0); });
 }
 function failed(root, S) {
-  root.innerHTML = head(S, 'Три мандата, нито един кабинет', 'Служебно правителство поема държавата. Следват нови избори.') + '<div class="pw-two">' + log(S) + '<section class="card"><h3>' + U.icon('calendar') + 'Какво следва</h3><p>Кампанията е кратка: 10 седмици. Пренасяш партията, структурите и половината от натрупаната симпатия. Партии с поне 1% от гласовете получават държавна субсидия.</p><p>Избирателите са уморени, затова активността пада.</p>' + U.btn('Към предсрочните избори', 'id="cEl"', { icon: 'vote', cls: 'primary big' }) + '</section></div>';
+  root.innerHTML = head(S, 'Три мандата, нито един кабинет', 'Служебно правителство поема държавата. Следват нови избори.') + '<div class="pw-two">' + log(S) + '<section class="card"><h3>' + U.icon('calendar') + 'Какво следва</h3><p>Кампанията е кратка: ' + G.Engine.EARLY + ' седмици. Пренасяш партията, структурите и половината от натрупаната симпатия. Партии с поне 1% от гласовете получават държавна субсидия.</p><p>Избирателите са уморени, затова активността пада.</p>' + U.btn('Към предсрочните избори', 'id="cEl"', { icon: 'vote', cls: 'primary big' }) + '</section></div>';
   U.on(root, 'click', '#cEl', function () { K.toElections(S); U.go(null); });
 }
 U.screen({ id: 'coalition', name: 'Преговори', icon: 'handshake', order: 10, phases: ['coalition'], render: function (root, S) {

@@ -9,7 +9,7 @@ E.newGame = function (opt) {
   var d = G.byId(G.DIFFICULTIES, opt.difficulty) || G.DIFFICULTIES[1];
   var S = {
     v: 1, soft: 1, seed: opt.seed || 1, rng: (opt.seed || 1) | 0, difficulty: d.id, scenario: opt.scenario || 'classic', mode: opt.mode || 'mix', sim: opt.sim || 'game', heat: opt.heat || 'mild',
-    phase: 'campaign', cycle: 1, week: 1, weeks: opt.weeks || 20, ap: R.AP, apMax: R.AP, money: opt.money || 90000 * d.money, spent: 0,
+    phase: 'campaign', cycle: 1, week: 1, weeks: opt.weeks || E.WEEKS, pace: opt.pace || E.paceOf(opt.weeks || E.WEEKS), ap: R.AP, apMax: R.AP, money: opt.money || 90000 * d.money, spent: 0,
     energy: 100, infl: 20, xp: 0, risk: 0, order: ['me'], parties: {}, att: {}, gotv: {}, mob: {}, salience: {}, turnoutMood: 1,
     queue: [], log: [], flags: {}, m: {}, polls: [], hist: [], used: {}, result: null, stats: { actions: 0, decisions: 0 }
   };
@@ -41,7 +41,13 @@ E.newGame = function (opt) {
   G.emit('weekStart', S);
   return S;
 };
-E.diff = function (S) { return G.byId(G.DIFFICULTIES, S.difficulty); };
+/* Кратката кампания има по-малко седмици, затова всяка от тях тежи повече: S.pace умножава спечеленото от играча. 20 седмици = 1. Записи от версии преди 1.17 нямат pace и вървят по старому. */
+E.WEEKS = 10; E.EARLY = 6;
+E.paceOf = function (w) { return w >= 20 ? 1 : Math.round(100 * G.clamp(Math.pow(20 / w, .51), 1, 1.5)) / 100; };
+E.diff = function (S) { var d = G.byId(G.DIFFICULTIES, S.difficulty); return S.pace > 1 && S.phase === 'campaign' ? Object.assign({}, d, { gain: d.gain * S.pace }) : d; };
+/* Срок, мислен за 20 седмици, пренесен към дължината на тази кампания */
+E.till = function (S, n) { return S.pace > 1 ? Math.max(2, Math.round(n * S.weeks / 20)) : n; };
+E.early = function (S) { return S.week <= E.till(S, 3); };
 E.log = function (S, icon, text, tone) { S.log.unshift({ c: S.cycle, w: S.week, i: icon, t: String(text).replace(/([^.])\.\.$/, '$1.'), k: tone || '' }); if (S.log.length > 160) S.log.length = 160; };
 E.isOfficial = function (S) { return S.phase === 'campaign' && S.week > S.weeks - R.OFFICIAL_WEEKS; };
 /* Сметка „защо се промени делът ти“: S.m.swing = {c, v, by:{ключ: п.п.}}. Разликата от последното отбелязване отива при ключа.

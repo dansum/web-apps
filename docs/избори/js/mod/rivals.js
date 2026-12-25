@@ -261,7 +261,7 @@ function twistFor(S, e) {
   });
   var pairs = []; L.forEach(function (a, i) { L.slice(i + 1).forEach(function (b) { if (!X.allyOf(S, a) && !X.allyOf(S, b) && X.closeness(S, a, b) > 48 && X.rel(S, a, b) > -5) pairs.push([a, b]); }); });
   if (pairs.length) { var pr = G.weighted(S, pairs, function (x) { return 20 + X.rel(S, x[0], x[1]); }); o.push(['ally', pr[0], 1.7, pr[1]]); }
-  L.forEach(function (p) { var a = X.allyOf(S, p); if (a && e[p] < 5 && e[a] > e[p] && S.week >= S.weeks - 9 && S.week <= S.weeks - 2) o.push(['join', p, 3, a]); });
+  L.forEach(function (p) { var a = X.allyOf(S, p); if (a && e[p] < 5 && e[a] > e[p] && S.week >= S.weeks - G.Engine.till(S, 9) && S.week <= S.weeks - 2) o.push(['join', p, 3, a]); });
   return G.weighted(S, o, function (x) { return x[2]; });
 }
 var TW = {

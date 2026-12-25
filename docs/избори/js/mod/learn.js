@@ -12,7 +12,7 @@ L.AREAS = [
 ];
 L.NEED = [3, 8, 15];
 L.SEE = ['Виждаш само посоката: дали по-скоро печелиш, или губиш.', 'Виждаш кого печелиш и кого губиш.', 'Виждаш и колко силен е ефектът.', 'Виждаш приблизителни числа.'];
-L.STUDY = 3; L.DECIDE = .5; L.DO = .15;
+L.STUDY = 4; L.DECIDE = .5; L.DO = .15;
 var ISSUE = { welfare: 'soc', health: 'soc', edu: 'soc', tax: 'econ', local: 'econ', green: 'econ', order: 'state', justice: 'state', europe: 'state', digital: 'state' };
 var CAT = { field: 'field', money: 'field', media: 'media', buy: 'media', party: 'pol', diplo: 'pol', dark: 'pol' };
 function data(S) { var d = G.m(S, 'learn', { p: {}, last: {} }); if (!d.p) d.p = {}; if (!d.last) d.last = {}; return d; }
