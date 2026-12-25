@@ -340,7 +340,7 @@ G.bot = (G.bot || []).concat(function (S, skill) {
   if (!G.chance(S, skill)) { if (skill > 0) return; /* случайна игра */
     if (G.chance(S, .25) && n < 8) X.hire(S, G.pick(S, X.ROLES).id); if (n && G.chance(S, .3)) X.template(S, G.pick(S, X.TEMPLATES).id); if (n && S.money < 5000 && G.chance(S, .4)) X.fire(S, G.pick(S, r.staff).id); return; }
   var pr = X.project(S), short = pr.out && pr.out <= S.week + 1;
-  if (S.money < 4000 && short && X.canLoan(S) === true && S.week < S.weeks - 7) X.takeLoan(S, Math.min(40000, X.loanMax(S)), Math.min(12, left)); /* мостът през празна каса */
+  if (S.money < 4000 && short && X.canLoan(S) === true && S.week < S.weeks - G.Engine.till(S, 7)) X.takeLoan(S, Math.min(40000, X.loanMax(S)), Math.min(12, left)); /* мостът през празна каса */
   var want = left < 3 || short || S.week < 2 ? n : S.money > 20000 ? Math.max(n, Math.min(9, 4 + Math.floor(S.week / 3))) : S.money > 12000 ? Math.max(n, 4) : n, line = ['coord', 'agit', 'agit', 'vmgr', 'coord', 'agit', 'event', 'agit', 'coord', 'agit'];
   for (i = n; i < want; i++) if (X.hire(S, line[i % line.length]).error) break; n = r.staff.length; if (!n) return;
   if (S.money < 6000 && short && n > 2) { X.fire(S, r.staff[n - 1].id); n--; }

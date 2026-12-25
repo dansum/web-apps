@@ -286,11 +286,11 @@ G.on('weekEnd', function (S) {
 });
 
 /* ================= Линия на посланието ================= */
-M.lineCost = function (S) { var m = M.data(S), l = m.line; if (!l) return {}; if (S.week <= 3) return { ent: -1 }; var n = l.changes + 1; return { trust: -1.5 * n, ent: -2 * n, unity: -2 }; };
+M.lineCost = function (S) { var m = M.data(S), l = m.line; if (!l) return {}; if (G.Engine.early(S)) return { ent: -1 }; var n = l.changes + 1; return { trust: -1.5 * n, ent: -2 * n, unity: -2 }; };
 M.setLine = function (S, i) {
   var m = M.data(S), l = m.line; if (l && l.issue === i) return; var fx = M.lineCost(S); G.fx.apply(S, fx);
-  m.line = { issue: i, since: S.week, disc: l ? (S.week <= 3 ? 20 : 5) : 30, changes: l ? l.changes + (S.week > 3 ? 1 : 0) : 0 }; m.sig = { on: 0, off: 0 }; S.stats.decisions++;
-  G.Engine.log(S, 'target', (l ? 'Щабът сменя водещата тема: „' : 'Водеща тема на кампанията: „') + ix(i).name + '“.', l && S.week > 3 ? 'down' : ''); return { fx: fx };
+  m.line = { issue: i, since: S.week, disc: l ? (G.Engine.early(S) ? 20 : 5) : 30, changes: l ? l.changes + (!G.Engine.early(S) ? 1 : 0) : 0 }; m.sig = { on: 0, off: 0 }; S.stats.decisions++;
+  G.Engine.log(S, 'target', (l ? 'Щабът сменя водещата тема: „' : 'Водеща тема на кампанията: „') + ix(i).name + '“.', l && !G.Engine.early(S) ? 'down' : ''); return { fx: fx };
 };
 M.lineFx = function (S, known) { var l = M.data(S).line; if (!l) return null; var fx = { groups: reach(S, l.issue, .32 * l.disc / 100, null, known), sal: {} }; fx.sal[l.issue] = r2(.13 * l.disc / 100); return fx; };
 function weekLine(S, m) {
@@ -454,7 +454,7 @@ function sync(S) {
 M.stanceCost = function (S, i, to) {
   var m = M.data(S), from = S.parties.me.issues[i], d = Math.abs(to - from), fx = { stance: {}, ax: [r2(AX[i][0] * (to - from)), r2(AX[i][1] * (to - from))] }; fx.stance[i] = to;
   var again = m.turns.filter(function (t) { return t.i === i && t.w > 3; }).length;
-  if (S.week === 1 && S.cycle === 1) return { fx: fx, d: d, cheap: 2 }; if (S.week <= 3) { fx.unity = -d; return { fx: fx, d: d, cheap: 1 }; }
+  if (S.week === 1 && S.cycle === 1) return { fx: fx, d: d, cheap: 2 }; if (G.Engine.early(S)) { fx.unity = -d; return { fx: fx, d: d, cheap: 1 }; }
   var k = 1 + .5 * again + (G.Engine.isOfficial(S) ? .4 : 0); fx.trust = -r1(2.2 * Math.pow(d, 1.35) * k); fx.unity = -r1(1.5 * d * k); fx.ent = -r1(1.5 * d); return { fx: fx, d: d, cheap: 0 };
 };
 /* Оценка за промяната в точки по групи, по това, което знае щабът */
@@ -463,18 +463,18 @@ M.stanceDelta = function (S, i, to, known) {
     o[g.id] = r2(R.ISSUE_K * d[1] * S.salience[i] * (Math.abs(d[0] - from) - Math.abs(d[0] - to)) / 2 / w); }); return o;
 };
 M.setStance = function (S, i, to) {
-  var me = S.parties.me, from = me.issues[i]; to = clamp(to, -2, 2); if (to === from) return; var c = M.stanceCost(S, i, to), hold = S.week <= 3 ? G.Model.national(S) : 0; G.fx.apply(S, c.fx); if (!c.cheap) { var m = M.data(S); m.turns.push({ w: S.week, i: i, from: from, to: to }); }
+  var me = S.parties.me, from = me.issues[i]; to = clamp(to, -2, 2); if (to === from) return; var c = M.stanceCost(S, i, to), hold = G.Engine.early(S) ? G.Model.national(S) : 0; G.fx.apply(S, c.fx); if (!c.cheap) { var m = M.data(S); m.turns.push({ w: S.week, i: i, from: from, to: to }); }
   sync(S); if (hold) G.Model.hold(S, 'me', hold); /* в началото хората още не знаят старата програма: новата не носи готови гласове */
   G.Engine.mark(S, 'prog'); S.stats.decisions++; G.Engine.log(S, ix(i).icon, 'Позиция по „' + ix(i).name + '“: ' + M.stanceText(i, to) + (c.cheap ? '.' : '. Медиите го наричат завой.'), c.cheap ? '' : 'down'); return c;
 };
 M.stanceText = function (i, v) { var a = Math.abs(v); return a < .5 ? 'баланс' : (a >= 1.5 ? 'твърдо за ' : 'по-скоро за ') + quote(v > 0 ? ix(i).hi : ix(i).lo); };
 function quote(s) { return '„' + s + '“'; }
-M.pledgeK = function (S) { return S.week <= 8 ? 1 : G.Engine.isOfficial(S) ? .55 : .8; };
+M.pledgeK = function (S) { return S.week <= G.Engine.till(S, 8) ? 1 : G.Engine.isOfficial(S) ? .55 : .8; };
 M.addPledge = function (S, id) { var m = M.data(S), p = M.pledge(id); if (m.pledges.length >= 3 || G.byId(m.pledges, id)) return false;
   m.pledges.push({ id: id, text: p.name, issue: p.issue, cost: p.cost, groups: p.groups, w: S.week, c: S.cycle, k: M.pledgeK(S) }); sync(S); G.fx.apply(S, { rel: p.rel }); G.Engine.mark(S, 'prog'); S.stats.decisions++; G.Engine.log(S, 'scroll-text', 'Знаково обещание: „' + p.name + '“.', 'up'); return true; };
-M.dropCost = function (S) { return S.week <= 3 ? { ent: -2 } : { trust: G.Engine.isOfficial(S) ? -7 : -4.5, ent: -4 }; };
+M.dropCost = function (S) { return G.Engine.early(S) ? { ent: -2 } : { trust: G.Engine.isOfficial(S) ? -7 : -4.5, ent: -4 }; };
 M.dropPledge = function (S, id) { var m = M.data(S), p = M.pledge(id); if (!G.byId(m.pledges, id)) return; m.pledges = m.pledges.filter(function (x) { return x.id !== id; }); G.fx.apply(S, M.dropCost(S)); sync(S); G.Engine.log(S, 'scroll-text', 'Партията се отказва от обещанието „' + p.name + '“.', 'down'); };
-M.toggleCover = function (S, id) { var m = M.data(S), i = m.covers.indexOf(id); if (i >= 0) { m.covers.splice(i, 1); if (S.week > 3) G.fx.apply(S, { trust: -1 }); } else { if (m.covers.length >= 4) return false; m.covers.push(id); } sync(S); return true; };
+M.toggleCover = function (S, id) { var m = M.data(S), i = m.covers.indexOf(id); if (i >= 0) { m.covers.splice(i, 1); if (!G.Engine.early(S)) G.fx.apply(S, { trust: -1 }); } else { if (m.covers.length >= 4) return false; m.covers.push(id); } sync(S); return true; };
 
 /* ================= Начало на седмицата ================= */
 /* Таван на разходите: в началото на всяка седмица и веднъж след последната, преди да започне броенето */

@@ -61,38 +61,38 @@ function inGov(m) { return (m.gov || []).some(function (g) { return g.type !== '
 /* start: начален дял, money: каса (умножава се по трудността), setup: промени след ядрото, week: всяка седмица, mods: множители, goal.test(S, m) след вота.
    m = S.m.meta: el[] резултати от вота, gov[] кабинети, cats{} брой действия по категории */
 M.SCENARIOS = [
-  { id: 'classic', name: 'От нулата', icon: 'sprout', level: 'Среден', start: 3, money: 90000, weeks: 20, line: 'Нова партия, седем съперници, една кампания. Без предимства и без стари грехове.',
+  { id: 'classic', name: 'От нулата', icon: 'sprout', level: 'Среден', start: 3, money: 90000, weeks: 10, line: 'Нова партия, седем съперници, една кампания. Без предимства и без стари грехове.',
     has: ['Начален дял около 3%', 'Без структури в районите'], limit: 'Няма особени ограничения.', goal: { text: 'Първа политическа сила', test: function (S, m) { return el(m) && el(m).rank === 1; } } },
-  { id: 'protest', name: 'След протестите', icon: 'flame', level: 'Среден', start: 5, money: 22000, weeks: 20, line: 'Протестите ти донесоха известност. Сега хората искат партия, а пари почти няма.',
+  { id: 'protest', name: 'След протестите', icon: 'flame', level: 'Среден', start: 5, money: 22000, weeks: 10, line: 'Протестите ти донесоха известност. Сега хората искат партия, а пари почти няма.',
     has: ['Ентусиазъм 85, доверие 62', 'Съдебната реформа вълнува всички', 'Разочарованите те слушат'], limit: 'Ентусиазмът спада с всяка седмица, единството е 48, членският внос е наполовина.',
     goal: { text: 'Поне 22% от гласовете', test: function (S, m) { return el(m) && el(m).share >= 22; } }, bonus: { lost: 4, youth: 3 },
-    setup: function (S) { var me = S.parties.me; me.ent = 85; me.trust = Math.max(me.trust, 62); me.unity = 48; S.salience.justice = 2; S.turnoutMood = 1.08; }, week: function (S) { G.fx.apply(S, { ent: S.week > 1 ? -2 : 0 }); }, mods: { 'income.members': .5 } },
-  { id: 'decline', name: 'Стара партия в упадък', icon: 'building-2', level: 'Труден', start: 28, money: 340000, weeks: 20, line: 'Първа в проучванията, последна по доверие. Пари и клубове навсякъде, скандали също.',
+    setup: function (S) { var me = S.parties.me; me.ent = 85; me.trust = Math.max(me.trust, 62); me.unity = 48; S.salience.justice = 2; S.turnoutMood = 1.08; }, week: function (S) { G.fx.apply(S, { ent: S.week > 1 ? -3 : 0 }); }, mods: { 'income.members': .5 } },
+  { id: 'decline', name: 'Стара партия в упадък', icon: 'building-2', level: 'Труден', start: 28, money: 340000, weeks: 10, line: 'Първа в проучванията, последна по доверие. Пари и клубове навсякъде, скандали също.',
     has: ['Начален дял 28%', 'Каса 340 000 € и структури във всеки район'], limit: 'Доверие 30, риск от скандал 45. Старите избиратели си тръгват всяка седмица: общо около половината, ако не правиш нищо. Доверието се гради с 35% по-бавно.',
     goal: { text: 'Остани първа сила с поне 25%', test: function (S, m) { return el(m) && el(m).rank === 1 && el(m).share >= 25; } }, bonus: { seniors: 3, regions: 3, youth: -4, lost: -5 },
-    setup: function (S) { var me = S.parties.me; me.trust = 30; me.unity = 58; me.ent = 32; S.risk = 45; S.infl = 45; allOrg(S, function (r) { return r.id === 32 ? 1 : 3; }); }, week: function (S) { if (S.week > 1) { S.parties.me.base -= .8; if (!G.Engine.isOfficial(S)) G.fx.apply(S, { risk: 2 }); } }, mods: { 'trust.gain': .65 } },
-  { id: 'region', name: 'Нашият край', icon: 'map-pinned', level: 'Среден', start: 4, money: 70000, weeks: 20, home: true, line: 'В родните области те познават по име. Отвъд тях трябва да обясняваш откъде идваш.',
+    setup: function (S) { var me = S.parties.me; me.trust = 30; me.unity = 58; me.ent = 32; S.risk = 45; S.infl = 45; allOrg(S, function (r) { return r.id === 32 ? 1 : 3; }); }, week: function (S) { if (S.week > 1) { S.parties.me.base -= S.pace > 1 ? 1.6 : .8; if (!G.Engine.isOfficial(S)) G.fx.apply(S, { risk: 2 }); } }, mods: { 'trust.gain': .65 } },
+  { id: 'region', name: 'Нашият край', icon: 'map-pinned', level: 'Среден', start: 4, money: 70000, weeks: 10, home: true, line: 'В родните области те познават по име. Отвъд тях трябва да обясняваш откъде идваш.',
     has: ['Структури от ниво 4 в избрания край', 'Силна подкрепа у дома'], limit: 'В останалите райони тръгваш с 3 точки назад, а медийната реклама е с 15% по-слаба.',
     goal: { text: 'Поне 60 места в парламента', test: function (S, m) { return el(m) && el(m).seats >= 60; } },
     setup: function (S, o) { var h = G.byId(M.HOMES, o.home) || M.HOMES[0]; allOrg(S, function (r) { return h.r.indexOf(r.id) >= 0 ? 4 : 0; }); G.REGIONS.forEach(function (r) { S.parties.me.reg[r.id] = h.r.indexOf(r.id) >= 0 ? 9 : -3; }); }, mods: { 'act.ads': .85 } },
-  { id: 'techno', name: 'Технократите', icon: 'monitor-smartphone', level: 'Среден', start: 3.5, money: 130000, weeks: 20, line: 'Бивши служебни министри с таблици и добра репутация. Никой не е стъпвал на митинг.',
+  { id: 'techno', name: 'Технократите', icon: 'monitor-smartphone', level: 'Среден', start: 3.5, money: 130000, weeks: 10, line: 'Бивши служебни министри с таблици и добра репутация. Никой не е стъпвал на митинг.',
     has: ['Доверие 72', 'Влияние 40, силна подкрепа от бизнеса и чужбина'], limit: 'Митингите са с 30% по-слаби, малките градове не те познават, а ентусиазмът е само 30.',
     goal: { text: 'Влез в правителство с доверие поне 75', test: function (S, m) { return inGov(m) && (m.gov.filter(function (g) { return g.type !== 'opposition'; })[0].trust >= 75); } }, bonus: { business: 3, diaspora: 3, public: 1, regions: -5, seniors: -3 },
     setup: function (S) { var me = S.parties.me; me.trust = 72; me.ent = 30; S.infl = 40; }, mods: { 'act.rally': .7 } },
-  { id: 'snap', name: 'Предсрочни избори', icon: 'timer', level: 'Труден', start: 5, money: 150000, weeks: 8, lock: 8, line: 'Кабинетът падна снощи. До вота има осем седмици и никой не е готов, включително ти.',
-    has: ['Каса 150 000 €', 'Структури от ниво 1 в големите райони'], limit: 'Само 8 седмици, от които 4 са официална кампания. Няма време за структури навсякъде, затова избери най-важните райони.',
+  { id: 'snap', name: 'Предсрочни избори', icon: 'timer', level: 'Труден', start: 5, money: 150000, weeks: 6, lock: 6, line: 'Кабинетът падна снощи. До вота има шест седмици и никой не е готов, включително ти.',
+    has: ['Каса 150 000 €', 'Структури от ниво 1 в големите райони'], limit: 'Само 6 седмици, от които 4 са официална кампания. Няма време за структури навсякъде, затова избери най-важните райони.',
     goal: { text: 'Поне 16% от гласовете', test: function (S, m) { return el(m) && el(m).share >= 16; } }, setup: function (S) { allOrg(S, function (r) { return r.seats >= 10 ? 1 : 0; }); S.parties.me.ent = 60; } },
-  { id: 'edge', name: 'На ръба на прага', icon: 'activity', level: 'Експерт', start: 4, money: 35000, weeks: 12, line: 'Всяко проучване те поставя ту над, ту под 4%. Грешката му е по-голяма от преднината ти.',
+  { id: 'edge', name: 'На ръба на прага', icon: 'activity', level: 'Експерт', start: 4, money: 35000, weeks: 8, line: 'Всяко проучване те поставя ту над, ту под 4%. Грешката му е по-голяма от преднината ти.',
     has: ['Начален дял 4%', 'Структури от ниво 2 в три големи района'], limit: 'Имаш с една единица време по-малко на седмица, даренията са с 20% по-ниски, а доверието е 45.',
     goal: { text: 'Влез в парламента и участвай в правителство', test: function (S, m) { return el(m) && el(m).seats > 0 && inGov(m); } },
     setup: function (S) { S.parties.me.trust = 45; [23, 3, 16].forEach(function (r) { S.parties.me.org[r] = 2; }); }, mods: { ap: .8, 'income.donors': .8 } },
-  { id: 'split', name: 'След разцеплението', icon: 'swords', level: 'Труден', start: 5.5, money: 80000, weeks: 20, line: 'Половината ръководство напусна и взе печата и списъка с контактите. Останалите не си вярват.',
+  { id: 'split', name: 'След разцеплението', icon: 'swords', level: 'Труден', start: 5.5, money: 80000, weeks: 10, line: 'Половината ръководство напусна и взе печата и списъка с контактите. Останалите не си вярват.',
     has: ['Начален дял 5,5%', 'Структури от ниво 2 в половината райони'], limit: 'Единство 28. Ако не я сплотиш, партията се пропуква още, а при единство под 45 всяка седмица губиш доверие.',
     goal: { text: 'Поне 20% и единство 60 в изборния ден', test: function (S, m) { return el(m) && el(m).share >= 20 && el(m).unity >= 60; } },
     setup: function (S) { S.parties.me.unity = 28; S.parties.me.trust = 47; S.infl = 35; allOrg(S, function (r) { return r.id % 2 ? 2 : 0; }); }, week: function (S) { if (S.parties.me.unity < 45 && S.week > 1) G.fx.apply(S, { trust: -1, unity: -.8 }); } },
-  { id: 'clean', name: 'Чистата кампания', icon: 'feather', level: 'Експерт', start: 3, money: 90000, weeks: 20, line: 'Публичен залог: малък бюджет, нито един рисков ход. Журналистите следят всеки разход.',
-    has: ['Доверие 66', 'Даренията са с 15% по-високи'], limit: 'Целта пропада при действие от категория „Рискови“ или при разходи над 600 000 €.',
-    goal: { text: 'Поне 12%, доверие 70 и спазен залог', test: function (S, m) { return el(m) && el(m).share >= 12 && el(m).trust >= 70 && !el(m).dark && el(m).spent <= 600000; } },
+  { id: 'clean', name: 'Чистата кампания', icon: 'feather', level: 'Експерт', start: 3, money: 90000, weeks: 10, line: 'Публичен залог: малък бюджет, нито един рисков ход. Журналистите следят всеки разход.',
+    has: ['Доверие 66', 'Даренията са с 15% по-високи'], limit: 'Целта пропада при действие от категория „Рискови“ или при разходи над 350 000 €.',
+    goal: { text: 'Поне 12%, доверие 70 и спазен залог', test: function (S, m) { return el(m) && el(m).share >= 12 && el(m).trust >= 70 && !el(m).dark && el(m).spent <= 350000; } },
     setup: function (S) { S.parties.me.trust = 66; }, mods: { 'income.donors': 1.15 } },
   /* режим за час: малко действия, малко екрани, скрити ефекти. acts и screens важат само в кампанията */
   { id: 'lesson', name: 'Кампания за един час', icon: 'graduation-cap', level: 'Лесен', cls: true, start: 7.5, money: 30000, weeks: 5, lock: 5, line: 'Последните пет седмици. Партията вече е над прага, а щабът решава само най-важното.',
@@ -123,7 +123,7 @@ M.leader = function (S) { return S.m.meta && G.byId(M.LEADERS, S.m.meta.leader);
 
 /* Сценарии, в които реалистичният режим не важи */
 M.isGame = function (id) { var s = G.byId(M.SCENARIOS, id); return !!(s && (s.cls || s.gen)); };
-M.draft = function (seed) { var n = M.NAMES[seed % M.NAMES.length]; return { scenario: 'classic', difficulty: 'normal', weeks: 20, mode: 'mix', sim: 'game', heat: 'mild', seed: seed, name: n[0], short: n[1], slogan: n[2], icon: M.ICONS[seed % 8], color: M.COLORS[seed % M.COLORS.length][0], leaderName: M.LEADNAMES[seed % M.LEADNAMES.length], leader: M.LEADERS[seed % 5].id, template: 'center', issues: M.issues('center'), bonus: {}, home: 'nw' }; };
+M.draft = function (seed) { var n = M.NAMES[seed % M.NAMES.length]; return { scenario: 'classic', difficulty: 'normal', weeks: 10, mode: 'mix', sim: 'game', heat: 'mild', seed: seed, name: n[0], short: n[1], slogan: n[2], icon: M.ICONS[seed % 8], color: M.COLORS[seed % M.COLORS.length][0], leaderName: M.LEADNAMES[seed % M.LEADNAMES.length], leader: M.LEADERS[seed % 5].id, template: 'center', issues: M.issues('center'), bonus: {}, home: 'nw' }; };
 M.issues = function (tid) { var t = G.byId(M.TEMPLATES, tid) || M.TEMPLATES[0], o = {}; G.ISSUE_IDS.forEach(function (k, i) { o[k] = t.v[i]; }); return o; };
 /* Чернова за режима за час: всичко без семето е еднакво, затова целият клас започва от същото място */
 M.classDraft = function (kind, seed, size) { var d = M.draft(seed), tp = ['center', 'reform', 'local', 'social', 'market'][seed % 5]; d.scenario = kind; d.difficulty = 'easy'; d.weeks = 5; d.template = tp; d.issues = M.issues(tp); d.leader = 'organizer'; d.size = size || 'mid'; return d; };
@@ -169,7 +169,7 @@ function make(d) {
   d = G.clone(d); var sc = G.byId(M.SCENARIOS, d.scenario) || M.SCENARIOS[0], diff = G.byId(G.DIFFICULTIES, d.difficulty) || G.DIFFICULTIES[1], L = G.byId(M.LEADERS, d.leader) || M.LEADERS[0], left = Math.max(0, M.bonusLeft(d.bonus || {})), aff = {}, k;
   for (k in sc.bonus || {}) aff[k] = sc.bonus[k]; for (k in d.bonus || {}) aff[k] = (aff[k] || 0) + d.bonus[k];
   return G.Engine.newGame({ name: (d.name || '').trim() || 'Движение „Утре“', short: (d.short || '').trim() || 'МУ', icon: d.icon, color: d.color, slogan: (d.slogan || '').trim(), leaderName: (d.leaderName || '').trim() || 'Лидерът', pos: M.compass(d.issues), issues: d.issues, bonus: aff,
-    difficulty: diff.id, weeks: sc.lock || d.weeks || sc.weeks, mode: d.mode, sim: sc.cls || sc.gen ? 'game' : d.sim, heat: d.heat, scenario: sc.id, seed: (d.seed | 0) || 1, start: sc.gen ? (G.byId(M.SIZES, d.size) || M.SIZES[1]).start : sc.start + Math.max(0, M.BONUS.free - left) * M.BONUS.share, money: Math.round((sc.money + left * M.BONUS.cash + (L.money || 0)) * diff.money), leader: L.id, home: d.home, draft: d });
+    difficulty: diff.id, weeks: sc.lock || d.weeks || sc.weeks, pace: sc.cls || sc.gen ? 1 : 0, mode: d.mode, sim: sc.cls || sc.gen ? 'game' : d.sim, heat: d.heat, scenario: sc.id, seed: (d.seed | 0) || 1, start: sc.gen ? (G.byId(M.SIZES, d.size) || M.SIZES[1]).start : sc.start + Math.max(0, M.BONUS.free - left) * M.BONUS.share, money: Math.round((sc.money + left * M.BONUS.cash + (L.money || 0)) * diff.money), leader: L.id, home: d.home, draft: d });
 }
 function meta(S) { return G.m(S, 'meta', { el: [], gov: [], cats: {}, acts: {}, maxMoney: 0, minMoney: 0, draft: null, leader: '', cf: null, goal: null }); }
 G.on('newGame', function (S, opt) {
