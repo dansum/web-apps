@@ -106,6 +106,17 @@ def text_at(sha, path, files):
     return local_text(path)
 
 
+LATIN = str.maketrans('aeopcyxAEOPCXTHMBK', 'аеорсухАЕОРСХТНМВК')
+
+
+def cyr(t):
+    """Latin letters inside Bulgarian words, as in "Законa": the record has them in some acts."""
+    for _ in range(2):  # "eлeктронните": the second letter first
+        t = re.sub(r'(?<=[а-я])[aeopcyx](?![a-zA-Z])|(?<![a-zA-Z])[aeopcyxAEOPCXTHMBK](?=[а-я]{2})',
+                   lambda m: m[0].translate(LATIN), t)
+    return t
+
+
 def local_text(path):
     d = os.path.join(LEX, path)
     if not os.path.isdir(d):
@@ -119,6 +130,7 @@ def local_text(path):
     else:
         t = re.sub(r'(?m)^(Раздел [IVX]+) (.+) Чл\.\n(?=\d+[а-я]?\.\n)', r'\1\n\2\nЧл.\n', fs['full-text.md'])
         t = re.sub(r'(?m)^Чл\.\n(\d+[а-я]?)\.\n(?:(\(1\))\n)?', lambda m: f'Чл. {m[1]}. ' + (m[2] + ' ' if m[2] else ''), t)
+    t = cyr(t)
     return re.sub(r'((?:[Чч]л\.|[Чч]лен|,|\sи|-)\s*\d+[а-лн-я])([¹²³⁴-⁹⁰]+)',  # "чл. 143я³" is "чл. 143я3"
                   lambda m: m[1] + m[2].translate(str.maketrans('¹²³⁴⁵⁶⁷⁸⁹⁰', '1234567890')), t)
 
@@ -491,7 +503,7 @@ def issue_index(acts):
     for a in acts:
         m = re.match(r'^(zakon|kodeks)/(\d{4})/dv(\d+)-', a['path'])
         if m:
-            idx.setdefault(f'{int(m.group(3))}/{m.group(2)}', []).append(a)
+            idx.setdefault(f'{int(m.group(3))}/{m.group(2)}', []).append(dict(a, title=cyr(a['title'])))
             known.add(a['path'])
     for kind in ('zakon', 'kodeks'):
         base = os.path.join(LEX, kind)
@@ -504,7 +516,7 @@ def issue_index(acts):
                 rd = os.path.join(base, y, d, 'README.md')
                 title = ''
                 if os.path.exists(rd):
-                    title = open(rd, encoding='utf-8').readline().lstrip('# ').strip()
+                    title = cyr(open(rd, encoding='utf-8').readline().lstrip('# ').strip())
                 idx.setdefault(f'{int(m.group(1))}/{y}', []).append(
                     {'path': path, 'title': title, 'kind': kind, 'status': ''})
     return idx

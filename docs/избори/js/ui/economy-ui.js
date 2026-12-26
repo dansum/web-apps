@@ -38,6 +38,7 @@ var WHY = {
   pension: 'Парите стигат до магазина още същия месец, а разходът се повтаря всяка година.', teachers: 'По-добрите учители личат в икономиката чак когато учениците им започнат работа.', kinder: 'Когато има място в градината, повече родители се връщат на работа.',
   hospital: 'Строи се скъпо и бавно. По-здравите хора работят по-дълго.', taxpeace: 'Фирмите планират спокойно, но кредиторите се питат откъде ще дойдат парите в лоша година.', phone: 'По-малко часове пред гишето, повече за работа.',
   audit: 'По-чисти поръчки и по-евтин заем, защото рискът е по-малък.', homes: 'Наемите растат малко по-бавно, а строежът се плаща от бюджета.',
+  screen: 'Болестите се откриват рано и повече хора работят по-дълго.', longday: 'Родителите могат да приемат работа на смени и на пълен ден.', parttime: 'По-малко родители напускат работа съвсем.', firstjob: 'Повече млади хора започват работа тук, вместо да заминат.',
   grey: 'Част от скритите пари излизат на светло. По-малка част, отколкото обещават политиците.', staff: 'По-малко заплати в бюджета и по-малко харчене в първите години.', excise: 'Цигарите и хазартът поскъпват веднага, а приходите в бюджета растат.', capex: 'Бюджетът харчи по-малко, но без нови пътища икономиката расте по-бавно.', debt: 'Сметката не изчезва, а расте с лихвата.', profit: 'Парите идват бързо, но банките и енергийните фирми отлагат част от инвестициите си.'
 };
 function whyRows(S, id, h) {
@@ -102,7 +103,7 @@ function real(S) { var m = M.data(S); return { issues: Object.assign({}, S.parti
 function simOf(S) { var r = real(S), s = V.sim || {}; return { issues: Object.assign(r.issues, s.issues), pledges: s.pledges || r.pledges, covers: s.covers || r.covers }; }
 function simDiff(S) { var r = real(S), s = simOf(S), o = []; G.ISSUES.forEach(function (i) { if (s.issues[i.id] !== r.issues[i.id]) o.push({ k: 'pos', id: i.id, v: s.issues[i.id], t: i.name + ': ' + M.stanceText(i.id, s.issues[i.id]) }); });
   [['pledges', M.PLEDGES, 'Обещание'], ['covers', M.COVERS, 'Пари от']].forEach(function (z) { s[z[0]].forEach(function (id) { if (r[z[0]].indexOf(id) < 0) o.push({ k: 'pled', id: id, t: z[2] + ': ' + low(G.byId(z[1], id).name), add: 1, z: z[0] }); }); r[z[0]].forEach(function (id) { if (s[z[0]].indexOf(id) < 0) o.push({ k: 'pled', id: id, t: 'Отпада: ' + low(G.byId(z[1], id).name), drop: 1, z: z[0] }); }); }); return o; }
-function simPrice(S, ch) { var f = { trust: 0, unity: 0, ent: 0 }; function add(x) { for (var k in f) f[k] += x[k] || 0; } ch.forEach(function (c) { if (c.k === 'pos') add(M.stanceCost(S, c.id, c.v).fx); else if (c.drop) add(c.z === 'pledges' ? M.dropCost(S) : S.week > 3 ? { trust: -1 } : {}); }); for (var k in f) { f[k] = rd(f[k], 1); if (!f[k]) delete f[k]; } return f; }
+function simPrice(S, ch) { var f = { trust: 0, unity: 0, ent: 0 }; function add(x) { for (var k in f) f[k] += x[k] || 0; } ch.forEach(function (c) { if (c.k === 'pos') add(M.stanceCost(S, c.id, c.v).fx); else if (c.drop) add(c.z === 'pledges' ? M.dropCost(S) : !G.Engine.early(S) ? { trust: -1 } : {}); }); for (var k in f) { f[k] = rd(f[k], 1); if (!f[k]) delete f[k]; } return f; }
 function rough(d, i) { var s = i.d ? .2 : Math.abs(d) >= 10 ? 5 : 2; return (Math.round(Math.abs(d) / s) || 1) * s * (d < 0 ? -1 : 1); } /* закръглено грубо */
 function simStrip(S) {
   var o = simOf(S), now = X.path(S, 'me'), p = X.preview(S, o), g0 = X.grade(S, 'me'), g = X.grade(S, 'me', o), l = lv(S);
@@ -219,7 +220,7 @@ E.link = function () { return '<p class="ec-lnk small"><span class="muted">Еф�
 /* known: точно, за вече приетото */
 E.gov = function (S, over, known) { return (known ? effRow : effDim.bind(null, S))(known ? 'В п.п.:' : '', effOf(X.path(S, 'gov'), X.path(S, 'gov', over), ['infl', 'growth', 'debt', 'ext'])); };
 /* След избор в ситуация */
-E.spot = function (S, id) { var f = X.data(S).spotFx, v; if (!f || f.id !== id) return ''; v = f.v; return effRow('В п.п.:', [['infl', 'инфлация, първите 5 г.', v[1], v[3]], ['growth', 'растеж след 10 г.', v[0]], ['debt', 'държ. дълг след 10 г.', v[2]]]); };
+E.spot = function (S, id) { var f = X.data(S).spotFx, v; if (!f || f.id !== id) return ''; v = f.v; return effRow('В п.п.:', [['infl', 'инфлация, първите 5 г.', v[1], v[3]], ['growth', 'растеж след 10 г.', v[0]], ['debt', 'държавен дълг след 10 г.', v[2]]]); };
 E.card = function (S) { var a = X.path(S, 'me'), b = X.path(S, 'base'), n = X.grade(S, 'me'); return '<section class="card ec-hq"><h2>Икономика до ' + X.year(S, 10) + ' г.</h2><p class="small muted">Прогноза с твоята програма и разлика спрямо „Без промяна“</p><ul>' + MAIN.map(function (id) { var i = X.ind(id), v = X.at(a, id, 10), d = v - X.at(b, id, 10), t = tone(i, d); return '<li><span>' + U.icon(i.icon) + SH[id] + '</span><b class="num">' + val(i, v) + '</b><b class="num ' + cls(t) + '">' + (rd(d, i.d) ? sg(d, i.d) + ' п.п.' : 'същото') + '</b></li>'; }).join('') + '</ul>' + U.btn('Оценка ' + n + ' от 100', 'id="hqEco" data-eco', { icon: 'arrow-right' }) + '</section>'; };
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-eco]'); if (b) U.go('economy'); });
 })();

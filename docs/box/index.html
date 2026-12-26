@@ -82,7 +82,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
  <p class="lead">Три рунда по една минута. Удряй точно, пази се и печели с повече попадения.</p>
  <div class="ops" id="ops" role="group" aria-label="Избери съперник"></div>
  <div class="duo"><div class="seg" id="gnd" role="group" aria-label="Мъже или жени"></div><div class="seg" id="sty" role="group" aria-label="Стил"></div></div><div class="seg" id="wts" role="group" aria-label="Категория"></div>
- <div class="act"><button class="go" id="bgo">Започни мача</button><button id="btr">Турнири</button><button id="bmr">Още игри</button><button id="b2">Двама играчи</button><button class="q" id="bgr">Екип</button><button class="q" id="bct">Управление</button></div>
+ <div class="act"><button class="go" id="bgo">Започни мача</button><button id="bcr">Кариера</button><button id="btr">Турнири</button><button id="bmr">Още игри</button><button id="b2">Двама играчи</button><button class="q" id="bgr">Екип</button><button class="q" id="bct">Управление</button></div>
  <div id="pst">Включи джойпада и натисни бутон</div>
  <div id="sup"><a href="https://obr.education" target="_blank" rel="noopener"><img alt="Образование без раници" src="media/obr-logo-light.svg"></a><a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a><claude-share></claude-share><span data-ai-note></span></div>
 </main>
@@ -159,6 +159,17 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;p
 <section id="mathq" class="scr" hidden><div id="mqw"></div><div id="mqt" class="d"></div><div id="mqo"></div><div class="bar"><i id="mqf" style="background:var(--acc)"></i></div><p id="mqr" role="status"></p></section>
 <section id="cls" class="scr full" hidden><h2>Турнир за клас</h2><div id="cls1"><p style="margin:0;font-weight:700">Колко деца?</p><div class="seg" id="cnt" data-n=""></div><div id="cln"></div><p style="margin:0;color:var(--mut)">Имената остават само на този компютър.</p><div class="act"><button class="go" id="cln1">Направи схемата</button><button id="clr">Продължи турнира</button><button class="q" id="clk1">Назад</button></div></div><div id="cls2" hidden><p id="cst"></p><div class="act" style="margin-top:0"><button class="go" id="clg">Следващият мач</button><button id="cnw">Нов турнир</button><button class="q" id="clk2">Назад</button></div><div id="clb"></div></div></section>
 <section id="alb" class="scr full" hidden><h2>Карти за честна игра</h2><div class="fcs" id="abg"></div><div class="act"><button class="go" id="abk">Назад</button><button class="q" id="abk2">Към менюто</button></div></section>
+<style>
+#car{background:linear-gradient(90deg,#081a3ef7 0,#081a3ee8 46%,#081a3e00 72%)}#car>*{width:min(560px,100%)}#cat{font-size:clamp(32px,4.6vw,52px)}#cas{margin:4px 0 12px;color:var(--mut);font-weight:700}
+.sr{display:grid;grid-template-columns:9.2em 1fr 2.4em;gap:12px;align-items:center;margin-bottom:6px}.sr .sg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.sr .sg i{height:14px;background:#ffffff26;display:block;overflow:hidden}.sr u{display:block;height:100%;background:var(--acc)}
+.stps{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stps li{background:var(--pan);border-bottom:5px solid #ffffff30;padding:8px 8px 6px;font-size:14px;line-height:1.2;font-weight:700;color:var(--mut);overflow-wrap:break-word;hyphens:auto}.stps .dn{border-color:#8fd19a;color:#fff}.stps .nw{border-color:var(--acc);background:var(--sel);color:#fff}
+#cab p{margin:12px 0 0}#cab .big{font-size:26px;font-weight:700;line-height:1.2}#cab .txt{font-size:19px;line-height:1.4}#cab .nte{color:var(--mut)}#cab .gol{font-weight:700;color:#ffd08a}#cab .msg{background:#fff;color:#0a2a66;padding:10px 14px;font-weight:700;border-left:6px solid var(--acc)}#cab .flb,#cab .fld{font-weight:700;margin-top:12px;display:block}#cab .seg{margin-top:4px}
+#cab input{display:block;width:min(400px,100%);font:inherit;font-weight:400;margin-top:4px;padding:10px 12px;border:2px solid #fff;background:#fff;color:#0a2a66;min-height:46px}.stp{display:flex;gap:14px;align-items:center;margin-top:4px}.stp b{font-size:30px;min-width:1.6em;text-align:center}.stp button{width:52px;height:48px;background:var(--pan);border:2px solid #ffffff55;font-size:26px;font-weight:700}
+.opt{display:grid;gap:8px;margin-top:12px}.opt button{text-align:left;background:var(--pan);border:2px solid #ffffff22;padding:12px 16px;display:grid;gap:2px}.opt button:hover{background:var(--sel)}.opt b{font-size:20px;line-height:1.2}.opt span{color:var(--mut);line-height:1.35}.opt i{font-style:normal;font-weight:700;color:#ffd08a;font-size:15px}
+#cab details{margin-top:14px}#cab summary{cursor:pointer;font-weight:700;min-height:36px;padding:6px 0}#cab ul{margin:0;padding-left:20px;color:var(--mut);max-height:180px;overflow:auto}#cab details button{background:none;border:1px solid #ffffff66;padding:8px 14px;margin-top:10px;min-height:44px}
+@media(max-width:700px){#car{background:#081a3ed9;padding-top:70px}.sr{grid-template-columns:7.6em 1fr 2.2em}}
+</style>
+<section id="car" class="scr" hidden><h2 id="cat"></h2><p id="cas"></p><div id="cax"></div><div id="cab"></div><div class="act" id="caa"></div></section>
 <div id="dbx" hidden><pre id="dbt"></pre><button id="dbc">Копирай отчета</button></div>
 <div id="ber" role="alert" hidden><p>Нещо се обърка в играта. Копирай отчета и го изпрати, за да го оправим.</p><button id="erc">Копирай отчета</button><button id="erx">Затвори</button></div>
 <section id="card" class="scr" hidden><h2 id="ct"></h2><p id="cp" style="margin:0 0 10px;max-width:32em"></p><table id="cs"></table><div id="cf" class="fcs"></div><div class="act" id="ca"></div></section>
@@ -171,6 +182,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;p
 <script src="js/tour.js"></script>
 <script src="js/lines.js"></script>
 <script src="js/modes.js"></script>
+<script src="js/career.js"></script>
 <script src="js/game.js"></script>
 <script src="../ai-note.js" defer></script>
 <script src="../consent.js" defer></script>

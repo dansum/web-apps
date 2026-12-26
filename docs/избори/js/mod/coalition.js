@@ -75,7 +75,7 @@ K.util = function (S, D, p, o) {
   else if (D.pm === p) add('pm', 'Премиерът е наш', p === h ? 8 : 24);
   else if (p === h) add('pm', 'Премиерът е чужд', -14);
   else if (D.pm !== h) add('pm', 'Премиерът е от трета партия', -9);
-  else if (full && K.seats(S, p) > K.seats(S, h) * .85) add('pm', 'Почти равни сме, а премиерът е ваш', -8);
+  else if (full && K.seats(S, p) > K.seats(S, h) * .85) add('pm', 'Почти равни сме, а премиерът не е наш', -8);
   if (p !== h) add('base', full ? 'Властта струва гласове' : 'Ще ни обвиняват за чужд кабинет', full ? -K.PRICE : -K.PRICE * .7);
   if (D.agree) add('agree', 'Писмено споразумение', p === h ? -1 : 5);
   if (D.rot) add('rot', 'Ротация на премиера', D.rot === p ? 12 : p === h ? -6 : -2);
@@ -347,12 +347,12 @@ K.finish = function (S) {
   /* обещанията: по две теми, по които програмата тръгна към партньора */
   K.all(D).forEach(function (p) { if (p === D.holder) return; var own = P(S, D.holder).issues, mine = P(S, p).issues;
     G.ISSUE_IDS.filter(function (i) { return Math.abs(D.prog[i] - (own[i] || 0)) >= 1 && Math.sign(D.prog[i] - (own[i] || 0)) === Math.sign((mine[i] || 0) - (own[i] || 0)) && D.prog[i]; }).sort(function (a, b) { return Math.abs(mine[b]) - Math.abs(mine[a]); }).slice(0, 2).forEach(function (i, n) { if (g.promises.some(function (x) { return x.issue === i; })) return; var I = G.byId(G.ISSUES, i);
-      g.promises.push({ id: p + '_' + i, issue: i, dir: Math.sign(D.prog[i]), to: p, text: I.name + ': закон за „' + (D.prog[i] > 0 ? I.hi : I.lo) + '“', due: 5 + n * 4, done: false }); }); });
+      g.promises.push({ id: p + '_' + i, issue: i, dir: Math.sign(D.prog[i]), to: p, text: I.name + ': закон за ' + (D.prog[i] > 0 ? I.hi : I.lo), due: 5 + n * 4, done: false }); }); });
   G.fx.apply(S, pr.fx); if (inCab) G.fx.apply(S, { rel: cab.reduce(function (o, p) { if (p !== 'me') o[p] = 8; return o; }, {}), xp: 15 });
   C.stage = 'done'; G.Engine.log(S, 'landmark', inCab ? (g.role === 'pm' ? 'Кабинетът ти е избран. Започва управлението.' : 'Влизаш в кабинета на ' + K.nm(S, pm) + '.') : 'Има нов кабинет: ' + cab.map(function (p) { return P(S, p).short; }).join(' + ') + (isSup ? '. Подкрепяш го отвън.' : '. Ти си опозиция.'), inCab ? 'up' : '');
   G.Engine.setPhase(S, 'government');
 };
-K.toElections = function (S) { G.Engine.nextCampaign(S, { weeks: 10, why: 'Трите проучвателни мандата се провалиха. Служебен кабинет подготвя предсрочни избори.' }); };
+K.toElections = function (S) { G.Engine.nextCampaign(S, { weeks: G.Engine.EARLY, why: 'Трите проучвателни мандата се провалиха. Служебен кабинет подготвя предсрочни избори.' }); };
 
 /* ---- влизане във фазата ---- */
 G.on('phase', function (S, ph) { if (ph === 'coalition') { var o = S.m.government && S.m.government.again; K.init(S, { second: !!o }); } });

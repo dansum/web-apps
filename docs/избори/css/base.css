@@ -113,3 +113,13 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 3px sol
 .rng { font-size: 17px !important; line-height: 1.3; white-space: normal; }
 .knw ul { list-style: none; margin: 10px 0 0; padding: 0; } .knw li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .knw li > div { flex: 1; min-width: 0; } .knw li b { display: flex; align-items: center; gap: 8px; } .knw li small { display: block; } .knw .csts { display: inline-flex; vertical-align: middle; }
 .fxh .chip { max-width: 100%; } .fxh .chip > span:not(.ic) { white-space: normal; flex: 0 1 auto; } .fxh .chip > b { flex: 0 1 auto; }
+
+/* Повтарящи се действия */
+.autoc > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 28px; }
+.autoc > summary::-webkit-details-marker { display: none; } .autoc > summary h2 { margin: 0; } .autoc > summary::after { content: '▾'; margin-left: auto; color: var(--ink2); } .autoc[open] > summary::after { content: '▴'; } .autoc[open] > summary { margin-bottom: 8px; }
+.aul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 0 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.aul li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); } .aul li > div { display: grid; gap: 3px; } .aul select { max-width: 100%; }
+.sw { width: 52px; min-height: 44px; padding: 8px 0; margin: -8px 0; background: none; border: 0; cursor: pointer; flex: none; } .sw i { display: block; width: 48px; height: 28px; border-radius: 14px; background: var(--ink2); position: relative; transition: background .15s; } .sw i::after { content: ''; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; border-radius: 50%; background: var(--panel); transition: transform .15s; } .sw[aria-checked=true] i { background: var(--up); } .sw[aria-checked=true] i::after { transform: translateX(20px); }
+.auk { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 10px; } .auk span { flex: 1 1 220px; max-width: 280px; } .auk select { width: 170px; } .aul1 { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .sw i, .sw i::after { transition: none; } }
+.aul li > .aur { display: grid; gap: 6px; justify-items: end; } .aup { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; } .auw { padding: 12px; margin-bottom: 10px; background: var(--panel2); border-radius: 10px; }

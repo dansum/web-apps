@@ -1687,7 +1687,9 @@ window.KOREN = window.KOREN || {};
       }
       case "multi": {
         var exp = (ex.answer || []).slice().sort(function (a, b) { return a - b; });
-        expected = exp.map(function (i) { return ch[i]; }).join(" · ");
+        // не „ · “: в сметките се чете като умножение; „ • “ – ако изборите са цели изречения или имат „;“ в себе си
+        expected = exp.map(function (i) { return ch[i]; });
+        expected = expected.join(expected.some(function (c) { return /[.?!]\s*$|;/.test(String(c).replace(/&[a-z]+;|<[^>]*>/gi, "")); }) ? " • " : "; ");
         var got = (Array.isArray(ua) ? ua : (ua == null ? [] : [ua])).map(function (x) { return typeof x === "number" ? x : parseInt(x, 10); })
           .filter(function (x, i, a) { return !isNaN(x) && a.indexOf(x) === i; }).sort(function (a, b) { return a - b; });
         correct = got.length === exp.length && got.every(function (x, i) { return x === exp[i]; });
@@ -1734,6 +1736,8 @@ window.KOREN = window.KOREN || {};
           if (wordFromPrompt(parts.unit, ex.prompt)) parts.unit = null;
           else { invalid = true; noUnit = true; correct = false; break; }
         }
+        // „5√2“ при задача с единица: това е израз с корен, а не грешна единица → бележка, не опит.
+        if (parts.unit !== null && /[√∛]/.test(parts.unit)) { invalid = true; correct = false; break; }
         if (parts.unit !== null && !unitMatches(parts.unit, ex.unit)) {
           // Кратна единица от същото семейство: „0,6 кДж“ = 600 Дж.
           var fg = unitFactor(casedUnit(parts.unit) || canonUnit(parts.unit)), fe = unitFactor(casedUnit(ex.unit) || canonUnit(ex.unit));
