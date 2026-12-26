@@ -103,7 +103,7 @@ function pick(rid) {
 }
 
 /* ---- Течения ---- */
-function stance(id) { var c = P.concede(U.S, id), i; if (!c) return ''; i = G.byId(G.ISSUES, c.i); return 'По „' + i.name + '“ минаваш от ' + G.sign(U.S.parties.me.issues[c.i]) + ' на ' + (c.v ? G.sign(c.v) : '0') + ' (' + (id === 'prag' ? 'по-умерено' : i.hi) + '). Настроение +13, доверие −2, инерция −0,4.'; }
+function stance(id) { var c = P.concede(U.S, id), i; if (!c) return ''; i = G.byId(G.ISSUES, c.i); return 'По „' + i.name + '“ позицията ти се измества към ' + (id === 'prag' ? 'по-умерена' : '„' + i.hi + '“') + '. Настроение +13, доверие −2, инерция −0,4.'; }
 function facs(S) {
   var p = S.m.people, talk = G.Actions.get('pp_talk'), con = G.Actions.get('pp_congress'), tc = G.Actions.can(S, talk, 'ideal'), cc = G.Actions.can(S, con);
   return '<section class="card"><div class="pp-inf" role="img" aria-label="Тежест в партията">' + p.factions.map(function (f) { return '<span class="f-' + f.id + '" style="flex:' + f.infl + '"><b>' + G.byId(P.FACTIONS, f.id).name + '</b> ' + G.pct(f.infl, 0) + '</span>'; }).join('') + '</div><p class="small muted">Който има повече места в листите и повече постове, той тежи повече. Настроението всяка седмица се мени към целта си. Падне ли, пада и единството. Под 30 две седмици поред идва ултиматум.</p>' + U.btn('Свикай партиен конгрес', 'data-do="congress" id="pp-con" data-tip="' + (cc === true ? con.desc + ' 2 единици време, ' + G.eur(16000) + '. Всички +12.' : cc) + '"', { icon: 'landmark', disabled: cc !== true, why: cc }) + '</section>' +

@@ -21,7 +21,7 @@ P.STATS = [
   { id: 'deb', name: 'Дебат', icon: 'swords', about: 'Аргументи и атака в дебатите.', grows: 'дебати, срещи, медии' },
   { id: 'org', name: 'Организация', icon: 'network', about: 'По-евтини структури, по-силно обикаляне и извеждане на вота.', grows: 'структури, обикаляне, събрания' },
   { id: 'int', name: 'Почтеност', icon: 'shield-check', about: 'Доверието расте по-бързо, рискът от скандал по-бавно, а в дебата си по-спокоен човек.', grows: 'проверки, преговори, чиста седмица; рисковите ходове я свалят' },
-  { id: 'sta', name: 'Издръжливост', icon: 'battery-charging', about: 'Повече енергия всяка седмица и сили за дълъг дебат.', grows: 'обикаляне, почивка, спазен режим' }
+  { id: 'sta', name: 'Издръжливост', icon: 'battery-charging', about: 'Повече енергия всяка седмица и повече спокойствие в дебата.', grows: 'обикаляне, почивка, спазен режим' }
 ];
 P.BACKGROUNDS = [
   { id: 'mayor', name: 'Кмет на малък град', icon: 'landmark', plus: 'Организация +2, симпатии в малките градове', minus: 'Дебат −1', st: { org: 2, deb: -1 }, fx: { groups: { regions: 1.5 } } },
@@ -29,7 +29,7 @@ P.BACKGROUNDS = [
   { id: 'judge', name: 'Съдия', icon: 'gavel', plus: 'Почтеност +2, Дебат +1, доверие +3', minus: 'Харизма −1', st: { int: 2, deb: 1, cha: -1 }, fx: { trust: 3 } },
   { id: 'firm', name: 'Предприемач', icon: 'briefcase', plus: 'Организация +1, 25 000 € в касата', minus: 'Почтеност −1, учителите и лекарите не са убедени', st: { org: 1, int: -1 }, fx: { money: 25000, groups: { business: 1.2, public: -1 } } },
   { id: 'teach', name: 'Учител', icon: 'graduation-cap', plus: 'Харизма +1, Почтеност +1, учителите и семействата слушат', minus: 'Бизнесът се съмнява, 5000 € по-малко', st: { cha: 1, int: 1 }, fx: { money: -5000, groups: { public: 1.2, families: .8, business: -1 } } },
-  { id: 'sport', name: 'Спортист', icon: 'medal', plus: 'Издръжливост +2, Харизма +1', minus: 'Дебат −1, никакъв плюс към Почтеност', st: { sta: 2, cha: 1, deb: -1 }, fx: { groups: { youth: 1 } } }
+  { id: 'sport', name: 'Спортист', icon: 'medal', plus: 'Издръжливост +2, Харизма +1', minus: 'Дебат −1', st: { sta: 2, cha: 1, deb: -1 }, fx: { groups: { youth: 1 } } }
 ];
 P.setBackground = function (S, id) { var p = D(S), b = G.byId(P.BACKGROUNDS, id); if (!b || p.bg) return false; p.bg = id; for (var k in b.st) p.stats[k] = c(p.stats[k] + b.st[k], 1, 10); for (k in b.mood || {}) mood(S, k, b.mood[k]); G.fx.apply(S, b.fx, { src: 'people' }); E.log(S, b.icon, 'Биографията на лидера: ' + b.name.toLowerCase() + '.'); return true; };
 /* От HARD нагоре всяко следващо ниво иска двойно повече упражнения */
@@ -48,33 +48,33 @@ P.SKILLS = [
   { id: 'reply', b: 'trib', t: 1, cost: 25, icon: 'zap', name: 'Бърз отговор', mods: { 'debate.argument': 1.12, 'debate.calm': 1.08 } },
   { id: 'story', b: 'trib', t: 2, cost: 35, icon: 'book-open', name: 'Истории с лица', req: ['square'], mods: { 'act.meet': 1.2, 'group.lost': 1.08 }, rule: 'Всяка среща с група вдига и ентусиазма с 1.' },
   { id: 'mic', b: 'trib', t: 2, cost: 40, icon: 'mic', name: 'Открит микрофон', req: ['reply'], act: 'pp_town', rule: 'Ново действие „Открит микрофон“: доверие и гласове в един район, с риск някой да те хване неподготвен.' },
-  { id: 'tour', b: 'trib', t: 3, cost: 100, icon: 'bus', name: 'Голямата обиколка', any: ['story', 'mic'], act: 'pp_tour', rule: 'Ново действие „Голяма обиколка“: пет съседни района в една седмица.' },
-  { id: 'tribune', b: 'trib', t: 4, cost: 140, icon: 'flame', name: 'Народен трибун', req: ['tour'], need: ['cha', 6], ex: 'calmv', mods: { 'act.rally': 1.25, 'debate.attack': 1.15, 'risk.gain': 1.2 }, rule: 'Първият митинг за седмицата дава инерция +0,5. Цена: рискът от скандал расте с 20% по-бързо.' },
-  { id: 'calmv', b: 'trib', t: 4, cost: 140, icon: 'feather', name: 'Спокойният глас', req: ['tour'], need: ['deb', 6], ex: 'tribune', mods: { 'debate.calm': 1.25, 'trust.gain': 1.15, 'event.loss': .8, 'act.rally': .95 }, rule: 'Лошите новини удрят с 20% по-слабо. Цена: митингите са малко по-тихи.' },
+  { id: 'tour', b: 'trib', t: 3, cost: 70, icon: 'bus', name: 'Голямата обиколка', any: ['story', 'mic'], act: 'pp_tour', rule: 'Ново действие „Голяма обиколка“: пет съседни района в една седмица.' },
+  { id: 'tribune', b: 'trib', t: 4, cost: 95, icon: 'flame', name: 'Народен трибун', req: ['tour'], need: ['cha', 6], ex: 'calmv', mods: { 'act.rally': 1.25, 'debate.attack': 1.15, 'risk.gain': 1.2 }, rule: 'Първият митинг за седмицата дава инерция +0,5. Цена: рискът от скандал расте с 20% по-бързо.' },
+  { id: 'calmv', b: 'trib', t: 4, cost: 95, icon: 'feather', name: 'Спокойният глас', req: ['tour'], need: ['deb', 6], ex: 'tribune', mods: { 'debate.calm': 1.25, 'trust.gain': 1.15, 'event.loss': .8, 'act.rally': .95 }, rule: 'Лошите новини удрят с 20% по-слабо. Цена: митингите са малко по-тихи.' },
 
   { id: 'coord', b: 'orga', t: 1, cost: 25, icon: 'network', name: 'Мрежа от координатори', mods: { 'cost.org': .82 } },
   { id: 'school', b: 'orga', t: 1, cost: 25, icon: 'door-open', name: 'Школа за доброволци', mods: { 'act.doors': 1.2, 'debate.stamina': 1.06 } },
   { id: 'card', b: 'orga', t: 2, cost: 35, icon: 'user-plus', name: 'Членска карта', req: ['coord'], mods: { 'income.members': 1.35 }, act: 'pp_recruit', rule: 'Ново действие „Членска кампания“: пари и ентусиазъм според структурите.' },
   { id: 'cadre', b: 'orga', t: 2, cost: 40, icon: 'graduation-cap', name: 'Кадрова школа', req: ['school'], rule: 'Щабът трупа опит с половина по-бързо, а за работа в щаба кандидатстват двама души повече.' },
-  { id: 'lists', b: 'orga', t: 3, cost: 100, icon: 'list', name: 'Ранни списъци', any: ['card', 'cadre'], act: 'pp_early', mods: { 'act.gotv': 1.2 }, rule: 'Ново действие „Ранни списъци“: извеждаш вота и преди официалната кампания.' },
-  { id: 'machine', b: 'orga', t: 4, cost: 140, icon: 'cog', name: 'Изборна машина', req: ['lists'], need: ['org', 6], ex: 'grass', mods: { 'act.gotv': 1.2, 'cost.field': .85, 'energy.rest': .92 }, rule: 'Издръжката на структурите пада наполовина. Цена: лидерът почива по-зле.' },
-  { id: 'grass', b: 'orga', t: 4, cost: 140, icon: 'sprout', name: 'Движение отдолу', req: ['lists'], need: ['org', 6], ex: 'machine', mods: { 'income.donors': .85 }, rule: 'Всяка седмица районите със структура от ниво 2 нагоре печелят гласове сами. Цена: големите дарители се отдръпват (−15%).' },
+  { id: 'lists', b: 'orga', t: 3, cost: 70, icon: 'list', name: 'Ранни списъци', any: ['card', 'cadre'], act: 'pp_early', mods: { 'act.gotv': 1.2 }, rule: 'Ново действие „Ранни списъци“: извеждаш вота и преди официалната кампания.' },
+  { id: 'machine', b: 'orga', t: 4, cost: 95, icon: 'cog', name: 'Изборна машина', req: ['lists'], need: ['org', 6], ex: 'grass', mods: { 'act.gotv': 1.2, 'cost.field': .85, 'energy.rest': .92 }, rule: 'Издръжката на структурите пада наполовина. Цена: лидерът почива по-зле.' },
+  { id: 'grass', b: 'orga', t: 4, cost: 95, icon: 'sprout', name: 'Движение отдолу', req: ['lists'], need: ['org', 6], ex: 'machine', mods: { 'income.donors': .85 }, rule: 'Всяка седмица районите със структура от ниво 2 нагоре печелят гласове сами. Цена: големите дарители се отдръпват (−15%).' },
 
   { id: 'numbers', b: 'stra', t: 1, cost: 25, icon: 'chart-line', name: 'Четене на проучвания', mods: { 'poll.error': .8, 'cost.poll': .8 } },
   { id: 'penny', b: 'stra', t: 1, cost: 25, icon: 'piggy-bank', name: 'Всяко евро два пъти', mods: { 'cost.media': .88, 'act.fund': 1.08 } },
   { id: 'focus', b: 'stra', t: 2, cost: 40, icon: 'target', name: 'Точен прицел', req: ['numbers'], act: 'pp_focus', rule: 'Ново действие „Прицел“: за две седмици една група печели 40% повече, другите 8% по-малко.' },
   { id: 'agenda', b: 'stra', t: 2, cost: 40, icon: 'newspaper', name: 'Собствен дневен ред', req: ['penny'], act: 'pp_agenda', rule: 'Ново действие „Смени темата“: с влияние решаваш за какво говори страната.' },
-  { id: 'warroom', b: 'stra', t: 3, cost: 100, icon: 'siren', name: 'Щаб за бърза реакция', any: ['focus', 'agenda'], mods: { 'event.loss': .78, 'trust.loss': .85 }, rule: 'Кризите струват по-малко. При скандал с кандидат винаги имаш подготвен отговор.' },
-  { id: 'bigpic', b: 'stra', t: 4, cost: 190, icon: 'hourglass', name: 'Голямата картина', req: ['warroom'], ex: 'clash', mods: { ap: 1.2, 'infl.gain': .7 }, rule: 'Още 1 единица време всяка седмица. Цена: по-малко влияние, защото не ходиш по приеми.' },
-  { id: 'clash', b: 'stra', t: 4, cost: 130, icon: 'swords', name: 'Майстор на сблъсъка', req: ['warroom'], need: ['deb', 5], ex: 'bigpic', act: 'pp_contrast', mods: { 'debate.attack': 1.25 }, rule: 'Ново действие „Ясна разлика“: удряш съперник по делата му и прибираш част от хората му. Цена: отношенията се развалят.' },
+  { id: 'warroom', b: 'stra', t: 3, cost: 70, icon: 'siren', name: 'Щаб за бърза реакция', any: ['focus', 'agenda'], mods: { 'event.loss': .78, 'trust.loss': .85 }, rule: 'Кризите струват по-малко. При скандал с кандидат винаги имаш подготвен отговор.' },
+  { id: 'bigpic', b: 'stra', t: 4, cost: 120, icon: 'hourglass', name: 'Голямата картина', req: ['warroom'], ex: 'clash', mods: { ap: 1.2, 'infl.gain': .7 }, rule: 'Още 1 единица време всяка седмица. Цена: по-малко влияние, защото не ходиш по приеми.' },
+  { id: 'clash', b: 'stra', t: 4, cost: 95, icon: 'swords', name: 'Майстор на сблъсъка', req: ['warroom'], need: ['deb', 5], ex: 'bigpic', act: 'pp_contrast', mods: { 'debate.attack': 1.25 }, rule: 'Ново действие „Ясна разлика“: удряш съперник по делата му и прибираш част от хората му. Цена: отношенията се развалят.' },
 
   { id: 'phone', b: 'stat', t: 1, cost: 25, icon: 'phone', name: 'Дебел тефтер', mods: { 'infl.gain': 1.5 } },
   { id: 'clean', b: 'stat', t: 1, cost: 25, icon: 'file-text', name: 'Чисти сметки', mods: { 'risk.gain': .8, 'trust.gain': 1.08 }, act: 'pp_audit', rule: 'Ново действие „Отворени сметки“: сваля натрупания риск.' },
   { id: 'peace', b: 'stat', t: 2, cost: 35, icon: 'heart-handshake', name: 'Помирител', req: ['phone'], rule: 'Разговорите с теченията дават с половина повече, а отказаните искания болят наполовина.' },
   { id: 'expert', b: 'stat', t: 2, cost: 40, icon: 'lightbulb', name: 'Експертен съвет', req: ['clean'], act: 'pp_paper', rule: 'Ново действие „Експертен доклад“: превръща позиция по тема в гласове от хората, за които тя тежи.' },
-  { id: 'summit', b: 'stat', t: 3, cost: 100, icon: 'handshake', name: 'Лидерски срещи', any: ['peace', 'expert'], act: 'pp_summit', rule: 'Ново действие „Среща на четири очи“: подобрява отношенията със съперник.' },
-  { id: 'father', b: 'stat', t: 4, cost: 130, icon: 'users-round', name: 'Майстор на съгласието', req: ['summit'], ex: 'reformer', mods: { 'debate.attack': .85 }, rule: 'Теченията никога не се разцепват, а единството расте с 1 на седмица. Цена: атаките в дебата са по-меки.' },
-  { id: 'reformer', b: 'stat', t: 4, cost: 130, icon: 'scale', name: 'Реформа без пазарлък', req: ['summit'], need: ['int', 6], ex: 'father', mods: { 'trust.gain': 1.2, 'group.lost': 1.2, 'group.diaspora': 1.2 }, rule: 'Разочарованите и чужбина те чуват с 20% повече. Цена веднага: отношения −10 с всички, прагматиците губят 15 точки настроение.' }
+  { id: 'summit', b: 'stat', t: 3, cost: 70, icon: 'handshake', name: 'Лидерски срещи', any: ['peace', 'expert'], act: 'pp_summit', rule: 'Ново действие „Среща на четири очи“: подобрява отношенията със съперник.' },
+  { id: 'father', b: 'stat', t: 4, cost: 95, icon: 'users-round', name: 'Майстор на съгласието', req: ['summit'], ex: 'reformer', mods: { 'debate.attack': .85 }, rule: 'Теченията никога не се разцепват, а единството расте с 1 на седмица. Цена: атаките в дебата са по-меки.' },
+  { id: 'reformer', b: 'stat', t: 4, cost: 95, icon: 'scale', name: 'Реформа без пазарлък', req: ['summit'], need: ['int', 6], ex: 'father', mods: { 'trust.gain': 1.2, 'group.lost': 1.2, 'group.diaspora': 1.2 }, rule: 'Разочарованите и чужбина те чуват с 20% повече. Цена веднага: отношения −10 с всички, прагматиците губят 15 точки настроение.' }
 ];
 P.has = function (S, id) { var p = D(S); return !!(p && p.skills[id]); };
 P.canSkill = function (S, id) {

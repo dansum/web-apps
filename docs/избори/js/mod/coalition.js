@@ -75,7 +75,7 @@ K.util = function (S, D, p, o) {
   else if (D.pm === p) add('pm', 'Премиерът е наш', p === h ? 8 : 24);
   else if (p === h) add('pm', 'Премиерът е чужд', -14);
   else if (D.pm !== h) add('pm', 'Премиерът е от трета партия', -9);
-  else if (full && K.seats(S, p) > K.seats(S, h) * .85) add('pm', 'Почти равни сме, а премиерът е ваш', -8);
+  else if (full && K.seats(S, p) > K.seats(S, h) * .85) add('pm', 'Почти равни сме, а премиерът не е наш', -8);
   if (p !== h) add('base', full ? 'Властта струва гласове' : 'Ще ни обвиняват за чужд кабинет', full ? -K.PRICE : -K.PRICE * .7);
   if (D.agree) add('agree', 'Писмено споразумение', p === h ? -1 : 5);
   if (D.rot) add('rot', 'Ротация на премиера', D.rot === p ? 12 : p === h ? -6 : -2);

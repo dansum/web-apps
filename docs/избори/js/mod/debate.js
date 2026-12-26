@@ -8,6 +8,7 @@ D.OPP = 1; D.ROUNDS = 3; D.PER = 2; D.HAND = 4; D.PUSH = 1.6; D.VER = 2; /* кр
 
 /* Видове отговори. fam: content (твоята позиция), press (слабата позиция на другия), style (само тон). cost: спокойствие.
    Кое кое оборва зависи само от семейството: доводът оборва стила, натискът оборва довода, стилът оборва натиска. */
+D.EDGE = 1.27; D.WEAK = .81; /* предимство и слабост по основното правило */
 D.BEATS = { content: 'style', press: 'content', style: 'press' };
 D.TYPES = {
   fact:    { name: 'Факт', icon: 'bar-chart-3', fam: 'content', cost: 7, pow: 1, extra: 'Може да се повтори, без да омръзне бързо.' },
@@ -122,7 +123,7 @@ D.create = function (S, o) {
   ['argument', 'charm', 'attack', 'calm', 'stamina'].forEach(function (k) { st[k] = stat(S, k); });
   var d = { ver: D.VER, kind: o.kind || 'duel', opps: o.opps, aud: o.aud || audience(S, o.opps, o.kind), issues: (o.issues || topics(S)).slice(0, D.ROUNDS), asks: (o.asks || G.shuffle(S, ['num', 'human', 'spicy', 'account'])).slice(0, D.ROUNDS),
     r: 0, x: 0, n: 0, prep: prep, spar: spar, st: st, calm: Math.round(c(58 + (st.calm - 1) * 40 + spar * 14 - (S.energy < 35 ? 10 : 0), 30, 100)), oc: {}, mood: {}, path: [], deck: [], hand: [], disc: [],
-    my: [], opp: {}, log: [], intent: {}, said: {}, promises: [], hits: 0, target: o.opps[0], over: false, seq: 0, why: { rel: 0, pos: 0, ask: 0, repeat: 0, gaffe: 0, opp: 0 } };
+    my: [], opp: {}, log: [], intent: {}, said: {}, old: G.clone(m.old || {}), promises: [], hits: 0, target: o.opps[0], over: false, seq: 0, why: { rel: 0, pos: 0, ask: 0, repeat: 0, gaffe: 0, opp: 0 } };
   /* залата не е празен лист: който вече харесва опонента, започва от негова страна */
   d.aud.forEach(function (g) { var a = 0; d.opps.forEach(function (p) { a += (S.parties[p].aff[g] || 0) / d.opps.length; }); d.mood[g] = Math.round(c(((me.aff[g] || 0) - a) * .55 + (st.charm - 1) * 10 + G.gauss(S) * 6, -14, 14)); });
   d.path.push(G.clone(d.mood)); d.form = {}; d.opps.forEach(function (p) { d.form[p] = Math.round(100 * c(1 + G.gauss(S) * .24, .55, 1.6)) / 100; });
@@ -142,7 +143,7 @@ function turn(S, d) {
   d.target = d.opps[d.n % d.opps.length]; intents(S, d); d.hand = []; var opp = d.target, their = d.intent[opp].t, press = T[their].fam === 'press', last = d.my[d.my.length - 1];
   function deal(fam) {
     var a = d.deck.filter(function (k) { var x = T[k.t]; return (!fam || x.fam === fam) && (press || k.t !== 'counter') && (!k.issue || k.issue === d.issues[d.r]) && !(fam && k.t === 'talk') && !d.hand.some(function (h) { return h.t === k.t; }); });
-    if (a.length) d.hand.push(G.weighted(S, a, function (k) { return (k.t === last ? .35 : 1) * (k.issue ? 3 : 1) * (d.calm < 32 && k.t === 'calm' ? 4 : 1); }));
+    if (a.length) d.hand.push(G.weighted(S, a, function (k) { return (k.t === last ? .35 : 1) * (fam === 'content' && d.my.length % D.PER && k.t === last ? .01 : 1) * (k.issue ? 3 : 1) * (d.calm < 32 && k.t === 'calm' ? 4 : 1); }));
   }
   deal('content'); deal('press'); deal('style'); while (d.hand.length < D.HAND) { var n = d.hand.length; deal(); if (d.hand.length === n) break; }
   d.hand = G.shuffle(S, d.hand).map(function (k) { return { id: k.id, t: k.t, lvl: k.lvl, issue: k.issue }; });
@@ -157,7 +158,7 @@ D.fit = fit;
 function base(S, who, vs, t, g, issue) { var f = T[t].fam, p = 0; if (f === 'content') p = 2.8 * (fit(S, who, g, issue) - .1); if (f === 'press') p = 2.6 * (.68 - fit(S, vs, g, issue)); return { taste: (t === 'talk' ? 1 : 3.6) * D.TASTE[g][t], pos: p }; }
 function scale(v, m) { return v > 0 ? v * m : v * c(1.7 - .7 * m, .5, 1.5); }
 D.rel = function (a, b) { if (a === b) return 0; if (a === 'talk') return -1; if (b === 'talk') return 1; var x = T[a].fam, y = T[b].fam; return D.BEATS[x] === y ? 1 : D.BEATS[y] === x ? -1 : 0; };
-function relMul(t, r, other) { if (t === 'counter' && T[other].fam !== 'press') return r < 0 ? .35 : .5; return r > 0 ? 1.4 : r < 0 ? .7 : 1; }
+function relMul(t, r, other) { if (t === 'counter' && T[other].fam !== 'press') return r < 0 ? .35 : .5; return r > 0 ? D.EDGE : r < 0 ? D.WEAK : 1; }
 /* множители без отношението (камък-ножица-хартия). За играча. */
 function myMul(S, d, card) {
   var t = card.t, ask = D.ASKS[d.asks[d.r]], o = { k: T[t].pow * (card.lvl > 1 ? 1.25 : 1), ask: 1, repeat: 1 };
@@ -208,7 +209,7 @@ function mineAt(S, d, card, opp, theirs) {
 D.force = function (ai) { return ai <= .9 ? .72 + .41 * ai : 1.089 + .75 * (ai - .9); };
 function oppAt(S, d, pid, t, mine) {
   var ai = E.diff(S).ai, prev = d.opp[pid].slice(-4).filter(function (x) { return x === t; }).length, k = T[t].pow * D.OPP * D.force(ai) * d.form[pid] * (1 - .1 * prev) * (d.oc[pid] < 25 ? .72 : 1) * (D.ASKS[d.asks[d.r]].fav.indexOf(t) >= 0 ? 1.2 : 1), o = {};
-  if (mine) k *= D.rel(t, mine) > 0 ? 1.4 : D.rel(t, mine) < 0 ? .7 : 1;
+  if (mine) k *= D.rel(t, mine) > 0 ? D.EDGE : D.rel(t, mine) < 0 ? D.WEAK : 1;
   d.aud.forEach(function (g) { var b = base(S, pid, 'me', t, g, d.issues[d.r]); o[g] = scale(b.taste + b.pos, k); }); return o;
 }
 /* Очаквана промяна в настроението по групи, без късмета */
@@ -224,7 +225,7 @@ D.face = function (S, d, card) {
   if (p.rel > 0) o.tags.push({ t: 'Оборва казаното', k: 'up' }); if (p.rel < 0) o.tags.push({ t: 'Слаб отговор на казаното', k: 'down' });
   if (p.m.ask > 1) o.tags.push({ t: 'Отговаря на въпроса', k: 'up' }); if (p.m.repeat < .85) o.tags.push({ t: 'Вече го използва', k: 'down' });
   if (f === 'content' && p.pos < -.7) o.tags.push({ t: 'Залата не е съгласна с теб', k: 'down' }); if (f === 'press' && p.pos < -.7) o.tags.push({ t: 'Залата е съгласна с опонента', k: 'down' });
-  if (p.risk > .08) o.tags.push({ t: 'Риск да сгрешиш', k: 'down' }); if (card.t === 'calm' && d.calm < 60) o.tags.push({ t: 'Успокоява те', k: 'up' }); return o;
+  if (p.risk > .03) o.tags.push({ t: 'Риск да сгрешиш', k: 'down' }); if (card.t === 'calm' && d.calm < 60) o.tags.push({ t: 'Успокоява те', k: 'up' }); return o;
 };
 /* Съвет от щаба: с подготовка показва кой отговор да избегнеш, а на второ ниво и най-добрия в началото на всеки кръг */
 D.advice = function (S, d) { if (!d.prep || d.over) return {}; var a = d.hand.map(function (h) { return { id: h.id, v: D.value(S, d, { card: h.id, opp: d.target }) }; }).sort(function (x, y) { return x.v - y.v; }); return { bad: a[0].id, good: d.prep > 1 && d.x === 0 ? a[a.length - 1].id : 0 }; };
@@ -279,12 +280,12 @@ function fresh(S, d, arr) { var a = arr.filter(function (x) { return !d.said[key
 function key(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h.toString(36); }
 function line(S, d, who, t, is, vs, other) {
   var bank = [], my = sideOf(S.parties[who].issues[is]), his = sideOf(S.parties[vs].issues[is]), own = who !== 'me' && L.lead[who] && L.lead[who][t];
-  if (T[t].fam === 'content') bank = [L.say[is][my][t]]; else if (t === 'attack') bank = [L.hit[is][his]];
+  if (T[t].fam === 'content') bank = [L.say[is][my][t]]; else if (t === 'attack') bank = [L.hit[is][my === his ? 'mid' : his]]; /* не нападаш своята позиция */
   else if (t === 'trap') bank = L.trap[is][his] ? [L.trap[is][his]] : L.trapMid; else if (t === 'past') bank = who === 'me' ? [L.past[is]].concat(L.pastAny) : L.pastAny; else if (t === 'humor') bank = L.humor[is].concat(L.humorAny.slice(0, 1));
   else if (t === 'counter') bank = L.counter[other && T[other].fam === 'press' ? other : 'miss']; else bank = L[t];
   if (who === 'me' && t === 'past' && !d.said[key(L.past[is])]) bank = [L.past[is]];
   if (own) { var free = own.filter(function (x) { return !d.said[key(x)]; }); if (free.length && G.chance(S, .7)) bank = free; }
-  var un = bank.filter(function (x) { return !d.said[key(x)]; });
+  var un = bank.filter(function (x) { return !d.said[key(x)]; }), nw = un.filter(function (x) { return !(d.old || {})[key(x)]; }); if (nw.length) un = nw; /* първо репликите, които не са звучали в предишния дебат */
   if (!un.length && T[t].fam === 'content') { /* доводът вече е казан: друг ъгъл към същата позиция */ var alt = ['fact', 'story', 'promise'].map(function (q) { return L.say[is].mid[q]; }).concat(L.talk); bank = [t === 'fact' ? 'Доводът е ясен. Чакам ясен отговор на него.' : t === 'story' ? 'Хората ми разказват различни истории, но всички питат едно и също: ще се промени ли нещо?' : 'Подписвам се под това обещание, с дата и срок. После ми търсете сметка.'].concat(alt.slice(0, 0)); }
   if (!un.length && t === 'attack') bank = ['Минават две минути, а вие още не отговаряте.', 'Чух много думи. Търся сред тях отговор.'];
   return fresh(S, d, bank);
@@ -320,7 +321,7 @@ D.finish = function (S, d) {
   res.tip = tip(S, d, res); d.res = res;
   G.fx.apply(S, fx, { src: 'debate' });
   var m = store(S); m.seen = true; d.promises.forEach(function (p) { if (p.text) m.promises.push({ issue: p.issue, text: p.text, w: p.w, c: S.cycle }); }); if (m.promises.length > 30) m.promises = m.promises.slice(-30);
-  m.hist.push({ c: S.cycle, w: S.week, kind: d.kind, opps: d.opps, win: res.win, score: res.score, won: won, lost: lost, clip: res.clip ? { bad: !!res.clip.bad, text: res.clip.e.line } : null });
+  m.old = G.clone(d.said); m.hist.push({ c: S.cycle, w: S.week, kind: d.kind, opps: d.opps, win: res.win, score: res.score, won: won, lost: lost, clip: res.clip ? { bad: !!res.clip.bad, text: res.clip.e.line } : null });
   E.log(S, 'mic', D.KINDS[d.kind].name + ': ' + ({ win: 'партията печели дебата', loss: 'партията губи дебата', draw: 'без ясен победител' })[res.win] + '. Спечелени групи: ' + won + ' от 4.', res.win === 'win' ? 'up' : res.win === 'loss' ? 'down' : '');
   G.emit('debateEnd', S, { d: d, res: res }); return res;
 };

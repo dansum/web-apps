@@ -364,7 +364,9 @@ M.itvOptions = function (S, it) {
   if (it.q === 'hole') { var cut = M.cutOption(S); if (cut) add('cut', 'minus', 'Отстъпи пред камерите', cut.text, 1.2, { trust: 1, ent: -4, unity: -3 }, {}); }
   return o;
 };
-M.cutOption = function (S) { var best = null; COST_KEYS.forEach(function (i) { var st = S.parties.me.issues[i], to = st > 0 ? Math.ceil(st) - 1 : st < 0 ? Math.floor(st) + 1 : 0, d = cost(i, st) - cost(i, to); if (st && d > 0 && (!best || d > best.d)) best = { i: i, to: to, d: d }; }); return best && { i: best.i, to: best.to, text: 'Сваляш обещанията по „' + ix(best.i).name + '“ с една степен. Разходите по програмата намаляват ' + G.s(M.holeText(best.d)) + '.' }; };
+M.cutOption = function (S) { var best = null; COST_KEYS.forEach(function (i) { var st = S.parties.me.issues[i], to = st > 0 ? Math.ceil(st) - 1 : st < 0 ? Math.floor(st) + 1 : 0, d = cost(i, st) - cost(i, to); if (st && d > 0 && (!best || d > best.d)) best = { i: i, to: to, d: d }; }); return best && { i: best.i, to: best.to, text: 'Сваляш обещанията по „' + ix(best.i).name + '“ с една степен. Разходите по програмата намаляват ' + G.s(M.holeText(best.d)) + '. Губиш хората, които искат тези разходи.' + cutPledge(S, best) }; };
+/* Обещания, които остават без опора след отстъпката */
+function cutPledge(S, b) { var C = { parties: { me: { issues: Object.assign({}, S.parties.me.issues) } } }; C.parties.me.issues[b.i] = b.to; var l = M.data(S).pledges.filter(function (p) { return M.pledgeFits(S, p.id) && !M.pledgeFits(C, p.id); }).map(function (p) { return '„' + M.pledge(p.id).name + '“'; }); return l.length ? ' Отслабва и ' + (l.length > 1 ? 'обещанията ' : 'обещанието ') + l.join(', ') + '.' : ''; }
 /* Истинският отзвук ползва истинските нагласи, затова може да изненада */
 M.itvAnswer = function (S, it, id) {
   var m = M.data(S), o = G.byId(M.itvOptions(S, it), id), sh = G.byId(M.SHOWS, it.show), ok = G.chance(S, o.p), fx = G.clone(ok ? o.good : o.bad), k = sh.k * G.Actions.form(S) * (it.k || 1), topic = it.q === 'issue' || it.q === 'vague' ? it.arg : it.issue, lead = m.line ? m.line.issue : it.issue;
