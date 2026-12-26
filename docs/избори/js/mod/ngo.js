@@ -22,18 +22,18 @@ function relOf(d, k) { var o = {}; for (var p in d) o[p] = Math.round(d[p] * k);
 /* ================= КАМПАНИЯ ================= */
 N.cost = function (S, l) {
   var a = N.lv(l), b = N.lv(N.camp(S).lvl), d = Math.abs(l - N.camp(S).lvl), fx = { groups: diff(a, b, 'g'), rel: relOf(diff(a, b, 'pv'), 22) };
-  if (S.week > 3) { fx.trust = -r1(1.5 * d * (1 + .5 * N.camp(S).turns)); fx.unity = -d; } return fx;
+  if (!G.Engine.early(S)) { fx.trust = -r1(1.5 * d * (1 + .5 * N.camp(S).turns)); fx.unity = -d; } return fx;
 };
 N.set = function (S, l) {
-  var c = N.camp(S); if (l === c.lvl || S.phase !== 'campaign') return null; var fx = N.cost(S, l), hold = S.week <= 3 ? G.Model.national(S) : 0; G.fx.apply(S, fx); if (hold) G.Model.hold(S, 'me', hold); if (S.week > 3) c.turns++; c.lvl = l; S.stats.decisions++;
+  var c = N.camp(S); if (l === c.lvl || S.phase !== 'campaign') return null; var fx = N.cost(S, l), hold = G.Engine.early(S) ? G.Model.national(S) : 0; G.fx.apply(S, fx); if (hold) G.Model.hold(S, 'me', hold); if (!G.Engine.early(S)) c.turns++; c.lvl = l; S.stats.decisions++;
   E.log(S, N.lv(l).icon, 'Политика към НПО: ' + N.lv(l).name.toLowerCase() + '.'); return fx;
 };
 G.on('newCampaign', function (S) { var c = N.camp(S); c.work = 0; c.turns = 0; });
 G.Actions.define({ id: 'ngowork', name: 'Общ проект с НПО', cat: 'field', icon: 'heart-handshake', target: 'none', perWeek: 1, desc: 'Доброволците ти и местна организация вършат полезна работа: ремонт на площадка, уроци, помощ за самотни хора. Учиш се от опита им, а готовите проекти помагат, ако после управляваш.',
   cost: { ap: 1, energy: 5, money: 2500 }, show: function (S) { return S.phase === 'campaign'; }, can: function (S) { return N.camp(S).lvl < 0 ? 'Обещаваш по-строг контрол над НПО. Първо смени позицията си в „Програма“.' : N.camp(S).work >= 6 ? 'Имаш достатъчно общи проекти за тази кампания.' : true; },
-  info: function (S) { return 'Проекти досега: ' + N.camp(S).work + ' от 6.'; },
-  run: function (S) { var c = N.camp(S), k = c.lvl === 2 ? 1.25 : 1; c.work++; G.Learn.add(S, 'soc', 1); G.Learn.add(S, 'state', 1);
-    return { text: G.pick(S, ['Боядисахте детска площадка заедно с местно сдружение.', 'Учители доброволци и хора от партията водиха уроци след училище.', 'Фондация за възрастни хора те научи как се организира топъл обяд за цял квартал.', 'Туристическо дружество и твоите доброволци изчистиха пътека и поставиха нови табели.', 'Обиколихте с местна организация хора, които не могат да слизат по стълбите.', 'Библиотека, сдружение и твоите хора събраха книги за три села.']), fx: { groups: { youth: r1(1.4 * k), 'public': r1(1.3 * k), diaspora: r1(.6 * k), lost: -r1(.8 * k), seniors: -.3 }, trust: 1, xp: 4, rel: { narod: -3, hora: -2 } }, tone: 'up' }; } });
+  info: function (S) { return 'Проекти досега: ' + N.camp(S).work + ' от 6. Всеки следващ прави по-слабо впечатление.'; },
+  run: function (S) { var c = N.camp(S), k = (c.lvl === 2 ? 1.15 : 1) * [1, .7, .5, .35, .25, .2][Math.min(5, c.work)], first = c.work < 3; c.work++; G.Learn.add(S, 'soc', 1); G.Learn.add(S, 'state', 1);
+    return { text: G.pick(S, ['Боядисахте детска площадка заедно с местно сдружение.', 'Учители доброволци и хора от партията водиха уроци след училище.', 'Фондация за възрастни хора те научи как се организира топъл обяд за цял квартал.', 'Туристическо дружество и твоите доброволци изчистиха пътека и поставиха нови табели.', 'Обиколихте с местна организация хора, които не могат да слизат по стълбите.', 'Библиотека, сдружение и твоите хора събраха книги за три села.']), fx: { groups: { youth: r1(1.4 * k), 'public': r1(1.3 * k), diaspora: r1(.6 * k), lost: -r1(.8 * k), seniors: -r1(.4 * k) }, trust: first ? .7 : 0, xp: 4, rel: { narod: -3, hora: -2 } }, tone: 'up' }; } });
 
 /* ================= УПРАВЛЕНИЕ ================= */
 /* Каква политика води чужд премиер */
@@ -48,14 +48,25 @@ N.can = function (S, l) {
 };
 N.setGov = function (S, l) {
   var ok = N.can(S, l), V = Q.V(S); if (ok !== true) return { error: ok }; var was = N.camp(S).lvl, n = N.gov(S), fx = {}, text; V.ap--; if (S.gov.role !== 'pm') S.infl -= 5; apply(S, l); n.c = S.cycle; S.stats.decisions++;
-  if (was && l === was && !n.kept) { fx.trust = 2; n.kept = 1; text = 'Обещаното в програмата вече е политика на кабинета.'; } else if (was && l * was < 0) { fx.trust = -3; text = 'Това е обратното на програмата ти и хората го забелязаха.'; } else text = 'Министерствата получиха новите правила. Ефектът ще се усети постепенно, за около година и половина.';
+  if (was && l === was && n.pc !== S.cycle) { fx.trust = 2; n.pc = S.cycle; text = 'Обещаното в програмата вече е политика на кабинета.'; } else if (was && l * was < 0) { fx.trust = -3; n.pc = S.cycle; text = 'Това е обратното на програмата ти и хората го забелязаха.'; } else text = 'Министерствата получиха новите правила. Около половината от ефекта личи след две години.';
   G.fx.apply(S, fx); Q.log(S, N.lv(l).icon, 'Политика към НПО: ' + N.lv(l).name.toLowerCase() + '. ' + text, l * was < 0 ? 'down' : ''); return { text: text, fx: fx };
 };
 /* Всяко тримесечие ефектът се приближава към крайния. Общите проекти от кампанията ускоряват началото */
 N.quarter = function (S) {
-  var n = N.gov(S), a = N.lv(n.l), sp = Q.inCab(S) ? .17 + .015 * N.camp(S).work : .17, k; function go(o, t) { for (k in t) if (o[k] === undefined) o[k] = 0; for (k in o) o[k] = r2(o[k] + ((t[k] || 0) - o[k]) * sp); }
+  var n = N.gov(S), a = N.lv(n.l), sp = Q.inCab(S) ? .3 + .02 * N.camp(S).work : .3, k; function go(o, t) { for (k in t) if (o[k] === undefined) o[k] = 0; for (k in o) o[k] = r2(o[k] + ((t[k] || 0) - o[k]) * sp); }
   go(n.eff, a.ind); go(n.mood, a.mood); N.sat(S, a.pv, 2);
+  /* колко вече личи в показателите: те самите се движат бавно (виж economy в government.js) */
+  n.now = n.now || {}; for (k in n.eff) n.now[k] = r2((n.now[k] || 0) + (n.eff[k] - (n.now[k] || 0)) * .16);
+  promise(S, n);
 };
+/* Обещаното в програмата има срок: края на втората година */
+N.DUE = 8;
+N.owes = function (S) { var c = N.camp(S).lvl, n = N.gov(S); return c && Q.inCab(S) && n.pc !== S.cycle && c * n.l <= 0 ? c : c === 2 && n.l === 1 && Q.inCab(S) && n.pc !== S.cycle ? c : 0; };
+N.loss = function (S) { var c = N.camp(S).lvl, k = c === 2 && N.gov(S).l === 1 ? 1 : 3; return S.gov.role === 'pm' ? k : 1; };
+function promise(S, n) {
+  if (Q.V(S).q < N.DUE || !N.owes(S)) return; var d = N.loss(S); n.pc = S.cycle; G.fx.apply(S, { trust: -d });
+  Q.log(S, 'flag', 'Не изпълни обещаната политика към НПО: ' + N.lv(N.camp(S).lvl).name.toLowerCase() + '. Доверие −' + d + '.', 'down');
+}
 N.off = function (S, k) { var n = S.m.state && S.m.state.ngo; return n ? n.eff[k] || 0 : 0; };
 N.mood = function (S, g) { var n = S.m.state && S.m.state.ngo; return n ? n.mood[g] || 0 : 0; };
 /* Как партиите гласуват: и заради самия закон, и заради политиката на кабинета */
@@ -156,5 +167,5 @@ ngo('ngo_foreign', { hot: true, icon: 'globe', issue: 'europe', head: 'Даре�
     ['Еднакви отчети за всички, без думата „агент“', 'f+1.2 b-.6 d+1 l+.6 y+.4 p+.4 r-.4 e-3 rel:narod-3', 'Предлагаш един формуляр за организации, медии и партии. Привържениците на регистъра го намират за твърде мек, а някои организации се оплакват от още документи.']
   ], fact: 'На 2 декември 2026 г. Народното събрание обсъди законопроект за регистрация на чуждестранните агенти, но времето на заседанието изтече, преди да се гласува.', src: src('БТА, 2.12.2026 г.', 'https://www.bta.bg/bg/news/bulgaria/1259351-parlamentat-zapochna-obsazhdaneto-no-plenarnoto-vreme-ne-stigna-da-glasuva-zako') });
 
-G.bot = (G.bot || []).concat(function (S, skill) { if (S.phase !== 'campaign' || S.queue.length || !skill || S.week !== 6) return; var a = G.Actions.get('ngowork'); if (G.Actions.can(S, a) === true) G.Actions.run(S, 'ngowork'); });
+G.bot = (G.bot || []).concat(function (S, skill) { if (S.phase !== 'campaign' || S.queue.length || !skill || S.week !== G.Engine.till(S, 6)) return; var a = G.Actions.get('ngowork'); if (G.Actions.can(S, a) === true) G.Actions.run(S, 'ngowork'); });
 })();
