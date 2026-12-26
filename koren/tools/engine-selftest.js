@@ -217,6 +217,7 @@ var uEx = { type: "number", prompt: "P", answer: 35, unit: "см", hints: ["a", 
 ["35 м", "35 мм", "35 км", "35 кг", "35 ябълки", "35 кв. см", "35 м²", "35 см²", "35 см 35", "35 m"].forEach(function (a) {
   var r = E.checkAnswer(uEx, a); ok(!r.correct && r.wrongUnit, "Н-С1: „" + a + "“ е грешно с wrongUnit");
 });
+var rRoot = E.checkAnswer(uEx, "5√2"); ok(rRoot.invalid && !rRoot.wrongUnit, "5√2 при задача с единица: бележка, не грешна единица");
 var r36 = E.checkAnswer(uEx, "36 см"); ok(!r36.correct && !r36.wrongUnit, "С2: грешно число с вярна единица → без wrongUnit");
 var r36b = E.checkAnswer(uEx, "36 кг"); ok(!r36b.correct && r36b.wrongUnit, "грешно число и грешна единица → wrongUnit");
 ok(!E.checkAnswer(uEx, "см").correct, "С2: само единица е грешно");

@@ -538,8 +538,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .choice input { width: 22px; height: 22px; accent-color: var(--btn); flex-shrink: 0; margin: 0; }
 .choice:has(input:checked) { border-color: var(--navy); background: var(--navy-soft); }
 .choice:has(input:focus-visible) { box-shadow: var(--focus); }
-.choice.correct { border-color: var(--btn); background: var(--green-soft); }
-.choice.wrong { border-color: var(--red); background: var(--red-soft); }
+.choice.correct, .choice.correct:has(input:checked) { border-color: var(--btn); background: var(--green-soft); }
+.choice.wrong, .choice.wrong:has(input:checked) { border-color: var(--red); background: var(--red-soft); }
 .choice .letter { font-weight: 700; color: var(--text-2); width: 1.4em; flex-shrink: 0; }
 .answer-input { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .answer-input input {
@@ -623,6 +623,8 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
   .unit-row > .btn, .course-card .btn { width: 100%; }
   .answer-input { flex-wrap: nowrap; }
   .answer-input input { width: auto; flex: 1 1 120px; }
+  .answer-input:has(.unit) { flex-wrap: wrap; }
+  .answer-input:has(.unit) input { min-width: 120px; }
   .subject-tabs a, .subject-tabs button { font-size: .85rem; padding: 4px 10px; min-height: 36px; }
   .card-grid { gap: 10px; }
   /* 17 предмета: по-ниски карти на телефон */

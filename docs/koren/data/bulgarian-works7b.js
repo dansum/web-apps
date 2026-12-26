@@ -28,7 +28,7 @@
     SKILLS.push({
       id: "bulgarian.g7." + slug, subject: S, unitId: UNIT, grade: GRADE, order: FIRST_ORDER + SKILLS.length,
       title: title, summary: summary, prereqs: prereqs,
-      source: { doc: "каталог по памет", page: null, note: "клас по памет — за проверка; творбата се среща като изучена в НВО 7. клас от 2025 или 2026 г., но не е сверена с учебната програма на МОН" },
+      source: { doc: "каталог по памет", page: null, note: "клас по памет – за проверка; творбата се среща като изучена в НВО 7. клас от 2025 или 2026 г., но не е сверена с учебната програма на МОН" },
       lesson: lesson, exercises: exercises
     });
   }
