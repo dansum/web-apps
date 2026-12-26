@@ -43,7 +43,7 @@ E.newGame = function (opt) {
 };
 /* Кратката кампания има по-малко седмици, затова всяка от тях тежи повече: S.pace умножава спечеленото от играча. 20 седмици = 1. Записи от версии преди 1.17 нямат pace и вървят по старому. */
 E.WEEKS = 10; E.EARLY = 6;
-E.paceOf = function (w) { return w >= 20 ? 1 : Math.round(100 * G.clamp(Math.pow(20 / w, .51), 1, 1.5)) / 100; };
+E.paceOf = function (w) { return w >= 20 ? 1 : Math.round(100 * G.clamp(Math.pow(20 / w, .52), 1, 1.5)) / 100; };
 E.diff = function (S) { var d = G.byId(G.DIFFICULTIES, S.difficulty); return S.pace > 1 && S.phase === 'campaign' ? Object.assign({}, d, { gain: d.gain * S.pace }) : d; };
 /* Срок, мислен за 20 седмици, пренесен към дължината на тази кампания */
 E.till = function (S, n) { return S.pace > 1 ? Math.max(2, Math.round(n * S.weeks / 20)) : n; };

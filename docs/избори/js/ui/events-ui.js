@@ -20,6 +20,7 @@ function optHtml(S, it, o, i, lock) {
   if (v.p !== null) tags.push('<span class="ev-tag warn">' + U.icon('dices') + (n > 1 ? G.pct(v.p * 100, 0) + ' шанс за успех' : G.Learn.odds(S, v.p, ar)) + '</span>');
   if (v.fit) tags.push('<span class="ev-tag ' + (v.fit > 0 ? 'up' : 'down') + '">' + U.icon(v.fit > 0 ? 'check' : 'triangle-alert') + (v.fit > 0 ? 'В духа на програмата ти' : 'Противоречи на програмата ти') + '</span>');
   if (v.next) tags.push('<span class="ev-tag">' + U.icon('git-branch') + 'Ще има продължение</span>');
+  var eb = o.econ && Math.round((o.econ.b || 0) * 1280); if (eb && !hid) tags.push('<span class="ev-tag ' + (eb < 0 ? 'warn' : 'up') + '">' + U.icon('calculator') + 'Сметка на програмата: ' + G.sign(eb) + ' млн. € на година</span>');
   if (v.prom) tags.push('<span class="ev-tag">' + U.icon('clock') + 'Обещание със срок</span>');
   return '<button type="button" class="ev-opt" data-opt="' + i + '"' + (ok ? '' : ' aria-disabled="true"') + '><span class="ev-key" aria-hidden="true">' + (ok ? i + 1 : U.icon('lock')) + '</span><span class="ev-in">' +
     '<strong>' + G.esc(X.text(S, o.label, it.c)) + '</strong>' +

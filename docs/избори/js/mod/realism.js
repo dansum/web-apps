@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 var X = G.Realism = {}, Q = G.Government, K = G.Coalition, E = G.Engine, R = G.RULES, A = G.Actions.define, clamp = G.clamp, sg = Math.sign;
-var r1 = function (v) { return Math.round(v * 10) / 10; }, num = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0'); };
+var r1 = function (v) { return Math.round(v * 10) / 10; }, num = G.num;
 X.num = num;
 X.SIMS = [{ id: 'game', name: 'Игрово', line: 'Кампания и управление без излишни документи. Подходящо за първа игра.' },
   { id: 'real', name: 'Реалистично', line: 'Добавя подписка за регистрация, проверка на дарителите, две четения на законите, Конституционен съд, референдуми и население.' }];
@@ -19,7 +19,7 @@ X.ok = function (S, e) { return X.hot(S) || !(e.hot || ((G.Topics || {}).HOT || 
 X.SIGN = 2500; X.DEPOSIT = 1278;
 function D(S) { var d = S.m.cal; if (!d || d.c !== S.cycle) { var o = 0; for (var k in S.parties.me.org) o += S.parties.me.org[k]; d = S.m.cal = { c: S.cycle, sig: Math.min(900, o * 45), reg: 0, bad: r1(G.fate(S, 'sig' + S.cycle) * 14 + 8), dirty: 0, watch: 0, audit: 0 }; } return d; }
 X.cal = D;
-X.regDue = function (S) { return Math.max(4, S.weeks - 6); };
+X.regDue = function (S) { return Math.max(3, S.weeks - 6); };
 var only = function (S) { return X.on(S); };
 A({ id: 'sign', name: 'Подписка за регистрация', cat: 'party', icon: 'scroll-text', target: 'none', perWeek: 1, show: function (S) { return only(S) && !D(S).reg; }, desc: 'Доброволците ти събират подписи на масички по улиците. За регистрация трябват подписите на поне 2500 избиратели. Част от подписите отпадат при проверка, затова събери и запас.',
   cost: { ap: 1, energy: 6, money: 1200 }, info: function (S) { return 'Събрани досега: ' + num(D(S).sig) + '.'; },
@@ -51,7 +51,7 @@ G.on('weekStart', function (S) {
   if (!d.reg && S.week > X.regDue(S)) { var fx = X.rescue(S); d.reg = S.week; d.late = 1; G.fx.apply(S, fx); E.log(S, 'triangle-alert', 'Изпусна срока за регистрация. Влизаш в изборите с регистрацията на малка партия, която поиска ' + G.eur(-fx.money) + ' и места в листите.', 'down'); }
   if (S.week === X.audit1(S) || S.week === S.weeks - 2) audit(S, d);
 }, 55);
-X.audit1 = function (S) { return Math.round(S.weeks / 2); };
+X.audit1 = function (S) { return Math.max(2, Math.min(Math.round(S.weeks / 2), S.weeks - 4)); };
 /* Изборният календар за екрана: [{w, icon, t, d, st: 'done'|'now'|'late'|'next', act}] */
 X.calendar = function (S) {
   var d = D(S), o = [], due = X.regDue(S), w0 = S.weeks - R.OFFICIAL_WEEKS + 1, pc = S.m.people && S.m.people.cands, no = pc ? G.REGIONS.filter(function (r) { return r.seats && !pc[r.id]; }).length : 0;
