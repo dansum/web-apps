@@ -107,9 +107,9 @@ function res(icon, label, val, tip, tone) { return '<li class="' + (tone || '') 
 U.pollShare = function (S) { var t = G.Media && G.Media.trend && S.phase === 'campaign' ? G.Media.trend(S) : null, p = S.polls && S.polls[0]; return t ? G.pct(t.me.v) : p ? G.pct(p.s.me) : 'няма'; };
 U.pollAge = function (S) { var p = S.polls && S.polls[0]; return p && p.w && S.phase === 'campaign' && p.w < S.week ? 'Проуч. от ' + p.w + '. седм.' : 'Проучване'; };
 function top(S) {
-  var me = S.parties.me, camp = S.phase === 'campaign', left = S.weeks - S.week + 1;
+  var me = S.parties.me, yr = '<b class="yr">' + G.Economy.year(S, 0) + ' г.</b>', camp = S.phase === 'campaign', left = S.weeks - S.week + 1;
   return '<header class="top"><button class="brand" id="brandBtn" aria-label="Меню на играта"><b>240</b></button>' +
-    (S.phase === 'start' ? '<span class="grow"></span>' : '<div class="when"><strong>' + (camp ? 'Седмица ' + S.week + ' от ' + S.weeks : ({ election: 'Избори', coalition: 'Преговори', government: 'Управление', over: 'Край' })[S.phase] || '') + '</strong><span>' + (camp ? (G.Engine.isOfficial(S) ? 'официална кампания' : 'до вота: ' + G.pl(left, 'седмица', 'седмици')) : G.esc(me.name)) + '</span></div>' +
+    (S.phase === 'start' ? '<span class="grow"></span>' : '<div class="when"><strong>' + (camp ? 'Седмица ' + S.week + ' от ' + S.weeks : ({ election: 'Избори', coalition: 'Преговори', government: 'Управление', over: 'Край' })[S.phase] || '') + '</strong><span>' + (camp ? (G.Engine.isOfficial(S) ? yr + ', официална кампания' : yr + ', до вота: ' + G.pl(left, 'седмица', 'седмици')) : S.phase === 'government' && S.m.government && S.m.government.q ? yr + ', тримесечие ' + ((Math.min(S.m.government.q, G.Government.MAX) - 1) % 4 + 1) : yr) + '</span></div>' +
     '<ul class="res">' + (camp ? res('clock', 'Време', S.ap + '/' + S.apMax, 'Време за действия тази седмица. Възстановява се с нова седмица.', S.ap ? '' : 'low') : '') +
     res('wallet', 'Каса', G.eur(S.money), 'Пари в касата. Изразходвани: ' + G.eur(S.spent) + ' от законовия таван ' + G.eur(G.RULES.SPEND_CAP) + '.', S.money < 10000 ? 'low' : '') +
     (camp ? res('battery-medium', 'Енергия', Math.round(S.energy), 'Сили на лидера. При енергия под 35 действията са по-слаби, а рискът от гаф расте.', S.energy < 35 ? 'low' : '') : '') +
