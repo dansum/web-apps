@@ -103,7 +103,7 @@ function detail(S, u, a, RG) {
   var t = target(S, u, a, RG), c = F.can(S, a, t), used = S.used[a.id] || 0, form = G.Actions.form(S);
   return '<div class="actd" id="hqDetail"><h3>' + U.icon(a.icon) + ' ' + a.name + '</h3><p class="small muted">' + (a.desc || '') + '</p>' + (a.info ? '<p class="small"><b>' + a.info(S) + '</b></p>' : '') + (a.cat === 'dark' ? '<div class="row">' + U.btn('Как е в действителност', 'data-cdx="risky"', { icon: 'book-open' }) + '</div>' : '') + chooser(S, u, a, t, RG) +
     '<div class="do"><div class="do-p">' + F.previewHTML(S, a, t, RG) + (a.id === 'study' || !a.preview ? '' : U.clear(S, G.Learn.areaOfAct(a))) + '</div><div class="do-c">' + F.costHTML(S, a, t) + (a.perWeek ? '<span class="small muted">' + used + ' от ' + a.perWeek + ' за седмицата</span>' : '') + '</div>' + (form < 1 && c === true && a.id !== 'rest' ? '<p class="mwhy small">' + U.icon('battery-medium') + ' Умора: ефектът е ' + Math.round(100 * form) + '% от обичайния.</p>' : '') + (c === true ? '' : '<p class="mwhy small" id="hqWhy">' + U.icon('lock') + ' ' + c + '</p>') +
-    U.btn('Изпълни' + (t !== undefined ? ': ' + G.esc(F.name(S, a.target, t)) : ''), 'id="hqRun"' + (c === true ? '' : ' aria-describedby="hqWhy"'), { cls: 'primary', icon: 'check', disabled: c !== true }) + '</div></div>';
+    U.btn('Изпълни' + (t !== undefined ? ': ' + G.esc(F.name(S, a.target, t)) : ''), 'id="hqRun"' + (c === true ? '' : ' aria-describedby="hqWhy"'), { cls: 'primary', icon: 'check', disabled: c !== true }) + U.auto.line(S, a) + '</div></div>';
 }
 function catalog(S, u, RG) {
   var all = F.shown(S), l = acts(S, u.cat), a = cur(S, u), phone = matchMedia('(max-width: 720px)').matches, d = a ? detail(S, u, a, RG) : '', last = u.last && G.Actions.get(u.last.id), lc = last && F.can(S, last, u.last.t);
@@ -145,7 +145,8 @@ function pick(S, id, t) { var u = st(S), a = G.Actions.get(id); if (!a) return; 
 function focusRun() { var b = document.getElementById('hqRun'); if (b && !b.disabled) b.focus({ preventScroll: true }); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
 U.screen({ id: 'hq', name: 'Щаб', icon: 'home', order: 10, phases: ['campaign'], render: function (root, S, arg) {
   var u = st(S); if (arg && arg.act) { pick(S, arg.act, arg.t); U.arg = null; }
-  function p() { var RG = F.regions(S); F.paint(root, '<h1 class="vh">Щаб</h1>' + carryHTML(S) + weekHTML(S) + adviceHTML(S) + '<div class="hqgrid">' + catalog(S, u, RG) + '<div class="hqside">' + race(S) + know(S) + (U.econ ? U.econ.card(S) : '') + cash(S) + '</div></div>' + log(S, u)); U.folds(root, [['.knw', 'hqk', true], ['.cash', 'hqc'], ['.ec-hq', 'hqe'], ['.hlog', 'hql']]); }
+  function p() { var RG = F.regions(S); F.paint(root, '<h1 class="vh">Щаб</h1>' + carryHTML(S) + weekHTML(S) + adviceHTML(S) + U.auto.card(S) + '<div class="hqgrid">' + catalog(S, u, RG) + '<div class="hqside">' + race(S) + know(S) + (U.econ ? U.econ.card(S) : '') + cash(S) + '</div></div>' + log(S, u)); U.folds(root, [['.knw', 'hqk', true], ['.cash', 'hqc'], ['.ec-hq', 'hqe'], ['.hlog', 'hql']]); }
+  U.auto.bind(root, S);
   function show() { var d = document.getElementById('hqDetail'); if (!d) return; var b = d.getBoundingClientRect(); if (b.top < 60 || b.top > innerHeight * .6) d.scrollIntoView({ block: 'start' }); }
   p(); live = { S: S, paint: p };
   U.on(root, 'click', '[data-act]', function (b) { u.act = b.dataset.act; find = ''; p(); if (U.phone()) { var d = document.getElementById('hqDetail'); if (d) d.scrollIntoView({ block: 'start' }); } });

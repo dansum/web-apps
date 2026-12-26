@@ -347,7 +347,7 @@ K.finish = function (S) {
   /* обещанията: по две теми, по които програмата тръгна към партньора */
   K.all(D).forEach(function (p) { if (p === D.holder) return; var own = P(S, D.holder).issues, mine = P(S, p).issues;
     G.ISSUE_IDS.filter(function (i) { return Math.abs(D.prog[i] - (own[i] || 0)) >= 1 && Math.sign(D.prog[i] - (own[i] || 0)) === Math.sign((mine[i] || 0) - (own[i] || 0)) && D.prog[i]; }).sort(function (a, b) { return Math.abs(mine[b]) - Math.abs(mine[a]); }).slice(0, 2).forEach(function (i, n) { if (g.promises.some(function (x) { return x.issue === i; })) return; var I = G.byId(G.ISSUES, i);
-      g.promises.push({ id: p + '_' + i, issue: i, dir: Math.sign(D.prog[i]), to: p, text: I.name + ': закон за „' + (D.prog[i] > 0 ? I.hi : I.lo) + '“', due: 5 + n * 4, done: false }); }); });
+      g.promises.push({ id: p + '_' + i, issue: i, dir: Math.sign(D.prog[i]), to: p, text: I.name + ': закон за ' + (D.prog[i] > 0 ? I.hi : I.lo), due: 5 + n * 4, done: false }); }); });
   G.fx.apply(S, pr.fx); if (inCab) G.fx.apply(S, { rel: cab.reduce(function (o, p) { if (p !== 'me') o[p] = 8; return o; }, {}), xp: 15 });
   C.stage = 'done'; G.Engine.log(S, 'landmark', inCab ? (g.role === 'pm' ? 'Кабинетът ти е избран. Започва управлението.' : 'Влизаш в кабинета на ' + K.nm(S, pm) + '.') : 'Има нов кабинет: ' + cab.map(function (p) { return P(S, p).short; }).join(' + ') + (isSup ? '. Подкрепяш го отвън.' : '. Ти си опозиция.'), inCab ? 'up' : '');
   G.Engine.setPhase(S, 'government');

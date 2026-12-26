@@ -157,7 +157,7 @@ X.path = function (S, who, over) {
 };
 X.holeOf = function (S, p) { return Math.max(0, Math.round(-GDP * G.sum(X.levers(S, p).map(function (l) { return l.b * l.q; })))); };
 X.preview = function (S, over) { return X.path(S, 'me', over); };
-X.year = function (S, h) { var V = S.m.government; return D(S).year + h + (S.phase === 'government' && V && V.hist && V.hist.length ? Math.floor((V.hist.length - 1) / 4) : 0); };
+X.year = function (S, h) { var V = S.m.government; return D(S).year + h + (S.phase === 'government' && V && V.hist && V.hist.length ? Math.floor(Math.min(V.hist.length - 1, (V.max || 16) - 1) / 4) : 0); };
 /* Растеж, инфлация, баланс и лихва се показват като средно за последните (до) 5 години преди хоризонта, запасите – към края на годината */
 X.at = function (p, id, h) { if (['growth', 'infl', 'bal', 'yield'].indexOf(id) < 0) return p[id][h]; var a = Math.max(1, h - 4), s = 0; for (var t = a; t <= h; t++) s += p[id][t]; return r2(s / (h - a + 1)); };
 /* {ind:{5:Δ,10:Δ,20:Δ}} на a спрямо b */

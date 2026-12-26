@@ -223,7 +223,7 @@ D.face = function (S, d, card) {
   d.aud.forEach(function (g) { var v = p.own[g], mid = G.sum(all.map(function (x) { return x[g]; })) / all.length; if (v > 2.5 && v > mid + .6) o.like.push([g, v]); else if (v < .6 || v < mid - 2) o.dis.push([g, -v]); });
   ['like', 'dis'].forEach(function (k) { o[k] = o[k].sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2).map(function (x) { return x[0]; }); }); /* най-много по две групи, за да се чете бързо */
   if (p.rel > 0) o.tags.push({ t: 'Оборва казаното', k: 'up' }); if (p.rel < 0) o.tags.push({ t: 'Слаб отговор на казаното', k: 'down' });
-  if (p.m.ask > 1) o.tags.push({ t: 'Отговаря на въпроса', k: 'up' }); if (p.m.repeat < .85) o.tags.push({ t: 'Вече го използва', k: 'down' });
+  if (p.m.ask > 1 && card.t !== 'humor') o.tags.push({ t: 'Отговаря на въпроса', k: 'up' }); if (p.m.repeat < .85) o.tags.push({ t: 'Вече го използва', k: 'down' });
   if (f === 'content' && p.pos < -.7) o.tags.push({ t: 'Залата не е съгласна с теб', k: 'down' }); if (f === 'press' && p.pos < -.7) o.tags.push({ t: 'Залата е съгласна с опонента', k: 'down' });
   if (p.risk > .03) o.tags.push({ t: 'Риск да сгрешиш', k: 'down' }); if (card.t === 'calm' && d.calm < 60) o.tags.push({ t: 'Успокоява те', k: 'up' }); return o;
 };
