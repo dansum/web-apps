@@ -101,7 +101,7 @@ A({ id: 'focus', name: 'Фокус група', cat: 'media', icon: 'scan-eye', 
     return { text: 'Фокус група „' + gx(t).name + '“: най-важна е темата „' + ix(top).name + '“ (' + lean(top, k.i[top][0]) + ').', fx: { xp: 3 } }; } });
 function lean(i, v) { return Math.abs(v) < .5 ? 'искат баланс' : v > 0 ? ix(i).hi : ix(i).lo; }
 M.TRACK = { weeks: 4, cost: 5200 };
-A({ id: 'track', name: 'Следене на тенденции', cat: 'media', icon: 'activity', target: 'none', desc: 'Собствено проучване всяка седмица за 4 седмици, 700 души. Струва 5200 € на седмица, плащаш в края на всяка.',
+A({ id: 'track', name: 'Следене на тенденции', cat: 'media', icon: 'activity', target: 'none', desc: 'Собствено проучване всяка седмица за 4 седмици, 700 души. Сега плащаш подготовката, а после по 5200 € в края на всяка седмица.',
   cost: { money: 2500 }, can: function (S) { return M.data(S).track > 1 ? 'Следенето вече върви.' : true; }, run: function (S) { M.data(S).track = M.TRACK.weeks; return { text: 'Щабът започва да следи тенденциите всяка седмица.', fx: { xp: 1 } }; } });
 
 /* Среден резултат от проучванията (това, което играчът може да знае). adj: махни измерения наклон на агенциите */

@@ -140,7 +140,7 @@ U.gloss = function (root) {
 /* Фокусът се връща на същия бутон и след прерисуване: по id или по data-данните му */
 function mark() { var a = document.activeElement, d; if (!a || a === document.body || !app.contains(a)) return null; if (a.id) return { id: a.id }; d = JSON.stringify(a.dataset); return { tag: a.tagName, d: d === '{}' ? null : d }; }
 function refocus(f) { if (!f || U.sceneOpen || hi.mods.length) return; var n = f.id ? document.getElementById(f.id) : f.d ? [].filter.call(app.querySelectorAll(f.tag), function (x) { return JSON.stringify(x.dataset) === f.d; })[0] : null; if (n && !n.disabled) n.focus({ preventScroll: true }); if (!app.contains(document.activeElement)) { var m = U.$('#main'); if (m) m.focus({ preventScroll: true }); } }
-U.refresh = function () { var y = window.scrollY, f = mark(); draw(); window.scrollTo(0, y); refocus(f); hsync(); if (G.save) G.save(U.S); };
+U.refresh = function () { if (U.auto) U.auto.run(U.S); var y = window.scrollY, f = mark(); draw(); window.scrollTo(0, y); refocus(f); hsync(); if (G.save) G.save(U.S); };
 
 /* Сцени на цял екран: G.scenes[type] = { title:fn(S,item)->текст, icon, cls, render:fn(root,S,item,done), auto:fn(S,item,skill) } */
 U.openScene = function () { document.querySelectorAll('.toast .outc').forEach(function (n) { n.closest('.toast').remove(); });
