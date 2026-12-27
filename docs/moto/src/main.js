@@ -119,7 +119,9 @@ function layout() {
   const s = $('split'); s.hidden = views.length < 2;
   views.forEach((v, i) => { v.r4 = views.length < 2 ? [0, 0, W, H] : opt.split === 'v' ? [i * (W + G) / 2, 0, (W - G) / 2, H] : [0, i * (H + G) / 2, W, (H - G) / 2]; });
   if (views.length > 1) { s.style.cssText = opt.split === 'v' ? `left:${(W - G) / 2}px;top:0;bottom:0;width:${G}px` : `top:${(H - G) / 2}px;left:0;right:0;height:${G}px;--a:90deg`; }
-  huds.forEach((h, i) => h.place(...views[i].r4));
+  // уредите и копчетата стоят извън изреза на камерата и лентата за жестове, а картината е до ръба
+  const css = getComputedStyle(document.documentElement), I = k => parseFloat(css.getPropertyValue(k)) || 0, sl = I('--sl'), sr = I('--sr'), sb = I('--sb');
+  huds.forEach((h, i) => { const [x, y, w, hh] = views[i].r4, a = Math.max(x, sl), b = Math.min(x + w, W - sr); h.place(a, y, b - a, Math.min(y + hh, H - sb) - y); });
 }
 addEventListener('resize', layout);
 
