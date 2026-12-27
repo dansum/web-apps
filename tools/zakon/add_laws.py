@@ -26,6 +26,7 @@ OLDER = {'zakon-1950-dv275-zzd': ['275/1950', '69/1951', '92/1952', '85/1963', '
 def local_version(lex, path):
     rd = open(os.path.join(lex, path, 'README.md'), encoding='utf-8').read()
     title = re.sub(r'\s*\((?:ДВ|[Зз]агл).*', '', rd.split('\n')[0].lstrip('# ').strip())
+    title = title.replace('века българия', 'века България')
     sha = subprocess.run(['git', '-C', lex, 'rev-parse', 'HEAD'], capture_output=True, check=True, text=True).stdout.strip()
     m = re.search(r'newest amendment it names, ДВ бр\. (\d+) от (\d{4})', rd)
     if m:
@@ -37,6 +38,38 @@ def local_version(lex, path):
     date = re.search(r'versions?, from (\d{4}-\d\d-\d\d)', rd).group(1)
     return (sha, title, {'Kind': 'as-enacted', 'In-force': date, 'Law': f'ДВ бр. {int(n[1])}/{path.split("/")[1]}'},
             f'ДВ бр. {int(n[1])}/{path.split("/")[1]}', ['local'])
+
+
+def is_name(l):
+    """A line that is the name of a section: no number and no punctuation at the end."""
+    return (bool(re.match(r'[А-Я]', l)) and not re.search(r'[.;:,!?"”“]$', l) and len(l) < 260
+            and not re.match(r'(?:Чл\.|§|Приложение|Забележка|Параграф)', l) and not re.search(r'[A-Za-z], [a-z]', l))
+
+
+def section_names(units):
+    """In an act kept as adopted the name of a section stands at the end of the article before it, one line for each
+    heading ("Раздел II") that follows. It goes to its heading."""
+    for i, (k, t) in enumerate(units):
+        if k.startswith('h-') or not t:
+            continue
+        hs = []
+        for u in units[i + 1:]:
+            if not u[0].startswith('h-'):
+                break
+            hs.append(u)
+        ls = t.rstrip('\n').split('\n')
+        n = 0
+        while len(ls) - n > 2 and is_name(ls[-1 - n].strip()):
+            n += 1
+        if not hs or not n or any('\n' in (u[1] or '').strip() for u in hs) or n > 4:
+            continue
+        names = ls[-n:]
+        if n > len(hs):  # a name on several lines, or a heading that the record does not mark
+            names = [' '.join(names[:n - len(hs) + 1])] + names[n - len(hs) + 1:]
+        for u, x in zip(hs[-len(names):], names):
+            u[1] = u[1].rstrip('\n') + '\n' + x.strip() + '\n'
+        units[i][1] = '\n'.join(ls[:-n]) + '\n'
+    return units
 
 
 def refit(a):
@@ -58,6 +91,8 @@ def refit(a):
                 host[1] += t[2:].replace('\n', '. ', 1)
                 units.remove([k, t])
         units = B.fix_units(units)
+        if a.get('enacted'):
+            units = section_names([list(u) for u in units])
         keys = [k for k, _ in units]
         for i, k in enumerate(order):  # the units of the older versions keep their places
             if k not in keys:
