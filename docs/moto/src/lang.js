@@ -24,6 +24,9 @@ const EN = {
   'Зареждам…': 'Loading…', 'Подготвям „{0}“…': 'Preparing “{0}”…', 'Моделите не се заредиха. Провери връзката и презареди страницата.': 'The models did not load. Check your connection and reload the page.', 'Играта не тръгна: {0}': 'The game did not start: {0}',
   // писти
   'Черноморие': 'Black Sea', 'Крайбрежна, бърза, ясен ден': 'Coastal, fast, clear day', 'Рила': 'Rila', 'Планинска, с денивелация, залез': 'Mountain, hilly, sunset', 'Пустинна нощ': 'Desert Night', 'Нощна, под прожектори, много широка': 'Night race, floodlit, very wide',
+  'Каталуния': 'Catalunya', 'Истинско трасе в Испания: дълга права и бързи завои': 'Real layout in Spain: a long straight and fast corners', 'Шпилберг': 'Spielberg', 'Истинско трасе в Австрия: малко завои, стръмни изкачвания': 'Real layout in Austria: few corners, steep climbs',
+  'Силвърстоун': 'Silverstone', 'Истинско трасе във Великобритания: равно, дълго и много бързо': 'Real layout in the UK: flat, long and very fast', 'Остин': 'Austin', 'Истинско трасе в САЩ: стръмен първи завой и дълга права': 'Real layout in the USA: a steep first corner and a long straight', 'Сепанг': 'Sepang', 'Истинско трасе в Малайзия: широки завои сред палми': 'Real layout in Malaysia: wide corners among palm trees',
+  'Трасета: ©': 'Track layouts: ©', 'и': 'and', '. Околността е измислена.': '. The surroundings are made up.',
   // отбори и реклами
   'ВИХЪР': 'VIHAR', 'БАЛКАН': 'BALKAN', 'СКОК': 'SKOK', 'АРДА': 'ARDA', 'МИСИЯ': 'MISIA', 'ГРОМ': 'GROM', 'БАЛКАН ОЙЛ': 'BALKAN OIL', 'ПЛАНИНСКА ВОДА': 'MOUNTAIN WATER',
   'Орлов': 'Orlov', 'Вихров': 'Vihrov', 'Рибейро': 'Ribeiro', 'Танака': 'Tanaka', 'Маркети': 'Marchetti', 'Дюран': 'Durand', 'Халберг': 'Hallberg', 'Стоев': 'Stoev', 'Феран': 'Ferran', 'Кестлер': 'Kestler', 'О’Брайън': 'O’Brien',
