@@ -72,7 +72,7 @@ function weekHTML(S) {
     (why.length ? '<h3 style="margin-top:16px">Защо се промени делът ти: ' + G.sign(W.d, 1) + ' п.п.</h3><ul class="wk-l wk-y">' + why.map(function (x) { return '<li><b class="' + (x.v > 0 ? 'up' : 'down') + '">' + G.sign(x.v, 1) + '</b><span>' + x.n + (x.more ? ' <small class="muted">(' + G.esc(x.more) + ')</small>' : '') + '</span></li>'; }).join('') + '</ul>' : '') +
     (W.notes.length ? '<ul class="wk-l">' + W.notes.map(function (n) { return '<li class="' + n.k + '">' + U.icon(n.i) + '<span>' + n.t + '</span></li>'; }).join('') + '</ul>' : '') + '</details>';
 }
-function adviceHTML(S) { return '<section class="card advc" aria-labelledby="advH"><h2 id="advH">Най-важното сега</h2><ul>' + advice(S).map(function (a, i) {
+function adviceHTML(S) { return U.edGoal(S) + '<section class="card advc" aria-labelledby="advH"><h2 id="advH">Най-важното сега</h2><ul>' + advice(S).map(function (a, i) {
   var ok = a.btn && (!a.act || G.byId(F.shown(S), a.act));
   return '<li>' + U.icon(a.icon) + '<div><b>' + a.text + '</b><span class="small muted">' + a.why + '</span></div>' + (ok ? U.btn(a.btn, 'data-adv="' + i + '" data-k="adv' + i + '" aria-label="' + G.esc(a.btn + ': ' + a.text) + '"') : '') + '</li>'; }).join('') + '</ul></section>'; }
 

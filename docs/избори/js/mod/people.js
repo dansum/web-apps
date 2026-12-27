@@ -116,8 +116,9 @@ P.TRAITS = {
 };
 var PAY = [0, 550, 1050, 1800, 2900, 4400];
 P.fairPay = function (h) { return Math.round(PAY[h.lvl] * (h.tr === 'past' ? .7 : h.tr === 'mentor' ? 1.25 : h.tr === 'star' ? 1.2 : 1) / 50) * 50; };
+/* Отсъстващият не работи, освен ако има временен заместник на ниво 1 */
 P.staffAt = function (S, role) { var a = D(S).staff; for (var i = 0; i < a.length; i++) if (a[i].role === role) return a[i]; return null; };
-P.lvlIn = function (h, role) { return h.main === role ? h.lvl : h.sec === role ? Math.max(1, h.lvl - 1) : 1; };
+P.lvlIn = function (h, role) { return h.away > 0 && h.role === role ? (h.sub ? 1 : 0) : h.main === role ? h.lvl : h.sec === role ? Math.max(1, h.lvl - 1) : 1; };
 P.power = function (h) { return P.lvlIn(h, h.role) * (.7 + .4 * h.morale / 100) * (h.tr === 'work' ? 1.15 : h.tr === 'hot' ? 1.12 : h.tr === 'soldier' ? .9 : 1); };
 P.roleLvl = function (S, role) { var h = P.staffAt(S, role); return h ? P.lvlIn(h, role) : 0; };
 P.payroll = function (S) { return G.sum(D(S).staff.map(function (h) { return h.pay; })); };
@@ -433,7 +434,7 @@ G.on('weekEnd', function (S) {
   if (P.has(S, 'father')) G.fx.apply(S, { unity: 1 });
   /* щаб */
   var hot = p.staff.filter(function (x) { return x.tr === 'hot'; }).length, men = p.staff.some(function (x) { return x.tr === 'mentor'; }), ml = P.roleLvl(S, 'manager');
-  for (i = p.staff.length - 1; i >= 0; i--) { h = p.staff[i]; h.wk++; if (h.hid && h.wk >= 3) { h.hid = false; E.log(S, 'eye', h.name + ' се оказва ' + P.TRAITS[h.tr][h.f ? 'f' : 'm'] + '.'); }
+  for (i = p.staff.length - 1; i >= 0; i--) { h = p.staff[i]; if (h.away > 0) continue; h.wk++; if (h.hid && h.wk >= 3) { h.hid = false; E.log(S, 'eye', h.name + ' се оказва ' + P.TRAITS[h.tr][h.f ? 'f' : 'm'] + '.'); }
     var t = 60 + 1.5 * ml + me.momentum * 3 + (me.unity - 60) * .25 + (h.pay / P.fairPay(h) - 1) * 45 - (hot && h.tr !== 'hot' ? 8 : 0) - (S.money < 0 ? 25 : 0) - (h.tr === 'work' ? 12 : 0); h.morale = c(h.morale + (t - h.morale) * .2, 0, 100);
     h.xp += (h.tr === 'ambit' ? 2 : h.tr === 'loyal' ? .7 : 1) * (P.has(S, 'cadre') ? 1.5 : 1) * (men && h.tr !== 'mentor' ? 1.3 : 1);
     if (h.lvl < 5 && h.xp >= 3 + 2.5 * h.lvl) { h.xp = 0; h.lvl++; E.log(S, 'arrow-big-up', h.name + ' вече е ниво ' + h.lvl + '.', 'up'); if (h.pay < P.fairPay(h)) h.ask = { pay: Math.round((h.pay + P.fairPay(h)) / 2 / 50) * 50, till: S.week + 2 }; }
@@ -458,11 +459,11 @@ G.on('weekStart', function (S) {
   /* най-много една сцена на седмица */
   if (S.queue.length > 1 || S.week <= 2) return;
   var u = p.factions.filter(function (f) { return f.ult >= 2; })[0]; if (u) return push(S, { kind: 'ultimatum', fid: u.id });
-  var q = p.staff.filter(function (h) { return h.morale < 28; })[0]; if (q && G.chance(S, .7)) return push(S, { kind: 'quit', sid: q.id });
+  var q = p.staff.filter(function (h) { return h.morale < 28 && !h.away; })[0]; if (q && G.chance(S, .7)) return push(S, { kind: 'quit', sid: q.id });
   var rm = G.mod(S, 'me', 'risk.gain'), bad = P.LISTS.filter(function (r) { var x = p.cands[r]; return x && x.risk && x.src !== 'none'; }), hit = bad.filter(function (r) { return G.chance(S, .022 * p.cands[r].risk.sev * (E.isOfficial(S) ? 1.8 : 1) * (.6 + .4 * rm)); })[0];
   if (hit && S.week - (p.badW || -9) >= 2) { p.badW = S.week; return push(S, { kind: 'scandal', rid: hit }); }
   if (S.week - (p.poW || 0) < 4) return;
-  var t = p.staff.filter(function (h) { return h.wk >= 2 && h.lvl >= 2 && G.chance(S, .016 * h.lvl * (h.tr === 'ambit' ? 2 : h.tr === 'loyal' ? .12 : 1) * (1.5 - h.morale / 100) * (h.pay < P.fairPay(h) ? 1.4 : 1) * (P.staffAt(S, 'lawyer') ? .7 : 1)); })[0];
+  var t = p.staff.filter(function (h) { return h.wk >= 2 && h.lvl >= 2 && !h.away && G.chance(S, .016 * h.lvl * (h.tr === 'ambit' ? 2 : h.tr === 'loyal' ? .12 : 1) * (1.5 - h.morale / 100) * (h.pay < P.fairPay(h) ? 1.4 : 1) * (P.staffAt(S, 'lawyer') ? .7 : 1)); })[0];
   if (t) { p.poW = S.week; push(S, { kind: 'poach', sid: t.id, pid: G.weighted(S, G.RIVALS, function (r) { return r.start; }).id, pay: Math.round(Math.max(t.pay * 1.3, P.fairPay(t) * 1.15) / 50) * 50 }); }
 });
 
@@ -490,4 +491,5 @@ G.bot = (G.bot || []).concat(function (S, skill) {
 });
 function val(S, o) { return o.pts + .5 * .032 * o.pop * 8 - (P.checked(S, o) ? (o.risk ? .12 * o.risk.sev : 0) : (6 - o.integrity) * .07) - o.price / 9000; }
 P.value = val;
+P._ = { setCand: setCand, mk: mk, rescale: rescale, leave: leave, nameAt: nameAt };
 })();
