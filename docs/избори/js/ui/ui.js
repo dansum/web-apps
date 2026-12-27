@@ -105,7 +105,7 @@ U.go = function (id, arg) { var old = U.cur, live = !hi.mods.length && !hi.free;
 function res(icon, label, val, tip, tone) { return '<li class="' + (tone || '') + '" tabindex="0" data-tip="' + tip + '">' + U.icon(icon) + '<span class="r-l">' + label + '</span><b>' + val + '</b></li>'; }
 /* Оценка за играча: последно проучване, не истинският дял */
 U.pollShare = function (S) { var t = G.Media && G.Media.trend && S.phase === 'campaign' ? G.Media.trend(S) : null, p = S.polls && S.polls[0]; return t ? G.pct(t.me.v) : p ? G.pct(p.s.me) : 'няма'; };
-U.pollAge = function (S) { var p = S.polls && S.polls[0]; return p && p.w && S.phase === 'campaign' && p.w < S.week ? 'Проуч. от ' + p.w + '. седм.' : 'Проучване'; };
+U.pollAge = function (S) { var p = S.polls && S.polls[0]; return p && p.w && S.phase === 'campaign' && p.w < S.week ? 'Средно към ' + p.w + '. седм.' : S.polls && S.polls.length > 1 ? 'Средно от проучв.' : 'Проучване'; };
 function top(S) {
   var me = S.parties.me, yr = '<b class="yr">' + G.Economy.year(S, 0) + ' г.</b>', camp = S.phase === 'campaign', left = S.weeks - S.week + 1;
   return '<header class="top"><button class="brand" id="brandBtn" aria-label="Меню на играта"><b>240</b></button>' +

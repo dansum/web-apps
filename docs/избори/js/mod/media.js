@@ -63,7 +63,7 @@ function publish(S, p) {
   /* най-новото проучване носи всички известни районни и групови данни; regW/grpW казват от коя седмица са */
   S.polls.forEach(function (q, i) { if (i) { delete q.reg; delete q.regW; delete q.grp; delete q.grpW; } });
   var top = S.polls[0]; if (!top) return;
-  if (Object.keys(m.reg).length) { top.reg = {}; top.regW = {}; for (k in m.reg) { top.reg[k] = m.reg[k].s; top.regW[k] = m.reg[k].w; } }
+  if (Object.keys(m.reg).length) { top.reg = {}; top.regW = {}; top.rn = {}; for (k in m.reg) { top.rn[k] = m.reg[k].n || 400; top.reg[k] = m.reg[k].s; top.regW[k] = m.reg[k].w; } }
   if (Object.keys(m.grp).length) { top.grp = {}; top.grpW = {}; for (k in m.grp) { top.grp[k] = m.grp[k].s; top.grpW[k] = m.grp[k].w; } }
 }
 function say(S, p) {
@@ -462,7 +462,7 @@ M.stanceCost = function (S, i, to) {
 /* Оценка за промяната в точки по групи, по това, което знае щабът */
 M.stanceDelta = function (S, i, to, known) {
   var o = {}, from = S.parties.me.issues[i]; G.GROUPS.forEach(function (g) { var w = 0, d = M.ideal(S, g.id, i, known); G.ISSUE_IDS.forEach(function (x) { w += M.ideal(S, g.id, x, known)[1] * S.salience[x]; });
-    o[g.id] = r2(R.ISSUE_K * d[1] * S.salience[i] * (Math.abs(d[0] - from) - Math.abs(d[0] - to)) / 2 / w); }); return o;
+    o[g.id] = r2(R.ISSUE_K * d[1] * S.salience[i] * (Math.abs(d[0] - from) - Math.abs(d[0] - to)) / 2 / w + (S.soft > 2 && G.Model.KEY[g.id].i === i ? R.ISSUE_K * G.Model.KEY_K * (G.Model.keyMiss(g.id, from) - G.Model.keyMiss(g.id, to)) : 0)); }); return o;
 };
 M.setStance = function (S, i, to) {
   var me = S.parties.me, from = me.issues[i]; to = clamp(to, -2, 2); if (to === from) return; var c = M.stanceCost(S, i, to), hold = G.Engine.early(S) ? G.Model.national(S) : 0; G.fx.apply(S, c.fx); if (!c.cheap) { var m = M.data(S); m.turns.push({ w: S.week, i: i, from: from, to: to }); }
@@ -472,7 +472,12 @@ M.setStance = function (S, i, to) {
 M.stanceText = function (i, v) { var a = Math.abs(v); return a < .5 ? 'баланс' : (a >= 1.5 ? 'твърдо за ' : 'по-скоро за ') + quote(v > 0 ? ix(i).hi : ix(i).lo); };
 function quote(s) { return '„' + s + '“'; }
 M.pledgeK = function (S) { return S.week <= G.Engine.till(S, 8) ? 1 : G.Engine.isOfficial(S) ? .55 : .8; };
-M.addPledge = function (S, id) { var m = M.data(S), p = M.pledge(id); if (m.pledges.length >= 3 || G.byId(m.pledges, id)) return false;
+/* Обещанието се обявява пред хората: иска време, а всяко следващо звучи по-малко убедително */
+M.pledgeCost = function (S) { var n = M.data(S).pledges.length; return { ap: 1, fx: n ? { trust: n > 1 ? -3 : -1.5 } : {} }; };
+M.canPledge = function (S, id) { var m = M.data(S), c = M.pledgeCost(S); return G.byId(m.pledges, id) ? 'Това обещание вече е в програмата.' : m.pledges.length >= 3 ? 'Вече имаш 3 знакови обещания. Откажи се от едно, за да дадеш друго.' : S.queue.length ? 'Първо реши чакащата ситуация.' : S.ap < c.ap ? 'Обещанието се обявява пред хората и иска 1 единица време, а тази седмица времето ти свърши.' : true; };
+/* Предимството в управлението: колко тримесечия искат n обещания и колко има до срока */
+M.pledgeWork = function (n) { return { need: n * 4, have: 8 }; };
+M.addPledge = function (S, id) { var m = M.data(S), p = M.pledge(id), pc = M.pledgeCost(S); if (M.canPledge(S, id) !== true) return false; S.ap -= pc.ap; G.fx.apply(S, pc.fx);
   m.pledges.push({ id: id, text: p.name, issue: p.issue, cost: p.cost, groups: p.groups, w: S.week, c: S.cycle, k: M.pledgeK(S) }); sync(S); G.fx.apply(S, { rel: p.rel }); G.Engine.mark(S, 'prog'); S.stats.decisions++; G.Engine.log(S, 'scroll-text', 'Знаково обещание: „' + p.name + '“.', 'up'); return true; };
 M.dropCost = function (S) { return G.Engine.early(S) ? { ent: -2 } : { trust: G.Engine.isOfficial(S) ? -7 : -4.5, ent: -4 }; };
 M.dropPledge = function (S, id) { var m = M.data(S), p = M.pledge(id); if (!G.byId(m.pledges, id)) return; m.pledges = m.pledges.filter(function (x) { return x.id !== id; }); G.fx.apply(S, M.dropCost(S)); sync(S); G.Engine.log(S, 'scroll-text', 'Партията се отказва от обещанието „' + p.name + '“.', 'down'); };
@@ -508,13 +513,15 @@ G.on('weekStart', function (S) {
 
 /* ================= Бот ================= */
 M.score = function (S, over) { var b = M.programBudget(S, over).hole; return -Math.max(0, b - 150) / 900; };
+function botPledge(S, skill) { var m = M.data(S), bp = null; if (skill <= 0 || S.ap < 1) return; M.PLEDGES.forEach(function (p) { if (G.byId(m.pledges, p.id) || !M.pledgeFits(S, p.id)) return; var v = M.avg(p.groups) + M.score(S, { pledges: m.pledges.map(function (x) { return x.id; }).concat(p.id) }) - M.score(S); if (v > .1 && (!bp || v > bp.v)) bp = { v: v, id: p.id }; }); if (bp) M.addPledge(S, bp.id); }
 G.bot = (G.bot || []).concat(function (S, skill) {
   if (S.phase !== 'campaign') return; var m = M.data(S), k;
+  if (S.week > 1 && S.week <= 3) botPledge(S, skill);
   if (S.week === 1) {
     if (skill <= 0) { for (k = 0; k < 3; k++) M.setStance(S, G.pick(S, G.ISSUE_IDS), G.int(S, -1, 1)); M.addPledge(S, G.pick(S, M.PLEDGES).id); M.setLine(S, G.pick(S, G.ISSUE_IDS)); }
     else {
       for (k = 0; k < 8; k++) { var best = null; G.ISSUE_IDS.forEach(function (i) { [-1, 1].forEach(function (d) { var to = S.parties.me.issues[i] + d, is = {}; if (Math.abs(to) > 2) return; is[i] = to; var v = M.avg(M.stanceDelta(S, i, to, true)) + M.score(S, { issues: is }) - M.score(S); if (v > .04 && (!best || v > best.v)) best = { v: v, i: i, to: to }; }); }); if (!best || G.rnd(S) > .4 + skill * .6) break; M.setStance(S, best.i, best.to); }
-      for (k = 0; k < 3; k++) { var bp = null; M.PLEDGES.forEach(function (p) { if (G.byId(m.pledges, p.id) || !M.pledgeFits(S, p.id)) return; var v = M.avg(p.groups) + M.score(S, { pledges: m.pledges.map(function (x) { return x.id; }).concat(p.id) }) - M.score(S); if (v > .1 && (!bp || v > bp.v)) bp = { v: v, id: p.id }; }); if (bp) M.addPledge(S, bp.id); }
+      botPledge(S, skill);
       for (k = 0; k < 2; k++) { var bc = null; M.COVERS.forEach(function (c) { if (m.covers.indexOf(c.id) >= 0) return; var v = M.avg(c.groups) + M.score(S, { covers: m.covers.concat(c.id) }) - M.score(S); if (v > .05 && (!bc || v > bc.v)) bc = { v: v, id: c.id }; }); if (bc) M.toggleCover(S, bc.id); }
       M.setLine(S, G.ISSUE_IDS.slice().sort(function (a, b) { return M.avg(reach(S, b, 1, null, true)) - M.avg(reach(S, a, 1, null, true)); })[0]);
     }

@@ -38,7 +38,7 @@ M.TEMPLATES = [
 var AX = { tax: [5,0], welfare: [-2.5,0], health: [-2.5,0], edu: [-1,0], order: [0,-5], justice: [0,1], local: [-1,0], green: [0,2.5], europe: [0,2.5], digital: [1.5,1.5] };
 M.compass = function (issues) { var x = 0, y = 0; for (var k in AX) { x += AX[k][0] * (issues[k] || 0); y += AX[k][1] * (issues[k] || 0); } return [Math.round(c(x, -20, 20) * 10) / 10, Math.round(c(y, -20, 20) * 10) / 10]; };
 /* Колко се хваща програмата за всяка група: −100..100 */
-M.fit = function (issues) { var sal = {}, o = {}; G.ISSUE_IDS.forEach(function (i) { sal[i] = 1; }); G.GROUPS.forEach(function (g) { o[g.id] = Math.round(100 * G.Model.issueMatch({ salience: sal }, { issues: issues }, g.id)); }); return o; };
+M.fit = function (issues) { var sal = {}, o = {}; G.ISSUE_IDS.forEach(function (i) { sal[i] = 1; }); G.GROUPS.forEach(function (g) { o[g.id] = Math.round(100 * G.Model.issueMatch({ salience: sal, soft: 3 }, { issues: issues }, g.id)); }); return o; };
 
 /* Лидер: старт (fx) и постоянни множители (mods) */
 M.LEADERS = [
@@ -140,11 +140,20 @@ M.why = function (dir, list) {
   return [side(1), side(-1)].filter(Boolean);
 };
 /* Екранът показва ли се в този сценарий */
-M.screenOn = function (S, id) { var sc = S.phase === 'campaign' && S.scenario ? M.scenario(S) : null; return !sc || !sc.screens || S.cycle > 1 || sc.screens.indexOf(id) >= 0; };
-M.actOn = function (S, id) { var a = M.scenario(S).acts; return !a || S.cycle > 1 || a.indexOf(id) >= 0; };
+M.screenOn = function (S, id) { var sc = S.phase === 'campaign' && S.scenario ? M.scenario(S) : null; return M.easeAt(S, id) <= S.week && (!sc || !sc.screens || S.cycle > 1 || sc.screens.indexOf(id) >= 0); };
+M.actOn = function (S, id) { var a = M.scenario(S).acts; return M.easeAt(S, id) <= S.week && (!a || S.cycle > 1 || a.indexOf(id) >= 0); };
+/* ---- Постепенно начало: през първите две седмици част от действията и екраните още ги няма ---- */
+M.EASE = { 2: ['interview', 'press', 'team', 'concert', 'transit', 'mailers', 'pp_town', 'pp_recruit', 'pp_train', 'poll_reg', 'track', 'driver', 'crewup', 'vet', 'party', 'media', 'story'],
+  3: ['article', 'factcheck', 'poll_grp', 'focus', 'paper', 'caravan', 'film', 'probe', 'meeting', 'swap', 'pact', 'joint', 'coalesce', 'redline', 'contrast', 'leak', 'trolls', 'slush', 'ngowork', 'pp_tour', 'pp_early', 'pp_focus', 'pp_agenda', 'pp_contrast', 'pp_audit', 'pp_paper', 'pp_summit', 'pp_talk', 'pp_congress', 'pp_vet', 'resources', 'economy', 'rivals', 'folk'] };
+var EASE_AT = {}; [2, 3].forEach(function (w) { M.EASE[w].forEach(function (x) { EASE_AT[x] = w; }); });
+M.eased = function (S) { return !!(S && S.phase === 'campaign' && S.cycle === 1 && S.week < 3 && S.m && S.m.meta && S.m.meta.ease); };
+M.easeAt = function (S, id) { return M.eased(S) && EASE_AT[id] || 0; };
+M.easeOff = function (S) { S.m.meta.ease = 0; };
+/* Има ли смисъл: само за цяла кампания, не за кратката игра за час */
+M.canEase = function (d) { var s = G.byId(M.SCENARIOS, d.scenario) || {}; return !s.acts && !s.cls && !s.custom && !s.gen; };
 G.Actions.list.forEach(function (a) { var show = a.show, can = a.can;
   a.show = function (S) { return M.actOn(S, a.id) && (!show || show(S)); };
-  a.can = function (S, t) { return !M.actOn(S, a.id) ? 'Това действие не участва в опростената игра.' : can ? can(S, t) : true; }; });
+  a.can = function (S, t) { return M.easeAt(S, a.id) > S.week ? 'Отваря се в седмица ' + M.easeAt(S, a.id) + '.' : !M.actOn(S, a.id) ? 'Това действие не участва в опростената игра.' : can ? can(S, t) : true; }; });
 /* Изиграва кампанията бързо, със същата случайност като истинската, и я държи в рамката на избраната сила */
 function flush(S, k) { var n = 0; while (S.queue.length && n++ < 200) { var it = S.queue[0]; G.scenes[it.type].auto(S, it, k); if (S.queue[0] === it) G.Engine.done(S); } }
 function pin(S, z) { var sh = G.Model.compute(S).share, v = G.clamp(sh.me, z.lo, z.hi), t = {}, top = 0; if (Math.abs(v - sh.me) < .05 && z.id !== 'first') return; S.order.forEach(function (p) { t[p] = p === 'me' ? v : sh[p] * (100 - v) / (100 - sh.me); });
@@ -175,7 +184,7 @@ function make(d) {
 }
 function meta(S) { return G.m(S, 'meta', { el: [], gov: [], cats: {}, acts: {}, maxMoney: 0, minMoney: 0, draft: null, leader: '', cf: null, goal: null }); }
 G.on('newGame', function (S, opt) {
-  var m = meta(S), sc = M.scenario(S), L = G.byId(M.LEADERS, opt.leader), own = opt.draft; m.draft = opt.draft || null; m.leader = opt.leader || ''; m.home = opt.home || ''; m.spent0 = 0; if (sc.cls) m.hide = !!(own && own.hide); if (own && own.custom && own.custom.hide) m.hide = true;
+  var m = meta(S), sc = M.scenario(S), L = G.byId(M.LEADERS, opt.leader), own = opt.draft; m.draft = opt.draft || null; m.leader = opt.leader || ''; m.home = opt.home || ''; m.spent0 = 0; m.ease = own && own.ease && M.canEase(own) ? 1 : 0; if (sc.cls) m.hide = !!(own && own.hide); if (own && own.custom && own.custom.hide) m.hide = true;
   if (!own && !opt.scenario) return;
   var sh = G.Model.compute(S).share, t = {}; S.order.forEach(function (p) { t[p] = sh[p]; });
   if (sc.setup) sc.setup(S, opt); if (L) G.fx.apply(S, L.fx);
@@ -242,7 +251,7 @@ M.score = function (S) {
     var laws = 0, kept = 0, broken = 0, terms = 0, appr = 0; rec.forEach(function (x) { laws += numOf(x, ['passed', 'laws', 'lawsPassed']); kept += numOf(x, ['kept', 'promisesKept']); broken += numOf(x, ['broken', 'promisesBroken']); appr = Math.max(appr, numOf(x, ['approval'])); terms += numOf(x, ['turns', 'months', 'quarters', 'weeks', 'survived']); });
     var mine = 0, state = 0, nst = 0; rec.forEach(function (x) { mine += numOf(x, ['mine']); var I = x.indicators; if (!I || !I.start || !I.end || !G.Government) return; G.Government.IND.forEach(function (d) { var y = (I.end[d.id] - I.start[d.id]) * (d.low ? -1 : 1) / (d.d ? 1.2 : 8); state += c(y, -1, 1); nst++; }); });
     if (nst) { var sv = Math.round(state / nst * 45); v += (part ? sv : sv * .3) + 15; why.push('Държавата след теб: ' + (sv > 6 ? 'по-добре отпреди.' : sv < -6 ? 'по-зле отпреди.' : 'почти същата.')); }
-    if (mine) { v += Math.min(15, mine * 4); } if (laws) why.push('Приети закони: ' + laws + ', твои: ' + mine + '.'); if (kept || broken) { v += Math.min(25, kept * 7) - broken * 7; why.push('Обещания: ' + G.pl(kept, 'спазено', 'спазени') + ', ' + G.pl(broken, 'нарушено', 'нарушени') + '.'); } if (terms) { v += Math.min(5, terms * .3); why.push('Тримесечия: ' + terms + '.'); } if (appr) { v += c((appr - 40) * .5, -8, 12); why.push('Средно одобрение: ' + Math.round(appr) + '%.'); } if (S.gov && typeof S.gov.stab === 'number' && part) { v += S.gov.stab * .03; why.push('Стабилност на кабинета: ' + Math.round(S.gov.stab) + ' от 100.'); }
+    if (mine) { v += Math.min(15, mine * 4); } if (laws) why.push('Приети закони: ' + laws + ', твои: ' + mine + '.'); if (kept || broken) { v += Math.min(25, kept * 7) - broken * 7; why.push('Обещания към хора и партии: ' + G.pl(kept, 'спазено', 'спазени') + ', ' + G.pl(broken, 'нарушено', 'нарушени') + '.'); } if (terms) { v += Math.min(5, terms * .3); why.push('Тримесечия: ' + terms + '.'); } if (appr) { v += c((appr - 40) * .5, -8, 12); why.push('Средно одобрение: ' + Math.round(appr) + '%.'); } if (S.gov && typeof S.gov.stab === 'number' && part) { v += S.gov.stab * .03; why.push('Стабилност на кабинета: ' + Math.round(S.gov.stab) + ' от 100.'); }
   } else why.push('Без участие в управлението.');
   var own = G.Editor && G.Editor.of(S), stop = own && own.goal.k !== 'gov' && !g.length; /* сценарият свършва с вота: управлението не влиза в сметката */
   if (!stop) cats.push({ id: 'power', name: 'Управление', icon: 'landmark', w: .25, v: c(v, 0, 100), why: why });

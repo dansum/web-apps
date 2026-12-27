@@ -20,8 +20,8 @@ P.STATS = [
   { id: 'cha', name: 'Харизма', icon: 'star', about: 'По-силни митинги и срещи, чар в дебата.', grows: 'митинги, срещи, медии' },
   { id: 'deb', name: 'Дебат', icon: 'swords', about: 'Аргументи и атака в дебатите.', grows: 'дебати, срещи, медии' },
   { id: 'org', name: 'Организация', icon: 'network', about: 'По-евтини структури, по-силно обикаляне и извеждане на вота.', grows: 'структури, обикаляне, събрания' },
-  { id: 'int', name: 'Почтеност', icon: 'shield-check', about: 'Доверието расте по-бързо, рискът от скандал по-бавно, а в дебата си по-спокоен човек.', grows: 'проверки, преговори, чиста седмица; рисковите ходове я свалят' },
-  { id: 'sta', name: 'Издръжливост', icon: 'battery-charging', about: 'Повече енергия всяка седмица и повече спокойствие в дебата.', grows: 'обикаляне, почивка, спазен режим' }
+  { id: 'int', name: 'Почтеност', icon: 'shield-check', about: 'Доверието расте по-бързо, рискът от скандал расте по-бавно, а в дебата си по-спокоен.', grows: 'проверки, преговори и седмици без рискови ходове; рисковите ходове я свалят' },
+  { id: 'sta', name: 'Издръжливост', icon: 'battery-charging', about: 'Повече енергия всяка седмица и повече спокойствие в дебата.', grows: 'обикаляне и почивка, преди да останеш без енергия' }
 ];
 P.BACKGROUNDS = [
   { id: 'mayor', name: 'Кмет на малък град', icon: 'landmark', plus: 'Организация +2, симпатии в малките градове', minus: 'Дебат −1', st: { org: 2, deb: -1 }, fx: { groups: { regions: 1.5 } } },
@@ -216,7 +216,7 @@ P.pick = function (S, rid, id) {
 /* В S.m.people.cands: pop е 0–100 (ползва се и за преференциите), known/integrity/loyal са 1–5 */
 function mk(S, rid, o, src, k) { var x = { id: o.id, a: o.a, f: o.f, name: o.name, job: o.job, g: o.g.slice(), known: o.known, pop: o.pop * 20, integrity: o.integrity, loyal: o.loyal, fac: o.fac, src: src, risk: o.risk ? { sev: o.risk.sev, k: o.risk.k } : null, full: o.pts, w: S.week }; x.pts = Math.round(o.pts * (k || 1) * 100) / 100; return x; }
 /* „Остави на щаба“: безплатно, без подготовка — 45% от силата и без седмичен принос */
-P.fill = function (S, ids) { var n = 0; if (!P.listsOpen(S)) return 0; (ids || P.LISTS).forEach(function (rid) { if (D(S).cands[rid]) return; var os = P.options(S, rid), o = G.weighted(S, os, function (x) { return x.a === 'c' ? 6 : x.a === 'b' ? 3 : 1; }); setCand(S, rid, mk(S, rid, o, 'staff', .45)); n++; }); if (n) E.log(S, 'list', 'Щабът попълни ' + G.pl(n, 'листа', 'листи') + ' с наличните хора.'); return n; };
+P.fill = function (S, ids) { var n = 0; if (!P.listsOpen(S)) return 0; (ids || P.LISTS).forEach(function (rid) { if (D(S).cands[rid]) return; var os = P.options(S, rid).filter(function (x) { return !(D(S).burnt || {})[x.id]; }), o = G.weighted(S, os, function (x) { return x.a === 'c' ? 6 : x.a === 'b' ? 3 : 1; }); setCand(S, rid, mk(S, rid, o, 'staff', .45)); n++; }); if (n) E.log(S, 'list', 'Щабът попълни ' + G.pl(n, 'листа', 'листи') + ' с наличните хора.'); return n; };
 P.empty = function (S) { var cs = D(S).cands; return P.LISTS.filter(function (r) { return !cs[r]; }); };
 P.checkPrice = function (S) { return 1300 - 150 * P.roleLvl(S, 'lawyer'); };
 P.checksLeft = function (S) { var p = D(S); return Math.max(0, 2 + P.roleLvl(S, 'lawyer') - (p.chkW === S.week ? p.chkN : 0)); };
@@ -393,7 +393,7 @@ P.choices = function (S, it) {
     var s = x.risk.sev, end = function () { x.risk = null; };
     ch('Застани зад ' + gen(x, 'него', 'нея'), 'Кандидатът остава, но по-слаб.', { trust: -1.5 * s, risk: 4 * s }, function () { end(); x.full = Math.round((x.full - .2 * s) * 100) / 100; rescale(S, it.rid, x.src === 'staff' ? .45 : 1); mem(S, 'scandal', s); if (x.fac === 'local') mood(S, 'local', 5); return x.name + ' остава в листата.'; }, false, 'shield');
     q = c(.75 - .15 * s + .07 * P.roleLvl(S, 'lawyer') + .05 * P.roleLvl(S, 'spokes') + (P.checked(S, x) || P.has(S, 'warroom') ? .15 : 0), .1, .95);
-    ch('Излез с документите', 'Успехът зависи от това: ' + G.Learn.odds(S, q, 'pol') + '. Помагат юрист, говорител и предварителна проверка. При провал губиш доверие.', { energy: -5 }, function () { end(); if (G.chance(S, q)) { G.fx.apply(S, { trust: 1, xp: 4 }); return 'Хората приемат обяснението и до вечерта темата е забравена.'; } G.fx.apply(S, { trust: -3 * s, risk: 3 * s }); mem(S, 'scandal', s); return 'В документите липсва важна дата и журналистите го забелязаха. Обяснението повдига още въпроси, а доверието пада с ' + G.num(Math.round(3 * s)) + '.'; }, false, 'file-text');
+    ch('Излез с документите', 'Шанс да успееш: ' + G.Learn.odds(S, q, 'pol') + '. Помагат юрист, говорител и предварителна проверка. При провал губиш доверие.', { energy: -5 }, function () { end(); if (G.chance(S, q)) { G.fx.apply(S, { trust: 1, xp: 4 }); return 'Хората приемат обяснението и до вечерта темата е забравена.'; } G.fx.apply(S, { trust: -3 * s, risk: 3 * s }); mem(S, 'scandal', s); return 'В документите липсва важна дата и журналистите го забелязаха. Обяснението повдига още въпроси, а доверието пада с ' + G.num(Math.round(3 * s)) + '.'; }, false, 'file-text');
     if (P.listsOpen(S)) ch('Смени водача', 'Щабът записва друг човек набързо. Можеш да го замениш до регистрацията.', { trust: -.5 * s, unity: -2 }, function () { mood(S, x.fac, -5); mood(S, 'ideal', 4); burn(S, x); setCand(S, it.rid, null); P.fill(S, [it.rid]); return 'Листата има нов водач.'; }, false, 'refresh-cw');
     else ch('Извади ' + gen(x, 'го', 'я') + ' от листата', 'Късно е за нов водач. Районът остава със служебен кандидат.', { trust: 1 }, function () { mood(S, x.fac, -5); mood(S, 'ideal', 5); burn(S, x); setCand(S, it.rid, service(S, it.rid)); return x.name + ' се оттегля.'; }, false, 'user-minus');
   }

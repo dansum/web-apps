@@ -128,7 +128,7 @@ P.choices = function (S, it) {
     ch('Продължи, все едно нищо не е станало', 'Не губиш време сега, но болестта може да се влоши.', { energy: -25 }, function () { d.strain = (d.strain || 0) + 1; if (G.chance(S, .45)) { if (!g) d.sick = 4; time(S); G.fx.apply(S, { trust: -1 }); return 'Няколко дни по-късно влизаш в болница и всички научават. ' + (g ? 'Това тримесечие ще имаш по-малко време.' : 'Следващите четири седмици ще имаш по-малко време.') + ''; } return 'Този път здравето ти издържа.'; }, false, 'zap');
   } else if (w === 'l' && it.k === 'down') {
     ch('Вземи си свободен ден', 'Губиш малко време, но се връщаш с повече сили.', { energy: 25 }, function () { time(S); return 'Един ден без телефон. На сутринта речта отново звучи като твоя.'; }, false, 'sun');
-    ch('Върни се при хората, с които започна', 'Срещаш се със старите членове на партията.', { energy: -8, unity: 3, ent: 3 }, function () { return 'Седите до полунощ в първия ви клуб и си спомняте защо започнахте.'; }, false, 'users');
+    ch('Върни се при хората, с които започна', 'Срещаш се с първите членове на партията.', { energy: -8, unity: 3, ent: 3 }, function () { return 'Седите до полунощ в първия ви клуб и си спомняте защо започнахте.'; }, false, 'users');
     ch('Продължи по графика', 'Не губиш време, но умората остава.', { energy: -20, ent: -2 }, function () { return 'Срещата минава, но хората в залата виждат умората ти.'; }, false, 'hourglass');
   } else if (w === 'l' && it.k === 'up') {
     ch('Използвай го за работата', 'Получаваш много енергия.', { energy: 30 }, function () { return 'Графикът е същият, но вече ти е по-леко.'; }, false, 'battery-charging');
@@ -168,7 +168,7 @@ L.pool = function (S) {
   st.forEach(function (h) { var a = L.age(S, h, 'staff'); add(mk('s', 'ill', h), 3 / n * (a > 50 ? 1.5 : 1)); add(mk('s', 'down', h), 3 / n * (h.morale < 50 ? 1.8 : 1)); add(mk('s', 'up', h), 3 / n); add(mk('s', 'prax', h), 2 / n); if (a >= 62) add(mk('s', 'ret', h), 3 / n * (g ? 1.5 : .7)); if (a >= 60 && d.dead < S.cycle) add(mk('s', 'dead', h), .7 / n * old(a, 58)); });
   var cs = P.LISTS.filter(function (r) { var x = p.cands[r]; return x && x.src !== 'none' && x.id !== 'leader' && x.name && !x.away && P.where(S, x.id).length === 1 && !p.staff.some(function (h) { return h.name === x.name; }); }), W = G.sum(cs.map(function (r) { return G.region(r).seats; })) || 1;
   cs.forEach(function (r) { var x = p.cands[r], a = L.age(S, x, 'cand'), z = G.region(r).seats / W; add(mk('c', 'ill', r), 2 * z); if (!g) { add(mk('c', 'down', r), 1.6 * z); add(mk('c', 'up', r), 1.8 * z); } add(mk('c', 'prax', r), 1.2 * z); if (a >= 64 && !x.noRet) add(mk('c', 'ret', r), 3 * z * (g ? 1.5 : .7)); if (a >= 62 && d.dead < S.cycle) add(mk('c', 'dead', r), 1.2 * z * old(a, 60)); });
-  if (!(d.sick > 0)) add(mk('l', 'ill'), S.energy < 35 && !g ? 2.4 : 1); if (!g) add(mk('l', 'down'), S.energy < 45 ? 1.6 : .6); if (!g) add(mk('l', 'up'), 1); add(mk('l', 'prax'), 1);
+  if (!(d.sick > 0)) add(mk('l', 'ill'), S.energy < 35 && !g ? 2.4 : 1); if (!g) if (S.energy < 60) add(mk('l', 'down'), 1.6); if (!g) add(mk('l', 'up'), 1); add(mk('l', 'prax'), 1);
   if (la >= 64 && (g || S.week <= 2)) add(mk('l', 'ret'), 1 + (la - 64) * .3); if (g && d.dead < S.cycle && (la >= 68 || d.strain > 1 && la >= 55)) add(mk('l', 'dead'), .25 + (la - 60) * .05 + .5 * (d.strain || 0) + .1 * (d.stay || 0));
   return o;
 };
