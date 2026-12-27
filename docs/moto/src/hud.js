@@ -1,4 +1,5 @@
 // Екранни уреди за един играч.
+import { tr } from './lang.js';
 import { clamp, fmtTime } from './util.js';
 import { RPM_MAX } from './physics.js';
 import { LIVERIES } from './bike3d.js';
@@ -22,12 +23,12 @@ export class Hud {
   update(race, b, dt, unit = 1) {
     const n = race.bikes.length;
     if (this.pk !== b.pos + '/' + n) { this.pk = b.pos + '/' + n; this.p.innerHTML = race.solo ? '' : `${b.pos}<i>/${n}</i>`; }
-    const lap = clamp(b.lap, 1, race.laps); if (this.lk !== lap) { this.lk = lap; this.l.innerHTML = `Обиколка<br><b>${lap}/${race.laps}</b>`; }
-    this.set(this.c, fmtTime(race.phase === 'grid' ? 0 : b.done != null ? b.done : race.time - b.lapStart)); this.set(this.b, b.best == null ? '' : `Последна ${fmtTime(b.laps.at(-1))}, най-добра ${fmtTime(b.best)}`);
+    const lap = clamp(b.lap, 1, race.laps); if (this.lk !== lap) { this.lk = lap; this.l.innerHTML = `${tr('Обиколка')}<br><b>${lap}/${race.laps}</b>`; }
+    this.set(this.c, fmtTime(race.phase === 'grid' ? 0 : b.done != null ? b.done : race.time - b.lapStart)); this.set(this.b, b.best == null ? '' : tr('Последна {0}, най-добра {1}', fmtTime(b.laps.at(-1)), fmtTime(b.best)));
     if (this.msgT > 0) { this.msgT -= dt; if (this.msgT <= 0) { this.set(this.m, ''); this.set(this.ms, ''); } }
-    else if (b.wrong > 0.8) { this.set(this.m, 'Обратна посока'); this.msgT = 0.3; }
+    else if (b.wrong > 0.8) { this.set(this.m, tr('Обратна посока')); this.msgT = 0.3; }
     this.lamps.hidden = race.phase !== 'grid'; if (race.phase === 'grid') [...this.lamps.children].forEach((e, i) => e.classList.toggle('on', i < race.lights));
-    if (!race.solo && race.phase === 'race' && (this.gt = (this.gt || 0) - dt) <= 0) { this.gt = 0.4; const a = race.order[b.pos - 2], z = race.order[b.pos], f = (o, s) => o ? `${s}${(Math.abs(o.dist - b.dist) / Math.max(12, b.v)).toFixed(1)} с  ${o.name}` : ''; this.gap.innerHTML = ''; for (const t of [f(a, '−'), f(z, '+')]) { const d = document.createElement('div'); d.textContent = t; this.gap.append(d); } }
+    if (!race.solo && race.phase === 'race' && (this.gt = (this.gt || 0) - dt) <= 0) { this.gt = 0.4; const a = race.order[b.pos - 2], z = race.order[b.pos], f = (o, s) => o ? `${s}${(Math.abs(o.dist - b.dist) / Math.max(12, b.v)).toFixed(1)} ${tr('с')}  ${o.name}` : ''; this.gap.innerHTML = ''; for (const t of [f(a, '−'), f(z, '+')]) { const d = document.createElement('div'); d.textContent = t; this.gap.append(d); } }
     this.gauge(b); this.map(race, b);
   }
   gauge(b) {
@@ -37,7 +38,7 @@ export class Hud {
     g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(100, 100, 82, a0, a0 + sw); g.stroke(); g.strokeStyle = 'rgba(230,30,30,.55)'; g.beginPath(); g.arc(100, 100, 82, a0 + sw * 0.9, a0 + sw); g.stroke();
     g.strokeStyle = f > 0.9 ? '#ff2a1c' : '#fff'; g.beginPath(); g.arc(100, 100, 82, a0, a0 + sw * f); g.stroke();
     g.strokeStyle = 'rgba(14,15,18,.9)'; g.lineWidth = 2; for (let i = 1; i < 18; i++) { const a = a0 + sw * i / 17.5; g.beginPath(); g.moveTo(100 + Math.cos(a) * 74, 100 + Math.sin(a) * 74); g.lineTo(100 + Math.cos(a) * 90, 100 + Math.sin(a) * 90); g.stroke(); }
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `italic 900 68px ${FONT}`; g.fillText(String(Math.round(b.v * 3.6)), 96, 112); g.font = `600 19px ${FONT}`; g.fillText('км/ч', 100, 133); g.font = `800 40px ${FONT}`; g.fillText(b.v < 0.5 ? 'N' : String(b.gear + 1), 100, 176);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `italic 900 68px ${FONT}`; g.fillText(String(Math.round(b.v * 3.6)), 96, 112); g.font = `600 19px ${FONT}`; g.fillText(tr('км/ч'), 100, 133); g.font = `800 40px ${FONT}`; g.fillText(b.v < 0.5 ? 'N' : String(b.gear + 1), 100, 176);
     g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(48, 142, 26, 6); g.fillRect(126, 142, 26, 6); g.fillStyle = '#ff2a1c'; g.fillRect(48, 142, 26 * b.brk, 6); g.fillStyle = '#2fe07f'; g.fillRect(126, 142, 26 * b.thr, 6); g.restore();
   }
   map(race, b) {

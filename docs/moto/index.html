@@ -15,20 +15,21 @@
 <div id="split" hidden></div>
 
 <main id="menu">
-  <header><h1>Мото дуел</h1><p id="pads" role="status">Един или двама на един екран</p></header>
+  <header><h1>Мото дуел</h1><div id="lang" role="group" aria-label="Език / Language"><button type="button" data-l="bg" lang="bg">БГ</button><button type="button" data-l="en" lang="en">EN</button></div><p id="pads" role="status">Един или двама на един екран</p></header>
   <div id="rows"></div>
   <button id="go" type="button">Старт</button>
   <section id="keys">
     <table><thead><tr><th></th><th>Играч 1</th><th>Играч 2</th><th>Джойпад</th></tr></thead><tbody id="keyrows"></tbody></table>
   </section>
-  <p id="credits">3D модели: <a href="https://sketchfab.com/3d-models/c9a0a8711ed044098816f93fe64762ab" target="_blank" rel="noopener">мотор</a> от F1re_L1ne и <a href="https://sketchfab.com/3d-models/c64ba6f76a804c7f99563bfcef225f06" target="_blank" rel="noopener">пилот</a> от Peter_D, <a href="https://creativecommons.org/licenses/by/4.0/deed.bg" target="_blank" rel="noopener">CC BY 4.0</a>, с промени.</p>
-  <footer id="site"><a href="https://obr.education" target="_blank" rel="noopener"><img src="media/obr-logo.svg" alt="Образование без раници"></a><a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a><a href="../">Още игри</a><div data-ai-note></div></footer>
+  <p id="credits">3D модели: <a href="https://sketchfab.com/3d-models/c9a0a8711ed044098816f93fe64762ab" target="_blank" rel="noopener">мотор</a> от F1re_L1ne и <a href="https://sketchfab.com/3d-models/c64ba6f76a804c7f99563bfcef225f06" target="_blank" rel="noopener">пилот</a> от Peter_D, <a href="https://creativecommons.org/licenses/by/4.0/deed.bg" data-href-en="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, с промени.</p>
+  <footer id="site"><a href="https://obr.education" target="_blank" rel="noopener"><img src="media/obr-logo.svg" alt="Образование без раници"></a><a href="https://obr.education/stani-daritel/" data-href-en="https://obr.education/en/donate/" target="_blank" rel="noopener">Стани дарител</a><a href="../">Още игри</a><div data-ai-note></div></footer>
 </main>
 
 <section id="pause" class="sheet" hidden><h2>Пауза</h2><div class="btns"><button data-do="resume" type="button">Продължи</button><button data-do="restart" type="button">Започни отначало</button><button data-do="menu" type="button">Към менюто</button></div></section>
 <section id="result" class="sheet" hidden><h2 id="rtitle"></h2><div class="scroll"><table id="rtable"></table></div><p id="rnote"></p><div class="btns"><button data-do="restart" type="button">Още веднъж</button><button data-do="menu" type="button">Към менюто</button></div></section>
 <div id="load" role="status"><b>Мото дуел</b><span>Зареждам…</span></div>
-<script>addEventListener('error', e => { const l = document.getElementById('load'); if (!window.gameReady) { l.hidden = false; l.lastElementChild.textContent = location.protocol === 'file:' ? 'Играта трябва да се отвори през локален сървър. Виж README.md.' : 'Играта не тръгна: ' + (e.message || 'неуспешно зареждане на файл'); } }, true);</script>
+<script>addEventListener('error', e => { const l = document.getElementById('load'); if (!window.gameReady) { l.hidden = false; const en = document.documentElement.lang === 'en'; l.lastElementChild.textContent = location.protocol === 'file:' ? 'Играта трябва да се отвори през локален сървър. / Please open the game through a local server.' : (en ? 'The game did not start: ' : 'Играта не тръгна: ') + (e.message || (en ? 'a file did not load' : 'неуспешно зареждане на файл')); } }, true);</script>
+<script type="module" src="src/lang.js"></script>
 <script type="module" src="src/main.js"></script>
 <script src="../ai-note.js" defer></script>
 <script src="../consent.js" defer></script>
