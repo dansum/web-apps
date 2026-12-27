@@ -346,7 +346,7 @@ zone.onpointermove=e=>{
   if(e.pointerId!==down.id)return;
   if(!down.low){point(e);return}
   const d=pos(e)[0]-down.x;if(Math.abs(d)>7)down.moved=true;
-  if(down.moved)aim(down.ang+d*.0085)};
+  if(down.moved)aim(down.ang+d*(.0042+Math.abs(d)*8e-6))}; // бавно за точност, малко по-бързо при дълго плъзгане
 zone.onpointerup=e=>{
   if(!down||e.pointerId!==down.id)return;const q=down;down=null;
   if(!q.low){if(point(e))fire()}
