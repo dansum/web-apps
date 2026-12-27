@@ -1,0 +1,32 @@
+{
+  "name": "Спаси лъвовете",
+  "short_name": "Лъвовете",
+  "description": "Игра с топчета: помогни на мама лъв да спаси лъвчетата си из цяла България.",
+  "lang": "bg",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "portrait",
+  "background_color": "#fff8ea",
+  "theme_color": "#c8204f",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
