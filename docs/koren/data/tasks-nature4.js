@@ -94,9 +94,9 @@
   });
   K.registerTaskGenerator("nature.g4.nature-balance", "natureFigBalance", function (rng) {
     var q = rng() < 0.35, c, i;
-    if (q) { c = pick(rng, CH.filter(function (x) { return x.length === 3; })); return cho(rng, chain(c, -1), "Представи си, че хищникът на схемата изчезне. Кой ще се размножи прекалено?", c[1], [c[0], c[2], pick(rng, HUNT.concat(EATG).filter(function (w) { return c.indexOf(w) < 0; }))], ["Намери хищника – той е в края на веригата.", "Кого вече няма кой да лови?"], "Няма кой да лови " + F[c[1]][0] + ". Животните от този вид стават много и изяждат повече храна. Равновесието се нарушава."); }
+    if (q) { c = pick(rng, CH.filter(function (x) { return x.length === 3; })); return cho(rng, chain(c, -1), "Представи си, че хищникът на схемата е изчезнал. Кой ще се размножи прекалено?", c[1], [c[0], c[2], pick(rng, HUNT.concat(EATG).filter(function (w) { return c.indexOf(w) < 0; }))], ["Намери хищника – той е в края на веригата.", "Кого вече няма кой да лови?"], "Няма кой да лови " + F[c[1]][0] + ". Животните от този вид стават много и изяждат повече храна. Равновесието се нарушава."); }
     c = pick(rng, CH); i = ri(rng, 0, c.length - 2);
-    return cho(rng, chain(c, -1), "От схемата изчезва „" + c[i] + "“. Кой първи остава без храна?", c[i + 1], c.filter(function (w, k) { return k !== i && k !== i + 1; }).concat(shuffle(rng, HUNT.filter(function (w) { return c.indexOf(w) < 0; }))), ["Намери думата на схемата.", "Стрелката сочи към този, който яде. Кой се храни направо с това?"], cap1(F[c[i + 1]][1]) + " яде " + F[c[i]][0] + ". Без тази храна страда " + F[c[i + 1]][1] + ", а след това и другите във веригата.");
+    return cho(rng, chain(c, -1), "Махаме от схемата „" + c[i] + "“. Кой първи остава без храна?", c[i + 1], c.filter(function (w, k) { return k !== i && k !== i + 1; }).concat(shuffle(rng, HUNT.filter(function (w) { return c.indexOf(w) < 0; }))), ["Намери думата на схемата.", "Стрелката сочи към този, който яде. Кой се храни направо с това?"], cap1(F[c[i + 1]][1]) + " яде " + F[c[i]][0] + ". Без тази храна страда " + F[c[i + 1]][1] + (i + 1 < c.length - 1 ? ", а след това и другите във веригата." : "."));
   });
 
   var OUT = P("M106 64 v14 q-4 8 -30 12 q-26 4 -28 32 v134 M134 64 v14 q4 8 30 12 q26 4 28 32 v134 M74 138 v118 M166 138 v118", "ln");
