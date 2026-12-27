@@ -312,12 +312,14 @@ def fix_articles(units):
                 part = ['# Чл. ' + num] + (['## ' + cap] if cap else []) + ([m[4]] if m[4] else []) + part[1:]
             out.append((k, part))
     res, old, par = [], None, None
-    for k, ls in out:
+    for at, (k, ls) in enumerate(out):
         if k.startswith('par-'):  # "§ 9. В Закона за …: „Чл. 182б. …“": the articles quoted here are of the other act
             par = k if re.search(r'(?:^|\n|\) ?)В (?:[А-Я]\S+ )?(?:Закона|закон|[Кк]одекса)\b|(?:^|\n|\) ?)В [А-Я][а-я-]+(?:ия|ния) [а-я ]*кодекс', '\n'.join(ls[1:3])) else None
         elif k.startswith('h-'):
-            if par and re.match(r'# ["„“]', ls[0]):  # the heading over the quoted article
-                res[-1] = (res[-1][0], res[-1][1] + ls[0][2:] + '\n')
+            # a heading over a quoted article: "§ 7. В Закона за …: 1. Създава се глава шеста "а" с чл. 100к-100я: Раздел I. Чл. 100к. …"
+            nx = next((x for x, _ in out[at + 1:] if not x.startswith('h-')), '')
+            if par and nx.startswith('art-') and not re.search(r'(?i)преходн|заключителн|допълнителн|приложение|към закона', ls[0]):
+                res[-1] = (res[-1][0], res[-1][1] + '\n'.join([ls[0][2:]] + ls[1:]).rstrip('\n') + '\n')
                 continue
             par = None
         elif par and k.startswith('art-'):
@@ -546,6 +548,11 @@ def other_act(block, gen):
 
 # earlier names of the acts and names that the amending acts use by mistake
 ALIAS = {
+    'Закона за насърчаване на инвестициите': ['Закона за чуждестранните инвестиции'],
+    'Закона за морските пространства, вътрешните водни пътища и пристанищата на Република България': [
+        'Закона за морските пространства на Република България', 'Закона за морските пространства, вътрешните водни пътища'],
+    'Закона за мерките и действията по време на извънредното положение, обявено с решение на Народното събрание от 13 март 2020 г., и за преодоляване на последиците': [
+        'Закона за мерките и действията по време на извънредното положение, обявено с решение на Народното събрание от 13 март 2020 г.'],
     'Закона за съсловните организации на лекарите и на лекарите по дентална медицина': [
         'Закона за съсловните организации на лекарите и стоматолозите', 'Закона за съсловните организации на лекарите и лекарите по дентална медицина'],
     'Закона за електронния документ и електронните удостоверителни услуги': ['Закона за електронния документ и електронния подпис'],
@@ -576,8 +583,8 @@ def named(text, gen):
 
 
 def own_zid(title, gen):
-    """An act for the amendment of the act `gen` ("Законо за" is a misprint in the source)."""
-    return bool(named(title, gen) and (re.match(r'^Законо? за (изменение|допълнение)', title)
+    """An act for the amendment of the act `gen` ("Законо за", "Закона за" and "именение" are misprints in the source)."""
+    return bool(named(title, gen) and (re.match(r'^Закон[оат]? (за )?(изменение|именение|допълнение)', title)
                                       or title.startswith(gen)))  # the record names ДВ, бр. 64/2023 only "Закона за …"
 
 
