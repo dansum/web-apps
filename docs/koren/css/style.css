@@ -35,6 +35,7 @@
   --orange-large: #C76A00;  /* оранжев текст по палитрата — само за едър текст (3,8:1) */
   --orange-text: #A35700;   /* по-тъмен оттенък за дребен текст (5,4:1 на бяло, 4,9:1 на светлия оранжев фон) */
   --white: #FFFFFF;
+  --edge-shade: rgba(10, 42, 102, .22); /* сянка на ръба: „има още настрани“ */
 
   /* Производни (светли оттенъци и тъмни варианти за hover) */
   --btn-dark: #1C5E27;
@@ -491,14 +492,27 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .lesson-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
 .lesson-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 @media (max-width: 860px) { .lesson-layout { grid-template-columns: minmax(0, 1fr); } }
-.lesson-block { border-radius: var(--radius); padding: 16px 20px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); overflow-x: auto; }
+.lesson-block { border-radius: var(--radius); padding: 16px 20px; --blk: var(--card); background-color: var(--blk); border: 1px solid var(--line); box-shadow: var(--shadow); overflow-x: auto; }
+/* Сянката на ръба се вижда само когато блокът може да се плъзне настрани. */
+.lesson-block, .code-block, .table-wrap {
+  background-image: linear-gradient(to right, var(--blk) 40%, transparent), linear-gradient(to left, var(--blk) 40%, transparent),
+    linear-gradient(to right, var(--edge-shade), transparent), linear-gradient(to left, var(--edge-shade), transparent);
+  background-position: left center, right center, left center, right center;
+  background-size: 36px 100%, 36px 100%, 12px 100%, 12px 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+.table-wrap { --blk: var(--card); }
+.code-block { --blk: var(--bg); display: block; margin: 6px 0; padding: 8px 12px; border-radius: 8px; background-color: var(--blk); overflow-x: auto; white-space: nowrap; line-height: 1.6; -webkit-overflow-scrolling: touch; }
+.code-block code { background: none; padding: 0; }
 .lesson-block + .lesson-block { margin-top: 14px; }
 .lesson-block.example { border-left: 6px solid var(--sky); }
-.lesson-block.tip { border-left: 6px solid var(--accent); background: var(--accent-soft); }
+.lesson-block.tip { border-left: 6px solid var(--accent); --blk: var(--accent-soft); }
 .lesson-block .block-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); margin-bottom: 6px; }
 .lesson-block table, .prompt table { border-collapse: collapse; margin: 8px 0; }
 .lesson-block td, .lesson-block th, .prompt td, .prompt th { border: 1px solid var(--line); padding: 4px 10px; }
 .prompt table { font-size: 1rem; }
+.prompt td, .prompt th { overflow-wrap: normal; word-break: normal; } /* таблицата се плъзга, думите и числата не се разсичат */
 .prompt th { background: var(--bg); font-weight: 700; }
 .lesson-block ul, .lesson-block ol { padding-left: 1.3em; margin: .3em 0 .8em; }
 .side-card h3 { font-size: 1rem; margin-bottom: 8px; }

@@ -2248,8 +2248,89 @@ window.KOREN = window.KOREN || {};
   var EXPR_Q = ["Провери реда на действията: първо скобите, после умножение и деление, накрая събиране и изваждане. Кое направи първо?",
     "Пресметни израза на части и запиши всеки междинен резултат. Къде може да е грешката — в действието или в знака?",
     "Провери знаците: минус по минус дава плюс, минус по плюс дава минус. Важи ли това на всяка стъпка?"];
+  // Едно-единствено действие: „ред на действията“ и „на части“ не пасват (−9 · 9).
+  var ONE_OP_Q = ["Пресметни действието още веднъж, бавно. После провери с обратното действие.", "Кое действие показва знакът между двете числа? Пресметни го още веднъж."];
+  function opsCount(ex) { return (plain(ex.prompt).match(/[\d)²³⁴]\s*[+\-−–·*×:]\s*(?=[(\-−–\s]*\d)/g) || []).length; }
   // Съвет за знаците само когато в условието или в отговора има минус.
-  function exprQ(ex) { return /[−–-]\s*[\d(a-z]/i.test(plain(ex.prompt)) || numAnswers(ex).some(function (x) { return x < 0; }) ? EXPR_Q : EXPR_Q.slice(0, 2); }
+  function exprQ(ex) {
+    if (opsCount(ex) < 2) return ONE_OP_Q;
+    return exprSigns(ex);
+  }
+  function exprSigns(ex) {
+    var P = plain(ex.prompt), mixed = /[·×:(]/.test(P) && /[+−–-]/.test(P); // „ред на действията“ само при различни действия или скоби
+    var q = exprAll(ex); return mixed ? q : q.slice(1);
+  }
+  function exprAll(ex) { return /[−–-]\s*[\d(a-z]/i.test(plain(ex.prompt)) || numAnswers(ex).some(function (x) { return x < 0; }) ? EXPR_Q : EXPR_Q.slice(0, 2); }
+  // Съвет за знака според задачата: температура, координати, умножение/деление или няколко стъпки.
+  function signQ(ex) {
+    var P = plain(ex.prompt).toLowerCase(), q = ["Помисли за знака: трябва ли резултатът да е положителен или отрицателен? Защо?"];
+    if (numAnswers(ex).every(function (x) { return x > 0; }) && !/[−–-]\s*\d/.test(P)) return ["Може ли търсеното тук да е отрицателно число? Защо?"];
+    if (/разлик|амплитуд|с колко/.test(P)) return ["Може ли разликата тук да е отрицателна? Коя стойност е по-голяма?"];
+    if (ex.unit ? /°\s*c/i.test(plain(ex.unit)) : /температур|°c/.test(P)) return ["Над или под нулата е температурата? Как показваш това в отговора?"];
+    if (/координат|абсцис|ординат/.test(P)) return ["От коя страна на нулата е точката по тази ос? Как показваш това в отговора?"];
+    if (/[·×]|\d\)?\s*:\s*[(\-−–]*\d|умнож|раздел|произведен|частно/.test(P)) q.push("Провери знаците: колко отрицателни числа умножаваш или делиш? Какъв става знакът на резултата?");
+    if (opsCount(ex) >= 2) q.push("Провери знака на всяка стъпка. Къде плюс може да е станал минус или обратно?");
+    return q;
+  }
+  /* Аритметичен израз → { v, add, mul, eq, nodes }: стойност, само + ли е, само · ли е, стойностите на вътрешните действия, числата в него. */
+  function evalExpr(s) {
+    var k = 0, nodes = [], leaves = [], ops = "";
+    function ws() { while (s.charAt(k) === " ") k++; }
+    function atom() {
+      ws();
+      if (s.charAt(k) === "−") { k++; return -atom(); }
+      if (s.charAt(k) === "(") { k++; var v = sum(); ws(); if (s.charAt(k) !== ")") throw 0; k++; return v; }
+      var m = /^\d+(?:,\d+)?/.exec(s.slice(k)); if (!m) throw 0;
+      k += m[0].length; var x = Number(m[0].replace(",", ".")); leaves.push(x); return x;
+    }
+    function chain(next, re) {
+      var v = next();
+      for (ws(); re.test(s.charAt(k)); ws()) { var o = s.charAt(k++), y = next(); ops += o; v = o === "·" ? v * y : o === ":" ? v / y : o === "+" ? v + y : v - y; nodes.push(v); }
+      return v;
+    }
+    function prod() { return chain(atom, /[·:]/); }
+    function sum() { return chain(prod, /[+−]/); }
+    try { var v = sum(); ws(); if (k < s.length || !ops || !isFinite(v)) return null; return { v: v, ops: ops, nodes: nodes.slice(0, -1), leaves: leaves }; } catch (e) { return null; }
+  }
+  /* Вярна междинна стъпка ли е числото? „Да“ само ако подсказка или обяснение смята верния отговор през него:
+     „(4 + 8 + 12) : 3 = 8“ → 24. Изречение, което говори за грешка („Честа грешка е 2 · 4 = 8“), не се брои. */
+  function isMidStep(ex, u, tol) {
+    var all = numAnswers(ex), given = numsInPrompt(ex.prompt), final = [], shown = [];
+    var hit = function (list) { return list.some(function (x) { return near(x, u, tol); }); };
+    if (hit(given)) return false;
+    [].concat(ex.hints || [], ex.explanation || []).map(plain).join(" | ").replace(/\u00a0/g, " ").replace(/(\d) (?=\d{3}(?!\d))/g, "$1").replace(/[-–](?=\s*[\d(])/g, "−").replace(/(\d): /g, "$1. ") // „Сборът е 0: 8 + (−8)“ – двоеточие от текста; делението е с интервал отпред
+      .replace(/(\d)\s*[a-zа-яµω€%°][a-zа-яµω°²³\/]{0,6}(?=\s*[·:+−=)])/gi, "$1").split(/[.;!?]\s+|\|/).forEach(function (s) {
+        if (/греш|пропус|вместо|бърка|(^|\s)не\s/i.test(s)) return;
+        var re = /([(\d−][\d,()·:+− ]*)=\s*(−?\d+(?:,\d+)?)?/g, m;
+        while ((m = re.exec(s))) {
+          var e = evalExpr(m[1].trim());
+          if (m[2]) re.lastIndex = m.index + m[0].length - m[2].length; // „1 m = 100 cm“ не е сметка
+          if (!e) continue;
+          shown.push(e.v); shown = shown.concat(e.nodes);
+          if (all.some(function (a) { return near(e.v, a, tol); })) final.push(e);
+        }
+        var q = /√\s*(\d+(?:,\d+)?)\s*=\s*(\d+(?:,\d+)?)/.exec(s);
+        if (q && all.some(function (a) { return near(Number(q[2].replace(",", ".")), a, tol); })) final.push({ ops: "√", nodes: [], leaves: [Number(q[1].replace(",", "."))] });
+      });
+    return final.some(function (e) {
+      var same = /^[+]+$/.test(e.ops) || (/^·+$/.test(e.ops) && e.leaves.every(function (x) { return x === e.leaves[0]; })); // сбор на части и степен
+      return (!same && hit(e.nodes)) || (hit(e.leaves) && (e.ops === "√" || hit(shown)));
+    });
+  }
+  /* Различни единици за една и съща величина в условието („2 m“, а отговорът е в cm)? Само тогава съветваме за превръщане. */
+  var UNIT_SAME = { "мм": "mm", "см": "cm", "дм": "dm", "м": "m", "км": "km", "мг": "mg", "г": "g", "кг": "kg", "т": "t", "мл": "ml", "л": "l", "литра": "l", "с": "s", "сек": "s", "секунди": "s", "мин": "min", "минути": "min", "минута": "min",
+    "ч": "h", "час": "h", "часа": "h", "дни": "ден", "дена": "ден", "вт": "w", "квт": "kw", "дж": "j", "кдж": "kj", "метра": "m", "километра": "km", "сантиметра": "cm" };
+  var UNIT_GROUPS = ["mm cm dm m km", "mg g kg t", "ml l cl dl cm³ dm³ m³", "s min h ms ден", "w kw mw", "kwh wh j kj mj", "pa kpa mpa hpa bar", "a ma µa", "v kv mv", "cm² dm² m² km² ha mm² дка", "mol mmol"].map(function (g) { return g.split(" "); });
+  function mixedUnits(ex) {
+    var un = plain(ex.unit).toLowerCase().trim(), P = plain(String(ex.prompt).replace(/\d*Mg(?![a-zа-я])/g, " ").replace(/<sup>2<\/sup>/g, "²").replace(/<sup>3<\/sup>/g, "³")).toLowerCase();
+    un = un.replace(/([a-zа-я])2$/, "$1²").replace(/([a-zа-я])3$/, "$1³");
+    un = UNIT_SAME[un] || un;
+    var g = UNIT_GROUPS.filter(function (x) { return x.indexOf(un) >= 0; })[0];
+    return !!g && (P.match(/\d\s*([a-zа-яµ.]+[²³]?)(?![\/a-zа-я])/g) || []).some(function (x) { var w = x.replace(/^\d\s*/, "").replace(/\.$/, ""); w = UNIT_SAME[w] || w; return w !== un && g.indexOf(w) >= 0; });
+  }
+  function fromOps(nums, u, tol) {
+    return nums.some(function (x, i) { return nums.some(function (y, j) { return i !== j && [x + y, x - y, x * y, y ? x / y : NaN].some(function (o) { return !isNaN(o) && near(o, u, tol); }); }); });
+  }
   function numberHint(ex, ua, subj) {
     ua = String(ua == null ? "" : ua).replace(/^\s*\(\s*([-+−–]?[\d.,]+)\s*\)\s*$/, "$1");
     var u = parseNum(ua), tol = Number(ex.tolerance) || 0, all = numAnswers(ex);
@@ -2266,41 +2347,44 @@ window.KOREN = window.KOREN || {};
       // правилната единица вече се приема от ядрото — съдим само по числото
       return numberHint(ex, String(u), subj);
     }
-    if (a !== 0 && u !== 0 && nearAny(-u)) return { kind: "sign", q: pick([
-      "Помисли за знака: трябва ли резултатът да е положителен или отрицателен? Защо?",
-      "Провери знаците: колко отрицателни числа умножаваш или делиш? Какъв става знакът на резултата?",
-      "Провери знака на всяка стъпка. Къде плюс може да е станал минус или обратно?"]) };
+    if (a !== 0 && u !== 0 && nearAny(-u)) return { kind: "sign", q: pick(signQ(ex)) };
+    var calcSubj = !subj || subj === "math" || subj === "physics" || subj === "chemistry" || subj === "nature";
     // T04-2: числов израз без неизвестно („(−15) : 3 − 1“) – съвети за реда на действията и знаците, не за „ключови думи“.
     var PX = plain(ex.prompt).toLowerCase();
-    var isExpr = PX.length < 140 && /[\d)]\s*[+\-−–·*×:]\s*[(\-−–]?\s*\d/.test(PX) && !/(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|=\s*\?|колко (пъти|души|деца|лв|лева|км|кг|см|м|km|kg|cm|m)\b/.test(PX);
+    // Само при предмети със сметки: „2-5“ в полето „Страници“ или двоично 100 − 1 не са такъв израз.
+    // Без други думи в условието: „отнасят се както 1 : 2“ и „6 – 9 ученици“ не са сметка.
+    var isExpr = calcSubj && PX.length < 140 && /[\d)]\s*[+\-−–·*×:]\s*[(\-−–\s]*\d/.test(PX) && !/(^|[^a-zа-я])[a-z]([^a-z]|$)|=\s*\?/.test(PX) &&
+      !/[а-я]{3,}/.test(PX.replace(/пресметн(и|ете)|сметни|изчисли|намери|стойността|израза?|колко (е|прави)|резултата?|устно|(по )?удобен|начин|десетична|дроб/g, " "));
     var nums = numsInPrompt(ex.prompt);
     if (nums.some(function (x) { return near(x, u, tol); }) && !nums.some(function (x) { return nearAny(x); }))
-      return subj === "history" ? { kind: "copied", q: "Това число е в условието, но там е за друго. За кое събитие пита въпросът?" }
+      // По история и при броене („колко пъти“, „колко от“) съвпадението е случайно: казваме подсказката на задачата.
+      return subj === "history" || /колко (пъти|от)(?![а-я])/.test(PX) ? null
         : { kind: "copied", q: "Това число вече е в условието. Какво трябва да направиш с него, за да стигнеш до търсеното?" };
+    if ((calcSubj || subj === "tech" || subj === "geography" || subj === "biology") && !nearAny(u) && isMidStep(ex, u, tol)) return { kind: "midstep", q: "Това е вярна междинна стъпка. Каква стъпка остава, за да стигнеш до търсеното?" };
     // Въпрос за факт („Колко национални парка има…?“): без числа в условието няма сметка — питаме за урока.
     if (!nums.length && subj !== "math") return { kind: "recall", q: pick(RECALL_Q) };
-    var calcSubj = !subj || subj === "math" || subj === "physics" || subj === "chemistry" || subj === "nature";
     if (calcSubj && a !== 0 && u !== 0 && (u > 0) === (a > 0)) {
       var r = Math.log(Math.abs(u / a)) / Math.LN10, k = Math.round(r);
       if (k !== 0 && Math.abs(r - k) < 0.02) {
-        if (ex.unit && isMeasure(ex.unit) && !/°|%|‰|век|год|ден|дни/i.test(plain(ex.unit))) return { kind: "unit", q: pick([
+        if (ex.unit && mixedUnits(ex) && isMeasure(ex.unit) && !/°|%|‰|век|год|ден|дни/i.test(plain(ex.unit))) return { kind: "unit", q: pick([
           "Отговорът е в „" + plain(ex.unit) + "“. Има ли нужда да преобразуваш мерни единици?",
           "Погледни мерната единица (" + plain(ex.unit) + "). На колко от по-малките единици отговаря една по-голяма?"]) };
-        return { kind: "magnitude", q: pick([
-          "Провери порядъка: къде е десетичната запетая? Направи груба оценка — около колко трябва да е?",
-          "Отговорът ти е " + (k > 0 ? "по-голям" : "по-малък") + " от очакваното с цял порядък. Коя стъпка умножава или дели на десет?"]) };
+        // Само при десетични дроби и когато числото не идва от сметка или от обяснението: 100 при c² = 6² + 8² не е грешка в запетаята.
+        var dec = function (x) { return Math.round(x) !== x; };
+        if ((dec(u) || dec(a) || nums.some(dec)) && !fromOps(nums, u, tol) && numsInPrompt([].concat(ex.hints || [], ex.explanation || []).join(" | ")).every(function (x) { return !near(x, u, tol); }))
+          return { kind: "magnitude", q: "Провери мястото на десетичната запетая. Около колко трябва да е отговорът?" };
       }
     }
     // Алгебра (има латинска променлива): въпрос по вида на задачата, не „кое действие“ (доклад 8, т. 5).
     var P0 = plain(ex.prompt).toLowerCase();
     // T04-2: уравнение – проверка чрез заместване и пренасяне със смяна на знака.
-    if (isEquation(P0)) return { kind: "equation", q: pick([
+    if (isEquation(P0, ex.prompt)) return { kind: "equation", q: pick([
       "Замести своя отговор на мястото на x. Двете страни равни ли са? Ако не са, коя е по-голяма?",
       "Събери неизвестните от едната страна, а числата – от другата. Смени ли знака на всяко пренесено число?",
       "Провери стъпката, в която делиш на коефициента пред x. Знакът му плюс ли е или минус?"]) };
     if (subj === "math" && /(^|[^a-z])[xyabn]([^a-z]|$)/.test(P0)) { var hq0 = hsMathHint(P0); if (hq0) return { kind: "math-topic", q: pick(hq0) }; }
     // избрано друго действие?
-    for (var i = 0; i < nums.length; i++) for (var j = 0; j < nums.length; j++) {
+    if (subj !== "it") for (var i = 0; i < nums.length; i++) for (var j = 0; j < nums.length; j++) {
       if (i === j) continue;
       var x = nums[i], y = nums[j];
       var ops = [x + y, x - y, x * y, y !== 0 ? x / y : NaN];
@@ -2312,7 +2396,7 @@ window.KOREN = window.KOREN || {};
     if (isExpr && subj !== "history") return { kind: "order", q: pick(exprQ(ex)) };
     var hsq = subj === "math" && rel > 0.05 ? hsMathHint(P) : null;
     if (hsq) return { kind: "math-topic", q: pick(hsq) };
-    if (subj === "history" && /колко (години|века|столетия|дни|месеца)|продължил|траял/.test(P))
+    if (subj === "history" && nums.length >= 2 && /колко (години|века|столетия|дни|месеца)|продължил|траял/.test(P))
       return { kind: "duration", q: pick(["Коя година е по-ранна и коя по-късна? Как се смята колко време е минало между тях?",
         "Подреди двете дати по време. После помисли: с кое действие се намира разликата?"]) };
     if (subj === "history" && /век/.test(P) && a > 0 && a <= 21 && Math.round(a) === a) return { kind: "century", q: SUBJ_NUM.history[1] };
@@ -2323,8 +2407,10 @@ window.KOREN = window.KOREN || {};
     var hasUnknown = /(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|неизвестн/.test(P);
     // М-28: без „последните две действия“ и „закръглена“ – задачата може да няма нито едно от тях.
     // Обикновено след „Много близо си!“ идва подсказката на самата задача (вж. feedback).
-    if (rel <= 0.05 || Math.abs(u - a) <= 1) return { kind: "close", q: hasUnknown
-      ? "Разликата е малка. Направи проверка: ако заместиш отговора си в условието, сходи ли се?"
+    // „Близо“: до 5 %, или с 1 встрани при цели числа от 3 нагоре; номер на фигура или изречение не е „близо“.
+    var isLabel = /номер|поред|кое изречение|коя (фигура|картина|буква)/.test(P);
+    if (!isLabel && (rel <= 0.05 || (Math.abs(u - a) <= 1 && Math.round(u) === u && Math.round(a) === a && Math.abs(a) >= 3))) return { kind: "close", q: hasUnknown
+      ? (/<code>/.test(String(ex.prompt)) ? "Много близо си. Проследи програмата още веднъж, ред по ред." : "Разликата е малка. Направи проверка: ако заместиш отговора си в условието, излиза ли сметката?")
       : /закръгл|приблизително|с точност|≈/.test(P) ? "Много близо си. Провери как закръгли отговора." : "Много близо си. Прочети пак условието и провери още веднъж." };
     if (rel > 0.5) return { kind: "far", q: pick([
       "Направи груба оценка: приблизително колко трябва да е отговорът? Твоят по-голям или по-малък е от нея?",
@@ -2525,14 +2611,20 @@ window.KOREN = window.KOREN || {};
     else if (ex.type === "number") numAnswers(ex).forEach(function (n) { out.push(String(n), String(n).replace(".", ",")); });
     return out.filter(function (x) { return x != null; }).map(function (x) { return tokens(x).trim(); }).filter(function (x) { return x.length >= 1; });
   }
+  var NUM_WORDS = { 0: "нула", 1: "един една едно", 2: "два две", 3: "три", 4: "четири", 5: "пет", 6: "шест", 7: "седем", 8: "осем", 9: "девет", 10: "десет", 12: "дванадесет дванайсет" };
   function leaks(msg, ex) {
     var m = tokens(msg);
+    // Числото може да е издадено и с дума („Ду- значи две“) или като степен („32 = 2⁵“).
+    if (ex.type === "number") {
+      var raw = plain(msg), sup = (raw.match(/\d[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g) || []).map(function (x) { return x.slice(1).split("").map(function (c) { return "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c); }).join(""); });
+      if (numAnswers(ex).some(function (n) { return (NUM_WORDS[n] && NUM_WORDS[n].split(" ").some(function (w) { return m.indexOf(" " + w + " ") >= 0; })) || (/=/.test(raw) && sup.indexOf(String(n)) >= 0); })) return true;
+    }
     return expectedTexts(ex).some(function (t) { return m.indexOf(" " + t + " ") >= 0; });
   }
   M._leaks = leaks;
   // Съвети, които са за самата грешка на ученика (знак, единица, правопис…), а не общи за темата.
   var DIAGNOSTIC = {};
-  ("empty format letters sign copied operation order unit magnitude duration close wrong-unit multi-empty multi-extra multi-missing " +
+  ("midstep empty format letters sign order unit magnitude duration close wrong-unit multi-empty multi-extra multi-missing " +
    "words-spelling concept-spelling concept-partial math-words math-order math-format math-interval math-root math-pi spelling too-long partial")
     .split(" ").forEach(function (k) { DIAGNOSTIC[k] = 1; });
   var SAFE_GENERIC = ["Какво точно се пита в задачата? Опиши го с твои думи.", "Прочети условието отново. Какво е дадено и какво се търси?",
@@ -2622,6 +2714,8 @@ window.KOREN = window.KOREN || {};
     // М-28: иначе казваме подсказката на самата задача, защото „близо“ не показва какво да се провери.
     if (r && r.kind === "close") {
       var near1 = ex.hints && ex.hints[Math.max(+o.hintsShown || 0, n - 1)];
+      // „36 : (−4)“ → −8: знакът вече е верен, затова подсказка само за знака не помага.
+      if (near1 && /знак/i.test(near1) && !/\d/.test(plain(near1)) && ex.hints[1] && near1 !== ex.hints[1]) near1 = ex.hints[1];
       if (near1 && !leaks(plain(near1), ex)) r = { kind: "close", q: "Много близо си! " + plain(near1), own: true, raw: "Много близо си! " + near1 };
       else if (skObj && +skObj.grade <= 2) r = { kind: "close", q: SIMPLE_CLOSE };
     }
@@ -2629,13 +2723,15 @@ window.KOREN = window.KOREN || {};
       kind: "invalid", suggestHint: false, guessing: false, subject: subj, invalid: true };
     // М-04: до 5. клас няма отрицателни числа, а до 4. клас – и десетична запетая.
     if (r && !invalid && skObj && ex.type === "number") {
-      if (r.kind === "sign" && +skObj.grade <= 5) r = { kind: "sign", q: "Тук няма минус пред числото. Кое число търсим?" };
+      if (r.kind === "sign" && +skObj.grade <= 5 && !numAnswers(ex).some(function (x) { return x < 0; })) r = { kind: "sign", q: "Тук няма минус пред числото. Кое число търсим?" };
       else if ((r.kind === "order" && +skObj.grade <= 5) || ((r.kind === "magnitude" || r.kind === "unit") && +skObj.grade <= 4)) r = { kind: "young", q: SIMPLE_Q };
     }
     // Г-15: общият съвет по вид задача често не пасва. Тогава казваме следващата подсказка на самата задача.
     if (!invalid && (!r || !DIAGNOSTIC[r.kind])) {
       var own = ex.hints && ex.hints[Math.max(+o.hintsShown || 0, n - 1)];
       if (own && !leaks(plain(own), ex)) r = { kind: "own-hint", q: plain(own), raw: own };
+      // Подсказката издава отговора: общ въпрос вместо догадка за действие, формула или тема.
+      else if (r && /^(operation|copied|math-topic|subject-number|far|number)$/.test(r.kind)) r = null;
     }
     if (!r) r = { kind: "generic", q: SAFE_GENERIC[0] };
     if (leaks(r.q, ex)) {
@@ -2945,7 +3041,8 @@ window.KOREN = window.KOREN || {};
   var ROSTER_MAX = 60, FILE_MAX = 5 * 1024 * 1024, ROSTER_SKILLS_MAX = 6000;
   function num0(v) { v = +v; return isFinite(v) && v >= 0 ? v : 0; }
   // Уравнение е само ако се търси x: „Реши…“, „Намери x“, „корените на…“ или само равенство с x. „y = −cos 3x“ и „при x = 5“ не са.
-  function isEquation(p) {
+  function isEquation(p, raw) {
+    if (/<sup>|[²³⁴ˣ√|]|систем|(^|[^a-z])y([^a-z]|$)|log|sin|cos|tg|\/\s*\(?\s*\d*x|x\s*\(|\)\s*·?\s*\(/i.test(String(raw || p))) return false; // съветите са само за линейни уравнения
     if (!/=/.test(p) || !/(^|[^a-z])\d*x([^a-z]|$)/.test(p)) return false;
     if (/f\s*\(|графика|функци|(^|[^a-z])y\s*=/.test(p) && !/уравнени|реши/.test(p)) return false;
     if (/колко[^.]{0,30}(корен|решени)|сбор[аъ]?т?\s+на|произведени|умножиш|губим|дискриминант/.test(p)) return false;   // пита за брой или сбор, не за x

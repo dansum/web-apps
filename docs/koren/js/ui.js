@@ -447,7 +447,31 @@ window.KOREN = window.KOREN || {};
         }
       }
     })(tpl.content, out);
+    groupCode(out);
     return out;
+  }
+  // Програма на няколко реда: редовете не се пренасят (при Python отстъпът има значение), а блокът се плъзга сам.
+  function groupCode(root) {
+    var isBr = function (n) { return n.nodeType === 1 && n.tagName === "BR"; }, isCode = function (n) { return n.nodeType === 1 && n.tagName === "CODE"; };
+    var parents = [root].concat(Array.prototype.slice.call(root.querySelectorAll ? root.querySelectorAll("p, li, td") : []));
+    parents.forEach(function (par) {
+      var kids = Array.prototype.slice.call(par.childNodes), run = [];
+      function flush() {
+        while (run.length && !isCode(run[run.length - 1])) run.pop();
+        while (run.length && isBr(run[0])) run.shift();
+        var codes = run.filter(isCode).length, brs = run.filter(isBr).length;
+        if (codes >= 2 && brs >= codes - 1) {
+          var box = document.createElement("span"), after = run[run.length - 1].nextSibling;
+          box.className = "code-block";
+          par.insertBefore(box, run[0]);
+          run.forEach(function (n) { box.appendChild(n); });
+          if (after && isBr(after)) par.removeChild(after); // блокът сам започва нов ред
+        }
+        run = [];
+      }
+      kids.forEach(function (n) { if (isCode(n) || isBr(n) || (n.nodeType === 3 && !/[^\s\u00A0]/.test(n.nodeValue))) run.push(n); else flush(); });
+      flush();
+    });
   }
   ui.sanitize = sanitize;
   function inline(html) { return sanitize(html, INLINE_TAGS); }
@@ -3151,6 +3175,10 @@ window.KOREN = window.KOREN || {};
   }
 
   // Клавиатурата на телефона: когато отговорът е дроб, цифровата няма „/“ и интервал – даваме пълната.
+  // До 5. клас „±“ има само в умения с отрицателни отговори (температура) – при всичките им задачи, за да не подсказва.
+  function hasNegative(sk) {
+    return (sk.exercises || []).some(function (x) { return x.type === "number" && [].concat(x.answer).some(function (a) { return +a < 0; }); });
+  }
   function numKeyboard(ex) {
     var a = [].concat(ex.answer).filter(function (x) { return typeof x === "number"; });
     return a.length && a.every(function (x) { return Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-9; }) && !/дроб/i.test(String(ex.prompt || "")) ? "decimal" : "text";
@@ -3255,7 +3283,7 @@ window.KOREN = window.KOREN || {};
         html += '<div class="answer-input"><label class="sr-only" for="' + qid + '-in">Твоят отговор</label>' +
           '<input id="' + qid + '-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
           (isNum ? 'inputmode="' + numKeyboard(ex) + '" placeholder="Число"' : 'placeholder="Отговор"') + ">" +
-          (isNum && !(sk && sk.grade && sk.grade <= 5) ? '<button type="button" class="btn btn-ghost btn-icon sign-btn" data-act="sign" aria-label="Смени знака: плюс или минус" title="Смени знака (±)">±</button>' : "") +
+          (isNum && (!(sk && sk.grade && sk.grade <= 5) || hasNegative(sk)) ? '<button type="button" class="btn btn-ghost btn-icon sign-btn" data-act="sign" aria-label="Смени знака: плюс или минус" title="Смени знака (±)">±</button>' : "") +
           (isNum && ex.unit ? '<span class="unit">' + esc(ex.unit) + "</span>" : "") + "</div>" +
           '<p class="input-note" id="' + qid + '-note" aria-live="polite" hidden></p>';
       }
