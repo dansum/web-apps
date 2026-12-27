@@ -3047,13 +3047,30 @@ window.KOREN = window.KOREN || {};
   }
   // М-20: знаците се четат с думи („<“ → „по-малко“), за да не ги прескача гласът.
   function sayable(t) {
-    return String(t || "")
+    return sayUnits(String(t || "").replace(/([?!…])\. /g, "$1 ").replace(/([а-я])\((?:а|на)\)/g, "$1"))
       .replace(/(\d)\s*<\s*(?=\d)/g, "$1 е по-малко от ").replace(/(\d)\s*>\s*(?=\d)/g, "$1 е по-голямо от ")
       .replace(/</g, " по-малко ").replace(/>/g, " по-голямо ")
-      .replace(/(\d)–(?=\d)/g, "$1 до ").replace(/(\d|\?|…)(?:\s*−\s*| – )(?=\d|\?|…)/g, "$1 минус ").replace(/(^|[\s(])−\s*(?=\d)/g, "$1минус ")
-      .replace(/\s*·\s*(?=\d|\?|…)/g, " по ").replace(/(\d) : (?=\d|\?|…)/g, "$1 делено на ")
+      .replace(/(\d)–(?=\d)/g, "$1 до ").replace(/(\d|\?|…)(?:\s*−\s*| – )(?=\d|\?|…)/g, "$1 минус ").replace(/([\dа-яa-z)?…]) ?− ?(?=[(а-яa-z\d?…])/gi, "$1 минус ").replace(/(^|[\s(])−\s*(?=\d)/g, "$1минус ")
+      .replace(/\s*·\s*(?=[\d?…(а-яa-z])/gi, " по ").replace(/(\d|\)|[а-яa-z?…]) : (?=[\d?…(а-яa-z])/gi, "$1 делено на ")
       .replace(/\+/g, " плюс ").replace(/=\s*(\?|…)/g, "е равно на колко?").replace(/=/g, " е равно на ")
       .replace(/→/g, ", ").replace(/[ \t]+/g, " ").trim();
+  }
+  // „12 − 10 = ?“ в показаното решение става „12 − 10 = 2“. Само за едно действие с цели числа.
+  function doneSum(t) {
+    return String(t).replace(/(^|[^\d.,)·:+−=⋅\/^ ] ?|[.,;] )(\d+) ([+−·:]) (\d+) = \?/g, function (m, pre, a, op, b) {
+      a = +a; b = +b;
+      var v = op === "+" ? a + b : op === "−" ? a - b : op === "·" ? a * b : a / b;
+      return Math.round(v) === v && v >= 0 ? pre + a + " " + op + " " + b + " = " + v : m;
+    });
+  }
+  // Мерките и съкращенията – с цели думи: „5 см“ → „5 сантиметра“.
+  var UNITS = { "мм": ["милиметър", "милиметра"], "см": ["сантиметър", "сантиметра"], "дм": ["дециметър", "дециметра"], "м": ["метър", "метра"], "км": ["километър", "километра"], "г": ["грам", "грама"], "кг": ["килограм", "килограма"], "т": ["тон", "тона"], "л": ["литър", "литра"], "мл": ["милилитър", "милилитра"], "ч": ["час", "часа"], "мин": ["минута", "минути"], "сек": ["секунда", "секунди"], "ед": ["единица", "единици"], "дес": ["десетица", "десетици"], "ст": ["стотица", "стотици"] };
+  function sayUnits(t) {
+    return t.replace(/(^|[^\d.,])(\d[\d  ]*(?:,\d+)?|\?|…) ?(мм|см|дм|км|м|кг|г|т|мл|л|ч|мин|сек|ед|дес|ст)(?![а-яА-Я²³0-9\/])(\.(?=\s*[а-я+−·:=,;.)]))?/g, function (m, pre, n, u) {
+      n = n.trim();
+      if (u === "г" && /^\d{3,4}$/.test(n) && /г\./.test(m + t.charAt(arguments[arguments.length - 2] + m.length)) && !/(тежи|грам|кг|везна)/i.test(t)) return pre + n + " година";
+      return pre + n + " " + UNITS[u][n === "1" ? 0 : 1];
+    });
   }
   // Видимият текст с паузи между редовете (innerText пази блоковете: „Подсказка 1 от 2. Кажи…“).
   function speakText(el) {
@@ -3396,12 +3413,15 @@ window.KOREN = window.KOREN || {};
           hb.textContent = left > 0 ? "Още подсказка (" + left + ")" : "Няма още подсказки";
         }
         if (state.hintsShown >= 2) showLearnMore();
+        // Тази подсказка вече е казана като съвет: показваме и следващата, за да има нещо ново.
+        if (state.hintsShown <= (state.advised || 0) && state.hintsShown < hints.length) showHint();
       }
 
       function mentorMessage(ans) {
         if (!K.mentor || typeof K.mentor.onWrongAnswer !== "function") return "";
         var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId, { confidence: state.confidence || null, session: session, hintsShown: state.hintsShown }); }, null);
         if (!r) return "";
+        if (r.hint >= 0) state.advised = Math.max(state.advised || 0, r.hint + 1);   // бухалът вече каза тази подсказка
         if (r.html) { var hm = inline(r.html); hm.isRich = true; return hm; }
         return typeof r === "string" ? r : (r.message || "");
       }
@@ -3479,7 +3499,7 @@ window.KOREN = window.KOREN || {};
             var sb = document.createElement("b"); sb.textContent = "Как се стига до него:";
             st.appendChild(sb);
             var ol = document.createElement("ol");
-            hints.forEach(function (hh) { var li = document.createElement("li"); li.appendChild(inline(hh)); ol.appendChild(li); });
+            hints.forEach(function (hh) { var li = document.createElement("li"); li.appendChild(inline(doneSum(hh))); ol.appendChild(li); });
             st.appendChild(ol);
             fb.appendChild(st);
           }

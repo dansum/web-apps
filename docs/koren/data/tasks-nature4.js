@@ -63,9 +63,10 @@
 
   // Саксия в разрез: вижда се почвата вътре (и дали е напукана).
   function soil(x, y, c) { return P("M" + (x - 21) + " " + y + " h42 l-6 32 h-30 Z", "ln f-white") + P("M" + (x - 18) + " " + (y + 4) + " h36 l-5 25 h-26 Z", c + " no-stroke"); }
+  function bloom(x, y, c) { return rep(6, function (i) { var a = i * 1.0472; return circ(x + 7 * Math.cos(a), y + 7 * Math.sin(a), 4, c); }) + circ(x, y, 4.5, "f-acc"); }
   var NEEDS = fig(340, 200, "Три еднакви цветя с номера. Цвете 1 е в затворен тъмен шкаф и до него има лейка. Цвете 2 е на слънчев прозорец, но е клюмнало, а почвата в саксията е суха и напукана. Цвете 3 е на слънчев прозорец и до него има лейка.",
-    rect(8, 14, 100, 146, "ln w3 f-line", 4) + rect(14, 20, 88, 134, "f-navy") + pot(42, 116) + P("M42 116 V56 M42 98 q-18 -2 -22 -16 q18 0 22 16 M42 86 q18 -2 22 -16 q-18 0 -22 16", "ln-acc f-acc-soft") +
-    [120, 232].map(function (x) { return rect(x, 14, 100, 146, "ln w3 f-sky-soft", 4) + sun(x + 80, 36, 8); }).join("") + soil(162, 116, "f-acc-soft") + P("M150 121 l4 7 l-4 6 l5 7 M163 121 l-4 6 l6 7 l-3 7 M175 121 l-4 7 l4 6 M154 128 l5 -1 M165 134 l6 -6", "ln w1") + P("M162 116 V80 q0 -22 -17 -20 q-11 2 -11 13 M162 106 q-15 -1 -21 12 M162 98 q15 -1 21 13", "ln-acc") + rep(6, function (i) { var a = i * 1.0472; return circ(134 + 7 * Math.cos(a), 81 + 7 * Math.sin(a), 4, "ln-acc f-white w1"); }) + circ(134, 81, 4.5, "f-acc") + soil(266, 116, "f-line") + up(266, 116) +
+    rect(8, 14, 100, 146, "ln w3 f-line", 4) + rect(14, 20, 88, 134, "f-navy") + pot(42, 116) + P("M42 116 V56 M42 98 q-18 -2 -22 -16 q18 0 22 16 M42 86 q18 -2 22 -16 q-18 0 -22 16", "ln-acc f-acc-soft") + bloom(42, 54, "ln-acc f-white w1") +
+    [120, 232].map(function (x) { return rect(x, 14, 100, 146, "ln w3 f-sky-soft", 4) + sun(x + 80, 36, 8); }).join("") + soil(162, 116, "f-acc-soft") + P("M150 121 l4 7 l-4 6 l5 7 M163 121 l-4 6 l6 7 l-3 7 M175 121 l-4 7 l4 6 M154 128 l5 -1 M165 134 l6 -6", "ln w1") + P("M162 116 V80 q0 -22 -17 -20 q-11 2 -11 13 M162 106 q-15 -1 -21 12 M162 98 q15 -1 21 13", "ln-acc") + bloom(134, 81, "ln-acc f-white w1") + soil(266, 116, "f-line") + up(266, 116) + bloom(266, 50, "ln-acc f-white w1") +
     [80, 306].map(function (x, i) { return rect(x, 134, 14, 16, "ln f-white", 2) + P("M" + x + " 144 l-9 -10 M" + (x + 14) + " 137 q7 4 0 9", i ? "ln" : "ln-sky"); }).join("") + kids(58, 3, 112, 182));
 
   var LIVE = fig(340, 200, "Четири живи организма с номера. 1 е цвете със зелени листа. 2 има бяло пънче и червена шапка на бели точки. 3 е риба. 4 е птица.",
