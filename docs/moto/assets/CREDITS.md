@@ -4,10 +4,11 @@
 |---|---|---|---|
 | „Course work Yamaha YZF-R1 Draft“ | F1re_L1ne (mironovstas55) | <https://sketchfab.com/3d-models/c9a0a8711ed044098816f93fe64762ab> | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | „Racer Girl“ | Peter_D (better_peter) | <https://sketchfab.com/3d-models/c64ba6f76a804c7f99563bfcef225f06> | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| „Varna Cathedral“ | minty_refresh | <https://sketchfab.com/3d-models/varna-cathedral-828e7afa124243f6b96b5ac1f4b9656d> | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Свалени са през каталога [Objaverse](https://huggingface.co/datasets/allenai/objaverse) (ODC-BY 1.0), откъдето са и данните за автор и лиценз.
 
-Промени: махнати са огледалата, мигачите и регистрационният номер; добавени са спирачни дискове и гърбица на екипа; цветовете и надписите са на измислените отбори в играта; пръстите са свити около дръжката; има олекотени варианти за далечни мотори. Прави го `tools/moto/build-models.mjs`.
+Промени: махнати са огледалата, мигачите и регистрационният номер; добавени са спирачни дискове и гърбица на екипа; цветовете и надписите са на измислените отбори в играта; пръстите са свити около дръжката; има олекотени варианти за далечни мотори. Прави го `tools/moto/build-models.mjs`. Катедралата е изрязана от дърветата и плочника, напасната е върху очертанието от картата, олекотена е от 2,1 млн. на 41 хил. триъгълника и е с нова текстура по цветовете на скана, като златото на куполите е възстановено на ръка, а местата, закрити от дървета, са запълнени с гладка стена (`cut-cathedral.py` и `build-cathedral.py` в `tools/moto/`).
 
 # Истински трасета
 

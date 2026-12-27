@@ -43,7 +43,7 @@ function livery(i) {
 
 let G = null;
 // Малък четец на GLB: само мрежи, каквито пише tools/build-models.mjs
-async function glb(url) {
+export async function glb(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const b = await r.arrayBuffer(), n = new DataView(b).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, C = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array };
   const acc = i => { const a = j.accessors[i]; return new THREE.BufferAttribute(new C[a.componentType](b, 28 + n + j.bufferViews[a.bufferView].byteOffset, a.count * N[a.type]), N[a.type]); }, A = { POSITION: 'position', NORMAL: 'normal', TEXCOORD_0: 'uv', JOINTS_0: 'skinIndex', WEIGHTS_0: 'skinWeight' }, out = {};
