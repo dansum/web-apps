@@ -1,12 +1,12 @@
 // ===== Коментатор, повторения, обучение, мини игри, история, математика, турнир за клас, карти =====
 const kid=(s)=>{const e=document.createElement('span');e.textContent=s;return e.innerHTML};
-const set={com:true,math:true,ml:1,rep:true};
+const set={mus:0,com:true,math:true,ml:1,rep:true};
 const setS=(k,v)=>{set[k]=v;save('boksSet',set)};
 
 // ---- коментатор: всяка реплика се чува веднъж, преди видът да се завърти отново ----
 const bag={};let kv=null,kend=0,kpr=0,klast=0,kEv=[];
 const CNM=[['Мартин','Martin'],['Деси','Desi']];let kAns=null;
-function cmt(k,pr=1){if(!set.com||!KL[k]||G.tr||G.mode==='menu')return;const now=clockT;if(voice&&G.mode==='talk'&&k!=='arena')return;
+function cmt(k,pr=1){if(!set.com||!KL[k]||G.gym||G.tr||G.mode==='menu')return;const now=clockT;if(voice&&G.mode==='talk'&&k!=='arena')return;
   if(now<kend&&pr<=kpr||pr<2&&now-klast<2.6)return;kAns=null;let b=bag[k];if(!b||!b.length){b=bag[k]=shuffle(KL[k].map((_,i)=>i));if(b.length>1&&b[b.length-1]===bag['_'+k])b.reverse()}const i=b.pop(),l=KL[k][i];bag['_'+k]=i;cSay(k+i,l,l[2]||0,pr);if(l[3])kAns=[kend-.1,k+i+'r',l[3],1-(l[2]||0)]}
 // изрича реплика; отговорът на другия коментатор идва след нея, ако нищо по-важно не го прекъсне
 function cSay(n,l,w,pr){const now=clockT;if(kv)try{kv.stop()}catch(e){}kv=null;let d=0;const buf=BUF['k_'+n+'_'+lang];if(AC&&buf){kv=AC.createBufferSource();const g=AC.createGain();g.gain.value=1;kv.buffer=buf;kv.connect(g).connect(mas);kv.start();d=buf.duration}
@@ -20,14 +20,14 @@ const coachSay=k=>play('k_t_'+k+'_'+lang,1.15,true);
 let cEnd=0,cLast='',cQ=[];
 function crowdSay(n,v=.5,pan=0,chant){if(clockT<cEnd)return false;const key=/^[cs]_/.test(n)?n+'_'+lang:n,duck=clockT<kend?.62:1,d=play(key,v*duck,false,pan);cEnd=clockT+(d||2)*.95;cLast=n;if(chant){G.chT=(d||4)-.5;if(AC){const t=AC.currentTime;cg.gain.cancelScheduledValues(t);cg.gain.setTargetAtTime(.025,t,.2)}}return true}
 const side=i=>i?'blue':'red',sidePan=()=>(Math.random()<.5?-1:1)*(.35+Math.random()*.4);
-function crowdEv(k,i){if(G.tr)return;const m=G.mo||(G.mo=[0,0]);
+function crowdEv(k,i){if(G.gym){if(k==='hit'||k==='dodge')G.hy=cl((G.hy||0)+.12);else{G.hy=1;if(k==='kd')play('gasp',.12);else if(k!=='bell')play('clap',.16)}return}if(G.tr)return;const m=G.mo||(G.mo=[0,0]);
   if(k==='hit'){const f=arguments[2]/9;m[i]+=f;m[1-i]*=.8;G.hy=cl((G.hy||0)+f*.2);G.qt=0;if(f>.9&&Math.random()<.5)play('yeah',.2);if(f>.7&&Math.random()<.4)crowdSay(Math.random()<.4?'s_super0':`s_${side(i)}${Math.random()*2|0}`,.5,sidePan())}
   else if(k==='dodge'){G.hy=cl((G.hy||0)+.08);G.qt=0;if(Math.random()<.35)crowdSay('s_dodge0',.48,sidePan())}
   else if(k==='kd'){G.gs=1.1;G.hy=.9;m[1-i]+=2;m[i]=0;cEnd=0;crowdSay('gasp',.6);cQ=[[clockT+1.7,'yeah',.38],[clockT+3.4,'c_getup',.5,1]]}
   else if(k==='up'){G.hy=.8;cEnd=0;crowdSay('clap',.5);cQ=[[clockT+3.6,`c_${side(i)}`,.5,1]]}
   else if(k==='bell'){cQ=[];cEnd=0;crowdSay('clap',.4);G.hy=.4}
   else if(k==='win'){G.hy=1;cEnd=0;crowdSay('yeah',.55);cQ=[[clockT+3,'clap',.5],[clockT+6.6,'yeah',.35]]}}
-function crowdTick(dt){const m=G.mo||(G.mo=[0,0]),U=crowdU,on=G.mode==='fight'&&!G.tr;G.hy=G.hy===undefined?.2:G.hy;const low=on?Math.min(F[0].hp/F[0].max,F[1].hp/F[1].max):1,base=G.mode==='menu'?.15:on?.16+(G.t<15?.2:0)+(low<.3?.18:0)+(G.round===3?.08:0):.2;G.hy+=(base-G.hy)*dt*.16;m[0]*=Math.exp(-dt*.12);m[1]*=Math.exp(-dt*.12);
+function crowdTick(dt){if(G.gym){G.hy=Math.max(0,(G.hy||0)-dt*.22);return}const m=G.mo||(G.mo=[0,0]),U=crowdU,on=G.mode==='fight'&&!G.tr;G.hy=G.hy===undefined?.2:G.hy;const low=on?Math.min(F[0].hp/F[0].max,F[1].hp/F[1].max):1,base=G.mode==='menu'?.15:on?.16+(G.t<15?.2:0)+(low<.3?.18:0)+(G.round===3?.08:0):.2;G.hy+=(base-G.hy)*dt*.16;m[0]*=Math.exp(-dt*.12);m[1]*=Math.exp(-dt*.12);
   G.gs=Math.max(0,(G.gs||0)-dt);U.g.value+=((G.gs>0?1:0)-U.g.value)*Math.min(1,dt*(G.gs>0?16:5));const d=m[0]-m[1];U.r.value+=((G.fav===0?.45:0)+cl(d*.16,0,.4)-U.r.value)*dt*2;U.b.value+=((G.fav===1?.45:0)+cl(-d*.16,0,.4)-U.b.value)*dt*2;if(!(G.chT>0))G.fav=-1;
   if(cQ.length&&clockT>=cQ[0][0]){const q=cQ.shift();if(q[3]&&q[1]!=='c_getup')G.fav=/blue/.test(q[1])?1:0;crowdSay(q[1],q[2],0,q[3])}
   if(!on)return;G.qt=(G.qt||0)+dt;if(clockT<cEnd+2.6||cQ.length)return;if(Math.random()>dt*.5)return;

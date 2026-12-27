@@ -21,7 +21,7 @@ vec3 arm(vec3 p,float t){float w=act();if(pt.x<1.5)return p;float sd=pt.y,b=uT*m
  float wave=mix(-.28-.24*sin(b),-.42+.2*sin(b*1.5),cl);if(ph.z>1.5)wave=-.1+.05*sin(b*.4)*sd;p=rZ(p,sd*mix(.14,wave,w));return p+vec3(sd*.19,.45,0.)*t;}
 float hop(){float w=act();return ph.z>1.5?abs(sin(uT*2.2+ph.x))*.03:w*(.05+abs(sin(uT*(4.+ph.y*2.)+ph.x*(1.-uC)))*.1);}
 `;
-let farM=null,keyL=null,envMk=()=>{};
+let crowdL=[],farM=null,keyL=null,envMk=()=>{};
 function hall(scene,ren,logo){
   scene.background=new THREE.Color('#050c1f');scene.fog=new THREE.Fog('#050c1f',9,30);
   // отражения: малка „студийна“ стая
@@ -49,14 +49,14 @@ function hall(scene,ren,logo){
   const rc=['#f4f4f4','#d3202e','#f4f4f4','#1c55c4'];
   [.42,.72,1.02,1.32].forEach((y,j)=>{for(let i=0;i<4;i++){const r=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-1,-.5,0,.5,1].map(t=>V(t*K,-(1-t*t)*.02,(1-t*t)*.03))),24,.0185,10),std(rc[j],.5));r.position.set(Math.sin(i*Math.PI/2)*K,y,Math.cos(i*Math.PI/2)*K);r.rotation.y=i*Math.PI/2;r.castShadow=true;scene.add(r)}});
   // под, трибуни
-  const gr=new THREE.Mesh(new THREE.CircleGeometry(40,40),std('#10182c',.55));gr.rotation.x=-Math.PI/2;gr.position.y=-1.1;scene.add(gr);
-  const st=std('#121a30',.9),N=7;for(let i=0;i<N;i++)for(let s=0;s<4;s++){const r=6.7+i*1.15,b=box(r*2+1.15,.5+i*.5,1.15,st,0,-1.1+(.5+i*.5)/2,0),an=s*Math.PI/2;b.position.x=Math.sin(an)*r;b.position.z=Math.cos(an)*r;b.rotation.y=an}
+  const gr=new THREE.Mesh(new THREE.CircleGeometry(40,40),std('#10182c',.55));gr.rotation.x=-Math.PI/2;gr.position.y=-1.1;scene.add(gr);crowdL.push(gr);
+  const st=std('#121a30',.9),N=7;for(let i=0;i<N;i++)for(let s=0;s<4;s++){const r=6.7+i*1.15,b=box(r*2+1.15,.5+i*.5,1.15,st,0,-1.1+(.5+i*.5)/2,0),an=s*Math.PI/2;b.position.x=Math.sin(an)*r;b.position.z=Math.cos(an)*r;b.rotation.y=an;crowdL.push(b)}
   // публика: хора с лица и ръце; близките редове са по-подробни
   const near=[],far=[],sk=['#f0c4a4','#dba07c','#c98a63','#a8683f','#e8b694'],hr=['#1c120c','#3d2616','#6b4423','#a87b45','#7b7b80','#b5652f','#0c0a0a'],pc=['#c7323c','#2f6fd8','#e9edf5','#3a4a70','#3f9a55','#8a93a8','#22305a','#e7a83a','#7b4aa0','#46b0b8'];
   const C3=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]},pick=a=>a[Math.random()*a.length|0],posters=[];
   for(let i=0;i<N;i++){const r=6.7+i*1.15;for(let s=0;s<4;s++){let k=0;for(let x=-r;x<r-.3;x+=.64){k++;if(Math.random()>.93)continue;const an=s*Math.PI/2,c=Math.cos(an),q=Math.sin(an),px=x+Math.random()*.12,z=r+(Math.random()-.5)*.1,post=i<5&&(k+i*4+s*2)%9===4,tr_=Math.random(),tm=tr_<.33?1:tr_<.66?-1:0;
     const o={x:px*c+z*q,y:-1.1+.5+i*.5+.42,z:-px*q+z*c,ry:Math.atan2(-(px*c+z*q),-(-px*q+z*c))+(Math.random()-.5)*.3,s:.92+Math.random()*.18,ph:[Math.random()*6.3,.1+Math.random()*.9,post?2:Math.random()<.35?1:0],tm:[tm,0,0],sc:C3(tm&&Math.random()<.7?(tm>0?pick(['#d3202e','#b3121c','#e8454f']):pick(['#1f62d6','#2f7df0','#1b3f9a'])):pick(pc)),st:[Math.random(),Math.random(),Math.random()]};(i<2?near:far).push(o);if(post)posters.push(o)}}}
-  const inst=(geo,mt,L,u)=>{const m=new THREE.InstancedMesh(geo,mt,L.length),o=new THREE.Object3D();L.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.y=p.ry;o.scale.setScalar(p.s);o.updateMatrix();m.setMatrixAt(i,o.matrix)});for(const a of['ph','sc','st','tm'])geo.setAttribute(a,new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap(p=>p[a])),3));m.frustumCulled=false;scene.add(m);return m};
+  const inst=(geo,mt,L,u)=>{const m=new THREE.InstancedMesh(geo,mt,L.length),o=new THREE.Object3D();L.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.y=p.ry;o.scale.setScalar(p.s);o.updateMatrix();m.setMatrixAt(i,o.matrix)});for(const a of['ph','sc','st','tm'])geo.setAttribute(a,new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap(p=>p[a])),3));m.frustumCulled=false;scene.add(m);crowdL.push(m);return m};
   const HC=hr.map(g3),SK=sk.map(g3),sel=(a,v)=>a.reduceRight((r,c,i)=>r?`mix(${c},${r},step(${((i+1)/a.length).toFixed(3)},${v}))`:c,'');
   const fm=new THREE.MeshStandardMaterial({roughness:.85,envMapIntensity:.5});fm.onBeforeCompile=s=>{s.uniforms.uT=crowdU.t;s.uniforms.uE=crowdU.e;s.uniforms.uC=crowdU.c;s.uniforms.uR=crowdU.r;s.uniforms.uB=crowdU.b;s.uniforms.uG=crowdU.g;s.uniforms.uToon=TOON;
     s.vertexShader=FANV+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=arm(normal,0.);').replace('#include <begin_vertex>','vec3 transformed=arm(position,1.);if(pt.x>.5&&pt.x<1.5){transformed=rZ(position,.07*sin(uT*1.1+ph.x*5.))*1.12+vec3(0.,.6,.008);}transformed.y+=hop();vL=position;vC=sc;vS=st;vP=pt.x;vW=act();');
@@ -89,7 +89,7 @@ let AC,mas,cg;
 function audio(){if(AC){AC.resume();return}try{AC=new(window.AudioContext||webkitAudioContext)();mas=AC.createGain();mas.gain.value=.7;mas.connect(AC.destination);
   const b=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=l*.97+(Math.random()*2-1)*.03;d[i]=l*5*(.7+.3*Math.sin(i/9000))}
   const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=.5;cg=AC.createGain();cg.gain.value=.05;s.connect(f).connect(cg).connect(mas);s.start();loadClips()}catch(e){AC=null}}
-function cheer(v){if(!AC)return;const t=AC.currentTime;cg.gain.cancelScheduledValues(t);cg.gain.setTargetAtTime(.04+v*.2,t,.08);cg.gain.setTargetAtTime(.035+.07*(G.hy||0),t+.4+v,.7)}
+function cheer(v){if(!AC||G.gym)return;const t=AC.currentTime;cg.gain.cancelScheduledValues(t);cg.gain.setTargetAtTime(.04+v*.2,t,.08);cg.gain.setTargetAtTime(.035+.07*(G.hy||0),t+.4+v,.7)}
 function thud(p,block){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(block?210:150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.25+p*.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(mas);o.start(t);o.stop(t+.2);noise(block?900:1800,.05,.18+p*.25)}
 function noise(fr,d,v){if(!AC)return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=fr;g.gain.value=v;s.connect(f).connect(g).connect(mas);s.start()}
 function bell(n=1){if(!AC)return;for(let k=0;k<n;k++)[660,1320,1985,2790].forEach((h,i)=>{const t=AC.currentTime+k*.28,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=h;g.gain.setValueAtTime(.22/(i+1),t);g.gain.exponentialRampToValueAtTime(.0008,t+1.5);o.connect(g).connect(mas);o.start(t);o.stop(t+1.6)})}
