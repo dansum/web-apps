@@ -569,6 +569,13 @@ def own_zid(title, gen):
 
 BORN = {}  # {name of the act: its first issue}: an instruction can also name the act by "(обн., ДВ, бр. 42 от 2005 г."
 
+TWINS = {}  # {name of the act: names of the other acts in its first issue}: ЗДС and ЗОС are both in ДВ, бр. 44/1996
+
+
+def born_in(gen, dv, issues):
+    BORN[gen] = dv
+    TWINS[gen] = {genitive(a['title']) for a in issues.get(dv, []) if a['title']} - {gen}
+
 
 def named_by_issue(block, gen):
     if gen not in BORN:
@@ -576,7 +583,10 @@ def named_by_issue(block, gen):
     n, y = BORN[gen].split('/')
     m = re.match(r'^§\s*\d+[а-я]?\.\s*В(?:ъв)?\s+(?:(?:чл|ал|т|§)[^"„“\n(]{0,90}?\s(?:от|на)\s+)?([А-Я][^"„“\n(]{8,160}?)\s*\(\s*обн\.,?\s*(?:-\s*)?ДВ,?\s*бр\.\s*'
                  + n + r'\s+от\s+(?:\d{1,2}\.\d{1,2}\.)?' + y, block.strip())
-    return bool(m) and difflib.SequenceMatcher(None, m[1].lower(), gen.lower()).ratio() > .8
+    if not m:
+        return False
+    like = lambda g: difflib.SequenceMatcher(None, m[1].lower(), g.lower()).ratio()
+    return like(gen) > max([.8] + [like(g) for g in TWINS.get(gen, ())])
 
 
 def names_act(text, gen):

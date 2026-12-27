@@ -96,7 +96,7 @@ def refresh(lex, data):
         if not krb:  # notes also name issues that amended other acts: older than the act, or not in its official line
             g = re.search(r'-(\d{4})-dv(\d+)', it['slug'])
             born = f'{int(g[2])}/{g[1]}'
-            B.BORN[a['gen']] = born
+            B.born_in(a['gen'], born, issues)
             line = {x['dv'] for x in B.gazette_line_short(a['intro'])}
             top = max(map(order, line), default=None)
             keep = [e for e in a['amend'] if order(e['dv']) >= order(born) and (not line or e['dv'] in line or order(e['dv']) > top
