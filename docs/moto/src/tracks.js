@@ -3,6 +3,7 @@
 // В 3D света: x3 = -x, z3 = y. Положително отместване d = вляво от посоката на движение.
 import { tr } from './lang.js';
 import { REAL } from './realtracks.js';
+import { BG } from './bgtracks.js';
 import { clamp, lerp, mod, smooth } from './util.js';
 
 export const HALF = 7;          // половин ширина на асфалта
@@ -40,6 +41,8 @@ export const TRACKS = [
     ],
   },
   // Истински трасета: измерена ос и релеф, а околността е измислена. theme – чий свят ползват; hills и mts – хълмове наблизо и планини на хоризонта.
+  { id: 'samokov', name: tr('Самоков'), sub: tr('Истинска писта в България: A1 Motor Park в полето под Рила'), seed: 61, real: true, theme: 'rila', hills: 0.12, mts: 0.9, mood: { sun: [-0.4, 0.62, -0.5], zen: '#2a68ba', hor: '#bfd6e8', gnd: '#7d8a80', sunC: '#fff2da', cloud: 0.42, cloudC: '#ffffff', fog: '#bacfde', glow: '#ffe9c4', exp: 0.86 } },
+  { id: 'varna', name: tr('Варна'), sub: tr('Улична писта в центъра: истински улици и сгради, между Морската градина и Катедралата'), seed: 67, real: true, city: true, theme: 'cherno', palms: 0.04, hills: 0, mts: 0.25, run: '#77797c', mood: { sun: [-0.6, 0.6, -0.45], cloud: 0.4, sunC: '#fff0d4', fogD: 0.0005 } },
   { id: 'catalunya', name: tr('Каталуния'), sub: tr('Истинско трасе в Испания: дълга права и бързи завои'), seed: 41, real: true, theme: 'cherno', sea: false, hills: 0.8, mts: 0.8, mood: { sun: [0.5, 0.55, 0.45], cloud: 0.38, hor: '#c3d6e4', sunC: '#fff0d2' } },
   { id: 'spielberg', name: tr('Шпилберг'), sub: tr('Истинско трасе в Австрия: малко завои, стръмни изкачвания'), seed: 43, real: true, theme: 'rila', hills: 0.9, mts: 1, mood: { sun: [-0.55, 0.6, 0.42], zen: '#2a66b8', hor: '#bcd6ea', gnd: '#7d8a80', sunC: '#fff3de', cloud: 0.5, cloudC: '#ffffff', fog: '#b9cfdf', glow: '#ffe9c4', exp: 0.86 } },
   { id: 'silverstone', name: tr('Силвърстоун'), sub: tr('Истинско трасе във Великобритания: равно, дълго и много бързо'), seed: 47, real: true, theme: 'cherno', sea: false, hills: 0.12, mts: 0.1, mood: { cloud: 0.72, zen: '#5f83ad', hor: '#ccd6dd', cloudC: '#eef1f4', sunI: 3.4, env: 1, fog: '#c3cfd8', glow: '#fff4e0' } },
@@ -48,7 +51,7 @@ export const TRACKS = [
 ];
 
 const path = def => {
-  if (def.real) { const a = REAL[def.id], p = []; for (let i = 0; i < a.length; i += 3) p.push([a[i], a[i + 1], a[i + 2]]); return p; }
+  if (def.real) { const a = REAL[def.id] || BG[def.id], p = []; for (let i = 0; i < a.length; i += 3) p.push([a[i], a[i + 1], a[i + 2]]); return p; }
   return fillet(def.reverse ? def.pts.slice().reverse() : def.pts);
 };
 // Само очертание и дължина, за картите в менюто: цялата писта се смята чак когато се избере
@@ -150,7 +153,7 @@ export function buildTrack(def) {
   // Ширина на зоната до мантинелата, ограничена от съседните участъци.
   for (const [ext, w, sg] of [[T.extL, wl, 1], [T.extR, wr, -1]]) {
     for (let i = 0; i < n; i++) {
-      let e = 15 + 14 * w[i];
+      let e = def.city ? 11 : 15 + 14 * w[i];   // в града мантинелата е до тротоара
       const nx = T.tz[i] * sg, nz = -T.tx[i] * sg;
       for (let d = 9; d <= e; d += 1) {
         const X = T.x[i] + nx * (d + 1.5), Z = T.z[i] + nz * (d + 1.5);
@@ -169,6 +172,7 @@ export function buildTrack(def) {
     T.asphL[i] = smooth(0.05, 0.35, wl[i]); T.asphR[i] = smooth(0.05, 0.35, wr[i]);
     T.gravL[i] = smooth(0.25, 0.7, wl[i]); T.gravR[i] = smooth(0.25, 0.7, wr[i]);
   }
+  if (def.city) { T.asphL.fill(1); T.asphR.fill(1); T.gravL.fill(0); T.gravR.fill(0); for (const [q, sg] of [['tyreL', -1], ['tyreR', 1]]) { const m = F(); for (let i = 0; i < n; i++) if (T.k[i] * sg > 0.014) for (let j = -14; j < 14; j++) m[mod(i + j, n)] = 1; T[q] = m; } }
   racingLine(T);
   T.gridSlot = i => ({ s: L - 9 - i * 8.5, d: [3.6, 0, -3.6][i % 3] });
   return T;
