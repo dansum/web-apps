@@ -19,10 +19,10 @@ Object.keys(G).filter(function (g) { return typeof G[g] === "function" && !/^mix
   var sk = use[g] || [], gr = sk.map(function (s) { return +s.grade; }), lo = Math.min.apply(null, gr), f = fileOf(g);
   if (arg && f !== arg && g !== arg) return;
   if (gr.length && (lo > TO || Math.max.apply(null, gr) < FROM)) return;
-  var x = 12345, rng = function () { x = (x * 48271) % 2147483647; return x / 2147483647; }, seen = {}, all = 0, bad = 0, ex = [], i, e, err = "";
-  for (i = 0; i < N; i++) { try { e = G[g](rng); } catch (z) { err = z.message; break; } if (!e || !e.prompt) continue; all++; if (A.indexOf("--dump") >= 0) console.log(JSON.stringify([g, i, e.type, e.prompt, e.answer, e.choices || null, e.unit || null, e.tolerance || null, e.hints || null, e.explanation])); if (R.hollow(e)) { bad++; if (!seen[e.prompt]) { seen[e.prompt] = 1; ex.push(e); } } }
+  var x = 12345, rng = function () { x = (x * 48271) % 2147483647; return x / 2147483647; }, seen = {}, all = 0, bad = 0, calc = 0, ex = [], i, e, err = "";
+  for (i = 0; i < N; i++) { try { e = G[g](rng); } catch (z) { err = z.message; break; } if (!e || !e.prompt) continue; all++; if (A.indexOf("--dump") >= 0) console.log(JSON.stringify([g, i, e.type, e.prompt, e.answer, e.choices || null, e.unit || null, e.tolerance || null, e.hints || null, e.explanation])); if (e.explanation && /\d/.test(e.explanation) && K.isBareExplanation(e.explanation) && !K.explanationRule(e)) calc++; if (R.hollow(e)) { bad++; if (!seen[e.prompt]) { seen[e.prompt] = 1; ex.push(e); } } }
   tot[0]++; if (bad) tot[1]++;
-  rows.push({ g: g, f: f, lo: gr.length ? lo : 0, skills: sk.map(function (s) { return s.id; }), all: all, bad: bad, pct: all ? Math.round(100 * bad / all) : 0, ex: ex, err: err });
+  rows.push({ g: g, f: f, lo: gr.length ? lo : 0, skills: sk.map(function (s) { return s.id; }), all: all, bad: bad, calc: calc, pct: all ? Math.round(100 * bad / all) : 0, ex: ex, err: err });
 });
 // --dump: всяка съставена задача на свой ред – за сравнение преди и след промяна (вж. generated-compare.js).
 if (A.indexOf("--dump") >= 0) return;
@@ -37,3 +37,6 @@ rows.forEach(function (r) {
 console.log("файл | генератори | с празни обяснения (≥ " + MIN + " %) | повечето празни (≥ 50 %)");
 Object.keys(per).sort().forEach(function (f) { console.log([f || "?"].concat(per[f]).join(" | ")); });
 console.log("ОБЩО генератори: " + rows.length + "; с празни (≥ " + MIN + " %): " + rows.filter(function (r) { return r.pct >= MIN; }).length + "; без нито едно празно: " + rows.filter(function (r) { return !r.bad; }).length);
+// само сметка („32 : 4 = 8.“), без правило, формула или причина – кандидати за преглед на око
+var cs = rows.filter(function (r) { return r.calc > r.all * 0.05; });
+console.log("Само сметка без думи: " + cs.length + (LIST ? "\n  " + cs.map(function (r) { return r.g; }).join(", ") : ""));

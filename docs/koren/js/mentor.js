@@ -2513,7 +2513,7 @@ window.KOREN = window.KOREN || {};
     if (subj === "bulgarian" && LIT_RE.test(P) && !near0 && !numeric) return { kind: "text-lit", q: pick(LIT_Q) };
     if (isConcept) {
       if (near0 && !numeric) return { kind: "concept-spelling", q: "Много близо! Провери как се пише думата." };
-      if (answers.some(function (a) { return u.length >= 3 && (a.indexOf(u) >= 0 || u.indexOf(a) >= 0); }))
+      if (answers.some(function (a) { return u.length >= 3 && (a.indexOf(u) >= 0 || (a.length >= 3 && u.indexOf(a) >= 0)); }))
         return { kind: "concept-partial", q: "Част от отговора е вярна. Какво липсва или е в повече?" };
       return { kind: "concept", q: pick([
         "Спомни си определението от урока. Какво точно описва условието?",
@@ -2562,7 +2562,7 @@ window.KOREN = window.KOREN || {};
       "Близо си. Прочети думата си бавно, по срички."]) };
     var uw = u.split(" ").length, aw = Math.max.apply(null, answers.map(function (a) { return a.split(" ").length; }));
     if (uw > aw + 2) return { kind: "too-long", q: "Отговорът тук е кратък — от една до три думи. Коя е ключовата дума?" };
-    if (answers.some(function (a) { return a.indexOf(u) >= 0 || u.indexOf(a) >= 0; }))
+    if (answers.some(function (a) { return a.indexOf(u) >= 0 || (a.length >= 3 && u.indexOf(a) >= 0); }))
       return { kind: "partial", q: "Част от отговора е вярна. Какво липсва или е в повече?" };
     if (subj === "physics" || subj === "chemistry" || subj === "biology" || subj === "nature") return { kind: "text-science", q: pick([
       "Кой научен термин от урока описва точно това?",

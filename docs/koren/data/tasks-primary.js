@@ -3,6 +3,7 @@
 (function (K) {
   "use strict";
   /* ---------- числа и избори ---------- */
+  function mnogo(m) { return m === "цветя" ? "цветята" : m + "те"; }
   function ri(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
   function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
   function shuffle(rng, arr) {
@@ -12,7 +13,7 @@
   }
   function pl(n, one, many) { return n + " " + (n === 1 ? one : many); }
   function rep(n, f) { var s = "", i; for (i = 0; i < n; i++) s += f(i); return s; }
-  function sp(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+  function sp(n) { return n < 10000 ? String(n) : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
   function num(prompt, answer, hints, explanation, unit) {
     var e = { type: "number", prompt: prompt, answer: answer, hints: hints, explanation: explanation };
     if (unit) e.unit = unit;
@@ -161,7 +162,7 @@
     var th = pick(rng, THINGS), a, b, s = SVG(320, 76);
     if (rng() < 0.5) {
       a = ri(rng, 1, 4); b = ri(rng, 1, 5 - a);
-      return pic(num("Колко са всички " + th.many + "?", a + b, ["Преброй " + th.many + "те от едната страна.", "Продължи да броиш с тези от другата страна."], "Събираме двете групи: " + a + " + " + b + " = " + (a + b) + "."),
+      return pic(num("Колко са всички " + th.many + "?", a + b, ["Преброй " + mnogo(th.many) + " от едната страна.", "Продължи да броиш с тези от другата страна."], "Събираме двете групи: " + a + " + " + b + " = " + (a + b) + "."),
         "Отляво: " + words(a, th.one) + ". После знак плюс. Отдясно: " + words(b, th.one) + ".",
         s + things(th, a, 160 - (a + b) * 20, 38, 5, 40) + T(160 + (a - b) * 20, 44, "+", "t-b t-m") + things(th, b, 200 + (a - b) * 20, 38, 5, 40) + "</svg>");
     }
@@ -218,7 +219,7 @@
       if (v >= 5) { s += rect(x, 18, 92, 50, "ln f-sky-soft", 3) + T(x + 46, 48, v + " евро", "t-b t-m"); x += 100; }
       else { s += circ(x + 28, 43, 27, "ln-acc f-acc-soft") + T(x + 28, 41, v, "t-b t-m") + T(x + 28, 56, "евро", "t-s t-m"); x += 64; }
     });
-    return pic(num("Колко евро са това?", n, ["Започни от най-голямото число.", "Прибавяй другите едно по едно."], m.join(" + ") + " = " + n + " евро.", "евро"),
+    return pic(num("Колко евро са това?", n, [m.every(function (v) { return v === m[0]; }) ? "Всички са по " + m[0] + " евро. Преброй ги." : "Започни от най-голямото число.", "Прибавяй другите едно по едно."], m.join(" + ") + " = " + n + " евро.", "евро"),
       "Пари: " + m.map(function (v) { return (v >= 5 ? "банкнота от " : "монета от ") + v + " евро"; }).join(", ") + ".", SVG(x + 4, 86).replace('viewBox="0 0 ' + (x + 4), 'viewBox="0 0 ' + Math.max(x + 4, 230)) + s + "</svg>");
   });
 
@@ -370,7 +371,7 @@
 
   gen("math.arith.division", "mathFigShare", function (rng) {
     var th = pick(rng, THINGS), k = ri(rng, 2, 5), q = ri(rng, 2, Math.floor(20 / k)), n = k * q, rows = Math.ceil(n / 7), y = rows * 36 + 14, bx = 320 / k;
-    return pic(num("Раздели ги поравно в кутиите. По колко " + th.many + " има във всяка?", q, ["Преброй " + th.many + "те. После преброй кутиите.", "Раздели първото число на второто."], "Всички са " + n + ", а кутиите са " + k + ". Делим поравно: " + n + " : " + k + " = " + q + "."),
+    return pic(num("Раздели ги поравно в кутиите. По колко " + th.many + " има във всяка?", q, ["Преброй " + mnogo(th.many) + ". После преброй кутиите.", "Раздели първото число на второто."], "Всички са " + n + ", а кутиите са " + k + ". Делим поравно: " + n + " : " + k + " = " + q + "."),
       "Горе, на редове по 7, има " + n + " " + th.many + ". Долу има празни кутии: " + k + ".", SVG(330, y + 56) + things(th, n, 165 - 3 * 42, 24, 7, 42) + rep(k, function (i) { var x = 5 + i * bx + bx / 2 - 26; return P("M" + R(x) + " " + (y + 8) + " l5 40 h42 l5 -40 Z", "ln f-acc-soft"); }) + "</svg>");
   });
 
@@ -616,7 +617,7 @@
 
   gen("math.numbers.rounding", "mathFigRounding", function (rng) {
     var h = rng() < 0.5, st = h ? 100 : 10, a = ri(rng, 11, 98) * st, i = ri(rng, 1, 9), n = a + i * st / 10, r = i < 5 ? a : a + st, x = 26 + i * 29;
-    return pic(num("Закръгли числото в точка A до " + (h ? "стотици." : "десетици."), r, ["Разстоянието е разделено на 10 равни части. Прочети числото в точка A.", "Към кой край е по-близо? Ако е точно в средата, закръгли нагоре."], "Точка A е на " + sp(n) + ". Закръгляме " + (i < 5 ? "надолу" : "нагоре") + ": " + sp(r) + "."),
+    return pic(num("Закръгли числото в точка A до " + (h ? "стотици." : "десетици."), r, ["Разстоянието е разделено на 10 равни части. Прочети числото в точка A.", "Към кой край е по-близо? Ако е точно в средата, закръгли нагоре."], "Точка A е на " + sp(n) + ". " + (i === 5 ? "Тя е точно в средата, а тогава закръгляме нагоре: " + sp(r) + "." : "По-близо е до " + sp(r) + ", отколкото до " + sp(i < 5 ? a + st : a) + ", затова закръгляме " + (i < 5 ? "надолу" : "нагоре") + ": " + sp(r) + ".")),
       "Числова линия от " + sp(a) + " до " + sp(a + st) + ", разделена на 10 равни части. Точка A е на " + i + " деления след " + sp(a) + ".",
       SVG(342, 92) + L(26, 46, 316, 46, "ln w3") + rep(11, function (j) { return L(26 + j * 29, j % 5 ? 41 : 37, 26 + j * 29, j % 5 ? 51 : 55, j % 10 ? "ln-thin" : "ln"); }) + T(28, 76, sp(a)) + T(312, 76, sp(a + st)) + circ(x, 46, 6, "f-acc") + T(x, 28, "A", "t-b t-m") + "</svg>");
   });

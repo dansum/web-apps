@@ -404,7 +404,7 @@ window.KOREN = window.KOREN || {};
   var DROP_TAGS = { SCRIPT:1, STYLE:1, IFRAME:1, OBJECT:1, EMBED:1, TEMPLATE:1, NOSCRIPT:1, SVG:1, MATH:1, LINK:1, META:1 };
 
   // „1 035“ не бива да се чупи на два реда: интервалът между групите цифри става нечупещ се.
-  function nbsp(t) { return t.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00A0"); }
+  function nbsp(t) { return t.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00A0").replace(/(\d) ?%(?!\s*[\dA-Za-z(])/g, "$1\u00A0%"); }   // и процентите: „20 %“ навсякъде
 
   // Връща DocumentFragment само с разрешени тагове и без атрибути (освен colspan/rowspan с числа).
   function sanitize(html, allowed) {
@@ -3493,12 +3493,16 @@ window.KOREN = window.KOREN || {};
           if (!ok && res && res.expected !== undefined && res.expected !== "") {
             var exp = document.createElement("p"); exp.style.margin = "6px 0 0";
             var b = document.createElement("b"); b.textContent = "Верен отговор: ";
-            var expS = String(res.expected);
+            var expS = String(res.expected).replace(/^-(?=\d)/, "−");
+            // „Запиши като дроб“: показваме 1/8, а не 0,125.
+            if (ex.type === "number" && /дроб/i.test(ex.prompt || "") && !/десетичн/i.test(ex.prompt || "") && /^\d+[.,]\d+$/.test(expS)) {
+              for (var fv = parseFloat(expS.replace(",", ".")), fd = 2; fd <= 100; fd++) if (Math.abs(fv * fd - Math.round(fv * fd)) < 1e-9) { expS = Math.round(fv * fd) + "/" + fd; break; }
+            }
             // T02-3: числов отговор – закръглен като в условието („до хилядни“), със запетая и минус „−“.
-            if (/^\s*-?\d+(?:[.,]\d+)?\s*$/.test(expS)) {
+            if (/^\s*[-−]?\d+(?:[.,]\d+)?\s*$/.test(expS)) {
               var qTxt = String(ex.prompt || "").replace(/<[^>]*>/g, " ");
               var dg = /хилядн/i.test(qTxt) ? 3 : /стотн/i.test(qTxt) ? 2 : /десет(и|ни)\b/i.test(qTxt) && /до\s+десет/i.test(qTxt) ? 1 : null;
-              var num = parseFloat(expS.replace(",", "."));
+              var num = parseFloat(expS.replace(",", ".").replace("−", "-"));
               var decs = (expS.split(/[.,]/)[1] || "").length;
               if (dg != null && decs > dg && isFinite(num)) expS = num.toFixed(dg);
               expS = expS.trim().replace(".", ",").replace(/^-/, "−");
