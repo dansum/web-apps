@@ -143,7 +143,7 @@ def refresh(lex, data):
             for by in [e['by']] + e.get('also', []):
                 whole = B.own_zid(by['title'], a['gen'])
                 ex = B.excerpt_for(B.amender_text(by['path']), a['gen'], whole)
-                if ex:
+                if ex and all(ex != x for _, x in got):
                     got.append((by, ex))
             old = e.get('ex')
             for k in ('by', 'also', 'ops', 'ex', 'sum'):

@@ -500,10 +500,12 @@ def catalogue(acts):
 def issue_index(acts):
     """{"N/YYYY": [acts in that issue of the gazette]} from acts.json and the local folders."""
     idx, known = {}, set()
+    # a published act is not a bill any more: "Законопроект за изменение …" is a wrong name in the source
+    law = lambda t: re.sub(r'^Законопроект за ', 'Закон за ', cyr(t))
     for a in acts:
         m = re.match(r'^(zakon|kodeks)/(\d{4})/dv(\d+)-', a['path'])
         if m:
-            idx.setdefault(f'{int(m.group(3))}/{m.group(2)}', []).append(dict(a, title=cyr(a['title'])))
+            idx.setdefault(f'{int(m.group(3))}/{m.group(2)}', []).append(dict(a, title=law(a['title'])))
             known.add(a['path'])
     for kind in ('zakon', 'kodeks'):
         base = os.path.join(LEX, kind)
@@ -516,7 +518,7 @@ def issue_index(acts):
                 rd = os.path.join(base, y, d, 'README.md')
                 title = ''
                 if os.path.exists(rd):
-                    title = cyr(open(rd, encoding='utf-8').readline().lstrip('# ').strip())
+                    title = law(open(rd, encoding='utf-8').readline().lstrip('# ').strip())
                 idx.setdefault(f'{int(m.group(1))}/{y}', []).append(
                     {'path': path, 'title': title, 'kind': kind, 'status': ''})
     return idx
@@ -596,11 +598,15 @@ def names_act(text, gen):
 def excerpt_for(text, gen, whole):
     """The part of an amending act that changes the act named `gen`."""
     if whole:
+        # the decree of the president in front of the act names чл. 98 of the Constitution
+        text = re.sub(r'^\s*УКАЗ\b.{0,1500}?\n(?=ЗАКОН\s*\n)', '', text, count=1, flags=re.S)
         # the act's own transitional and final provisions are not changes of the amended act
         cut = re.split(r'\n(?:ПРЕХОДН|ЗАКЛЮЧИТЕЛН|ДОПЪЛНИТЕЛН|Преходн|Заключителн|Допълнителн)[^\n]{0,60}'
                        r'(?:РАЗПОРЕДБ|[Рр]азпоредб)[^\n]{0,40}\n', text + '\n', maxsplit=1)
         blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + cut[0])
         return '\n'.join(b.strip('\n') for b in blocks if not other_act(b, gen)).strip()
+    # the last § ends at the signature: the annexes after it belong to the amending act
+    text = re.split(r'\n(?=Законът е приет от )', text, maxsplit=1)[0]
     blocks = re.split(r'\n(?=§\s*\d+[а-я]?\.)', '\n' + text)
     rx = re.compile(r'(?:^|\s)[Вв]ъ?\s+' + name_rx(gen) + r'(?:\s|\s*\(|,)')
     r2 = re.compile(r'^§\s*\d+[а-я]?\.\s*В\s+(?:чл|ал|т|§)(?:[^"„“\n]|["„“][а-я]["“”]){0,90}?\s(?:от|на)\s+' + name_rx(gen) + r'(?:\s|\s*\(|,)')
@@ -771,7 +777,7 @@ def read_event(rec, gen, path, issues):
             ex = excerpt_for(tx, gen, False)
         else:
             ex = ''
-        if ex:
+        if ex and all(ex != x for _, x in found):  # the record keeps some acts twice
             found.append((a, ex))
     if found:
         a, ex = found[0]
