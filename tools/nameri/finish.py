@@ -4,11 +4,11 @@ import json,items,setup
 objs={}
 hangs=['kite','balloon','umbrella','butterfly','bell','key','horseshoe','feather','sock','mitten','scissors','magnifier']
 def place(S,H,seed,top):
-    """S: места (x,y,z,мащаб,завъртане,наклон); H: висящи (x,y,z,мащаб); top(x,y): къде е вързан конецът"""
+    """S: места (x,y,z,мащаб,завъртане,наклон); H: висящи (x,y,z,мащаб); top(x,y): къде е вързан конецът; None: предметът лети"""
     lr=random.Random(seed); hs=lr.sample(hangs,len(H)); rest=[k for k in items.ITEMS if k not in hs]; lr.shuffle(rest)
     THIN={k:1.35 for k in 'key spoon brush pencil candle comb feather ring hammer carrot scissors trumpet guitar cherry glasses compass'.split()}
     for (x,y,z,s),k in zip(H,hs):
-        e,_=group(getattr(items,k),(x,y,z),(0,0,lr.uniform(-.25,.25)),s*(1.2 if k in THIN else 1)); objs[k]=e; tube([(x,y,z+s*(1.14 if k in THIN else .95)),top(x,y)],.013,'#d9c9a0',smooth=False)
+        e,_=group(getattr(items,k),(x,y,z),(0,0,lr.uniform(-.25,.25)),s*(1.2 if k in THIN else 1)); objs[k]=e; top and tube([(x,y,z+s*(1.14 if k in THIN else .95)),top(x,y)],.013,'#d9c9a0',smooth=False)
     for (x,y,z,s,r,t),k in zip(S,rest):
         e,_=group(getattr(items,k),(x,y,z),(t,lr.uniform(-.09,.09),r+lr.uniform(-.1,.1)),s*(THIN.get(k,1) if z<12 else 1)); objs[k]=e
 def render(sc,OUT,IDS):
