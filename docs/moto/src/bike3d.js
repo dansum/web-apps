@@ -3,21 +3,21 @@ import { tr } from './lang.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp, lerp, smooth, TAU } from './util.js';
-import { canvas, tex } from './textures.js';
+import { canvas, obrLogo, tex } from './textures.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // боята се налага отстрани: лявата половина на платното е лявата страна
 const paintUV = (p, side) => { const f = clamp((p.z + 1.05) / 2.1, 0, 1); return [side > 0 ? (1 - f) * 0.5 : 0.5 + f * 0.5, clamp(p.y / 1.25, 0, 1)]; };
 
 export const LIVERIES = [
-  ['#c4101a', '#f5f5f3', '#101114', tr('ВИХЪР')], ['#0f3fa6', '#f2c500', '#0b0f1c', 'ORBITA'], ['#ef5a10', '#14161a', '#f4f4f4', 'TRAKTA'], ['#0a7d52', '#f0f0ec', '#0b1712', tr('БАЛКАН')],
-  ['#f3f3f1', '#d11a3a', '#17181c', tr('СКОК')], ['#15171b', '#38c8e8', '#dfe3e6', 'NORDWIND'], ['#f2bd00', '#121316', '#fff', 'HELIOS'], ['#6b1fb0', '#f5f5f5', '#130a1d', 'NOVA'],
-  ['#0c8fb4', '#ff6a13', '#07181e', tr('АРДА')], ['#7f0f1c', '#e8c37a', '#160507', tr('МИСИЯ')], ['#8fc31f', '#111411', '#fff', 'ZEFIR'], ['#c9ccd1', '#c4101a', '#1a1c20', tr('ГРОМ')],
+  ['#c4101a', '#f5f5f3', '#101114'], ['#0f3fa6', '#f2c500', '#0b0f1c'], ['#ef5a10', '#14161a', '#f4f4f4'], ['#0a7d52', '#f0f0ec', '#0b1712'],
+  ['#f3f3f1', '#d11a3a', '#17181c'], ['#15171b', '#38c8e8', '#dfe3e6'], ['#f2bd00', '#121316', '#fff'], ['#6b1fb0', '#f5f5f5', '#130a1d'],
+  ['#0c8fb4', '#ff6a13', '#07181e'], ['#7f0f1c', '#e8c37a', '#160507'], ['#8fc31f', '#111411', '#fff'], ['#c9ccd1', '#c4101a', '#1a1c20'],
 ];
 export const NUMBERS = [7, 21, 33, 58, 11, 77, 4, 89, 16, 42, 63, 95];
 
 function livery(i) {
-  const [A, B, C, name] = LIVERIES[i % LIVERIES.length], num = NUMBERS[i % NUMBERS.length], [c, g] = canvas(2048, 1024);
+  const [A, B, C] = LIVERIES[i % LIVERIES.length], num = NUMBERS[i % NUMBERS.length], [c, g] = canvas(2048, 1024);
   // py: метри → пиксели; всяка половина е една страна на мотора
   const Y = y => 1024 - y / 1.25 * 1024;
   for (const left of [true, false]) {
@@ -29,7 +29,13 @@ function livery(i) {
     poly(B, [[0.30, 1.25], [0.02, 0.84], [-0.02, 0.62], [0.16, 0.46], [0.70, 0.40], [0.70, 0.46], [0.24, 0.52], [0.10, 0.64], [0.13, 0.82], [0.42, 1.25]]);
     poly(B, [[0.9, 0.93], [0.36, 0.99], [0.30, 0.955], [0.9, 0.87]]); poly(B, [[-0.45, 0.97], [-1.05, 1.02], [-1.05, 0.95], [-0.45, 0.93]]);
     const text = (t, z, y, h, col, w, it = true) => { g.save(); g.translate(X(z), Y(y)); g.font = `${it ? 'italic ' : ''}900 ${h}px "Sofia Sans Extra Condensed", "Arial Narrow", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; const m = g.measureText(t).width; g.scale(Math.min(1.5, w / m), 1); g.fillText(t, 0, 0); g.restore(); };
-    const on = /^#(f|e|d|c9|8f)/.test(A) ? '#111' : '#fff'; text(name, 0.335, 0.585, 74, on, 128); text(String(num), 0.40, 0.735, 118, on, 90); text(String(num), -0.64, 0.90, 50, on, 44); for (const [t, z, y] of [['TRAKTA', 0.24, 0.40], ['HELIOS', 0.05, 0.27]]) text(t, z, y, 34, '#fff', 90);
+    const on = /^#(f|e|d|c9|8f)/.test(A) ? '#111' : '#fff';  text(String(num), 0.40, 0.752, 104, on, 84); text(String(num), -0.64, 0.90, 50, on, 44);
+    // двете организации са на всеки мотор: едната е голяма отстрани, другата е на лепенка долу, и се редуват
+    // вторият ред е разделен от двете страни на процепа в обтекателя
+    const obr = i % 2 === 0, [t1, t2, t3] = obr ? [tr('ОБРАЗОВАНИЕ'), tr('БЕЗ'), tr('РАНИЦИ')] : [tr('ДАННИ'), tr('ЗА'), tr('ДОБРО')], front = left ? 0.475 : 0.462, back = left ? 0.262 : 0.215;
+    text(t1, 0.36, 0.67, 50, on, 142); text(t2, left ? front : back, 0.612, 50, on, 56); text(t3, left ? back : front, 0.612, 50, on, 66);
+    const sz = 0.035, sx = X(sz), sy = Y(0.325), w = 168, h = 50; g.fillStyle = obr ? '#125db0' : '#fff'; g.beginPath(); g.roundRect(sx - w / 2, sy - h / 2, w, h, 8); g.fill();
+    if (obr) text(tr('ДАННИ ЗА ДОБРО'), sz, 0.321, 42, '#fff', 150); else if (obrLogo) g.drawImage(obrLogo, sx - 77, sy - 18, 154, 36); else text(tr('ОБРАЗОВАНИЕ БЕЗ РАНИЦИ'), sz, 0.321, 38, '#0a2a66', 150);
     g.restore();
   }
   return tex(c, { repeat: false });

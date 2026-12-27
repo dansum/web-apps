@@ -575,7 +575,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 }
 .conf-btn:hover { border-color: var(--navy); }
 .conf-btn[aria-pressed="true"] { background: var(--navy); color: var(--white); border-color: var(--navy); }
-.conf-off { font: inherit; font-size: .8rem; background: none; border: 0; color: var(--link); text-decoration: underline; cursor: pointer; padding: 4px 2px; }
+.conf-off { font: inherit; font-size: .8rem; background: none; border: 0; color: var(--link); text-decoration: underline; cursor: pointer; padding: 10px 6px; min-height: 40px; }
 .confidence.done .conf-btn:not([aria-pressed="true"]) { display: none; }
 .confidence.done .conf-off { display: none; }
 .confidence.done .conf-head { display: none; }

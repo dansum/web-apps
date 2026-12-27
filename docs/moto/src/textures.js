@@ -91,22 +91,66 @@ export function surfaces() {
   return cache = o;
 }
 
-// Измислени спонсори за рекламните пана
-const ADS = [
-  [tr('ВИХЪР'), '#d3171e', '#fff'], ['ORBITA', '#f4f4f0', '#12306b'], [tr('БАЛКАН ОЙЛ'), '#0b4d3a', '#f3e9c6'], ['TRAKTA', '#14161a', '#ff5a1f'],
-  [tr('ПЛАНИНСКА ВОДА'), '#0f6fb7', '#fff'], ['HELIOS', '#f7c600', '#181818'], [tr('СКОК'), '#fff', '#c4122f'], ['NORDWIND', '#1c2f5c', '#d8e6ff'],
-];
+// Рекламните пана: „Образование без раници“ и „Данни за добро“
+export let obrLogo = null;
+export async function loadAds() {
+  if (obrLogo) return;
+  try {   // без точни размери Firefox не рисува SVG върху платно
+    const t = (await (await fetch('media/obr-logo.svg')).text()).replace('width="100%" height="100%"', 'width="1502" height="350"'), im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t); await im.decode(); obrLogo = im;
+  } catch { /* остават само надписите */ }
+}
 export function adsTexture() {
-  const [c, g] = canvas(4096, 128);
-  ADS.forEach(([t, bg, fg], i) => {
-    const x = i * 512; g.fillStyle = bg; g.fillRect(x, 0, 512, 128);
-    g.fillStyle = fg; g.font = 'italic 900 78px "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.save(); g.translate(x + 256, 68); const w = g.measureText(t).width; g.scale(Math.min(1.25, 450 / w), 1); g.fillText(t, 0, 0); g.restore();
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, 0, 3, 128);
+  const [c, g] = canvas(4096, 128), W = 1024;
+  const text = (t, x, w, fg, font) => { g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(x, 68); const m = g.measureText(t).width; g.scale(Math.min(1.25, w / m), 1); g.fillText(t, 0, 0); g.restore(); };
+  const bold = '900 84px "Sofia Sans Extra Condensed", "Arial Narrow", Arial, sans-serif';
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, 128);
+  if (obrLogo) for (const x of [38, 550]) g.drawImage(obrLogo, x, 14, 429, 100); else text(tr('ОБРАЗОВАНИЕ БЕЗ РАНИЦИ'), 512, 940, '#0a2a66', bold);
+  g.fillStyle = '#125db0'; g.fillRect(W, 0, W, 128); text(tr('ДАННИ ЗА ДОБРО'), W * 1.5, 900, '#fff', bold);
+  g.fillStyle = '#0a2a66'; g.fillRect(W * 2, 0, W, 128); text(tr('ОБРАЗОВАНИЕ БЕЗ РАНИЦИ'), W * 2.5, 940, '#fff', bold);
+  // знакът от data-for-good.bg: три реда между черни линии, последната е синя
+  g.fillStyle = '#fff'; g.fillRect(W * 3, 0, W, 128);
+  for (const x of [W * 3 + 38, W * 3 + 550]) [[tr('данни'), tr('Образование')], [tr('за'), tr('Демокрация и')], [tr('добро'), tr('Околна среда')]].forEach(([a, b], i) => {
+    const y = 34 + i * 35; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = i === 2 ? '#125db0' : '#000'; g.font = 'bold 30px ui-monospace, Menlo, Consolas, "Liberation Mono", monospace'; g.fillText(a, x, y);
+    g.textAlign = 'right'; g.fillStyle = '#000'; g.font = '30px ui-monospace, Menlo, Consolas, "Liberation Mono", monospace'; g.fillText(b, x + 429, y); if (!i) g.fillRect(x, 5, 429, 5); g.fillStyle = i === 2 ? '#125db0' : '#000'; g.fillRect(x, y + 6, 429, 5);
   });
-  const im = g.createLinearGradient(0, 0, 0, 128); im.addColorStop(0, 'rgba(255,255,255,.12)'); im.addColorStop(0.7, 'rgba(0,0,0,0)'); im.addColorStop(1, 'rgba(30,24,15,.5)');
+  g.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 4; i++) g.fillRect(i * W, 0, 3, 128);
+  const im = g.createLinearGradient(0, 0, 0, 128); im.addColorStop(0, 'rgba(255,255,255,.06)'); im.addColorStop(0.7, 'rgba(0,0,0,0)'); im.addColorStop(1, 'rgba(30,24,15,.35)');
   g.fillStyle = im; g.fillRect(0, 0, 4096, 128);
-  const t = tex(c); return t;
+  return tex(c);
+}
+// Фасади: 4 вида, всяка клетка е 2 прозореца × 2 етажа; и партер с витрини
+export function facadeTexture(kind) {
+  const [c, g] = canvas(512, 512), r = rng(kind * 31 + 5), S = 256;
+  g.fillStyle = '#f0ece4'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${r() * 0.05})`; g.fillRect(r() * 512, r() * 512, 3 + r() * 14, 2 + r() * 26); }
+  const glass = (x, y, w, h) => { const q = g.createLinearGradient(x, y, x + w, y + h), k = r() * 26; q.addColorStop(0, `rgb(${58 + k},${74 + k},${90 + k})`); q.addColorStop(1, `rgb(${22 + k},${29 + k},${38 + k})`); g.fillStyle = q; g.fillRect(x, y, w, h); if (r() < 0.45) { g.fillStyle = 'rgba(235,228,212,.55)'; g.fillRect(x, y, w * (r() < 0.5 ? 0.4 : 1), h * (0.3 + r() * 0.6)); } };
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+    const X = i * S, Y = j * S;
+    if (kind === 0) {        // стара градска къща: висок прозорец с корниз
+      g.fillStyle = '#fffdf8'; g.fillRect(X + 72, Y + 44, 112, 176); glass(X + 84, Y + 56, 88, 154); g.fillStyle = '#fffdf8'; g.fillRect(X + 124, Y + 56, 8, 154); g.fillRect(X + 84, Y + 100, 88, 7);
+      g.fillStyle = '#fffdf8'; g.fillRect(X + 60, Y + 30, 136, 14); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(X + 62, Y + 44, 132, 6); g.fillStyle = '#ddd6ca'; g.fillRect(X + 62, Y + 220, 132, 10); g.fillStyle = '#e2dccf'; g.fillRect(X, Y + 244, S, 12);
+    } else if (kind === 1) { // блок с балкони
+      if (i) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(X + 14, Y + 34, 228, 200); glass(X + 34, Y + 50, 120, 150); g.fillStyle = '#cfcac0'; g.fillRect(X + 8, Y + 146, 240, 88); g.fillStyle = 'rgba(0,0,0,.16)'; for (let q = 0; q < 12; q++) g.fillRect(X + 16 + q * 20, Y + 152, 3, 78); g.fillStyle = '#e9e5dc'; g.fillRect(X + 6, Y + 140, 244, 9); }
+      else { glass(X + 56, Y + 70, 144, 112); g.strokeStyle = '#f7f5f0'; g.lineWidth = 9; g.strokeRect(X + 56, Y + 70, 144, 112); g.fillStyle = '#f7f5f0'; g.fillRect(X + 124, Y + 70, 8, 112); }
+      g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(X, Y + 250, S, 5);
+    } else if (kind === 2) { // панел с редове прозорци
+      glass(X + 26, Y + 74, 204, 108); g.fillStyle = '#f2f0ea'; for (const q of [26, 92, 160, 224]) g.fillRect(X + q, Y + 74, 7, 108); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(X, Y, S, 4); g.fillRect(X, Y, 4, S); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(X + 24, Y + 182, 210, 6);
+    } else if (kind === 4) { // общината: отвесни ребра и тесни прозорци
+      g.fillStyle = '#d8d1c2'; g.fillRect(X, Y, S, S); glass(X + 74, Y + 24, 124, 178); g.fillStyle = '#8f8a80'; g.fillRect(X + 74, Y + 202, 124, 54); g.fillStyle = '#f7f2e6'; g.fillRect(X, Y, 62, S); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(X + 62, Y, 12, S);
+    } else if (kind === 5) { // хотелът: еднакви балкони на всяка стая
+      g.fillStyle = '#3d3a37'; g.fillRect(X, Y, S, S); glass(X + 40, Y + 30, 176, 140); g.fillStyle = '#f6efe0'; g.fillRect(X, Y, 20, S); g.fillRect(X, Y, S, 16); g.fillStyle = '#e4d9c4'; g.fillRect(X + 20, Y + 158, S - 20, 82); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(X + 20, Y + 16, S - 20, 16); g.fillStyle = '#fffaf0'; g.fillRect(X + 20, Y + 150, S - 20, 10);
+    } else {                 // стъклена сграда
+      glass(X, Y, S, S); g.fillStyle = 'rgba(200,215,228,.16)'; g.fillRect(X, Y, S, S); g.fillStyle = '#b9c0c6'; for (const q of [0, 84, 170]) g.fillRect(X + q, Y, 6, S); g.fillRect(X, Y + 196, S, 60);
+    }
+  }
+  return tex(c);
+}
+export function shopTexture() {
+  const [c, g] = canvas(1024, 256), r = rng(77), col = ['#7a1f24', '#1f4d3a', '#22324f', '#c9862b', '#4a4a4c', '#80552f'];
+  g.fillStyle = '#d9d4ca'; g.fillRect(0, 0, 1024, 256);
+  for (let i = 0; i < 6; i++) { const x = i * 170.7; g.fillStyle = '#23272c'; g.fillRect(x + 12, 60, 147, 184); const q = g.createLinearGradient(x, 60, x + 140, 240); q.addColorStop(0, '#7f8d97'); q.addColorStop(0.5, '#37414a'); q.addColorStop(1, '#1b2126'); g.fillStyle = q; g.fillRect(x + 19, 68, i % 2 ? 86 : 134, 150); if (i % 2) g.fillRect(x + 112, 68, 41, 176); g.fillStyle = col[i]; g.beginPath(); g.roundRect(x + 10, 26, 151, 32, 3); g.fill(); if (r() < 0.6) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 10, 58, 151, 10); } }
+  return tex(c);
 }
 export function fenceTexture() {
   const [c, g] = canvas(256, 256); g.strokeStyle = 'rgba(205,210,215,1)'; g.lineWidth = 3;
