@@ -406,8 +406,8 @@ function parse(k, t) {
   if (L[i] && L[i].startsWith('## ')) { out.cap = L[i].slice(3); i++; }
   let struck = false, cur = null;
   for (; i < L.length; i++) {
-    let s = L[i].trim(); if (!s) continue;
-    if (/^-{5,}$/.test(s)) { struck = !struck; continue; }
+    let s = L[i].replace(/—{5,}/g, ' ').trim(); if (!s) continue;
+    if (/^-{5,}$/.test(s)) { if (A.slug === 'konstitutsiya') struck = !struck; continue; }  // only there the lines enclose repealed text; elsewhere they are a separator
     const it = s.match(/^(\d+)\.\s+(.*)$/) || s.match(/^([а-я])\)\s+(.*)$/);
     if (it && cur) { const r = lead(it[2]); cur.items.push({ num: it[1], notes: r.notes, text: r.rest, struck }); continue; }
     let sec = ''; const sm = s.match(/^(§\s*\d+[а-я]?)\.\s*(.*)$/); if (sm) { sec = sm[1]; s = sm[2]; }
