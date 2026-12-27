@@ -2192,7 +2192,7 @@ window.KOREN = window.KOREN || {};
     nature: ["Какво е дадено и какво се търси? Запиши го първо с думи, после с числа.",
       "Провери мерните единици: еднакви ли са, преди да сравняваш или да смяташ?"]
   };
-  var RECALL_Q = ["Това е въпрос за факт от урока. Какво помниш за него? Ако не си сигурен(на), виж подсказката.",
+  var RECALL_Q = ["Това е въпрос за факт от урока. Какво помниш за него? Ако не помниш, виж подсказката.",
     "Прочети пак условието: какво точно се пита? Свържи го с урока."];
   var SIMPLE_Q = "Прочети пак условието: какво точно се пита? Преброй или пресметни още веднъж, бавно.";
   var SIMPLE_CLOSE = "Много близо си! Преброй или пресметни още веднъж, бавно.";
@@ -2404,7 +2404,7 @@ window.KOREN = window.KOREN || {};
     if (yearLike) return { kind: "year", q: pick(SUBJ_NUM.history.concat(["Спомни си от урока какво е станало точно тогава. Какво е било преди това?"])) };
     if (subj === "geography" && /мащаб/.test(P)) return { kind: "scale", q: "Провери мащаба: на колко на терена отговаря 1 cm на картата?" };
     if (SUBJ_NUM[subj] && rel > 0.05 && Math.abs(u - a) > 1) return { kind: "subject-number", q: pick(SUBJ_NUM[subj]) };
-    var hasUnknown = /(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|неизвестн/.test(P);
+    var hasUnknown = !/римск/.test(P) && /(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|неизвестн/.test(P);
     // М-28: без „последните две действия“ и „закръглена“ – задачата може да няма нито едно от тях.
     // Обикновено след „Много близо си!“ идва подсказката на самата задача (вж. feedback).
     // „Близо“: до 5 %, или с 1 встрани при цели числа от 3 нагоре; номер на фигура или изречение не е „близо“.
@@ -2457,7 +2457,7 @@ window.KOREN = window.KOREN || {};
     var extra = sel.filter(function (x) { return ans.indexOf(x) < 0; }).length;
     if (!sel.length) return { kind: "multi-empty", q: "Тук може да има няколко верни отговора. Провери всеки поотделно: вярно ли е твърдението?" };
     if (extra && !missing) return { kind: "multi-extra", q: "Всеки избран вариант ли е наистина верен? Има поне един, който не пасва — кой?" };
-    if (missing && !extra) return { kind: "multi-missing", q: "Добре започна, но не си избрал(а) всички верни. Кой от останалите също пасва?" };
+    if (missing && !extra) return { kind: "multi-missing", q: "Добре започна. Има още верни отговори. Кой от останалите също пасва?" };
     return { kind: "multi", q: pick([
       "Провери вариантите един по един: „Вярно ли е това?“ — да или не.",
       "Може да има повече от един верен отговор. Кои варианти са сигурни и кои — съмнителни?"]) };
@@ -2494,6 +2494,11 @@ window.KOREN = window.KOREN || {};
       : isWords ? "Полето е празно. Как се казва числото на глас? Запиши го с букви."
       : subj === "math" || (numeric && !subj) ? "Полето е празно. Пресметни на чернова и запиши само резултата."
       : "Полето е празно. Какъв е отговорът според теб? Запиши го така, както иска задачата." };
+    // Само главната буква е сбъркана („рила“ за „Рила“) – казваме точно това.
+    var rawU = String(ua).trim().replace(/[.!]+$/, "");
+    if ([].concat(ex.answer).some(function (a) { a = String(a); return a !== rawU && a.toLowerCase() === rawU.toLowerCase(); })) return { kind: "capital", q: "Думата е вярна. Провери главните и малките букви." };
+    // Една буква не се чете „по срички“.
+    if (/^[а-я]$/i.test(rawU) && answers.every(function (a) { return a.length === 1; })) return { kind: "letter", q: "Кажи думата бавно на глас. Кой звук чуваш на това място?" };
     var best0 = Infinity;
     answers.forEach(function (a) { best0 = Math.min(best0, lev(u, a)); });
     var near0 = best0 <= (Math.min.apply(null, answers.map(function (a) { return a.length; })) <= 4 ? 1 : 2);
@@ -2552,7 +2557,7 @@ window.KOREN = window.KOREN || {};
     var best = Infinity, bestAns = "";
     answers.forEach(function (a) { var dd = lev(u, a); if (dd < best) { best = dd; bestAns = a; } });
     var limit = bestAns.length <= 4 ? 1 : bestAns.length <= 8 ? 2 : 3;
-    if (best <= limit && !other && !allKnown(u)) return { kind: "spelling", q: pick([
+    if (best <= limit && !numeric && !other && !allKnown(u)) return { kind: "spelling", q: pick([
       "Близо си. Прочети написаното буква по буква: това ли искаше да напишеш?",
       "Близо си. Прочети думата си бавно, по срички."]) };
     var uw = u.split(" ").length, aw = Math.max.apply(null, answers.map(function (a) { return a.split(" ").length; }));
@@ -2625,7 +2630,7 @@ window.KOREN = window.KOREN || {};
   // Съвети, които са за самата грешка на ученика (знак, единица, правопис…), а не общи за темата.
   var DIAGNOSTIC = {};
   ("midstep empty format letters sign order unit magnitude duration close wrong-unit multi-empty multi-extra multi-missing " +
-   "words-spelling concept-spelling concept-partial math-words math-order math-format math-interval math-root math-pi spelling too-long partial")
+   "capital words-spelling concept-spelling concept-partial math-words math-order math-format math-interval math-root math-pi spelling too-long partial")
     .split(" ").forEach(function (k) { DIAGNOSTIC[k] = 1; });
   var SAFE_GENERIC = ["Какво точно се пита в задачата? Опиши го с твои думи.", "Прочети условието отново. Какво е дадено и какво се търси?",
     "Върни се към урока и потърси правилото за този случай."];
@@ -2684,6 +2689,12 @@ window.KOREN = window.KOREN || {};
   };
 
   /* ctx: skillId (низ) или {skillId, session, wrongUnit, confidence}; extra (5-и аргумент от ui.js): {confidence, session}. */
+  // Общ съвет, който пасва на всяка задача от този вид.
+  function neutralQ(ex, shown, n) {
+    if (shown > 0 && n % 2) return ex.type === "number" ? "Прочети пак подсказките и направи всяка стъпка на чернова." : "Прочети пак подсказките. Кой отговор пасва на тях?";
+    if (ex.type === "number") return /\d.*\d/.test(plain(ex.prompt)) ? "Запиши какво е дадено и какво се търси. После провери всяка стъпка." : "Прочети пак въпроса. Какво точно се търси?";
+    return ex.type === "text" ? "Прочети пак въпроса. Какво точно се пита?" : "Прочети пак въпроса. После провери всеки отговор: пасва ли?";
+  }
   M.onWrongAnswer = function (exercise, userAnswer, attemptNo, ctx, extra) {
     var ex = exercise || {}, n = Math.max(1, parseInt(attemptNo, 10) || 1), r;
     var o = {};
@@ -2699,7 +2710,12 @@ window.KOREN = window.KOREN || {};
       if (!invalid) invalid = !!chk.invalid;
     }
     try {
-      if (invalid) r = { kind: "invalid", q: M.invalidNumberMessage(ex) };
+      // Двоичен запис: „близо“ като десетично число нищо не значи.
+      if (!invalid && /двоич/i.test(plain(ex.prompt)) && ex.type === "number" && numAnswers(ex).every(function (a) { return /^[01]+$/.test(String(a)); })) {
+        if (/[2-9]/.test(String(userAnswer))) r = { kind: "format", q: "В двоичния запис има само цифрите 0 и 1." };
+        else r = { kind: "binary", q: "Провери отдясно наляво: всяка цифра струва два пъти повече от предишната." };
+      }
+      else if (invalid) r = { kind: "invalid", q: M.invalidNumberMessage(ex) };
       else if (wrongUnit) r = ex.unit ? { kind: "wrong-unit", q: "Провери мерната единица — какво пита задачата?" }
         : { kind: "wrong-unit", q: "Тук отговорът е само число — без мерна единица и букви. Какво пита задачата?" };
       else if (ex.type === "number") r = numberHint(ex, userAnswer, subj);
@@ -2728,10 +2744,14 @@ window.KOREN = window.KOREN || {};
     }
     // Г-15: общият съвет по вид задача често не пасва. Тогава казваме следващата подсказка на самата задача.
     if (!invalid && (!r || !DIAGNOSTIC[r.kind])) {
-      var own = ex.hints && ex.hints[Math.max(+o.hintsShown || 0, n - 1)];
+      var from = Math.max(+o.hintsShown || 0, n - 1), own = ex.hints && ex.hints[from];
+      if (own && leaks(plain(own), ex) && ex.hints[from + 1]) own = ex.hints[from + 1];   // първата издава отговора – опитваме следващата
       if (own && !leaks(plain(own), ex)) r = { kind: "own-hint", q: plain(own), raw: own };
       // Подсказката издава отговора: общ въпрос вместо догадка за действие, формула или тема.
-      else if (r && /^(operation|copied|math-topic|subject-number|far|number)$/.test(r.kind)) r = null;
+      // 1.–2. клас: без „Ако „зима“ беше верният отговор, какво още трябваше да е вярно?“.
+      else if (r && skObj && +skObj.grade <= 2 && ex.type !== "number") r = { kind: "simple", q: ex.type === "text" ? "Прочети пак въпроса, бавно. Какво точно се пита?" : "Прочети пак въпроса. После провери всеки отговор: пасва ли?" };
+      // Подсказките свършиха или издават отговора: спокоен общ съвет, а не догадка по предмета (той често не пасва на задачата).
+      else if (r && !((!skObj || +skObj.grade >= 7) && /^(math-topic|choice-math|equation|scale)$/.test(r.kind)) && !/-lit$|^(sign|order)$/.test(r.kind)) r = { kind: "neutral", q: neutralQ(ex, +o.hintsShown || 0, n) };
     }
     if (!r) r = { kind: "generic", q: SAFE_GENERIC[0] };
     if (leaks(r.q, ex)) {
@@ -2740,8 +2760,9 @@ window.KOREN = window.KOREN || {};
     }
     var parts = [r.q];
     var hasHints = ex.hints && ex.hints.length;
-    if (n >= 3) parts.push(hasHints ? "Отвори подсказка — тя е стъпка, не изневяра. После опитай пак." : "Върни се за минута на урока и опитай пак.");
-    else if (n === 2 && hasHints && r.kind !== "own-hint" && !r.own) parts.push("Ако искаш, виж първата подсказка.");
+    var more = hasHints && (+o.hintsShown || 0) < ex.hints.length;   // има ли още неотворена подсказка
+    if (n >= 3 && (more || !hasHints)) parts.push(hasHints ? "Отвори подсказка — тя е стъпка, не изневяра. После опитай пак." : "Върни се за минута на урока и опитай пак.");
+    else if (n === 2 && more && r.kind !== "own-hint" && !r.own) parts.push(+o.hintsShown ? "Ако искаш, виж още една подсказка." : "Ако искаш, виж подсказка.");
     if (n === 1 && !session) logWrong(o.skillId || ex.skillId || null);
     var slow = n === 1 ? M.paceTip(session) : "";
     if (slow) parts.unshift(slow);
@@ -2751,7 +2772,7 @@ window.KOREN = window.KOREN || {};
     if (!parts.length) parts = [SAFE_GENERIC.filter(function (g) { return !leaks(g, ex); })[0] || "Прочети условието отново, бавно."];
     // html: същото съобщение, но подсказката пази степените и индексите си (3<sup>x</sup>); интерфейсът го чисти с inline()
     var html = r.raw && /<su[pb]>/i.test(r.raw) ? parts.map(function (x) { return x === r.q ? r.raw : escapeHtml(x); }).join(" ") : "";
-    return { message: parts.join(" "), html: html, kind: r.kind, suggestHint: n >= 2 && !!hasHints, guessing: !!slow, subject: subj };
+    return { message: parts.join(" "), html: html, kind: r.kind, hint: r.kind === "own-hint" || r.own ? (ex.hints || []).map(plain).indexOf(plain(r.raw || r.q).replace(/^Много близо си! /, "")) : -1, suggestHint: n >= 2 && !!hasHints, guessing: !!slow, subject: subj };
   };
 
   /* Календарни дни до деня t: вечер „след 3 дни“ пак е 3, а не 2 (М-09). */

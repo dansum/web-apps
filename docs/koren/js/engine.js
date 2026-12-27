@@ -1697,7 +1697,7 @@ window.KOREN = window.KOREN || {};
       }
       case "number": {
         var nAns = (Array.isArray(ex.answer) ? ex.answer : [ex.answer]).filter(function (a) { return typeof a === "number" && isFinite(a); });
-        expected = (nAns.length ? formatNumber(shownNumber(ex, nAns[0])) : "") + (ex.unit ? (/^[°′″]/.test(ex.unit) ? "" : " ") + ex.unit : "");
+        expected = (nAns.length ? formatNumber(shownNumber(ex, nAns[0])) : "") + (ex.unit ? (/^([′″]|°$)/.test(ex.unit) ? "" : " ") + ex.unit : "");
         // v0.7.0: „x = 10,8“ и „минус 6“ са същото число. Буквата трябва да е от условието.
         if (typeof ua === "string") {
           var eq = /^\s*([a-zа-я])\s*[₀-₉0-9]?\s*=\s*(.+)$/i.exec(ua), pl0 = String(ex.prompt || "").replace(/<[^>]*>/g, " ").toLowerCase(), lt = eq ? eq[1].toLowerCase() : "";
@@ -1705,6 +1705,8 @@ window.KOREN = window.KOREN || {};
           ua = ua.replace(/\s*([½¼¾⅓⅔⅕])/g, function (a, f) { return " " + { "½": "1/2", "¼": "1/4", "¾": "3/4", "⅓": "1/3", "⅔": "2/3", "⅕": "1/5" }[f]; }).trim();
           ua = ua.replace(/^\s*\(\s*([-+−–]?\s*[\d.,\/ ]+)\)\s*$/, "$1").replace(/^(\s*[-+−–]?[\d ]*[.,]?\d+)\.\s*$/, "$1");   // „(-3)“, „6,8.“
           ua = ua.replace(/^\s*минус\s+(?=[\d.,])/i, "-");
+          // „5:00“ е точен час – само когато се пита колко е часът.
+          if (/^((ч|часа?)\.?)?$/.test(ex.unit || "") && /часът|колко часа показва/.test(pl0)) ua = ua.replace(/^\s*0?(\d{1,2})[:.]00(?=\s*(ч|час|часа)?\.?\s*$)/, "$1");
         }
         var parts = splitUnit(ua);
         var v = parseNumber(parts.num);
