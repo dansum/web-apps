@@ -152,9 +152,13 @@
   G("itFileSize", function (rng) {
     var k = ri(rng, 0, 2);
     if (k === 0) {
-      var names = shuffle(rng, ["снимка.jpg", "песен.mp3", "филм.mp4", "игра.zip", "текст.docx", "рисунка.png"]).slice(0, 4);
-      var units = shuffle(rng, ["B", "KB", "MB", "GB"]);
-      var files = names.map(function (nm, i) { return { n: nm, v: ri(rng, 2, 900), u: units[i] }; });
+      // Истински размери: филмът е няколко GB, песента – няколко MB, а текстът – B или KB.
+      var SIZE = { "снимка.jpg": [["KB", 200, 900], ["MB", 2, 9]], "песен.mp3": [["MB", 3, 9]], "филм.mp4": [["GB", 2, 8], ["MB", 300, 900]], "игра.zip": [["GB", 2, 20], ["MB", 50, 900]], "текст.docx": [["KB", 12, 90]], "рисунка.png": [["KB", 40, 900], ["MB", 2, 6]], "бележка.txt": [["B", 90, 900]] };
+      var files, seen;
+      do {
+        seen = {};
+        files = shuffle(rng, Object.keys(SIZE)).slice(0, 4).map(function (nm) { var z = pick(rng, SIZE[nm]); seen[z[0]] = 1; return { n: nm, v: ri(rng, z[1], z[2]), u: z[0] }; });
+      } while (Object.keys(seen).length < 4);
       var biggest = rng() < 0.5;
       var best = files.reduce(function (a, f) { return (biggest ? UNIT_POW[f.u] > UNIT_POW[a.u] : UNIT_POW[f.u] < UNIT_POW[a.u]) ? f : a; });
       var label = function (f) { return f.n + " – " + f.v + " " + f.u; };
@@ -166,7 +170,7 @@
       var from = pick(rng, ["KB", "MB", "GB"]), to = from === "KB" ? "B" : from === "MB" ? "KB" : "MB", v = ri(rng, 2, 9);
       return numEx("1 " + from + " = 1000 " + to + ". Колко " + to + " са " + v + " " + from + "?", v * 1000,
         ["Всеки " + from + " е 1000 " + to + ".", "Умножи " + v + " по 1000."],
-        v + " · 1000 = " + (v * 1000) + " " + to + ".");
+        v + " · 1000 = " + (v * 1000) + " " + to + ".", to);
     }
     var size = pick(rng, [1, 2, 4]), drive = size * pick(rng, [2, 4, 8, 16]);
     return numEx("Флашката е " + drive + " GB. Един филм е " + size + " GB. Колко такива филма се побират най-много?", drive / size,
@@ -1165,7 +1169,7 @@
     exercises: [
       C("Кое е най-голямо?", ["1 KB", "1 MB", "1 GB", "1 B"], 2, ["Подреди единиците от малка към голяма.", "B, KB, MB, GB."], "1 GB е около 1000 MB, 1 MB е около 1000 KB, а 1 KB – около 1000 B. Числото навсякъде е 1, затова решава единицата."),
       C("Кой файл обикновено е най-голям?", ["кратко писмо", "снимка", "филм", "песен"], 2, ["Филмът има много картини и звук.", "Той е в GB."], "Филмът е от хиляди картини една след друга и звук към тях. Снимката е само една картина, а писмото – няколко реда букви."),
-      N("1 MB е 1000 KB. Колко KB са 3 MB?", 3000, ["Всеки MB е 1000 KB.", "3 · 1000."], "3 · 1000 = 3000 KB."),
+      N("1 MB е 1000 KB. Колко KB са 3 MB?", 3000, ["Всеки MB е 1000 KB.", "3 · 1000."], "3 · 1000 = 3000 KB.", "KB"),
       C("Кое е повече: 800 MB или 2 GB?", ["800 MB", "2 GB", "равни са", "не може да се сравни"], 1, ["1 GB ≈ 1000 MB.", "2 GB ≈ 2000 MB."], "2 GB ≈ 2000 MB е повече от 800 MB.")
     ] });
 
