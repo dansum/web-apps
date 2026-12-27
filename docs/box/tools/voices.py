@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """Записва коментаторите и треньора от js/lines.js със Supertonic 3 (huggingface.co/Supertone/supertonic-3, лиценз OpenRAIL-M).
-Пускане: pip install supertonic faster-whisper jiwer; python3 voices.py [--check] [само тези видове, ...]
-Гласове: M1 Мартин (водещ), F2 Деси (анализатор), M3 бай Стоян. С --check всеки запис се разпознава с Whisper и лошите се правят отново."""
+Пускане: pip install supertonic faster-whisper jiwer; python3 voices.py [--check] [--new] [--verify] [само тези видове, ...]; --new прави само липсващите
+Гласове: M1 Мартин (водещ), F2 Деси (анализатор), M3 бай Стоян, F3 Лора, M4 Жоро. С --check всеки запис се разпознава с Whisper и лошите се правят отново."""
 import json, pathlib, re, subprocess, sys, tempfile
 import numpy as np, soundfile as sf
 from supertonic import TTS
 D = pathlib.Path(__file__).resolve().parent.parent
 L = json.loads(subprocess.check_output(['node', '-e', f'console.log(JSON.stringify(require({json.dumps(str(D / "js/lines.js"))})))']))
 out = D / 'audio/k'; out.mkdir(exist_ok=True)
-args = sys.argv[1:]; check = '--check' in args; only = [a for a in args if a != '--check']
-t = TTS(model='supertonic-3', auto_download=True); V = {v: t.get_voice_style(voice_name=v) for v in ('M1', 'F2', 'M3')}
+args = sys.argv[1:]; check = '--check' in args; only = [a for a in args if a[:2] != '--']
+t = TTS(model='supertonic-3', auto_download=True); V = {v: t.get_voice_style(voice_name=v) for v in ('M1', 'F2', 'M3', 'F3', 'M4')}
 HOT = {'bigR', 'bigB', 'upper', 'combo', 'super', 'counter', 'dodge', 'kd', 'up', 'back', 'ten', 'lowR', 'lowB', 'winR', 'winB', 'final', 'arena', 'tko'}
 FX = 'highpass=f=95,equalizer=f=3200:t=q:w=1.3:g=2.5,acompressor=threshold=0.12:ratio=2.6:attack=6:release=90'
 def rec(v, text, lang, name, sp, fx=FX):
-    a, _ = t.synthesize(text, voice_style=V[v], lang=lang, total_steps=20, speed=sp); a = np.squeeze(a)
+    a, _ = t.synthesize(re.sub('[„“”]', '', text), voice_style=V[v], lang=lang, total_steps=20, speed=sp); a = np.squeeze(a)
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
         sf.write(f.name, a, t.sample_rate)
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-af', f'{fx},silenceremove=start_periods=1:start_threshold=-46dB,areverse,silenceremove=start_periods=1:start_threshold=-46dB,areverse,apad=pad_dur=0.06,loudnorm=I=-15:TP=-1.5', '-ar', '24000', '-ac', '1', '-b:a', '40k', str(out / f'{name}.mp3')], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-af', f'{fx},silenceremove=start_periods=1:start_threshold=-46dB,areverse,silenceremove=start_periods=1:start_threshold=-46dB,areverse,apad=pad_dur=0.06,loudnorm=I=-15:TP=-1.5', '-ar', '24000', '-ac', '1', '-b:a', '32k', str(out / f'{name}.mp3')], check=True)
 J = []
 for k, ls in L['KL'].items():
     for i, l in enumerate(ls):
@@ -26,8 +26,12 @@ for k, ls in L['KL'].items():
             if len(l) > 3: J.append((k, ['F2', 'M1'][w], l[3][q], lang, f'{k}{i}r_{lang}', 1.08))
 for k, (b, e) in L['TL'].items():
     for x, lang in ((b, 'bg'), (e, 'en')): J.append(('t', 'M3', x, lang, f't_{k}_{lang}', 1.0))
+for i, (b, e, w) in enumerate(L['GL']):
+    for x, lang in ((b, 'bg'), (e, 'en')): J.append(('g', {2: 'M3', 3: 'F3', 4: 'M4'}[w], x, lang, f'g{i}_{lang}', 1.05))
 if only: J = [j for j in J if j[0] in only]
-for _, v, x, lang, n, sp in J: rec(v, x, lang, n, sp)
+if '--new' in args: J = [j for j in J if not (out / f'{j[4]}.mp3').exists()]
+if '--verify' in args: check = True  # само проверка на готовите записи; лошите се правят отново
+for _, v, x, lang, n, sp in ([] if '--verify' in args else J): rec(v, x, lang, n, sp)
 print(len(J), 'записа', flush=True)
 if check:
     from faster_whisper import WhisperModel
