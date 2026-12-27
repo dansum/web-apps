@@ -1,6 +1,6 @@
 """Общо за фотореалистичните картинки: материали от Poly Haven, подготвени модели (prep.py), подреждане и рендер. 1 единица = 1 дм."""
 import bpy,bmesh,math,random,json,os,sys
-from mathutils import Vector,Euler
+from mathutils import Matrix,Vector,Euler
 from math import pi,sin,cos,radians as rad
 HERE=os.path.dirname(os.path.abspath(__file__)); D=os.environ['FOTO']; KAT=json.load(open(HERE+'/katalog.json'))
 LAY=int(sys.argv[1]); OUT=os.path.abspath(sys.argv[2]); W_=int(sys.argv[3]); SPP=int(sys.argv[4]); IDS=len(sys.argv)>5
@@ -8,6 +8,36 @@ R=random.Random(11); sc=None; objs={}
 VG={'brown_planks_03','kitchen_wood','oak_veneer_01','rough_wood','wood_cabinet_worn_long','wood_table_001','worn_planks','medieval_wood','bark_brown_02'}   # жилката е по V
 ROT=dict(kroasan=(0,0,60),tikva=(-62,0,20),luk=(-55,0,0),tochilka=(0,0,70),toster=(0,0,-35),avtobus=(0,0,62),samolet=(0,0,35),pozharna=(0,0,62),helikopter=(0,0,60),nozhitsa=(0,0,80),svitak=(0,0,65),radio2=(0,0,80),slon2=(0,0,55),fotoaparat2=(0,0,-65),kompas=(0,0,60),lodka=(0,0,62),teleskop=(0,0,60),cherepdino=(0,0,-30),klyuch=(0,0,0))
 LIE=dict(klyuch=(-80,0,30),kleshti=(-82,0,35),chuk=(-84,0,50),trion=(-75,0,10),bradva=(-84,0,65),telche=(-86,0,60),cherpak=(-80,0,60),grozde=(-78,0,40),tsarevitsa=(-86,0,65),pero=(-80,0,50),zvezda=(-72,0,0),moneta=(-55,0,0),amonit=(-25,0,0),mech=(-84,0,80),maska=(-14,0,0),shtit=(-14,0,0),podkova=(-70,0,0),zabno=(-18,0,0),lak=(-80,0,70),lopata=(-80,0,70),metla=(-80,0,70),dzhoben=(-50,0,0),kitara=(-16,0,0),tsigulka=(-20,0,0),svirka=(0,0,0),kniga=(-62,0,0),slushalki=(-35,0,0),ochila2=(-10,0,0),byalo=(0,0,0),brosh=(0,0,0),peperuda=(0,0,20))   # как лежи върху повърхност
+ROT.update(papriba=(0,0,80),krava=(0,0,65),karutsa=(0,0,55),kit=(0,0,60),tigar=(0,0,60),maratonka=(0,0,75),medenka=(0,0,60),d_fotyoil=(0,0,25),traktor=(0,0,0),akula2=(0,0,10),shahdaska=(0,0,20))
+LIE.update(sarp=(-80,0,40),raketa=(-80,0,60),saksofon=(-80,0,60),darvlazh=(0,0,30),lupa=(-80,0,50),kalkulator=(-55,0,0),sladoled=(-75,0,60),sladoled2=(-75,0,-50),marakas=(0,0,20),mkonche=(-70,0,30),medenka=(-60,0,0),chorapk=(-70,0,30),rakavitsa=(-75,0,20),venets=(-20,0,0),glazura=(0,0,0),butilka=(-86,0,65),cherchadar=(0,0,0))
+def grid(rows,top,av=()):
+    """места на пода по редове: (y,x0,x1,брой,ширина,височина); av: заети кръгове (x,y,r)"""
+    q=random.Random(21); L=[]
+    for y,x0,x1,n,w,h in rows:
+        for i in range(n):
+            x=x0+(x1-x0)*(i/(n-1) if n>1 else .5)+q.uniform(-.25,.25); yy=y+q.uniform(-.35,.35)
+            if all((x-a)**2+(yy-b)**2>(r+w*.4)**2 for a,b,r in av): L.append((x,yy,top,w,h))
+    return L
+def row(x0,x1,n,y,top,h,w=None): d=(x1-x0)/n; return [(x0+d*(i+.5),y,top,w or d*.93,h) for i in range(n)]
+def fog(c,k,s=1):
+    """синя мъгла с разстоянието, за под вода"""
+    rgb=[(int(c[i:i+2],16)/255)**2.2 for i in(1,3,5)]
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        t=m.node_tree; o=next((n for n in t.nodes if n.type=='OUTPUT_MATERIAL' and n.is_active_output),None)
+        if not o or not o.inputs[0].links: continue
+        a=o.inputs[0].links[0].from_socket; cd=t.nodes.new('ShaderNodeCameraData'); of=t.nodes.new('ShaderNodeMath'); of.operation='SUBTRACT'; of.inputs[1].default_value=33; of.use_clamp=False; mxx=t.nodes.new('ShaderNodeMath'); mxx.operation='MAXIMUM'; mxx.inputs[1].default_value=0; t.links.new(of.outputs[0],mxx.inputs[0]); mu=t.nodes.new('ShaderNodeMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=-k; ex=t.nodes.new('ShaderNodeMath'); ex.operation='EXPONENT'; su=t.nodes.new('ShaderNodeMath'); su.operation='SUBTRACT'; su.inputs[0].default_value=1; su.use_clamp=True
+        e=t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value=(*rgb,1); e.inputs[1].default_value=s; mx=t.nodes.new('ShaderNodeMixShader'); t.links.new(cd.outputs['View Distance'],of.inputs[0]); t.links.new(mxx.outputs[0],mu.inputs[0]); t.links.new(mu.outputs[0],ex.inputs[0]); t.links.new(ex.outputs[0],su.inputs[1]); t.links.new(su.outputs[0],mx.inputs[0]); t.links.new(a,mx.inputs[1]); t.links.new(e.outputs[0],mx.inputs[2]); t.links.new(mx.outputs[0],o.inputs[0])
+def window(x,z,w,h,hdr,u,v,e,m,y=4.8,nx=2,nz=2,sill=True):
+    for i in range(nx+1): box(x-w/2+w*i/nx,y,z,.34,.5,h,m)
+    for j in range(nz+1): box(x,y,z-.15+h*j/nz,w+.3,.44,.32,m)
+    if sill: box(x,y-.55,z-.45,w+1.4,1.6,.32,m)
+    view(x-w/2,x+w/2,z,z+h,y+.05,hdr,u,v,e)
+def shelf(x,z,w,m,y=3.7,d=2.4,br=None):
+    box(x,y,z,w,d,.36,m,.06); [box(x+a*(w/2-1),y+.7,z-1,.3,.9,1,br or C('#2a2a2c',.5,.6)) for a in(-1,1)]
+def giftbox(x,y,z,w,d,h,c,rib,r=0):
+    m=T('fabric_pattern_05',5,tint=c,val=1.4,sat=.2,rough=.45); Q=C(rib,.35,coat=.4); a=rad(r); box(x,y,z,w,d,h,m,.04,rot=(0,0,a)); box(x,y,z-.002,w+.04,.32,h+.03,Q,.01,rot=(0,0,a),along=0); box(x,y,z-.002,.32,d+.04,h+.03,Q,.01,rot=(0,0,a),along=1)
+    for i in range(6): t=i*pi/3+a; tube([(x,y,z+h),(x+.55*cos(t),y+.55*sin(t),z+h+.55),(x+.75*cos(t+.4),y+.75*sin(t+.4),z+h+.25),(x,y,z+h+.03)],.07,Q)
 def start(hdr,rot,st,cam,at,fov,ev=0,fs=0,focus=None,look='AgX - Medium High Contrast'):
     global sc; bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; r=sc.render; c=sc.cycles; r.engine='CYCLES'
     r.resolution_x=W_; r.resolution_y=W_*5//8; r.image_settings.file_format='PNG'; c.samples=SPP; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.adaptive_threshold=.02; c.max_bounces=6; c.diffuse_bounces=3; c.glossy_bounces=3; c.transmission_bounces=6; c.transparent_max_bounces=12; c.sample_clamp_indirect=6; c.caustics_reflective=c.caustics_refractive=False; r.use_persistent_data=False
@@ -147,8 +177,23 @@ def place(pool,S,H=(),hangers=(),seed=0,rots={}):
         (x,y,z,g),s,sz,r,f=best; free.remove(s); put(k,x,y,z-.01-min(g,.12)*.6,sz,r,track=True)
         if f<.75: print('смален',k,round(f,2))
         if g>.45: print('виси',k,round(g,2))
-    print('места свободни',len(free),'закачени',len(done))
+    print('места свободни',len(free),'закачени',len(done)); return free
+PANO=False
+class turned:
+    """каквото се направи вътре за стената отпред, се завърта на ъгъл a около центъра на стаята"""
+    def __init__(s,a): s.a=a
+    def __enter__(s): s.b=set(bpy.data.objects.keys())
+    def __exit__(s,*e):
+        bpy.context.view_layer.update(); m=Matrix.Rotation(rad(s.a),4,'Z')
+        for o in bpy.data.objects:
+            if o.name not in s.b: o.matrix_world=m@o.matrix_world
+        bpy.context.view_layer.update()
+def tslots(L,a): c,s=cos(rad(a)),sin(rad(a)); return [(x*c-y*s,x*s+y*c,t,w,h,a) for x,y,t,w,h in L]
+def pano(z):
+    global PANO; PANO=True; sc.render.resolution_y=W_//2; c=sc.camera; c.location=(0,0,z); c.rotation_euler=(pi/2,0,0); c.data.dof.use_dof=False; c.data.type='PANO'
+    h=c.data if hasattr(c.data,'panorama_type') else c.data.cycles; h.panorama_type='EQUIRECTANGULAR'
 def seen(x,y,z,w,h,m=.012):
+    if PANO: return True
     from bpy_extras.object_utils import world_to_camera_view as v
     bpy.context.view_layer.update(); P=[v(sc,sc.camera,Vector((x+a*w/2,y,z+b*h))) for a in(-1,1) for b in(0,1)]; return all(m<p.x<1-m and m<p.y<1-m for p in P)
 def view(x0,x1,z0,z1,y,hdr,u=.3,v=.42,e=2.6):
