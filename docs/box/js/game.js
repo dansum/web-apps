@@ -13,7 +13,7 @@ const RING=2.72;let scene,cam,ren,clockT=0,F=[],ref,man,belt,medal,G={g:0,prize:
 
 class Fighter{
   constructor(i,look){this.i=i;this.look=look;this.b=new Body(scene,look);this.w=this.b.w;this.sw=0;this.sh=0;this.hop=0;this.pos=V(0,0,0);this.vel=V(0,0,0);this.yaw=0;this.ph=Math.random()*6;this.feet=[0,1].map(()=>({x:0,z:0,yaw:0,t:1}));this.reset(true)}
-  reset(full){if(full){this.max=Math.round((this.look.hp||100)*this.w.hp);this.sw=0;this.hp=this.max;this.kds=0;this.pts=[];this.tot={t:0,l:0,b:0}}if(full)this.ca=this.cs=this.ce=1;this.sta=100;this.rd={t:0,l:0,b:0,k:0};this.gu=0;this.lx=this.lb=this.ld=0;this.lh=0;this.p=null;this.q=null;this.stun=0;this.kn=0;this.down=0;this.kd=null;this.tk=0;this.rx=0;this.pose='';this.pv=0;this.hs=[0,0,0,0];this.calm=0;this.ghost=this.hp;this.ai={t:1.2,plan:null,seq:[],dir:1,gu:0,dg:null,dgT:0};this.vel.set(0,0,0)}
+  reset(full){if(full){this.max=Math.round((this.look.hp||100)*this.w.hp);this.sw=0;this.hp=this.max;this.kds=0;this.pts=[];this.tot={t:0,l:0,b:0}}if(full)this.ca=this.cs=this.ce=1;this.sta=100;this.rd={t:0,l:0,b:0,k:0};this.gu=0;this.lx=this.lb=this.ld=0;this.lh=0;this.p=null;this.q=null;this.stun=0;this.kn=0;this.down=0;this.kd=null;this.tk=0;this.rx=0;this.pose='';this.pv=0;this.hs=[0,0,0,0];this.ghost=this.hp;this.ai={t:1.2,plan:null,seq:[],dir:1,gu:0,dg:null,dgT:0};this.vel.set(0,0,0)}
   place(x,z,yaw){this.pos.set(x,0,z);this.yaw=yaw;for(const i of[0,1]){const f=this.feet[i],w=this.want(i);f.x=w.x;f.z=w.z;f.yaw=w.yaw;f.t=1}}
   want(i){const s=this.b.s,wd=this.w.hw-.095,l=i?V(-.15-wd,0,-.2):V(.13+wd,0,.2);if(this.pose==='win')l.set(i?-.15-wd:.15+wd,0,i?-.03:.05);
     // ритъм: леко напред-назад на пръсти; при „танц“ краката бързо си сменят местата
@@ -37,7 +37,7 @@ class Fighter{
     const gd=act&&c.guard&&!this.p&&this.sta>2;this.gu+=((gd?1:0)-this.gu)*(1-Math.exp(-dt*22));
     const wl=act&&!this.stun?c.lean:[0,0,0],any=Math.abs(wl[0])+wl[1]+wl[2]>.3;this.lh=any?this.lh+dt:0;const lim=this.lh>.75?.15:1,kl=1-Math.exp(-dt*17);
     this.lx+=(wl[0]*lim-this.lx)*kl;this.lb+=(wl[1]*lim-this.lb)*kl;this.ld+=(wl[2]*lim-this.ld)*kl;
-    if(act){this.sta=cl(this.sta+dt*(this.p?2:gd?5:15)*this.ce,0,100);this.calm+=dt;if(this.calm>3&&this.hp>0)this.hp=Math.min(this.max,this.hp+dt*1.6);this.sw=Math.min(1,this.sw+dt*(.004+this.vel.length()*.003));this.sh=Math.max(0,this.sh-dt);if(c.dance&&!this.p&&this.sh<=0&&this.sta>15){this.sh=.74;this.sta-=6}if(c.press)this.punch(c.press,c.body);else if(this.q&&!this.p)this.punch(...this.q)}
+    if(act){this.sta=cl(this.sta+dt*(this.p?2:gd?5:15)*this.ce,0,100);this.sw=Math.min(1,this.sw+dt*(.004+this.vel.length()*.003));this.sh=Math.max(0,this.sh-dt);if(c.dance&&!this.p&&this.sh<=0&&this.sta>15){this.sh=.74;this.sta-=6}if(c.press)this.punch(c.press,c.body);else if(this.q&&!this.p)this.punch(...this.q)}
     this.ghost+=(this.hp-this.ghost)*(1-Math.exp(-dt*2.5));
     // удар във времето
     const p=this.p;if(p){p.ph+=dt;if(!p.hit&&p.ph>=p.w+p.e){p.hit=true;land(this,o,p)}if(p.q0===undefined&&p.ph>p.w)p.q0=1;if(p.ph>=p.T||(this.stun>0&&p.ph<p.w)){this.p=null}else if(this.q&&p.ph>p.T-p.rr*.55)this.punch(...this.q)}
@@ -104,9 +104,9 @@ function land0(a,o,p){const D=p.D,di=a.di;if(G.mode!=='fight')return;
   const slip=Math.abs(o.lx),dodge=!p.body&&(D.k==='s'?Math.max(slip,o.lb,o.ld)>.5:D.k==='h'?Math.max(o.ld,o.lb)>.5:Math.max(slip,o.lb)>.5)||p.body&&o.lb>.6;
   if(dodge){p.res='miss';comboBreak(a);punish(a,o,p);o.dodged=clockT;o.sta=Math.min(100,o.sta+6);if(!o.cpu)pop('Избегна!');return}
   const pw=(a.cpu?a.look.dm:1)*a.cs*a.w.dm/Math.sqrt(o.w.dm)*(a.sta<18?.6:1)*staleMul(p.rn,o.cpu&&o.look.id==='bobi'),at=(p.body?o.b.H.clone().add(V(0,-.08,0)):o.b.headC.clone()).lerp(a.b.gl[D.h].position,.45);
-  if(o.gu>.55){p.res='block';comboBreak(a);punish(a,o,p);o.rd.b++;o.hp=Math.max(1,o.hp-D.d*pw*(p.body?.4:.12));o.sta=Math.max(0,o.sta-D.d*1.1);o.hs[3]+=1.2;push(a,o,.35);thud(.15,true);rumble(o,.25,70);rumble(a,.15,50);burst(at,1+a.sw*4|0,1.2);if(!o.cpu)pop('Блок!');return}
+  if(o.gu>.55){p.res='block';comboBreak(a);punish(a,o,p);o.rd.b++;o.hp=Math.max(Math.min(1,o.hp),o.hp-D.d*pw*(p.body?.4:.12));o.sta=Math.max(0,o.sta-D.d*1.1);o.hs[3]+=1.2;push(a,o,.35);thud(.15,true);rumble(o,.25,70);rumble(a,.15,50);burst(at,1+a.sw*4|0,1.2);if(!o.cpu)pop('Блок!');return}
   p.res='hit';const ctr=(o.p&&!o.p.hit)||(clockT-(a.dodged||-9)<.7),cq=G.tr?null:comboHit(a,p),dm=D.d*pw*(ctr?1.5:1)*(p.body?.85:1)*(cq&&!a.cpu?CMUL[cq[2]]:1);if(cq){p.cq=cq;if(!a.cpu){a.sta=Math.min(100,a.sta+CSTA[cq[2]]);comboShow(a,cq)}}comboBreak(o);
-  p.dm=dm;p.ctr=ctr;o.hp-=dm;o.calm=0;a.rd.l++;if(p.body)o.sta=Math.max(0,o.sta-D.d*1.8);const f=dm/9,sx=D.k==='h'?(D.h?1:-1):D.h?.35:-.35;
+  p.dm=dm;p.ctr=ctr;o.hp-=dm;a.rd.l++;if(p.body)o.sta=Math.max(0,o.sta-D.d*1.8);const f=dm/9,sx=D.k==='h'?(D.h?1:-1):D.h?.35:-.35;
   // sx: дясна ръка бута главата към нейната лява страна (за нападателя), завърта я при противника
   o.hs[2]+=-sx*-3.4*Math.min(1.4,f+.3)*(p.body?.3:1);o.hs[3]+=(p.body?-1.6:D.k==='u'?4.6:3.4)*Math.min(1.4,f+.3);if((dm>4.5||ctr)&&(p.rn||1)<5){o.stun=.16+Math.min(.16,f*.09);if(o.p&&!o.p.hit)o.p=null;o.q=null}
   push(a,o,.5+f*.6);thud(Math.min(1,f),false);burst(at,(o.sw*26+3)*Math.min(1.3,f+.2)|0,1.7+f*.5,o.pos.clone().sub(a.pos).normalize().applyQuaternion(qy(D.k==='h'?(D.h?-.8:.8):0)));G.slow=Math.max(G.slow,.03+f*.03);shake=Math.max(shake,.012+f*.012);rumble(o,.35+f*.4,140);rumble(a,.2,60);crowdU.e.value=Math.min(1,crowdU.e.value+f*.35);cheer(Math.min(1,f*.45));
