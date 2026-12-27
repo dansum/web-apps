@@ -56,7 +56,7 @@ L.odds = function (S, p, area) { return L.level(S, area) > 1 ? Math.round(p * 10
 /* Описание с числа: под степен 3 числата стават посоки */
 L.text = function (S, s, area) {
   if (L.level(S, area) > 2) return s;
-  return String(s).replace(/(?:Шанс[^:.\d]*:?\s*(?:около )?)(\d+)%/g, function (m, p) { return p >= 65 ? 'Шансът е добър' : p >= 45 ? 'Шансът е петдесет на петдесет' : 'Шансът е малък'; }).replace(/(?:около )?([+−])\d+(?:,\d+)?%?/g, function (m, s) { return s === '+' ? 'нагоре' : 'надолу'; });
+  return String(s).replace(/(?:Шанс[^:.\d]*:?\s*(?:около )?)(\d+)%/g, function (m, p) { return p >= 65 ? 'Шансът е добър' : p >= 45 ? 'Шансовете са равни' : 'Шансът е малък'; }).replace(/(?:около )?([+−])\d+(?:,\d+)?%?/g, function (m, s) { return s === '+' ? 'нагоре' : 'надолу'; });
 };
 
 G.Actions.define({ id: 'study', name: 'Учене', cat: 'party', icon: 'graduation-cap', target: 'area', perWeek: 2, cost: { ap: 1, energy: 3 },

@@ -22,6 +22,13 @@ def dv_order(dv):
     n, y = map(int, dv.split('/'))
     return y, n
 
+def write_rss(path, text):
+    """Leaves the file as it is when only the date of the build is new."""
+    core = lambda t: re.sub(r'<lastBuildDate>.*?</lastBuildDate>', '', t)
+    if not os.path.exists(path) or core(open(path, encoding='utf-8').read()) != core(text):
+        open(path, 'w', encoding='utf-8').write(text)
+
+
 SITE = 'https://dansum.github.io/web-apps/zakon/'
 LET = 'абвгдежзиклмнопрстуфхцчшщюя'
 N_FEED = 50
@@ -192,13 +199,13 @@ def main():
         allit += its
         json.dump(ch, open(os.path.join(data, 'ch', a['slug'] + '.json'), 'w', encoding='utf-8'),
                   ensure_ascii=False, separators=(',', ':'))
-        open(os.path.join(root, 'rss', a['slug'] + '.xml'), 'w', encoding='utf-8').write(rss(
+        write_rss(os.path.join(root, 'rss', a['slug'] + '.xml'), rss(
             f"rss/{a['slug']}.xml", f"{a['title']} · Законите във времето",
             f"Изменения на {a['title']} според „Държавен вестник“.", f"{SITE}#{a['slug']}/!izm", its))
     caps = {a['slug']: captions(data, a['slug']) for a in idx['acts'] if not a.get('till')}
     json.dump({s: c for s, c in caps.items() if c}, open(os.path.join(data, 'caps.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     allit.sort(key=lambda x: dv_order(x['dv']), reverse=True)
-    open(os.path.join(root, 'rss', 'vsichki.xml'), 'w', encoding='utf-8').write(rss(
+    write_rss(os.path.join(root, 'rss', 'vsichki.xml'), rss(
         'rss/vsichki.xml', 'Законите във времето: всички изменения',
         'Изменения на Конституцията, кодексите и законите на сайта според „Държавен вестник“.', SITE, allit))
     teme = []
@@ -206,7 +213,7 @@ def main():
         slugs = [s for s in slugs if s in by_slug]
         its = sorted((x for s in slugs for x in by_slug[s]), key=lambda x: dv_order(x['dv']), reverse=True)
         teme.append({'id': tid, 'name': name, 'desc': desc, 'acts': slugs, 'items': its[:20]})
-        open(os.path.join(root, 'rss', f'tema-{tid}.xml'), 'w', encoding='utf-8').write(rss(
+        write_rss(os.path.join(root, 'rss', f'tema-{tid}.xml'), rss(
             f'rss/tema-{tid}.xml', f'{name} · Законите във времето', desc, f'{SITE}#teme/{tid}', its))
     json.dump(teme, open(os.path.join(data, 'teme.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('rss:', len(idx['acts']) + 1 + len(TOPICS), 'емисии; теми:', len(teme))

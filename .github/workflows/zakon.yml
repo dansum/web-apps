@@ -1,0 +1,84 @@
+# Седмично обновяване на „Законите във времето“ (docs/zakon) от lexifina/bulgaria-law.
+# Записва новите данни направо в main. Ако проверките в tools/zakon/update.py не минат, нищо не се записва.
+name: Законите във времето – обновяване
+
+on:
+  schedule:
+    - cron: '23 4 * * 1' # всеки понеделник, 6:23 ч. българско време (7:23 ч. през лятото)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: zakon
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEX: https://github.com/lexifina/bulgaria-law
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Има ли нещо ново в източника
+        id: src
+        run: |
+          new=$(git ls-remote "$LEX" refs/heads/main | cut -f1)
+          test -n "$new"
+          old=$(python3 -c "import json; print(json.load(open('docs/zakon/data/index.json', encoding='utf-8')).get('src', ''))")
+          echo "източник: $new, на сайта: $old"
+          if [ "$new" != "$old" ]; then echo "changed=1" >> "$GITHUB_OUTPUT"
+          else echo "Източникът не се е променил." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Копие на законите и кодексите
+        if: steps.src.outputs.changed
+        run: |
+          git clone -q --depth 1 --no-tags --filter=blob:none --sparse "$LEX" "$RUNNER_TEMP/lex"
+          git -C "$RUNNER_TEMP/lex" sparse-checkout set zakon kodeks konstitutsiya data
+
+      - name: Обновяване и проверки
+        if: steps.src.outputs.changed
+        run: |
+          repo=$PWD
+          cd "$RUNNER_TEMP"
+          code=0
+          python3 -B "$repo/tools/zakon/update.py" "$RUNNER_TEMP/lex" "$repo/docs/zakon" || code=$?
+          [ -f update.md ] && cat update.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+      - name: Записване в main
+        if: steps.src.outputs.changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # датата „Обновено“ се сменя само когато има нови данни, а не само нов номер на източника
+          if [ -n "$(git status --porcelain docs/zakon | grep -v 'data/index.json$')" ]; then
+            python3 - <<'PY'
+          import datetime, json
+          p = 'docs/updated.json'
+          d = json.load(open(p, encoding='utf-8'))
+          d['zakon'] = datetime.date.today().isoformat()
+          open(p, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=2) + '\n')
+          PY
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/zakon docs/updated.json
+          git diff --cached --quiet && exit 0
+          { echo 'Законите във времето: седмично обновяване на данните'; echo; tail -n +3 "$RUNNER_TEMP/update.md" | head -60; } > "$RUNNER_TEMP/msg"
+          git commit -q --cleanup=verbatim -F "$RUNNER_TEMP/msg"
+          for i in 1 2 3; do
+            git push origin HEAD:main && ok=1 && break
+            git pull --rebase origin main
+          done
+          test -n "$ok"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Страниците се обновяват сами."

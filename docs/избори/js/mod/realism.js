@@ -81,20 +81,24 @@ X.pop = function (S) { var d = S.m.pop; return d || (S.m.pop = { n: X.BASE.n, bi
 /* ---- Две четения: true, ако законът спира до второто ---- */
 X.first = function (S, l, pr, v) { if (!X.on(S) || l.maj === 'const') return false; T(S).read.push({ id: l.id, q: Q.V(S).q + 1, am: !!pr.am, y: v.res.y, deals: G.clone(pr.deals || {}) }); Q.log(S, 'gavel', '„' + l.name + '“ мина на първо четене с ' + v.res.y + ' гласа. Второто е следващото тримесечие.', 'up'); return true; };
 X.reading = function (S, id) { return X.on(S) && T(S).read.filter(function (x) { return x.id === id; })[0]; };
+/* Защо партия се колебае преди второто четене: по реда на истинската причина в модела */
+var WHY = { line: 'Законът не е по вкуса на нейните избиратели.', money: 'Пита откъде ще дойдат парите за него.', sat: 'Недоволна е от мястото си в кабинета.', rel: 'Отношенията ви се влошиха.', else: 'Депутатите ѝ са получили много писма по темата.' };
+function whySw(S, l, p) { var V = Q.V(S), a = (S.parties[p].issues[l.i] || 0) * sg(l.d); return a < -.4 ? WHY.line : V.sat[p] !== undefined && V.sat[p] < 45 ? WHY.sat : l.bud < -.15 ? WHY.money : (S.parties.me.rel[p] || 0) < -10 ? WHY.rel : WHY.else; }
+X.talkCost = function (S) { return 7 + 3 * (Q.V(S).talks || 0); };
 function second(S, it) {
-  var l = Q.law(it.id), o = [], as = { am: it.am, deals: it.deals || {} }, v0 = Q.lawVote(S, l, 'me', as, { dry: 1 }), v1 = Q.lawVote(S, l, 'me', { am: true, deals: it.deals || {} }, { dry: 1 }), op = v0.res.rows.filter(function (r) { return r.p === it.sw; })[0] || v0.res.rows.filter(function (r) { return r.p !== 'me' && r.st !== 'for'; })[0], who = op ? K.nm(S, op.p) : 'опозицията', p = function (v) { return 'Очаквани гласове „за“: ' + K.oddsText(v.odds) + '. Шанс: ' + Q.pc(v.odds.p) + '.'; };
+  var l = Q.law(it.id), o = [], as = { am: it.am, by: it.by, deals: it.deals || {} }, v0 = Q.lawVote(S, l, 'me', as, { dry: 1 }), op = v0.res.rows.filter(function (r) { return r.p === it.sw; })[0] || v0.res.rows.filter(function (r) { return r.p !== 'me' && r.st !== 'for'; })[0], who = op ? K.nm(S, op.p) : 'опозицията', v1 = Q.lawVote(S, l, 'me', { am: true, by: op ? op.p : '', deals: it.deals || {} }, { dry: 1 }), cost = X.talkCost(S), p = function (v) { return 'Очаквани гласове „за“: ' + K.oddsText(v.odds) + '. Шанс: ' + Q.pc(v.odds.p) + '.'; };
   o.push({ l: 'Гласуваш закона без промени', n: p(v0), id: 'vote', chips: [] });
-  if (!it.am) o.push({ l: 'Приемаш поправките на ' + who, n: 'Законът става по-мек и ефектът му намалява с една трета. ' + p(v1), id: 'am', chips: [] });
-  if (op && !as.deals[op.p] && S.infl >= 7) { var d2 = G.clone(as.deals); d2[op.p] = 'infl'; o.push({ l: 'Говориш лично с водачите на ' + who, n: 'Струва 7 влияние. ' + p(Q.lawVote(S, l, 'me', { am: it.am, deals: d2 }, { dry: 1 })), id: 'talk', to: op.p, chips: [], fx: { infl: -7 } }); }
+  if (!it.am) o.push({ l: 'Приемаш поправките на ' + who, n: 'Законът става по-мек и ефектът му намалява с една трета. ' + p(v1), id: 'am', to: op ? op.p : '', chips: [] });
+  if (op && !as.deals[op.p] && S.infl >= cost) { var d2 = G.clone(as.deals); d2[op.p] = 'infl'; o.push({ l: 'Говориш лично с водачите на ' + who, n: 'Струва ' + cost + ' влияние. Всеки следващ такъв разговор в мандата е по-скъп. ' + p(Q.lawVote(S, l, 'me', { am: it.am, deals: d2 }, { dry: 1 })), id: 'talk', to: op.p, chips: [], fx: { infl: -cost } }); }
   if (!it.w) o.push({ l: 'Отлагаш второто четене', n: 'Депутатите от твоята партия говорят с колебаещите се и следващото тримесечие шансът е по-добър. Може само веднъж.', id: 'wait', chips: Q.inCab(S) ? Q.gvList(S, { stab: -1 }) : [] });
   o.push({ l: 'Оттегляш закона', n: 'Можеш да го внесеш отново след време.', id: 'drop', chips: G.fx.list(S, { unity: -1 }), fx: { unity: -1 } });
-  return { icon: 'gavel', title: 'Второ четене: „' + l.name + '“', text: l.txt + ' На първо четене законът събра ' + it.y + ' гласа. ' + (it.sw ? K.nm(S, it.sw) + ' вече не е сигурна в подкрепата си и иска поправки.' : 'Между двете гласувания депутатите предложиха поправки.'), note: 'Как е наистина: Народното събрание приема законите с две гласувания, по правило на отделни заседания (чл. 88 от Конституцията).', opts: o, vote: v0, law: l };
+  return { icon: 'gavel', title: 'Второ четене: „' + l.name + '“', text: l.txt + ' На първо четене законът събра ' + it.y + ' гласа. ' + (it.sw ? 'Партия ' + K.nm(S, it.sw) + ' се колебае. ' + (it.why || WHY.else) + ' Иска поправки.' : 'Между двете гласувания депутатите предложиха поправки.'), note: 'Как е наистина: Народното събрание приема законите с две гласувания, по правило на отделни заседания (чл. 88 от Конституцията).', opts: o, vote: v0, law: l };
 }
 function done2(S, it, a, out) {
   var l = Q.law(it.id), am = it.am || a.id === 'am', V = Q.V(S);
-  if (a.id === 'wait') { T(S).read.push({ id: it.id, q: V.q + 1, am: it.am, y: it.y, w: 1, deals: it.deals }); if (Q.inCab(S)) V.stab -= 1; out.text = 'Гласуването се мести за следващото тримесечие.'; return out; }
+  if (a.id === 'wait') { T(S).read.push({ id: it.id, q: V.q + 1, am: it.am, y: it.y, w: 1, deals: it.deals, by: it.by }); if (Q.inCab(S)) V.stab -= 1; out.text = 'Гласуването се мести за следващото тримесечие.'; return out; }
   if (a.id === 'drop') { V.laws[l.id] = { st: 'failed', q: V.q }; out.text = 'Законът е оттеглен. Можеш да го внесеш отново по-късно.'; return out; }
-  var dl = G.clone(it.deals || {}); if (a.id === 'talk') dl[a.to] = 'infl'; var v = Q.lawVote(S, l, 'me', { am: am, deals: dl }); out.vote = v; if (v.pass) { Q.passed(S, l, am, v); out.text = v.veto ? 'Законът мина на второ четене, но президентът го върна за ново обсъждане.' : 'Законът е приет окончателно.'; out.tone = 'up'; } else { Q.failed(S, l, v); out.text = 'Законът падна на второ четене. Този път гласовете „за“ не стигнаха.'; out.tone = 'down'; }
+  var dl = G.clone(it.deals || {}); var by = a.id === 'am' ? a.to || '' : it.by || ''; if (a.id === 'talk') { dl[a.to] = 'infl'; V.talks = (V.talks || 0) + 1; } var v = Q.lawVote(S, l, 'me', { am: am, by: by, deals: dl }); out.vote = v; if (v.pass) { Q.passed(S, l, am, v, { deals: dl, by: by }); out.text = v.veto ? 'Законът мина на второ четене, но президентът го върна за ново обсъждане.' : 'Законът е приет окончателно.'; out.tone = 'up'; } else { Q.failed(S, l, v); out.text = 'Законът падна на второ четене. Този път гласовете „за“ не стигнаха.'; out.tone = 'down'; }
   return out;
 }
 /* ---- Конституционен съд ---- */
@@ -163,12 +167,12 @@ X.view = function (S, it) { return it.k === 'second' ? second(S, it) : it.k === 
 X.choose = function (S, it, a, out) { return it.k === 'second' ? done2(S, it, a, out) : it.k === 'refres' ? refDone(S, it, a, out) : null; };
 /* Второ четене: понякога партия без уговорка с теб размисля. Ако законът пак е почти сигурен, минава без въпрос */
 function reread(S, x, push) {
-  var V = Q.V(S), l = Q.law(x.id), as = { am: x.am, deals: x.deals || {} }, N = V.noise[l.id] = V.noise[l.id] || {}, sw = null, v; if (S.m.state.laws[l.id]) return;
+  var V = Q.V(S), l = Q.law(x.id), as = { am: x.am, by: x.by, deals: x.deals || {} }, N = V.noise[l.id] = V.noise[l.id] || {}, sw = null, v; if (S.m.state.laws[l.id]) return;
   if (x.w) K.inHouse(S).forEach(function (p) { if (p !== 'me') N[p] = (N[p] || 0) + .22; });
-  else if (G.chance(S, .5)) { v = Q.lawVote(S, l, 'me', as, { dry: 1 }); sw = v.res.rows.filter(function (r) { return r.p !== 'me' && r.st === 'for' && !as.deals[r.p]; }).sort(function (a, b) { return v.sc[a.p].s - v.sc[b.p].s; })[0]; sw = sw ? sw.p : null; if (sw) N[sw] = (N[sw] || 0) - Math.max(.5, v.sc[sw].s - .1); }
+  else if (G.chance(S, .35)) { v = Q.lawVote(S, l, 'me', as, { dry: 1 }); sw = v.res.rows.filter(function (r) { return r.p !== 'me' && r.st === 'for' && !as.deals[r.p]; }).sort(function (a, b) { return v.sc[a.p].s - v.sc[b.p].s; })[0]; sw = sw ? sw.p : null; if (sw) N[sw] = (N[sw] || 0) - Math.max(.5, v.sc[sw].s - .1); }
   v = Q.lawVote(S, l, 'me', as, { dry: 1 });
-  if (v.odds.p < .9) return push({ k: 'second', id: x.id, am: x.am, y: x.y, w: x.w, deals: x.deals, sw: sw });
-  v = Q.lawVote(S, l, 'me', as); if (v.pass) { Q.log(S, 'gavel', '„' + l.name + '“ мина и на второ четене с ' + G.pl(v.res.y, 'глас', 'гласа') + '.', 'up'); Q.passed(S, l, x.am, v); } else Q.failed(S, l, v);
+  if (v.odds.p < .9) return push({ k: 'second', id: x.id, am: x.am, y: x.y, w: x.w, deals: x.deals, by: x.by, sw: sw, why: sw ? whySw(S, l, sw) : '' });
+  v = Q.lawVote(S, l, 'me', as); if (v.pass) { Q.log(S, 'gavel', '„' + l.name + '“ мина и на второ четене с ' + G.pl(v.res.y, 'глас', 'гласа') + '.', 'up'); Q.passed(S, l, x.am, v, { deals: x.deals, by: x.by }); } else Q.failed(S, l, v);
 }
 /* В началото на тримесечието; push слага въпрос. Връща броя на въпросите */
 X.quarter = function (S, push) {

@@ -18,7 +18,8 @@ M.issueMatch = function (S, p, g) {
 M.orgPts = function (p, rid) { return (p.org[rid] || 0) * (p.id === 'me' ? R.ORG : R.ORG_RIVAL); };
 /* Районно предимство на съперник. Над 2 точки всяка следваща тежи наполовина: крепостта е крепост, но и там се гласува за други.
    Важи за игри с S.soft; по-старите записи пазят старата сметка. */
-function local(S, p, rid, a, mean) { var x = (p.reg[rid] || 0) + M.orgPts(p, rid); if (!S.soft || p.id === 'me' || p.id === 'oth') return x + a; x += a - mean; return mean + (x > 2 ? 2 + (x - 2) * .5 : x); }
+/* При S.soft от 2 нагоре и играчът има насищане: над 3 точки в един район всяка следваща тежи наполовина */
+function local(S, p, rid, a, mean) { var x = (p.reg[rid] || 0) + M.orgPts(p, rid); if (p.id === 'me' && S.soft > 1) { x += a - mean; return mean + (x > 3 ? 3 + (x - 3) * .5 : x); } if (!S.soft || p.id === 'me' || p.id === 'oth') return x + a; x += a - mean; return mean + (x > 2 ? 2 + (x - 2) * .5 : x); }
 function means(S) { var o = {}, W = 0; G.GROUPS.forEach(function (g) { o[g.id] = {}; S.order.forEach(function (p) { o[g.id][p] = 0; }); }); G.REGIONS.forEach(function (r) { W += r.voters; G.GROUPS.forEach(function (g) { var c = S.att[r.id][g.id]; for (var p in c) o[g.id][p] += c[p] * r.voters; }); }); for (var g in o) for (var p in o[g]) o[g][p] /= W; return o; }
 function core(S) {
   var o = {};

@@ -8,17 +8,17 @@ X.PICS = [['landmark', 'Парламент'], ['megaphone', 'Площад'], ['t
 X.LOOKS = [['red', 'мъж с вратовръзка'], ['hora', 'жена с кок и очила'], ['nova', 'мъж с вдигнат пръст'], ['prog', 'жена с папка'], ['narod', 'мъж с мустаци'], ['reg', 'мъж с телефон'], ['eco', 'жена с дълга коса']];
 X.GOALS = [['share', 'Дял от гласовете'], ['seats', 'Брой места'], ['first', 'Първо място'], ['gov', 'Участие в правителство']];
 var ORIG = G.RIVALS.map(function (r) { return G.clone(r); });
-function txt(s, n) { return String(s === undefined || s === null ? '' : s).replace(/[<>"&{}\\\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/'/g, '’').replace(/\s+/g, ' ').trim().slice(0, n); }
+function txt(s, n) { return String(s === undefined || s === null ? '' : s).replace(/<\/?[a-z][^<>]{0,80}>/gi, ' ').replace(/ & /g, ' и ').replace(/[<>"&{}\\\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/'/g, '’').replace(/\s+/g, ' ').trim().slice(0, n); }
 function num(v, a, b, d, k) { v = +v; if (!isFinite(v)) v = d; var p = Math.pow(10, k || 0); return Math.round(G.clamp(v, a, b) * p) / p; }
 function one(v, L, d) { return L.indexOf(v) >= 0 ? v : d; }
 X.text = txt;
 X.option = function () { return { l: '', r: '', g: {}, t: 0, m: 0, i: '', d: 0, x: false }; };
 X.situation = function () { return { w: 2, h: '', b: '', p: 'megaphone', o: [X.option(), X.option()] }; };
-X.blank = function () { return { v: 1, name: '', line: '', weeks: 10, start: 5, money: 90000, goal: { k: 'share', n: 15 }, heat: 'mild', seed: 1000 + Math.floor(Math.random() * 9000), only: false, hide: true, ask: ['', '', ''], sal: {}, riv: ORIG.map(function (r) { return { id: r.id, name: r.name, short: r.short, leader: r.leader, line: r.line, color: r.color, start: r.start, look: r.id, iss: r.issues.slice() }; }), sit: [] }; };
+X.blank = function () { return { v: 1, name: '', line: '', weeks: 10, start: 5, money: 90000, goal: { k: 'share', n: 15 }, heat: 'mild', seed: 1000 + Math.floor(Math.random() * 9000), only: false, easy: true, hide: true, ask: ['', '', ''], sal: {}, riv: ORIG.map(function (r) { return { id: r.id, name: r.name, short: r.short, leader: r.leader, line: r.line, color: r.color, start: r.start, look: r.id, iss: r.issues.slice() }; }), sit: [] }; };
 /* Чужд или свой обект → безопасно описание. Връща null, ако не прилича на сценарий */
 X.clean = function (d) {
   if (!d || typeof d !== 'object' || Array.isArray(d) || +d.v !== 1) return null; var b = X.blank(), g = d.goal && typeof d.goal === 'object' ? d.goal : {}, o;
-  o = { v: 1, name: txt(d.name, 40), line: txt(d.line, 220), weeks: num(d.weeks, 4, 14, 10), start: num(d.start, 1, 40, 5, 1), money: num(d.money, 5000, 600000, 90000), goal: { k: one(g.k, ['share', 'seats', 'first', 'gov'], 'share'), n: 0 }, heat: one(d.heat, ['mild', 'spicy'], 'mild'), seed: num(d.seed, 1, 999999999, 1000), only: d.only === true, hide: d.hide === true, ask: [0, 1, 2].map(function (i) { return txt((Array.isArray(d.ask) ? d.ask : [])[i], 160); }), sal: {}, riv: [], sit: [] };
+  o = { v: 1, name: txt(d.name, 40), line: txt(d.line, 220), weeks: num(d.weeks, 4, 14, 10), start: num(d.start, 1, 40, 5, 1), money: num(d.money, 5000, 600000, 90000), goal: { k: one(g.k, ['share', 'seats', 'first', 'gov'], 'share'), n: 0 }, heat: one(d.heat, ['mild', 'spicy'], 'mild'), seed: num(d.seed, 1, 999999999, 1000), only: d.only === true, easy: d.easy === true, hide: d.hide === true, ask: [0, 1, 2].map(function (i) { return txt((Array.isArray(d.ask) ? d.ask : [])[i], 160); }), sal: {}, riv: [], sit: [] };
   if (G.Realism && G.Realism.HEATS && !G.byId(G.Realism.HEATS, o.heat)) o.heat = G.Realism.HEATS[0].id; if (G.Realism && G.byId(G.Realism.HEATS, d.heat)) o.heat = d.heat;
   o.goal.n = o.goal.k === 'share' ? num(g.n, 4, 60, 15) : o.goal.k === 'seats' ? num(g.n, 1, 200, 40) : 0;
   G.ISSUE_IDS.forEach(function (k) { var v = num((d.sal || {})[k], .5, 2.5, 1, 1); if (v !== 1) o.sal[k] = v; });
@@ -54,11 +54,11 @@ function goal(g) {
 }
 var SC = { id: 'custom', custom: true, icon: 'pen-line', level: 'Собствен', has: [], limit: '' }; M.SCENARIOS.push(SC);
 function fill(d) {
-  var n = d ? d.sit.length : 0; SC.name = d ? d.name || 'Собствен сценарий' : 'Собствен сценарий'; SC.line = d ? d.line : ''; SC.start = d ? d.start : 3; SC.money = d ? d.money : 90000; SC.weeks = SC.lock = d ? d.weeks : 10; SC.goal = goal(d ? d.goal : { k: 'share', n: 15 });
+  var n = d ? d.sit.length : 0; SC.name = d ? d.name || 'Собствен сценарий' : 'Собствен сценарий'; SC.line = d ? d.line : ''; SC.start = d ? d.start : 3; SC.money = d ? d.money : 90000; SC.weeks = SC.lock = d ? d.weeks : 10; var ls = G.byId(M.SCENARIOS, 'lesson'); SC.acts = d && d.easy ? ls.acts : undefined; SC.screens = d && d.easy ? ls.screens : undefined; SC.goal = goal(d ? d.goal : { k: 'share', n: 15 });
   SC.has = d ? ['Начален дял ' + G.pct(d.start), n ? G.pl(n, 'собствена ситуация', 'собствени ситуации') : 'Обичайните ситуации на играта'] : []; SC.limit = d && d.only ? 'Излизат само ситуациите от този сценарий. Дебатите, новините и нападенията от съперници остават.' : 'Ситуациите от този сценарий се редуват с обичайните.';
 }
 fill(null);
-SC.setup = function (S) { var d = X.of(S); if (!d) return; for (var k in d.sal) S.salience[k] = d.sal[k]; d.sit.forEach(function (s, i) { S.m.events.sched.push({ id: 'cus_' + i, due: Math.min(s.w, d.weeks), c: {} }); }); S.m.events.sched.sort(function (a, b) { return a.due - b.due; }); };
+SC.setup = function (S) { var d = X.of(S); if (!d) return; if (d.easy) { var tr = S.parties.me.trust; M.classSetup(S); S.parties.me.trust = tr; } for (var k in d.sal) S.salience[k] = d.sal[k]; d.sit.forEach(function (s, i) { S.m.events.sched.push({ id: 'cus_' + i, due: Math.min(s.w, d.weeks), c: {} }); }); S.m.events.sched.sort(function (a, b) { return a.due - b.due; }); };
 /* Нечестният ход влиза в „Почтеност“ на равносметката */
 var choose1 = G.Events.choose; G.Events.choose = function (S, it, i) { var r = choose1(S, it, i), q = /^cus_/.test(it.id) && G.Events.get(it.id); if (q && r && !r.error && q.options[i] && q.options[i].unfair) { var c = S.m.meta.cats; c.dark = (c.dark || 0) + 1; } return r; };
 X.of = function (S) { return S && S.scenario === 'custom' && S.m && S.m.meta && S.m.meta.draft && S.m.meta.draft.custom ? S.m.meta.draft.custom : null; };
