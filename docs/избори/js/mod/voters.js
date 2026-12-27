@@ -48,6 +48,8 @@ V.job = function (S, x) { return S.cycle > 1 && x.job2 || x.job; };
 V.get = function (id) { return G.byId(V.LIST, id); };
 function h32(s) { var h = 2166136261, i; for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h | 0; }
 function luck(S, k) { return G.rnd({ rng: h32((S.seed || 1) + '|folk|' + k) }); }
+/* Равномерен жребий между дванайсетте, за да не се окаже случайно, че почти никой не гласува */
+function lot(S, id) { var v = luck(S, id + 'vote'), n = 0; V.LIST.forEach(function (y) { if (luck(S, y.id + 'vote') < v) n++; }); return (n + .5) / V.LIST.length; }
 function gumbel(u) { return -Math.log(-Math.log(G.clamp(u, .04, .96))); }
 /* Колко съвпадат темите: темите на групата, а личните тежат двойно */
 function match(S, x, p) {
@@ -64,7 +66,7 @@ function total(o) { return o.iss + o.trust + o.seen + o.org + o.team + o.base; }
 V.look = function (S, id) {
   var x = V.get(id), me = parts(S, x, 'me'), best = null, bu = -1e9; S.order.forEach(function (p) { if (p === 'me' || (G.Rivals && G.Rivals.isMerged && p !== 'oth' && G.Rivals.isMerged(S, p))) return; var u = total(parts(S, x, p)); if (u > bu) { bu = u; best = p; } });
   var g = G.byId(G.GROUPS, x.g), rg = G.region(x.r), turn = G.clamp(g.turn * rg.tk * S.turnoutMood + (S.mob[x.g] || 0) / 100, .04, .9), gap = bu - total(me);
-  return { id: id, top: gap < 0 ? 'me' : best, rival: best, gap: gap, goes: luck(S, x.id + 'vote') < turn + (gap < 0 ? .12 : 0), parts: me, near: Math.round(100 / (1 + Math.exp(gap / 14))) };
+  return { id: id, top: gap < 0 ? 'me' : best, rival: best, gap: gap, goes: lot(S, x.id) < turn + (gap < 0 ? .12 : 0), parts: me, near: Math.round(100 / (1 + Math.exp(gap / 14))) };
 };
 V.STATE = [['with', 'С теб'], ['close', 'Колебае се'], ['hear', 'Слуша те'], ['far', 'Далеч от теб']];
 V.state = function (k) { return k.gap < 0 ? 0 : k.gap < 8 ? 1 : k.gap < 20 ? 2 : 3; };
@@ -111,7 +113,7 @@ V.life = function (S, id) { var x = V.get(id), v = S.m.government; if (!v || !v.
 V.links = function (S) {
   var me = S.parties.me, out = [], gw = {}, W = 0; G.GROUPS.forEach(function (g) { var n = 0; G.REGIONS.forEach(function (r) { n += r.voters * r.mix[g.id] * G.clamp(g.turn * r.tk * S.turnoutMood + (S.mob[g.id] || 0) / 100, .04, .9); }); gw[g.id] = n; W += n; });
   G.GROUPS.forEach(function (g) { gw[g.id] = 100 * gw[g.id] / W; var L = G.IDEALS[g.id], s = 0; L.forEach(function (x, i) { s += x[1] * S.salience[G.ISSUE_IDS[i]]; });
-    L.forEach(function (x, i) { var id = G.ISSUE_IDS[i], v = me.issues[id] || 0, f = 1 - Math.abs(x[0] - v) / 2; out.push({ i: id, g: g.id, w: 100 * x[1] * S.salience[id] / s, k: Math.abs(v) < .5 && Math.abs(x[0]) >= .5 ? 0 : f >= .5 ? 1 : f < .25 ? -1 : 0, want: Math.abs(x[0]) < .5 ? 0 : x[0] > 0 ? 1 : -1, lvl: G.Learn.level(S, G.Learn.areaOf(id)) }); }); });
+    L.forEach(function (x, i) { var id = G.ISSUE_IDS[i], v = me.issues[id] || 0, f = 1 - Math.abs(x[0] - v) / 2; out.push({ i: id, g: g.id, w: 100 * x[1] * S.salience[id] / s, none: Math.abs(v) < .5, k: Math.abs(v) < .5 ? 0 : f >= .5 ? 1 : f < .25 ? -1 : 0, want: Math.abs(x[0]) < .5 ? 0 : x[0] > 0 ? 1 : -1, lvl: G.Learn.level(S, G.Learn.areaOf(id)) }); }); });
   return { list: out, weight: gw };
 };
 })();

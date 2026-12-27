@@ -71,7 +71,7 @@ G.scenes.debateInvite.render = function (root, S, it, done) {
   }
   U.on(root, 'click', '[data-pick]', function (b) { pick = +b.dataset.pick; draw(); var n = root.querySelector('[data-pick="' + pick + '"]'); if (n) n.focus({ preventScroll: true }); });
   U.on(root, 'click', '[data-yes]', function () { D.accept(S, it.slot, pick); snd('act'); done(); });
-  U.on(root, 'click', '[data-no]', function () { U.confirm('Отказ от дебат', 'Празният стол ще бъде в кадър цяла вечер. Сигурно ли е?', 'Отказваме', function () { D.decline(S, it.slot); done(); }, 'danger'); });
+  U.on(root, 'click', '[data-no]', function () { U.confirm('Отказ от дебат', 'Празният стол ще бъде в кадър цяла вечер. Сигурно ли е?', 'Няма да участваме', function () { D.decline(S, it.slot); done(); }, 'danger', 'Назад'); });
   draw();
 };
 
