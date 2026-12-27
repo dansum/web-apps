@@ -7,8 +7,8 @@ export const MOODS = {
   desert: { sun: [0.3, 0.85, 0.28], zen: '#040813', hor: '#16243c', gnd: '#0b0c10', sunC: '#e6eeff', sunI: 3.5, env: 1.15, cloud: 0.0, cloudC: '#20304a', fog: '#111b2c', fogD: 0.0011, exp: 1.0, stars: 1, glow: '#2b3f66', sat: 1.05, night: true },
 };
 
-export function makeSky(renderer, id) {
-  const M = MOODS[id], sun = new THREE.Vector3(...M.sun).normalize(), C = c => ({ value: new THREE.Color(c) });
+export function makeSky(renderer, id, mood) {
+  const M = { ...MOODS[id], ...mood }, sun = new THREE.Vector3(...M.sun).normalize(), C = c => ({ value: new THREE.Color(c) });
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
     uniforms: { sun: { value: sun }, zen: C(M.zen), hor: C(M.hor), gnd: C(M.gnd), sunC: C(M.sunC), glow: C(M.glow), cloudC: C(M.cloudC), cloud: { value: M.cloud }, stars: { value: M.stars }, disc: { value: 1 } },

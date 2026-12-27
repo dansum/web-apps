@@ -1,7 +1,7 @@
 // Главен модул: екрани, камери, цикъл на играта.
 import { tr, lang, place } from './lang.js';
 import * as THREE from 'three';
-import { TRACKS, buildTrack, at, heightAt, toWorld } from './tracks.js';
+import { TRACKS, buildTrack, at, heightAt, toWorld, outline } from './tracks.js';
 import { World } from './world.js';
 import { BikeModel, NUMBERS, loadModels } from './bike3d.js';
 import { Effects } from './effects.js';
@@ -50,14 +50,15 @@ const rows = () => [
   { k: 'q', t: 'Графика', o: [['low', 'Бърза'], ['mid', 'Средна'], ['high', 'Висока']] },
 ].map(r => ({ ...r, t: tr(r.t), o: r.o.map(([v, n]) => [v, tr(n)]) })).filter(r => !r.off).sort((a, b) => phone ? rank(a) - rank(b) : 0);
 const rank = r => ['track', 'dev0', 'gas', 'sens', 'players', 'dev1'].indexOf(r.k) + 1 || 99;
+const outlines = {};
 function trackCard(id) {
-  const T = getTrack(id), p = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < T.n; i += 6) { const x = -T.x[i], y = -T.z[i]; p.push(x.toFixed(0) + ',' + y.toFixed(0)); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const def = TRACKS.find(t => t.id === id), O = outlines[id] ||= outline(def), p = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, Y] of O.p) { const y = -Y; p.push(x.toFixed(0) + ',' + y.toFixed(0)); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const rec = store.get('rec', {})[id];
-  return `<svg viewBox="${x0 - 30} ${y0 - 30} ${x1 - x0 + 60} ${y1 - y0 + 60}" aria-hidden="true"><polygon points="${p.join(' ')}"/></svg><b>${T.def.name}</b><small>${T.def.sub}</small><small>${(T.len / 1000).toFixed(2).replace('.', lang === 'bg' ? ',' : '.')} ${tr('км')}${rec ? `<br>${tr('Рекорд')} ` + fmtTime(rec) : ''}</small>`;
+  return `<svg viewBox="${x0 - 30} ${y0 - 30} ${x1 - x0 + 60} ${y1 - y0 + 60}" aria-hidden="true"><polygon points="${p.join(' ')}"/></svg><b>${def.name}</b><small>${(O.len / 1000).toFixed(2).replace('.', lang === 'bg' ? ',' : '.')} ${tr('км')}${rec ? `<br>${tr('Рекорд')} ` + fmtTime(rec) : ''}</small>`;
 }
 function drawMenu() {
   const R = rows(); focus = clamp(focus, 0, R.length);
-  $('rows').innerHTML = R.map((r, i) => `<div class="row ${r.cls || ''} ${i === focus ? 'on' : ''}" role="group" aria-label="${r.t}"><span>${r.t}</span><div class="opts">${r.o.map(([v, t]) => `<button type="button" data-k="${r.k}" data-v="${v}" aria-pressed="${String(opt[r.k]) === String(v)}">${r.k === 'track' ? trackCard(v) : t}</button>`).join('')}</div></div>`).join('');
+  $('rows').innerHTML = R.map((r, i) => `<div class="row ${r.cls || ''} ${i === focus ? 'on' : ''}" role="group" aria-label="${r.t}"><span>${r.t}</span><div class="opts">${r.o.map(([v, t]) => `<button type="button" data-k="${r.k}" data-v="${v}" aria-pressed="${String(opt[r.k]) === String(v)}">${r.k === 'track' ? trackCard(v) : t}</button>`).join('')}</div>${r.k === 'track' ? `<p class="tsub">${TRACKS.find(t => t.id === opt.track).sub}</p>` : ''}</div>`).join('');
   $('go').classList.toggle('on', focus === R.length);
 }
 function setOpt(k, v) {
@@ -119,7 +120,9 @@ function layout() {
   const s = $('split'); s.hidden = views.length < 2;
   views.forEach((v, i) => { v.r4 = views.length < 2 ? [0, 0, W, H] : opt.split === 'v' ? [i * (W + G) / 2, 0, (W - G) / 2, H] : [0, i * (H + G) / 2, W, (H - G) / 2]; });
   if (views.length > 1) { s.style.cssText = opt.split === 'v' ? `left:${(W - G) / 2}px;top:0;bottom:0;width:${G}px` : `top:${(H - G) / 2}px;left:0;right:0;height:${G}px;--a:90deg`; }
-  huds.forEach((h, i) => h.place(...views[i].r4));
+  // уредите и копчетата стоят извън изреза на камерата и лентата за жестове, а картината е до ръба
+  const css = getComputedStyle(document.documentElement), I = k => parseFloat(css.getPropertyValue(k)) || 0, sl = I('--sl'), sr = I('--sr'), sb = I('--sb');
+  huds.forEach((h, i) => { const [x, y, w, hh] = views[i].r4, a = Math.max(x, sl), b = Math.min(x + w, W - sr); h.place(a, y, b - a, Math.min(y + hh, H - sb) - y); });
 }
 addEventListener('resize', layout);
 

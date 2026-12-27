@@ -50,6 +50,44 @@ ACTS = {
     'zakon-2009-dv044-21933': ('44/2009', None),
     'zakon-2005-dv079-891': ('79/2005', None),
     'zakon-2018-dv105-78259': ('105/2018', None),
+    'zakon-2007-dv031-3514': ('31/2007', None),
+    'zakon-2007-dv041-3690': ('41/2007', None),
+    'zakon-2013-dv015-14142': ('15/2013', None),
+    'zakon-2018-dv020-77832': ('20/2018', None),
+    'zakon-2026-dv051-166967': ('51/2026', None),
+    'zakon-2018-dv027-77757': ('27/2018', None),
+    'zakon-2010-dv073-9914': ('73/2010', None),
+    'zakon-2009-dv025-17813': ('25/2009', None),
+    'zakon-2024-dv070-165589': ('70/2024', None),
+    'zakon-2016-dv059-20984': ('59/2016', None),
+    'zakon-2015-dv035-15191': ('35/2015', None),
+    'zakon-2011-dv035-11317': ('35/2011', None),
+    'zakon-2007-dv046-3791': ('46/2007', None),
+    'zakon-2012-dv026-13713': ('26/2012', None),
+    'zakon-2025-dv031-165848': ('31/2025', None),
+    'zakon-2023-dv011-164632': ('11/2023', None),
+    'zakon-2008-dv102-12141': ('102/2008', None),
+    'zakon-2026-dv032-166824': ('32/2026', None),
+    'zakon-2005-dv091-1027': ('91/2005', None),
+    'zakon-2021-dv023-163477': ('23/2021', None),
+    'zakon-2015-dv095-15501': ('95/2015', None),
+    'zakon-2018-dv094-78098': ('94/2018', None),
+    'zakon-2025-dv054-166260': ('54/2025', None),
+    'zakon-2006-dv102-2971': ('102/2006', None),
+    'zakon-2018-dv010-77752': ('10/2018', None),
+    'zakon-2015-dv012-15118': ('12/2015', None),
+    'zakon-2006-dv102-2973': ('102/2006', None),
+    'zakon-2016-dv038-15565': ('38/2016', None),
+    'zakon-2010-dv038-9818': ('38/2010', None),
+    'zakon-2021-dv009-163380': ('9/2021', None),
+    'zakon-2008-dv102-12062': ('102/2008', None),
+    'zakon-2008-dv069-7281': ('69/2008', None),
+    'zakon-2012-dv031-13844': ('31/2012', None),
+    'zakon-2006-dv051-2096': ('51/2006', None),
+    'zakon-2016-dv033-15643': ('33/2016', None),
+    'zakon-2004-dv096-18469': ('96/2004', None),
+    'zakon-2004-dv110-18126': ('110/2004', None),
+    'zakon-2011-dv016-10068': ('16/2011', None),
 }
 
 
@@ -122,9 +160,9 @@ def find(gen, lo, hi, issues):
         got, seen = [], set()
         for a in issues[dv]:
             tx = B.amender_text(a['path'])
-            if not B.names_act(tx, gen):
-                continue
             zid = B.own_zid(a['title'], gen)
+            if not zid and not B.names_act(tx, gen):  # in its own title the name can be split between two lines
+                continue
             if not zid and not par.search(tx) and B.named(tx, gen):
                 continue
             ex = B.excerpt_for(tx, gen, zid)

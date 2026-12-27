@@ -439,9 +439,9 @@ def expand(lst):
             out += [str(n) for n in range(int(m.group(1)), int(m.group(3)) + 1)]
         elif m and not m.group(2) and int(m.group(3)) - int(m.group(1)) < 60:  # 103 - 116и
             out += [str(n) for n in range(int(m.group(1)), int(m.group(3)) + 1)]
-            out += [m.group(3) + x for x in LET[:LET.index(m.group(4)) + 1]]
+            out += [m.group(3) + x for x in LET[:LET.index(m.group(4).replace('й', 'и')) + 1]]
         elif m and m.group(1) == m.group(3) and m.group(2) and m.group(4):
-            a, b = LET.index(m.group(2)), LET.index(m.group(4))
+            a, b = LET.index(m.group(2).replace('й', 'и')), LET.index(m.group(4).replace('й', 'и'))
             out += [m.group(1) + LET[i] for i in range(a, b + 1)]
         elif re.match(r'^\d+[а-я]\d+\s*-\s*\d+[а-я]\d+$', part):  # 94а1 - 94щ1, 17а1 - 17а6
             m = re.match(r'^(\d+)([а-я])(\d+)\s*-\s*(\d+)([а-я])(\d+)$', part)
@@ -724,9 +724,14 @@ R_OTHER_ZID = re.compile(r'^(?:§\s*\d+[а-я]?|\d+)\.\s*(?:В\s+)?(?:(?:§|[П�
                          r'(?:и\s+(?:преходн|заключителн)\w+\s+)?разпоредб[аи]\s+(?:на|към)\s+)?Закона\s+за\s+(?:изменение|допълнение)')
 
 
+# "Държавна агенция "Електронно управление" и "агенцията"": one closing mark stands for both the inner and the outer quotes
+R_AGENCY = re.compile(r'(?<=[\s(])"(?=\S)([^"\n]{0,60}[Аа]генция(?:та)?) "([^"\n]{2,40})"(?=(?:,|\s+и)\s+")')
+
+
 def parse_instructions(excerpt):
     """Amending text -> list of ops. Each op: dict(k=kind, ctx=context, ...)."""
     excerpt = re.sub(r'(?<=\s)(?:с|са)\s+(?=(?:заменя|заличава)т?\s)', 'се ', excerpt).replace('добвя', 'добавя')  # misprints in the gazette
+    excerpt = R_AGENCY.sub(lambda m: '"' + m[1] + ' ' + INNER + m[2] + INNER + '"', excerpt)
     masked, qs = protect(inner_quotes(R_SEC_LETTER.sub(r'\1 \2', excerpt)))
     qs = [q.replace(INNER, '"') for q in qs]
     masked = masked.replace(INNER, '"')
