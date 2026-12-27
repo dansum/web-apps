@@ -93,19 +93,22 @@ window.KOREN = window.KOREN || {};
   // „със 7“, „със 100“ (седем, седемнайсет, сто); големите числа се групират: „11 880“. Двоичните числа и кодът не се пипат.
   function tidy(t) {
     if (typeof t !== "string" || /<(code|pre)/i.test(t)) return t;
-    return t.replace(/(^|[\s(„])([сС]) (?=(?:7\d*|17|17\d{3}|1\d\d|1\d{5})(?![\d]))(?!11[26])/g, "$1$2ъс ")
+    return t.replace(/(\d)%(?!\s*[\dA-Za-z(])/g, "$1 %").replace(/(^|[\s(„])([сС]) (?=(?:7\d*|17|17\d{3}|1\d\d|1\d{5})(?![\d]))(?!11[26])/g, "$1$2ъс ")
       .replace(/(^|[^\d,.#A-Za-z_"'=\/-])(\d{5,7})(?![\dA-Za-z_"'])/g, function (m, a, n) { return /^[01]+$/.test(n) && !/^10+$/.test(n) ? m : a + n.replace(/\B(?=(\d{3})+$)/g, " "); });
   }
+  // „… над екватора: h = 90° − φ. h = 90° − φ = 19°“ – формулата не се пише два пъти подред.
+  function noRepeat(r, x) { return r && r.replace(/: ([^:]+)\.\s*$/, function (m, f) { return /=/.test(f) && x.indexOf(plain(f)) === 0 ? "." : m; }); }
   function tidyEx(e) {
     if (!e) return e;
     ["prompt", "explanation"].forEach(function (k) { e[k] = tidy(e[k]); });
     if (Array.isArray(e.hints)) e.hints = e.hints.map(tidy);
+    if (e.fig && e.fig.alt) e.fig.alt = tidy(e.fig.alt);
     return e;
   }
   K.registerGenerator = function (name, fn) {
     K.content.generators[name] = function (rng) {
       var e = fn(rng), r;
-      if (e && e.explanation && /\d/.test(e.explanation) && bareExpl(e.explanation) && (r = rule(e)) && plain(e.explanation).indexOf(plain(r).replace(/[.\s]+$/, "")) < 0) e.explanation = r + (/[.!?…]$/.test(plain(r)) ? " " : ". ") + e.explanation;
+      if (e && e.explanation && /\d/.test(e.explanation) && bareExpl(e.explanation) && (r = noRepeat(rule(e), plain(e.explanation))) && plain(e.explanation).indexOf(plain(r).replace(/[.\s]+$/, "")) < 0) e.explanation = r + (/[.!?…]$/.test(plain(r)) ? " " : ". ") + e.explanation;
       return tidyEx(e);
     };
   };

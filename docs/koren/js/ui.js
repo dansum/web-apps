@@ -3494,6 +3494,13 @@ window.KOREN = window.KOREN || {};
             var exp = document.createElement("p"); exp.style.margin = "6px 0 0";
             var b = document.createElement("b"); b.textContent = "Верен отговор: ";
             var expS = String(res.expected).replace(/^-(?=\d)/, "−");
+            // „дроб или десетично число“ и безкрайна дроб: „5/33 (≈ 0,152)“, а не „0,1515“ като точен отговор.
+            if (ex.type === "number" && !Array.isArray(ex.answer) && (/дроб/i.test(ex.prompt || "") || !/закръгл|до (десет|стот|хиляд)/i.test(ex.prompt || "")) && (/дроб/i.test(ex.prompt || "") ? /^[−-]?\d+[.,]\d{3,}$/ : /^[−-]?\d+[.,]\d{4,}$/).test(expS)) {
+              var pv = Math.abs(parseFloat(expS.replace(",", ".").replace("−", "-"))), fr = null;
+              (String(ex.explanation || "").replace(/<[^>]*>/g, "").match(/\d+\/\d+/g) || []).forEach(function (f) { var z = f.split("/"), q = z[0] / z[1]; if (Math.abs(q - pv) < 6e-4) fr = f; });
+              if (fr) { var fz = fr.split("/"), fq = fz[0] / fz[1], f3 = Math.round(fq * 1000) / 1000, sgn = /^[−-]/.test(expS) ? "−" : ""; expS = sgn + fr + " (" + (Math.abs(f3 - fq) < 1e-9 ? "= " : "≈ ") + sgn + String(f3).replace(".", ",") + ")"; }
+              else if (/[.,]\d{4,}$/.test(expS)) expS = "≈ " + expS;
+            }
             // „Запиши като дроб“: показваме 1/8, а не 0,125.
             if (ex.type === "number" && /дроб/i.test(ex.prompt || "") && !/десетичн/i.test(ex.prompt || "") && /^\d+[.,]\d+$/.test(expS)) {
               for (var fv = parseFloat(expS.replace(",", ".")), fd = 2; fd <= 100; fd++) if (Math.abs(fv * fd - Math.round(fv * fd)) < 1e-9) { expS = Math.round(fv * fd) + "/" + fd; break; }
