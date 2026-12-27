@@ -114,7 +114,9 @@ def cyr(t):
     for _ in range(2):  # "eлeктронните": the second letter first
         t = re.sub(r'(?<=[а-я])[aeopcyx](?![a-zA-Z])|(?<![a-zA-Z])[aeopcyxAEOPCXTHMBK](?=[а-я]{2})',
                    lambda m: m[0].translate(LATIN), t)
-    return t
+    # "Чл. 197a", "ал. 3a": a Latin letter after a number
+    return re.sub(r'((?:[Чч]л\.|[Чч]лен(?:ове)?|[Аа]л\.|[Тт]\.|§|\sи|,|-|^|[("„“])\s*\d+)([aeopcyx])(?![a-zA-Zа-я0-9])',
+                  lambda m: m[1] + m[2].translate(LATIN), t, flags=re.M)
 
 
 def bare_articles(t):
@@ -463,16 +465,27 @@ def gazette_line_short(intro):
 NOTE_DV = re.compile(r'бр\.\s*(\d+)\s*от\s*(?:\d{1,2}\.\d{1,2}\.|\d{1,2}\s+[а-я]+\s+)?(\d{4})\s*г\.')
 
 
+DELAY = re.compile(r'[,;]?\s*изм\.\s+относно\s+влизането\s+в\s+сила\s*[-–,]*\s*(?:ДВ,?\s*)?бр\.\s*\d+\s+от\s+(?:\d{1,2}\.\d{1,2}\.)?\d{4}\s*г\.', re.I)
+
+
+def no_delay_notes(t):
+    """"изм. относно влизането в сила - ДВ, бр. 101 от 2019 г.": only the date of an earlier change moves, not the text."""
+    return DELAY.sub('', re.sub(r'\s*\(\*{1,3}\)', '', t))
+
+
 def notes_index(units_text):
     """{dv: [unit keys]} from the legislator's notes in the latest text."""
     idx = {}
     for k, t in units_text.items():
         if not t:
             continue
+        t = no_delay_notes(t)
         # "(ратифицирана със закон – ДВ, бр. 59 от 1998 г.) (ДВ, бр. 56 от 1999 г.)": where a treaty is published, not a change of this act;
         # the same for an ordinance with a decision of the Supreme Court among its changes
         t = re.sub(r'\([^()]*ратифиц[^()]*\)(?:\s*\(ДВ[^()]*\))?|\([^()]*Решение № \d+ на Върховния[^()]*\)', '', t)
         for note in re.findall(r'\(([^()]*(?:ДВ|бр\.)[^()]*)\)', t):
+            if re.match(r'\s*обн\.', note, re.I):  # the list of changes of a law that is quoted in a final provision
+                continue
             for m in NOTE_DV.finditer(note):
                 dv = f'{int(m.group(1))}/{m.group(2)}'
                 idx.setdefault(dv, [])

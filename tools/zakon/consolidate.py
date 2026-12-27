@@ -71,6 +71,7 @@ def find_close(s, i):
 
 def strip_notes(s):
     """-> (text without the legislator's notes, [(dv, kinds, prev)])."""
+    s = B.no_delay_notes(s)
     s = re.sub(r'(?m)^Редакция към ДВ,[^\n]*$', '', s)  # the record's mark of an older wording
     out, notes, i = [], [], 0
     while i < len(s):
@@ -248,7 +249,7 @@ def render(u):
         out.append('(отм.)')
     for addr, t in u['blocks']:
         out.append(t if t is not None else (marker(addr) + ' ' + UNKNOWN_MARK).strip())
-    return '\n'.join(out) + '\n'
+    return re.sub(r'\bевро\.,', 'евро,', '\n'.join(out)) + '\n'
 
 
 def known(u):
@@ -325,8 +326,14 @@ QO, QC = '⟦', '⟧'
 QRX = r'⟦(\d+)⟧'
 
 
-R_NEXT = re.compile(r'§\s*\d+[а-я]?\.\s*(?:В|Във|Член|Чл\.|Създава|Създават|Отменя|Навсякъде|Досегашн\w+)\s|\d+[а-я]?\.\s+(?:(?:В|Във)\s+(?:чл\.|§|ал\.)|Член\s+\d+[а-я]?\s+се\s|Създава(?:т)?\s+се\s|Отменя(?:т)?\s+се\s)')
+R_NEXT = re.compile(r'§\s*\d+[а-я]?\.\s*(?:В|Във|Член|Чл\.|Създава|Създават|Отменя|Навсякъде|Досегашн\w+)\s|\d+[а-я]?\.\s+(?:(?:В|Във)\s+(?:чл\.|§|ал\.)|Член\s+\d+[а-я]?\s+се\s|Създава(?:т)?\s+се\s|Отменя(?:т)?\s+се\s|(?:Алинеи|Алинея|Точка|Точки|Заглавието|Параграф|Параграфи)\s[^"„“\n]{0,40}\sсе\s|Досегашн\w+\s)')
 R_LETTER = re.compile(r'["„“][а-я]{1,3}["“”](?=[\s,.;:)]|$)')
+
+
+def goes_on(s, i):
+    """The quoted text continues on the next line with the next point, and that line is not an instruction."""
+    m = re.match(r'\s*;[ \t]*\n\s*((?:\(\d+[а-я]?\)|\d+[а-я]?\.|[а-я]{1,2}\))\s[^\n]*)', s[i:])
+    return bool(m and not R_NEXT.match(m[1]) and not re.search(r'["„“]\s+(?:навсякъде\s+)?се\s|\sсе\s+(?:изменя|създава|отменя|добавя|заличава)(?:т)?\b|създава(?:т)?\s+се', m[1]))
 
 
 def protect(s):
@@ -365,6 +372,9 @@ def protect(s):
                 depth += 1
             else:
                 depth -= 1
+                if depth > 0 and goes_on(s, i + 1):  # „2. … „Име“;⏎3. …“: only the inner name ends here
+                    buf.append('"')
+                    continue
                 if depth > 0 and re.match(r'(?:\s+(?:се\s+(?:заменя|заличава|добавя|изменя|създава|поставя)|навсякъде\s|(?:съюзът|думата|думите|запетаята|числото)\s+["„“])|\s*[;.]?\s*(?:\n|$))', s[i + 1:]):
                     # „... „Национална сигурност“ се добавя: one closing mark for both
                     buf.append('"')
@@ -395,26 +405,33 @@ NUM = r'\d+(?:[а-я](?:\d{1,2}(?!\d))?)?'
 NUMLIST = NUM + r'(?:\s*(?:,|и|-)\s*' + NUM + r')*'
 
 QLY = Q + r'(?:\s*(?:,|и|или)\s*(?:' + WORDS + r'\s+)?' + Q + r'(?!\s+(?:навсякъде\s+)?се\s+(?:заменя|заличава)))*'
-R_REPL_PAIRS = re.compile(r'(?:' + WORDS + r'\s+)?(' + QL + r')\s+(?:навсякъде\s+)?се\s+заменя(?:т)?\s+'
-                          r'(?:съответно\s+)?(?:със|с|на)\s+(?:' + WORDS + r'\s+)?(' + QLY + r')')
+R_REPL_PAIRS = re.compile(r'(?:' + WORDS + r'\s+)?(' + QL + r')(\s+и\s+запета(?:ята|я|ите)\s+(?:пред|след)(?:\s+и\s+след)?\s+(?:него|нея|тях))?\s+(?:навсякъде\s+)?се\s+заменя(?:т)?\s+'
+                          r'(?:съответно\s+)?(?:(?:със|с|на)\s+)?(?:' + WORDS + r'\s+)?(' + QLY + r')')
 R_CONJ = re.compile(r'след\s+(?:думите|думата)\s+' + QC_ + r'\s+съюзът\s+' + QC_ + r'\s+се\s+заменя\s+със\s+запетая')
 R_DEL = re.compile(r'(?:' + WORDS + r'\s+)?(' + QL + r')(?:\s*(?:,|и)\s*(?:' + WORDS + r'\s+)?' + Q +
-                   r')*\s+(?:навсякъде\s+)?се\s+заличава(?:т)?')
+                   r')*(?:\s+и\s+запета(?:ята|я)\s+(?:пред|след)(?:\s+и\s+след)?\s+(?:него|нея|тях|това))?\s+(?:навсякъде\s+)?се\s+заличава(?:т)?')
 R_TRUNC = re.compile(r'след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+(?:се\s+поставя\s+(точка|запетая|точка\s+и\s+запетая)'
                      r'\s+и\s+)?(?:текстът|текста)\s+(?:до\s+края|докрая)\s+се\s+заличава')
 R_INS = re.compile(r'(след|пред)\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+(?:се\s+поставя\s+(запетая|точка|тире)\s+и\s+)?'
                    r'се\s+(?:добавя|добавят|поставя|поставят|допълва)\s+(?:' + WORDS + r'\s+)?' + QC_)
 R_INS_PUNCT = re.compile(r'след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+се\s+поставя\s+(запетая|точка\s+и\s+запетая|точка|тире)'
                          r'(?!\s+и\s+(?:се|текстът|текста))')
-R_APPEND = re.compile(r'(?:накрая|в\s+края)\s+(?:на\s+\S+\s+)?(?:се\s+поставя\s+(запетая|точка\s+и\s+запетая|точка)\s+и\s+)?'
+# "след „А“ се добавя „Б“ и се поставя запетая": the comma comes after the added words
+R_TAIL_PUNCT = re.compile(r',?\s+(?:и|като)\s+(?:след\s+(?:него|нея|тях)\s+)?се\s+поставя\s+(запетая|точка\s+и\s+запетая|точка)(?!\s+и\s+се)')
+R_DEL_COMMA = re.compile(r'след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s*,?\s+(?P<zap>запетаята\s+и\s+)?(?:' + WORDS + r')\s+' + QC_ + r'\s+се\s+заличава(?:т)?')
+R_REPL_COMMA = re.compile(r'(?:' + WORDS + r'\s+)?' + QC_ + r'\s+се\s+заменя(?:т)?\s+със?\s+запетая')
+# „А“ [и запетаята пред тях] се заменят с „Б“ [и пред тях се поставя запетая]
+R_COMMA_TOO = re.compile(r'\s+и\s+(?:(пред|след)\s+(?:него|нея|тях)\s+)?се\s+поставя\s+запетая(?!\s+и\s+се)')
+R_APPEND = re.compile(r'(?:накрая|в\s+края)\s+(?:на\s+\S+\s+)?(?:се\s+поставя\s+(запетая|точка\s+и\s+запетая|точка|тире)\s+и\s+)?'
                       r'се\s+(?:добавя|добавят|поставя)\s+(?:' + WORDS + r'\s+)?' + QC_)
+R_PREPEND = re.compile(r'в\s+началото\s+(?:на\s+(?:текста|изречението|разпоредбата|\S+)\s+)?се\s+(?:добавя|добавят|поставя)\s+(?:' + WORDS + r'\s+)?' + QC_)
 R_SENT_ADD = re.compile(r'(?:се\s+)?[Сс]ъздава(?:т)?\s+(?:се\s+)?(?:ново\s+|нови\s+)?изречени[ея]\s+(\w+)'
                         r'(?:\s*(?:,|и)\s*(\w+))*\s*:?\s*(' + Q + r'(?:\s*' + Q + r')*)')
 R_SENT_ADD2 = re.compile(r'(?:накрая\s+)?се\s+(?:добавя|създава)\s+(?:ново\s+)?изречение\s*:?\s*(' + Q + r')')
 R_SENT_REW = re.compile(r'изречени[ея]\s+(\w+)(?:\s+и\s+(\w+))?\s+се\s+изменя(?:т)?\s+така\s*:?\s*(' + Q + r')')
 R_SENT_DEL = re.compile(r'изречени[ея]\s+(\w+)(?:\s*(?:,|и)\s*(\w+))*\s+се\s+(?:заличава(?:т)?|отменя(?:т)?)')
-R_REW = re.compile(r'се\s+изменя(?:т)?\s+(?:така|както следва)\s*:?\s*((?:' + Q + r'\s*)+)')
-R_NEW = re.compile(r'(?:[Сс]ъздава(?:т)?\s+се|се\s+създава(?:т)?|[Дд]обавя(?:т)?\s+се|се\s+добавя(?:т)?)\s+'
+R_REW = re.compile(r'се\s+изменя(?:т)?\s+(?:така|както следва)\s*[:.]?\s*((?:' + Q + r'\s*)+)')
+R_NEW = re.compile(r'(?:[Сс]ъздава(?:т)?(?:\s+се)?|се\s+създава(?:т)?|[Дд]обавя(?:т)?\s+се|се\s+добавя(?:т)?)\s+'
                    r'(?:нов[аиоя]?\s+)?([^⟦:]{0,300}?)\s*:?\s*((?:' + Q + r'\s*)+)')
 R_REP = re.compile(r'се\s+отменя(?:т)?|[Оо]тменя(?:т)?\s+се')
 R_RENUM = re.compile(r'[Дд]осегашн(?:ата|ият|ото|ите)\s+(ал\.|алинеи|алинея|т\.|точки|точка|чл\.|членове|букв[аи]|§|параграфи)\s*'
@@ -460,7 +477,7 @@ REF = re.compile(r'(?P<art>(?:чл\.|[Чч]лен(?:ове)?|[Чч]л\.)\s*(?P<a
                  r'(?P<t>(?:т\.|[Тт]очки|[Тт]очка|[Тт]\.)\s*(?P<tn>' + NUMLIST + r'))|'
                  r'(?P<b>(?:букви|буква|[Бб]укви|[Бб]уква|б\.)\s*(?P<bn>' + Q + r'(?:\s*(?:,|и)\s*' + Q + r')*|[а-я]\b))|'
                  r'(?P<s>изречени[ея]\s+(?P<sn>първо|второ|трето|четвърто|пето|шесто|седмо|последно))|'
-                 r'(?P<intro>текста\s+преди\s+(?:т\.|точка|буква))|'
+                 r'(?P<intro>текст(?:а|ът)\s+преди\s+(?:т\.|точка|буква)|(?:основния(?:т)?|уводния(?:т)?)\s+текст(?!\w))|'
                  r'(?P<cap>заглавието)|'
                  r'(?P<sec>(?:от|в|на)\s+(?:допълнителн|преходн|заключителн)\w*(?:\s+и\s+(?:преходн|заключителн)\w*)?\s+разпоредб[аи])')
 
@@ -555,6 +572,24 @@ def split_items(masked):
         else:
             items.append([-1, s])
     return items
+
+
+R_AND_IN = re.compile(r'^(\s*(?:§\s*\d+[а-я]?\.|\d+[а-я]?\.|[а-я]{1,3}\))?\s*)(.*?[Дд]осегашн(?:ата|ият|ото|ия)\s+(?:текст(?:\s+на\s+(?:чл\.|§)\s*\d+[а-я]?)?|(?:ал\.|алинея|т\.|точка)\s*\d+[а-я]?)\s+става\s+'
+                      r'(?:нова\s+)?((?:ал\.|алинея|т\.|точка)\s*\d+[а-я]?))\s*,?\s+(?:и|като)\s+в\s+(?:нея|него)\s*,?\s*(?=[^\s:])(.+)$', re.S)
+
+
+def split_and_in(items):
+    """"Досегашният текст става ал. 1 и в нея т. 2 се изменя така: …": two instructions, the second one inside ал. 1."""
+    out = []
+    for level, s in items:
+        m = R_AND_IN.match(s)
+        if not m or re.match(r'се\s+правят', m[4]):
+            out.append((level, s))
+            continue
+        out.append((level, m[1] + m[2] + '.'))
+        art = re.search(r'(?:чл\.|§)\s*\d+[а-я]?', m[2])
+        out.append((level, m[1] + 'В ' + (art[0] + ', ' if art else '') + m[3] + ' ' + m[4]))
+    return out
 
 
 def subject_part(s):
@@ -728,10 +763,18 @@ R_OTHER_ZID = re.compile(r'^(?:§\s*\d+[а-я]?|\d+)\.\s*(?:В\s+)?(?:(?:§|[П�
 R_AGENCY = re.compile(r'(?<=[\s(])"(?=\S)([^"\n]{0,60}[Аа]генция(?:та)?) "([^"\n]{2,40})"(?=(?:,|\s+и)\s+")')
 
 
+# "След чл. 409 се създава допълнителна разпоредба с § 1": чл. 409 itself does not change
+R_AFTER = re.compile(r'^(?:§\s*\d+[а-я]?\.|\d+[а-я]?\.)?\s*След\s+чл\.\s*' + NUM + r'\s+(?:се\s+създава(?:т)?|създава(?:т)?\s+се)\s+(?:допълнителн|преходн|заключителн|приложени)')
+
+
 def parse_instructions(excerpt):
     """Amending text -> list of ops. Each op: dict(k=kind, ctx=context, ...)."""
     excerpt = re.sub(r'(?<=\s)(?:с|са)\s+(?=(?:заменя|заличава)т?\s)', 'се ', excerpt).replace('добвя', 'добавя')  # misprints in the gazette
     excerpt = R_AGENCY.sub(lambda m: '"' + m[1] + ' ' + INNER + m[2] + INNER + '"', excerpt)
+    excerpt = re.sub(r'^([aeopcx])\)(?=\s)', lambda m: m[1].translate(B.LATIN) + ')', excerpt, flags=re.M)
+    excerpt = re.sub(r',,(?=\(\d|(?:\d+[а-я]?|[а-я])[.)]\s)', '„', excerpt)
+    excerpt = re.sub(r'(?m)(се\s+добавя[т]?\s+"[^"\n]*буква\s+"[а-я]")\.$', r'\1".', excerpt)  # one closing mark for the letter and the insertion
+    excerpt = re.sub(r'(Чл\.\s*\d+[а-я])\.(\d{1,2})(?=\.?\s*[\s(])', r'\1\2', excerpt)
     masked, qs = protect(inner_quotes(R_SEC_LETTER.sub(r'\1 \2', excerpt)))
     qs = [q.replace(INNER, '"') for q in qs]
     masked = masked.replace(INNER, '"')
@@ -739,12 +782,12 @@ def parse_instructions(excerpt):
     ops = []
     stack = {-1: {}, 0: {}, 1: {}, 2: {}, 3: {}}
     cur_par = None
-    for level, s in items:
+    for level, s in split_and_in(items):
         if level == 0:
             mp = re.match(r'^§\s*(\d+[а-я]?)\.', s)
             cur_par = mp.group(1) if mp else None
         parent = stack.get(level - 1, {}) if level > 0 else {}
-        annex = parent.get('annex') or bool(R_ANNEX.match(s) or R_OTHER_ZID.match(s))  # "В приложение № 1 към чл. 248": not a change of чл. 248
+        annex = parent.get('annex') or bool(R_ANNEX.match(s) or R_OTHER_ZID.match(s) or R_AFTER.match(s))  # "В приложение № 1 към чл. 248": not a change of чл. 248
         own = {} if annex else refs(subject_part(s), qs)
         ctx = {'annex': True} if annex else merge_ctx(parent, own)
         stack[level] = ctx
@@ -770,7 +813,7 @@ def parse_instructions(excerpt):
     return ops
 
 
-WORD_KINDS = ('repl', 'del', 'ins', 'append', 'trunc', 'unparsed')
+WORD_KINDS = ('repl', 'del', 'ins', 'append', 'prepend', 'trunc', 'unparsed')
 
 
 def expand_targets(its, s, qs, parent, ctx):
@@ -808,6 +851,43 @@ R_SEC_NAME = re.compile(r'((?:[Чч]аст|[Дд]ял|[Гг]лава|[Рр]аз�
                         r'(?=\s*(?:,|с\s+чл\.|със\s+чл\.|се\s+(?:отменя|създава)|(?:под)?раздел\s|глава\s))')
 
 
+R_PLACE = re.compile(r'(?:^|[\s,;(])(?:в|във|на)\s+(?=изречени[ея]\s|ал\.\s*\d|т\.\s*\d|буква\s|основния\s+текст|текста\s+преди)')
+R_SENTS = re.compile(r'изречени[ея]\s+((?:' + '|'.join(k for k in ORD) + r')(?:\s*(?:,|и)\s*(?:' + '|'.join(k for k in ORD) + r'))+)')
+WORD_ORDER = {'del': 0, 'repl': 1, 'trunc': 1}
+
+
+def place_words(ops, s, qs, ctx):
+    """"В ал. 1, изречение първо след „А“ се добавя „Б“, а в изречение второ накрая се добавя „В“": each change of words
+    belongs to the place named last before it. Words that go away are the old ones, so they go before the new ones come."""
+    ws = [o for o in ops if o['k'] in ('repl', 'del', 'ins', 'append', 'prepend', 'trunc')]
+    now, at = None, 0
+    for o in sorted(ws, key=lambda o: o['_pos']):
+        if at:  # the first change is where the item says
+            ms = [m.end() for m in R_PLACE.finditer(s, at, o['_pos'])]
+            if ms:
+                own = refs(s[ms[0]:o['_pos']], qs)
+                if own:
+                    now = merge_ctx(now or ctx, own)
+        if now is not None and not o['ctx'].get('cap'):
+            o['ctx'] = dict(now, **({'every': True} if ctx.get('every') else {}))
+        seg = s[at:o['_pos']]
+        m = None
+        for m in R_SENTS.finditer(seg):
+            pass
+        o.pop('_sents', None)
+        if m:
+            o['_sents'] = [ORD[x] for x in re.findall(r'\w+', m.group(1)) if x in ORD]
+        at = o['_pos'] + 1
+    for o in list(ws):
+        sn = o.pop('_sents', None)
+        if sn and len(sn) > 1:
+            i = ops.index(o)
+            ops[i:i + 1] = [dict(o, ctx=dict(o['ctx'], sent=n)) for n in sn]
+    idx = [i for i, o in enumerate(ops) if o['k'] in WORD_KINDS and o['k'] != 'unparsed']
+    for i, o in zip(idx, sorted((ops[i] for i in idx), key=lambda o: WORD_ORDER.get(o['k'], 2))):
+        ops[i] = o
+
+
 def item_ops(s, qs, ctx):
     ops, used = [], []
     if not re.search(r'[Сс]ъздава(?:т)?\s+се|[Нн]аименованието', s[:s.find(QO)] if QO in s else ''):
@@ -821,6 +901,19 @@ def item_ops(s, qs, ctx):
 
     def free(m):
         return not any(a < m.end() and m.start() < b for a, b in used)
+
+    def found(rx):
+        """Matches that do not touch what is already read; after a clash the search goes on from the next character."""
+        at = 0
+        while True:
+            m = rx.search(s, at)
+            if not m:
+                return
+            if free(m):
+                yield m
+                at = max(m.end(), at + 1)
+            else:
+                at = m.start() + 1
 
     sub0 = subject_part(s)
     own0 = refs(sub0, qs)
@@ -847,7 +940,7 @@ def item_ops(s, qs, ctx):
     for m in R_CAP_NEW.finditer(s):
         if free(m):
             take(m, {'k': 'cap_new', 'z': qv(qs, m.group(1))})
-    for m in R_TRUNC.finditer(s):
+    for m in found(R_TRUNC):
         if free(m):
             take(m, {'k': 'trunc', 'a': qv(qs, m.group(1)), 'p': m.group(2) or 'точка'})
     for m in R_SENT_REW.finditer(s):
@@ -870,29 +963,55 @@ def item_ops(s, qs, ctx):
         if free(m):
             x, y = qv(qs, m.group(1)), qv(qs, m.group(2))
             take(m, {'k': 'repl', 'pairs': [(f'{x} {y}', f'{x},')]})
-    for m in R_REPL_PAIRS.finditer(s):
+    for m in found(R_DEL_COMMA):  # след „А“ запетаята и думите „Б“ се заличават
+        if free(m):
+            x, y = qv(qs, m.group(1)), qv(qs, m.group(3))
+            take(m, {'k': 'repl', 'pairs': [(f'{x}, {y}' if m.group('zap') else f'{x} {y}', x)]})
+    for m in found(R_REPL_COMMA):  # съюзът „и“ се заменя със запетая
+        take(m, {'k': 'repl', 'pairs': [(qv(qs, m.group(1)), ',')]})
+    for m in found(R_REPL_PAIRS):
         if free(m):
             xs = [qs[int(n)] for n in re.findall(QRX, m.group(1))]
-            ys = [qs[int(n)] for n in re.findall(QRX, m.group(2))]
+            ys = [qs[int(n)] for n in re.findall(QRX, m.group(3))]
+            t = R_COMMA_TOO.match(s, m.end())
+            if t:
+                used.append((t.start(), t.end()))
+                ys[-1] = ', ' + ys[-1].lstrip(' ,') if t.group(1) == 'пред' else ys[-1].rstrip(' ,') + ','
+            comma = m.group(2) or ''
             if len(ys) == 1:
                 ys = ys * len(xs)
             if len(xs) == len(ys):
-                take(m, {'k': 'repl', 'pairs': list(zip(xs, ys))})
-    for m in R_INS.finditer(s):
+                take(m, {'k': 'repl', 'pairs': list(zip(xs, ys)), **({'comma': 'both' if 'пред и' in re.sub(r'\s+', ' ', comma) else 'pre' if 'пред' in comma else 'post'} if comma else {})})
+    for m in found(R_INS):
         if free(m):
-            take(m, {'k': 'ins', 'where': m.group(1), 'a': qv(qs, m.group(2)), 'p': m.group(3),
-                     'z': qv(qs, m.group(4))})
+            z = qv(qs, m.group(4))
+            t = R_TAIL_PUNCT.match(s, m.end())
+            if t:
+                used.append((t.start(), t.end()))
+                z = z.rstrip(' ,;.') + {'запетая': ',', 'точка': '.'}.get(t.group(1), ';')
+            take(m, {'k': 'ins', 'where': m.group(1), 'a': qv(qs, m.group(2)), 'p': m.group(3), 'z': z})
     for m in R_INS_PUNCT.finditer(s):
         if free(m):
             p = {'запетая': ',', 'точка': '.', 'точка и запетая': ';', 'тире': ' -'}[re.sub(r'\s+', ' ', m.group(2))]
             take(m, {'k': 'ins', 'where': 'след', 'a': qv(qs, m.group(1)), 'p': None, 'z': p, 'raw': True})
-    for m in R_APPEND.finditer(s):
+    for m in found(R_APPEND):
         if free(m):
             take(m, {'k': 'append', 'p': re.sub(r'\s+', ' ', m.group(1) or ''), 'z': qv(qs, m.group(2))})
-    for m in R_DEL.finditer(s):
+    for m in R_PREPEND.finditer(s):
+        if free(m):
+            take(m, {'k': 'prepend', 'z': qv(qs, m.group(1))})
+    for m in found(R_DEL):
         if free(m):
             xs = [qs[int(n)] for n in re.findall(QRX, m.group(0))]
-            take(m, {'k': 'del', 'xs': xs})
+            op = {'k': 'del', 'xs': xs}
+            before, inside = s[:m.start()], m.group(0)
+            if re.search(r'пред\s+и\s+след', inside):
+                op['comma'] = 'both'
+            elif re.search(r'запетаята\s+(?:и\s+)?$', before) or re.search(r'запета(?:ята|я)\s+пред', inside):
+                op['comma'] = 'pre'
+            elif re.search(r'запета(?:ята|я)\s+след', inside):
+                op['comma'] = 'post'
+            take(m, op)
     for m in R_REW.finditer(s):
         if free(m):
             texts = [qs[int(n)] for n in re.findall(QRX, m.group(1))]
@@ -961,7 +1080,7 @@ def item_ops(s, qs, ctx):
             if not r and re.search(r'[Гг]лава|[Рр]аздел', subj):
                 take(m, {'k': 'skip'})
                 continue
-            take(m, {'k': 'rep', 'ctx': c, 'own': r})
+            take(m, {'k': 'rep', 'ctx': c, 'own': r, **({'old': True} if re.search(r'осегашн', subj) else {})})
     # "досегашната ал. 4 става ал. 5 и в нея ...": the rest of the item is about the new number
     for m in R_RENUM.finditer(s):
         lvl = LVL_KEY.get(m.group(3))
@@ -970,6 +1089,11 @@ def item_ops(s, qs, ctx):
             for op in ops:
                 if op.get('_pos', -1) > m.start() and op['k'] != 'renum':
                     op['ctx'] = dict(op['ctx'], **{lvl: b})
+    place_words(ops, s, qs, ctx)
+    if 'навсякъде' in s:
+        for o in ops:
+            if o['k'] == 'ins':
+                o['all'] = True
     # anything that looks like an instruction but was not understood
     rest = s
     for a, b in sorted(used, reverse=True):
@@ -1003,6 +1127,11 @@ def tidy(t):
     t = re.sub(r'[ \t]+', ' ', t)
     t = re.sub(r' ([,.;:])', r'\1', t)
     t = re.sub(r',,', ',', t)
+    t = re.sub(r';;', ';', t)
+    t = re.sub(r'\b(евро|лева)\.,', r'\1,', t)
+    t = re.sub(r'\b(чл\. \d+[а-я]?) (?=\d+[а-я]?, \d)', r'\1, ', t)
+    t = re.sub(r'"\.,', '",', t)
+    t = re.sub(r'\b(лв|г|ч|мин|т|ал|чл)\.\.(?!\.)', r'\1.', t)
     t = re.sub(r',\s*([;.])(?!\.)', r'\1', t)
     return t.strip()
 
@@ -1050,7 +1179,7 @@ def text_op(u, op, fwd):
     idx = scope_blocks(u, addr, ctx)
     if not idx:
         raise Fail('no block')
-    if op['k'] in ('append', 'trunc') or ctx.get('sent'):
+    if op['k'] in ('append', 'prepend', 'trunc') or ctx.get('sent'):
         # the last block of the scope that has no sub-blocks... "накрая" means the end of the addressed text
         tgt = [idx[0]] if (ctx.get('sent') or ctx.get('intro') or len(idx) == 1) else [idx[0]]
         if op['k'] == 'append' and not ctx.get('intro') and len(idx) > 1 and not ctx.get('sent'):
@@ -1077,32 +1206,130 @@ def text_op(u, op, fwd):
         raise Fail(op['k'])
 
 
+LOOK = {'а': 'a', 'е': 'e', 'о': 'o', 'с': 'c', 'р': 'p', 'х': 'x', 'у': 'y', 'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H',
+        'О': 'O', 'Р': 'P', 'С': 'C', 'Т': 'T', 'Х': 'X', 'І': 'I'}
+LOOK.update({b: a for a, b in list(LOOK.items())})
+
+
+def near(x, body):
+    """The words x as they stand in the text when only commas, points, dashes, quotes, the spaces inside numbers or Latin
+    look-alike letters differ -> that piece of the text, or None when it is not there exactly once."""
+    x1 = re.sub(r'(?<=\d) (?=\d{3}(?!\d))', '', x.strip())
+    toks = [(m.group(), m.start(), m.end()) for m in re.finditer(r'\d+|[^\W\d_]+|[№§%]', x1)]
+    if len(x1) < 4 or not toks:
+        return None
+    rx, end = '', None
+    for i, (t, a, b) in enumerate(toks):
+        if t in ('лв', 'лева') and i + 1 < len(toks) and toks[i + 1][0] == 'до':
+            end = b
+            continue
+        if end is not None:
+            rx += r'(?:\s*(?:лв\.?|лева))?' if t == 'до' and rx[-1:] == ')' else ''
+            rx += '' if a == end else r'[\s,.;:\-–—"„“”()/]{1,6}'
+        if t.isdigit():
+            h = len(t) % 3 or 3
+            rx += '(?:' + r'\s?'.join([t[:h]] + [t[j:j + 3] for j in range(h, len(t), 3)]) + ')'
+        else:
+            rx += ''.join('[' + c + LOOK[c] + ']' if c in LOOK else re.escape(c) for c in t)
+        end = b
+    ms = list(re.finditer('(?<![' + AL + '])' + rx + '(?![' + AL + '])', body))
+    return ms[0].group() if len({m.group() for m in ms}) == 1 else None
+
+
+def flip(x):
+    """The same words with the first letter small or capital."""
+    c = x[:1]
+    return (c.upper() if c.islower() else c.lower()) + x[1:] if c.isalpha() and x[1:2].islower() else None
+
+
+def swap_words(body, x, y, alone, every=False):
+    """x -> y in the text; also where x begins a sentence with a capital letter. None when x is not there."""
+    if every and x in y and y in body:  # the new name is already here: not twice
+        out = swap_words(body.replace(y, '\0'), x, y, alone)
+        return (out or body.replace(y, '\0')).replace('\0', y)
+    hits = len(wb(x).findall(body))
+    if alone and x in ('и', 'или', 'както и', 'а', 'на', 'в', 'с', 'от', 'за') and hits > 1:
+        return None  # which of them is not certain
+
+    def put(yy):
+        def f(m):
+            z, rest = yy, body[m.end():]
+            if x.endswith('.') and not z.endswith('.') and (not rest.strip() or re.match(r'\s+[(„"]?[А-Я]', rest)):
+                z += '.'  # "100 лв." at the end of a sentence
+            elif z.endswith('.') and rest[:1] == '.':
+                z = z[:-1]
+            return z
+        return f
+    fx = flip(x)
+    if not hits and fx and x[:1].islower() and not re.search(r'(^|[.!?]\s+)' + wb(fx).pattern, body):  # "комисията" is already "Комисията"
+        return body if len(y) > 3 and wb(y).search(body) else (near(x, body) and body.replace(near(x, body), y)) or None
+    if not hits and not (fx and wb(fx).search(body)):
+        v = near(x, body) or (fx and near(fx, body))
+        if not v:
+            return body if len(y) > 3 and wb(y).search(body) else None  # already so: changed by another law before
+        if x[-1:] in ',.;' and v[-1:] != x[-1:] and y[-1:] == x[-1:]:
+            y = y[:-1]
+        if v[:1] != x[:1] and v[:1].isupper() and x[:1].islower():
+            y = flip(y) or y
+        return re.sub(r'\.\.(?!\.)', '.', body.replace(v, y))
+    out = wb(x).sub(put(y), body) if hits else body
+    if fx and x[:1].islower():
+        rx = re.compile(r'(^|[.!?]\s+)' + wb(fx).pattern)
+        body2 = out
+        fy = flip(y) if y[:1].islower() else y
+        if fy is not None and rx.search(body2):
+            out = rx.sub(lambda m: m.group(1) + fy, body2)
+            hits += 1
+    elif fx and not hits and wb(fx).search(body):
+        out, hits = wb(fx).sub(lambda _m: flip(y) or y, body), 1
+    return out if hits else None
+
+
 def word_op(t, op, fwd, sent):
     mk, body = split_marker(t)
     if sent:
         ss = sentences(body)
         n = sent if sent > 0 else len(ss)
-        if op['k'] in ('repl', 'del', 'ins', 'append', 'trunc') and 1 <= n <= len(ss):
+        if not 1 <= n <= len(ss):  # not "somewhere in the paragraph"
+            raise Fail('sent')
+        if op['k'] in ('repl', 'del', 'ins', 'append', 'prepend', 'trunc'):
             ss[n - 1] = word_op(ss[n - 1], op, fwd, None)
             if ss[n - 1] is None:
                 return None
             return mk + ' '.join(x for x in ss if x)
     k = op['k']
+    if fwd and body.strip() == '(отм.)':
+        return t
     if k == 'repl':
+        if fwd and op.get('comma'):
+            for x, _ in op['pairs']:
+                v = x if x in body else near(x, body)
+                if v and op['comma'] in ('pre', 'both'):
+                    body = re.sub(r',\s*(?=' + re.escape(v) + ')', ' ', body)
+                if v and op['comma'] in ('post', 'both'):
+                    body = re.sub('(' + re.escape(v) + r')\s*,', r'\1', body)
         pairs = op['pairs'] if fwd else [(b, a) for a, b in op['pairs']]
         if len(pairs) == 1 or len({x for x, _ in pairs}) < len(pairs):
             out = body
             for x, y in (pairs if fwd else list(reversed(pairs))):
-                rx = wb(x)
-                if not rx.search(out):
+                out = swap_words(out, x, y, len(pairs) == 1, fwd and bool(op.get('ctx', {}).get('every') or op.get('every')))
+                if out is None:
                     raise Fail('repl')
-                out = rx.sub(lambda _m: y, out)
                 if not fwd and re.match(r'^(и|или)\s', x):
                     out = re.sub(r',\s+(' + re.escape(x) + ')', r' \1', out)
             return mk + out
         # several texts in one item ("„А“ се заменя с „Б“, а „Б“ се заменя с „В“"): at once, not one after another
+        if fwd:
+            pairs = [(x if wb(x).search(body) else near(x, body) or x, y) for x, y in pairs]
         for x, _ in pairs:
             if not wb(x).search(body):
+                if fwd:  # one after another: the first letter may be a capital, or the second text comes from the first
+                    out = body
+                    for x2, y2 in op['pairs']:
+                        out = swap_words(out, x2, y2, False)
+                        if out is None:
+                            raise Fail('repl')
+                    return mk + out
                 raise Fail('repl')
         order = sorted(range(len(pairs)), key=lambda j: -len(pairs[j][0]))
         rx = re.compile('|'.join('(' + wb(pairs[j][0]).pattern + ')' for j in order))
@@ -1118,12 +1345,28 @@ def word_op(t, op, fwd, sent):
         out = body
         for x in op['xs']:
             rx = wb(x)
-            if not rx.search(out):
+            n = len(rx.findall(out))
+            if not n and flip(x) and wb(flip(x)).search(out):
+                rx, n = wb(flip(x)), 1
+            if not n and near(x, out):
+                rx, n = re.compile(re.escape(near(x, out))), 1
+            if not n or n > 1 and x in ('и', 'или', 'както и', 'а'):
                 raise Fail('del')
+            if op.get('comma') in ('pre', 'both'):
+                out = re.sub(r',\s*(?=' + rx.pattern.replace('(?<!', '(?<!') + ')', ' ', out)
+            if op.get('comma') in ('post', 'both'):
+                out = re.sub('(' + rx.pattern + r')\s*,', r'\1', out)
             out = rx.sub(' ', out)
-        return mk + tidy(out)
+        out = tidy(out)
+        if body[:1].isupper() and out[:1].islower():
+            out = out[:1].upper() + out[1:]
+        return mk + out
     if k == 'ins':
         a, z = op['a'], op['z']
+        if a not in body and flip(a) and wb(flip(a)).search(body):
+            a = flip(a)
+        if fwd and a not in body and near(a, body):
+            a = near(a, body)
         sep = {'запетая': ',', 'точка': '.', 'тире': ' -'}.get(op.get('p') or '', '')
         glue = (sep + ' ' + z) if not op.get('raw') else z
         glue = re.sub(r'^ ([,.;:])', r'\1', glue) if not z[:1] in ',.;:' else (sep + z)
@@ -1132,9 +1375,17 @@ def word_op(t, op, fwd, sent):
         else:
             new = z + ' ' + a
         if fwd:
-            if a not in body:
+            if not wb(a).search(body):
                 raise Fail('ins')
-            return mk + tidy(body.replace(a, new, 1))
+            hit = wb(a).search(body)
+            if op['where'] == 'след' and body[hit.end():hit.end() + 1] == '"' and '"' not in a and body[:hit.end()].count('"') % 2 \
+                    and z.count('"') % 2 == 0 and not op.get('raw'):  # the last word of a name in quotes
+                a, new = a + '"', new.replace(a, a + '"', 1)
+            out = wb(a).sub(lambda _m: new, body, count=0 if op.get('all') else 1)
+            if new[-1:] in ',;' and op['where'] == 'след':  # the comma may already be there
+                j = out.index(new) + len(new)
+                out = out[:j] + re.sub(r'^\s*[,;]', '', out[j:])
+            return mk + tidy(out)
         if new in body or tidy(new) in body:
             return mk + tidy(body.replace(new if new in body else tidy(new), a, 1))
         if op['where'] == 'след' and not op.get('raw'):
@@ -1142,9 +1393,19 @@ def word_op(t, op, fwd, sent):
             if m:
                 return mk + tidy(body[:m.start()] + a + body[m.end():])
         raise Fail('ins')
+    if k == 'prepend':
+        z = op['z'].strip()
+        if fwd:
+            b = body.lstrip()
+            low = b[:1].lower() + b[1:] if b[:1].isupper() and b[1:2].islower() else b
+            return mk + tidy(z + ' ' + low)
+        if not body.startswith(z):
+            raise Fail('prepend')
+        b = body[len(z):].lstrip(' ,')
+        return mk + b[:1].upper() + b[1:]
     if k == 'append':
         z = op['z']
-        sep = {'запетая': ',', 'точка': '.', 'точка и запетая': ';', '': ''}.get(op['p'], '')
+        sep = {'запетая': ',', 'точка': '.', 'точка и запетая': ';', 'тире': ' -', '': ''}.get(op['p'], '')
         b = body.rstrip()
         if fwd:
             p = b[-1] if b and b[-1] in '.;:,' else ''
@@ -1173,11 +1434,14 @@ def word_op(t, op, fwd, sent):
     if k == 'trunc':
         if not fwd:
             return None
-        a = op['a']
-        if a not in body:
+        a = op['a'] if op['a'] in body else near(op['a'], body)
+        if not a:
             raise Fail('trunc')
         p = {'точка': '.', 'запетая': ',', 'точка и запетая': ';'}.get(op['p'], '.')
-        return mk + body[:body.index(a) + len(a)] + p
+        w = wb(a).search(body)
+        if not w:
+            raise Fail('trunc')
+        return mk + body[:w.end()] + p
     raise Fail(k)
 
 
@@ -1255,6 +1519,14 @@ def block_op(u, op, fwd):
                 if k == 'rew' and len(addr) == 1 and not subtree(u, addr) and addr == ('1',) and u['blocks'] and \
                         all(a[0] == '' for a, _ in u['blocks']):
                     u['blocks'] = []
+                if text and marker(addr) and not split_marker(text)[0]:
+                    text = marker(addr) + ' ' + text
+                if k == 'rew' and re.search(r'[а-яa-z:]\s*$', text or '') and len(subtree(u, addr)) > 1 and \
+                        not any(a != addr and a[:len(addr)] == addr for _, a, _t in blks) and '\n' not in text.strip():
+                    i0 = [i for i, (a, _) in enumerate(u['blocks']) if a == addr]
+                    if i0:  # "2. … които са": the letters under it stay
+                        u['blocks'][i0[0]][1] = text
+                        continue
                 if k == 'rew':
                     set_subtree(u, addr, [[addr, text]])
                 else:
@@ -1318,7 +1590,10 @@ def block_op(u, op, fwd):
         if not any(subtree(u, a) for a in mapping):
             raise Fail('renum')
         nb = []
+        gone = {a for a in mapping.values() if a not in mapping} if fwd else set()  # a repealed one gives its number away
         for addr, text in u['blocks']:
+            if any(addr[:len(g)] == g for g in gone) and re.search(r'\(отм\.\)\s*$', text or ''):
+                continue
             for old, new in mapping.items():
                 if addr[:len(old)] == old:
                     text = renumber_text(text, old, new) if addr == old else text
@@ -1365,10 +1640,16 @@ def block_op(u, op, fwd):
     raise Fail(k)
 
 
+# part of the instruction has stayed in the quoted text: better no text than a wrong one
+LEAK = re.compile(r',\s+а\s+думите\s+"|след\s+тях\s+се\s+(?:заличава|заменя)|досегашн\w+\s+(?:т|ал)\.\s*\S+\s+става\w*\s+(?:т|ал)\.', re.I)
+
+
 def apply_op(u, op, fwd):
     """Apply one op to unit model u (already a copy). Returns the new model (may be None)."""
     k = op['k']
-    if k in ('repl', 'del', 'ins', 'append', 'trunc'):
+    if fwd and k != 'unparsed' and LEAK.search(repr([v for x, v in op.items() if x in ('units', 'xs', 'z', 'p', 'text', 'pairs')])):
+        return mark_unknown(u, op)
+    if k in ('repl', 'del', 'ins', 'append', 'prepend', 'trunc'):
         if u is None or u is ABSENT:
             return u if u is None else None
         if 'raw' in u:
@@ -1491,6 +1772,10 @@ def new_par(key, units):
 
 def order_ops(ops):
     """'нова ал. 5' + 'досегашната ал. 5 става ал. 6' in one event: renumber first, then create."""
+    ren = next((i for i, o in enumerate(ops) if o['k'] == 'renum'), None)
+    if ren is not None:  # "досегашната ал. 5 се отменя": the old number, so before "досегашната ал. 4 става ал. 5"
+        old = [o for i, o in enumerate(ops) if i > ren and o['k'] == 'rep' and o.get('old')]
+        ops = ops[:ren] + old + [o for o in ops[ren:] if not any(o is x for x in old)]
     out = list(ops)
     for op in ops:
         if op['k'] not in ('renum', 'text_al1'):
@@ -1554,6 +1839,8 @@ def apply_unit_ops(u, ops, fwd, key):
                 u = {'head': head, 'cap': (u.get('cap', '') if isinstance(u, dict) else None), 'blocks': [], 'rep': True}
             else:
                 u = None
+        elif fwd and isinstance(u, dict) and u.get('rep') and not u.get('blocks'):
+            continue  # changes after the repeal have nothing to change
         else:
             u = apply_op(copy(u), op, fwd)
     return u
@@ -1905,7 +2192,7 @@ def build_hist(a, lex, anchors_only_latest=False):
             for o in got:
                 o['_by'] = bi
             ops += got
-            rules.append(IF.act_rules(tx, pub))
+            rules.append(IF.act_rules(tx, pub, by['path']))
             if e['dv'] == '34/2006' and rules[-1]['gen'] and IF.iso(rules[-1]['gen'][0]) == '2006-10-01':
                 rules[-1]['gen'] = (datetime.date(2008, 1, 1), 'отложено от 01.10.2006 с по-късни закони')  # the act on the commercial register
         ev_rules[len(ev_ops)] = rules
