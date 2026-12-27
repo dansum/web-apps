@@ -92,7 +92,7 @@ export function surfaces() {
 }
 
 // Рекламните пана: „Образование без раници“ и „Данни за добро“
-let obrLogo = null;
+export let obrLogo = null;
 export async function loadAds() {
   if (obrLogo) return;
   try {   // без точни размери Firefox не рисува SVG върху платно
