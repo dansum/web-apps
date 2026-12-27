@@ -35,7 +35,7 @@ export function guideProfile(T) { // най-високата скорост въ
   const { n, ds } = T, k = T.klineRaw, u = new Float32Array(n);
   for (let i = 0; i < n; i++) { const c = Math.max(Math.abs(k[i]), 1e-4); let v = 94; for (let q = 0; q < 12; q++) v = lerp(v, Math.min(94, Math.sqrt(CORNER * Math.min(SURF.road.lat, G * Math.tan(leanCap(v))) / c)), 0.6); u[i] = v; }
   for (let i = 2 * n - 1; i >= 0; i--) {
-    const a = i % n, b = (a + 1) % n, v = u[b], use = Math.min(1, v * v * Math.abs(k[a]) / SURF.road.lat), dec = BRAKE * (1 - 0.35 * use) * brakeAt(v, k[a]) + dragAt(v) + G * T.slope[a];
+    const a = i % n, b = (a + 1) % n, v = u[b], kk = Math.abs(k[a]) * 1.3, use = Math.min(1, v * v * kk / SURF.road.lat), dec = BRAKE * (1 - 0.55 * use) * brakeAt(v, kk) + dragAt(v) + G * T.slope[a];
     u[a] = Math.min(u[a], Math.sqrt(v * v + 2 * Math.max(1, dec) * ds));
   }
   return u;

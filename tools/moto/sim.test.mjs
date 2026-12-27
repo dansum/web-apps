@@ -9,8 +9,8 @@ import { Bike, guideProfile, plan } from '../../docs/moto/src/physics.js';
 for (const def of TRACKS) {
   const T = buildTrack(def);
   test(`${def.id}: геометрия`, () => {
-    assert.ok(T.len > 3000 && T.len < 5000);
-    for (let i = 0; i < T.n; i++) { assert.ok(Math.abs(T.k[i]) < 1 / 20); assert.ok(Math.min(T.extL[i], T.extR[i]) >= 10); }
+    assert.ok(T.len > 3000 && T.len < 6000);
+    for (let i = 0; i < T.n; i++) { assert.ok(Math.abs(T.k[i]) < 1 / (def.real ? 12 : 20)); assert.ok(Math.min(T.extL[i], T.extR[i]) >= 10); }
   });
   for (const level of ['easy', 'mid', 'hard']) test(`${def.id}/${level}: 8 мотора, 2 обиколки`, () => {
     const R = new Race(T, { humans: 0, ai: 8, laps: 2, level });
@@ -64,7 +64,7 @@ for (const def of TRACKS) test(`${def.id}: червеното започва т�
   const T = buildTrack(def), P = guideProfile(T), out = new Float32Array(4); let zones = 0; const V = [];
   for (let i = 1; i < T.n; i++) { // завои: места, където профилът има дъно след силно спиране
     if (!(P[i] < P[i - 1] && P[i] <= P[(i + 1) % T.n])) continue; let a = i; while (P[(a - 1 + T.n) % T.n] > P[a] && i - a < 90) a--; if (P[(a + T.n) % T.n] - P[i] < 18) continue;
-    const b = new Bike(T, 0); b.assist = 1; const s0 = a * T.ds - 60, j = Math.floor((s0 + T.len) / T.ds) % T.n; b.place((s0 + T.len) % T.len, T.line[j], Math.min(80, P[(a + T.n) % T.n]) - 3); b.h += Math.atan2(...b.aim(12, 1)) - b.h;
+    const b = new Bike(T, 0); b.assist = 1; const s0 = a * T.ds - 60, j = Math.floor((s0 + T.len) / T.ds) % T.n; b.place((s0 + T.len) % T.len, T.line[j], Math.min(80, P[(a + T.n) % T.n]) - 3); b.h += Math.atan2(...b.aim(12, 1)) - b.h; b.lean = Math.atan(b.v ** 2 * T.klineRaw[j] / 9.81) * 0.9;
     let st = 0, red = null, n = 0, v0 = 0, waste = 0; const rel = () => ((i * T.ds - b.s) % T.len + T.len * 1.5) % T.len - T.len / 2;
     while (rel() > 0 && n++ < 20 / DT && b.state === 'ride') { plan(T, b.s, b.v, out, 4); if (red == null && out[0] < -0.5 && rel() <= (i - a) * T.ds) { red = rel(); v0 = b.v; } const gas = out[0] > 0.6, brk = out[0] < -0.5 ? 1 : 0; if (red != null && gas) waste += DT;
       const [dx, dz] = b.aim(6 + b.v * 0.36, 1), an = Math.atan2(dx, dz) - b.h; st = Math.max(-1, Math.min(1, Math.atan(b.v ** 2 * 2 * Math.sin(an) / Math.hypot(dx, dz) / 9.81) / 1.02)); Object.assign(b.in, { steer: st, throttle: gas ? 1 : 0, brake: brk }); b.step(DT); }

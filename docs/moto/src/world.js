@@ -42,9 +42,9 @@ function patch(mat, uniforms, vHead, vBody, fHead, fMap, extra = '') {
 
 export class World {
   constructor(renderer, T, quality) {
-    this.T = T; this.q = quality; this.id = T.def.id; this.group = new THREE.Group();
+    this.T = T; this.q = quality; this.id = T.def.theme || T.def.id; this.sea0 = this.id === 'cherno' && T.def.sea !== false; const { hills = 1, mts = 1 } = T.def; this.hills = hills; this.mts = mts; this.group = new THREE.Group();
     const scene = this.scene = new THREE.Scene(); scene.add(this.group);
-    const sky = this.sky = makeSky(renderer, this.id), M = this.M = sky.M;
+    const sky = this.sky = makeSky(renderer, this.id, T.def.mood), M = this.M = sky.M;
     scene.background = sky.bg; scene.environment = sky.env; scene.environmentIntensity = M.env;
     scene.fog = new THREE.FogExp2(col(M.fog), M.fogD);
     const L = this.light = new THREE.DirectionalLight(col(M.sunC), M.sunI);
@@ -55,8 +55,9 @@ export class World {
     // Проби от оста за бързо търсене на височина и разстояние
     this.pts = []; for (let i = 0; i < T.n; i += 5) this.pts.push([T.x[i], T.z[i], T.y[i], Math.max(T.extL[i], T.extR[i]), i]);
     this.cx = this.pts.reduce((a, p) => a + p[0], 0) / this.pts.length; this.cz = this.pts.reduce((a, p) => a + p[1], 0) / this.pts.length;
+    this.R = Math.max(960, this.pts.reduce((a, p) => Math.max(a, Math.abs(p[0] - this.cx), Math.abs(p[1] - this.cz)), 0) + 300); // голямата писта иска по-голям терен
     const tm = this.times = {}, run = (n, f = this[n]) => { const t = performance.now(); f.call(this); tm[n] = Math.round(performance.now() - t); };
-    run('ribbon'); run('terrain'); if (this.id === 'cherno') run('sea');
+    run('ribbon'); run('terrain'); if (this.sea0) run('sea');
     run('barriers'); run('structures'); run('trees'); if (quality.grass) run('tufts');
     scene.traverse(o => { if (o !== scene && o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
   }
@@ -70,11 +71,12 @@ export class World {
   ground(x, z, N = this.near(x, z)) {
     const d = N.d, id = this.id;
     let h = N.y - 0.3;
-    const R = Math.hypot(x - this.cx, z - this.cz), hills = fbm(x * 0.0042 + 5, z * 0.0042 + 9, 4) - 0.42, small = fbm(x * 0.03, z * 0.03, 3) - 0.5;
-    if (id === 'rila') h += smooth(34, 190, d) * (hills * 62 + 8) + smooth(30, 70, d) * small * 5 + Math.pow(smooth(620, 2500, R), 1.25) * (150 + 700 * Math.pow(1 - Math.abs(fbm(x * 0.0011 + 3, z * 0.0011 + 7, 5) * 2 - 1), 1.8));
+    const R = Math.hypot(x - this.cx, z - this.cz) - (this.R - 960) * 1.4, hk = this.hills, mk = this.mts, hills = fbm(x * 0.0042 + 5, z * 0.0042 + 9, 4) - 0.42, small = fbm(x * 0.03, z * 0.03, 3) - 0.5;
+    if (id === 'rila') h += smooth(34, 190, d) * (hills * 62 + 8) * hk + smooth(30, 70, d) * small * 5 + mk * smooth(60, 260, d) * Math.pow(smooth(620, 2500, R), 1.25) * (150 + 700 * Math.pow(1 - Math.abs(fbm(x * 0.0011 + 3, z * 0.0011 + 7, 5) * 2 - 1), 1.8));
     else if (id === 'cherno') {
-      h += smooth(34, 170, d) * (hills * 34 + 3) + smooth(30, 70, d) * small * 3;
-      h += smooth(700, 2300, R) * smooth(-300, 500, z) * (60 + 330 * (1 - Math.abs(fbm(x * 0.0013 + 1, z * 0.0013 + 2, 5) * 2 - 1)));
+      h += smooth(34, 170, d) * (hills * 34 + 3) * hk + smooth(30, 70, d) * small * 3;
+      h += mk * smooth(60, 260, d) * smooth(700, 2300, R) * (this.sea0 ? smooth(-300, 500, z) : 1) * (60 + 330 * (1 - Math.abs(fbm(x * 0.0013 + 1, z * 0.0013 + 2, 5) * 2 - 1)));
+      if (!this.sea0) return h;
       const shore = -372 + (fbm(x * 0.006, 4, 3) - 0.5) * 46; h = lerp(h, -9, smooth(shore, shore - 78, z));
     } else {
       const dune = 1 - Math.abs(fbm(x * 0.0035 + z * 0.001, z * 0.006, 3) * 2 - 1);
@@ -161,13 +163,13 @@ export class World {
        ${id === 'cherno' ? 'c=mix(c,vec3(.33,.27,.13)*(.6+.7*nz2.r),smoothstep(.5,.75,nz.b*.5+nz.g*.5)*.6);' : ''}
        vec3 r1=mix(texture2D(tR,vW.xz*.06).rgb, texture2D(tR,vec2(vW.x+vW.z,vW.y)*.018).rgb,.6)*(.6+.6*nz.g); float rk=smoothstep(${desert ? '.80,.66' : '.86,.70'},up+(nz2.g-.5)*.14);
        c=mix(c,r1*${desert ? 'vec3(.9,.62,.42)' : 'vec3(.85)'},rk); b=mix(b,(texture2D(tRN,vW.xz*.06).xy-.5)*1.4,rk);
-       ${id === 'cherno' ? 'float sd=smoothstep(4.2,2.4,vW.y+(nz2.r-.5)*2.); c=mix(c,texture2D(tS,vW.xz*.12).rgb*.92,sd*(1.-rk*.5)); c*=mix(1.,.55,smoothstep(.9,.1,vW.y));' : ''}
+       ${this.sea0 ? 'float sd=smoothstep(4.2,2.4,vW.y+(nz2.r-.5)*2.); c=mix(c,texture2D(tS,vW.xz*.12).rgb*.92,sd*(1.-rk*.5)); c*=mix(1.,.55,smoothstep(.9,.1,vW.y));' : ''}
        ${id === 'rila' ? 'float sn=smoothstep(300.,430.,vW.y+(nz.r-.5)*200.)*smoothstep(.45,.68,up); c=mix(c,vec3(.86,.89,.94),sn);' : ''}
        ${desert ? 'c*=mix(1.,.10,smoothstep(28.,150.,vD2));' : ''}
        diffuseColor.rgb=c; sRough=.95; sBump=b;`);
   }
   terrain() {
-    const mat = this.terrainMat(), step = 6.5, R = 960, G = Math.ceil(R * 2 / step);
+    const mat = this.terrainMat(), R = this.R, step = 6.5 * R / 960, G = Math.ceil(R * 2 / step);
     const mk = (P, D, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aD', new THREE.BufferAttribute(D, 1)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; this.group.add(m); };
     // близка решетка; под лентата на пистата теренът потъва, за да не я пробива
     const Q = G + 1, Hh = new Float32Array(Q * Q), Dd = new Float32Array(Q * Q);
@@ -195,7 +197,7 @@ export class World {
     // далечен пръстен с планините
     const A = 420, K = 84, P = new Float32Array((A + 1) * K * 3), D = new Float32Array((A + 1) * K).fill(400), idx = [];
     for (let k = 0; k < K; k++) for (let a = 0; a <= A; a++) {
-      const t = a / A * TAU, sx = Math.cos(t), sz = Math.sin(t), sq = (R - 14) / Math.max(Math.abs(sx), Math.abs(sz)), rr = k === 0 ? sq : lerp(sq, 3600, Math.pow(k / (K - 1), 1.25)), v = k * (A + 1) + a;
+      const t = a / A * TAU, sx = Math.cos(t), sz = Math.sin(t), sq = (R - 14) / Math.max(Math.abs(sx), Math.abs(sz)), rr = k === 0 ? sq : lerp(sq, 2640 + R, Math.pow(k / (K - 1), 1.25)), v = k * (A + 1) + a;
       const x = this.cx + sx * rr, z = this.cz + sz * rr; P[v * 3] = x; P[v * 3 + 2] = z; P[v * 3 + 1] = this.ground(x, z) - (k === 0 ? 5 : 0.5);
       if (k && a) idx.push(v - A - 2, v - A - 1, v, v - A - 2, v, v - 1);
     }
@@ -268,6 +270,7 @@ export class World {
     const crowd = [], hue = ['#d3202a', '#f2f2f2', '#1b4fa0', '#f3c21b', '#20222a', '#2e8b57', '#ea6a1c', '#9fb7d6'];
     const stand = (s, side, len, rows, roof) => {
       const i = Math.floor(mod(s, T.len) / T.ds) % T.n, e = (side > 0 ? T.extL : T.extR)[i] + 5, M = this.frame(s, side * e), c = V(side * (rows * 0.5), 0, 0).applyMatrix4(M);
+      if (roof === 2 && T.def.real && this.near(c.x, c.z).d < Math.abs(e) + 1) return;
       if (roof !== 2 && !this.clear(V(side * 9, 0, 0).applyMatrix4(M).x, V(side * 9, 0, 0).applyMatrix4(M).z, 8)) return;
       for (let z = -len / 2; z <= len / 2; z += 14) { const p = V(side * 7, 0, z).applyMatrix4(M); (this.solid ||= []).push([p.x, p.z, 15]); }
       for (let q = 0; q < rows; q++) {
@@ -329,17 +332,17 @@ export class World {
   }
 
   trees() {
-    const { id, r } = this, kinds = { cherno: ['palm', 'pine2', 'oak'], rila: ['fir', 'fir', 'oak'], desert: ['palm'] }[id], models = {};
+    const { id, r, T } = this, kinds = { cherno: ['palm', 'pine2', 'oak'], rila: ['fir', 'fir', 'oak'], desert: ['palm'] }[id], models = {};
     for (const k of new Set(kinds)) models[k] = treeModel(k);
     const cells = new Map(), want = Math.round({ cherno: 1100, rila: 3600, desert: 130 }[id] * this.q.trees);
     let placed = 0;
     for (let tries = 0; tries < want * 14 && placed < want; tries++) {
       let x, z;
       if (tries % 3) { const p = this.pts[r() * this.pts.length | 0], a = r() * TAU, d = p[3] + 8 + r() * r() * 190; x = p[0] + Math.cos(a) * d; z = p[1] + Math.sin(a) * d; }
-      else { x = this.cx + (r() - 0.5) * 1880; z = this.cz + (r() - 0.5) * 1880; }
+      else { x = this.cx + (r() - 0.5) * (this.R * 2 - 40); z = this.cz + (r() - 0.5) * (this.R * 2 - 40); }
       if (fbm(x * 0.012 + 40, z * 0.012, 2) < (id === 'rila' ? 0.36 : 0.5)) continue;
-      const y = this.ground(x, z); if (y < 1.6 && id === 'cherno' || !this.clear(x, z, 7)) continue;
-      const palmy = id === 'cherno' && y < 9 && z < -250, kind = id === 'cherno' ? (palmy ? 'palm' : r() < 0.5 ? 'pine2' : 'oak') : id === 'rila' ? (r() < 0.86 ? 'fir' : 'oak') : 'palm';
+      const y = this.ground(x, z); if (y < 1.6 && this.sea0 || !this.clear(x, z, 7)) continue;
+      const palmy = T.def.palms ? r() < T.def.palms : this.sea0 && y < 9 && z < -250, kind = id === 'cherno' ? (palmy ? 'palm' : r() < 0.5 ? 'pine2' : 'oak') : id === 'rila' ? (r() < 0.86 ? 'fir' : 'oak') : 'palm';
       const key = kind + Math.round(x / 130) + ',' + Math.round(z / 130); (cells.get(key) || cells.set(key, { kind, l: [] }).get(key)).l.push([x, y - 0.15, z, r() * TAU, 0.72 + r() * 0.62]); placed++;
     }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0), c = new THREE.Color();
