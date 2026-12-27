@@ -3450,6 +3450,10 @@ window.KOREN = window.KOREN || {};
               if (dg != null && decs > dg && isFinite(num)) expS = num.toFixed(dg);
               expS = expS.trim().replace(".", ",").replace(/^-/, "−");
             }
+            // Големите числа – с разстояние като в условието: „15 804“. Четирицифрените не (може да са години), двоичните също.
+            if (ex.type === "number" && !/двоич/i.test(String(ex.prompt || ""))) {
+              expS = expS.replace(/^([−-]?)(\d{5,})(?=$|[ ,])/, function (m, sg, d) { return sg + d.replace(/\B(?=(\d{3})+$)/g, "\u00a0"); });
+            }
             // Ключът на изпит може да има степени (<sup>2</sup>): показваме ги, а не етикетите.
             // Ключът може да има степени (<sup>2</sup>) или знаци като &lt;: показваме ги, а не кодовете.
             exp.appendChild(b); exp.appendChild(/[<&]/.test(expS) ? inline(expS) : document.createTextNode(expS));

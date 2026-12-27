@@ -27,6 +27,7 @@
   }
   function pic(ex, alt, svg) { ex.fig = { alt: alt, svg: svg }; return ex; }
   function gen(id, name, fn) { K.registerTaskGenerator(id, name, fn); }
+  function noCarry(fn) { return function (rng) { return (K.noCarry ? K.noCarry(fn) : fn)(rng); }; }  // определена е в math.js
 
   /* ---------- рисуване ---------- */
   var SVG = function (w, h) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + " " + h + '">'; };
@@ -373,7 +374,7 @@
       "Горе, на редове по 7, има " + n + " " + th.many + ". Долу има празни кутии: " + k + ".", SVG(330, y + 56) + things(th, n, 165 - 3 * 42, 24, 7, 42) + rep(k, function (i) { var x = 5 + i * bx + bx / 2 - 26; return P("M" + R(x) + " " + (y + 8) + " l5 40 h42 l5 -40 Z", "ln f-acc-soft"); }) + "</svg>");
   });
 
-  gen("math.geometry.perimeter", "mathFigPerimeter", function (rng) {
+  gen("math.geometry.perimeter", "mathFigPerimeter", noCarry(function (rng) {
     var m = ri(rng, 0, 3), a, b, c, p, C, alt, sum, P0, s = SVG(320, 200);
     if (m === 0) { a = ri(rng, 3, 12); p = fit([[0, 0], [1, 0], [1, -1], [0, -1]], 0, 120, 120, 160, 98); P0 = 4 * a; sum = a + " + " + a + " + " + a + " + " + a; alt = "Квадрат. До едната страна пише " + a + " см."; }
     else if (m < 3) { a = ri(rng, 5, 14); b = ri(rng, 3, a - 1); p = fit([[0, 0], [a, 0], [a, -b], [0, -b]], 0, 210, 130, 160, 92); P0 = 2 * (a + b); sum = a + " + " + b + " + " + a + " + " + b; alt = "Правоъгълник. Долната страна е " + a + " см, а дясната е " + b + " см."; }
@@ -382,7 +383,7 @@
     if (m) s += sideLabel(p[1], p[2], C, 16, (m < 3 ? b : a) + " см");
     if (m === 3) s += sideLabel(p[2], p[0], C, 16, b + " см");
     return pic(num("Колко сантиметра е обиколката?", P0, ["Обиколката е сборът на всички страни.", m === 0 ? "Четирите страни на квадрата са равни." : m < 3 ? "Срещуположните страни на правоъгълника са равни." : "Триъгълникът има три страни. Събери ги."], "P = " + sum + " = " + P0 + " см.", "см"), alt, s + "</svg>");
-  });
+  }));
 
   gen("math.g2.dm-m", "mathFigDm", function (rng) {
     var n = ri(rng, 11, 39), px = 7.2, d = Math.floor(n / 10), c = n % 10, x = 27, s = SVG(340, 92);
@@ -405,12 +406,12 @@
       "Пръчки от по 10 – " + t1 + ", от тях зачеркнати – " + t2 + ". Кубчета – " + u1 + ", от тях зачеркнати – " + u2 + ".", SVG(210, 130) + rods(105 - w1 / 2, 10, t1, u1, t2, u2) + "</svg>");
   });
 
-  gen("math.g2.unknown-addend", "mathFigUnknownAddend", function (rng) {
+  gen("math.g2.unknown-addend", "mathFigUnknownAddend", noCarry(function (rng) {
     var a = ri(rng, 12, 60), x = ri(rng, 11, 95 - a), S = a + x, w = 300, first = rng() < 0.5, wa = w * a / S, p = first ? [x, a] : [a, x], wp = [w * p[0] / S, w * p[1] / S];
     return pic(num("Колко е x?", x, ["Двете части заедно са " + S + ".", "От цялото извади известната част."], "x = " + S + " − " + a + " = " + x + ". Проверка: " + x + " + " + a + " = " + S + "."),
       "Лента, разделена на две части. Цялата лента е " + S + ". Едната част е " + a + ", а другата е x.",
       SVG(330, 100) + brace(15, 315, 36, S, true) + bar(15, 42, wp[0], 38, first ? "x" : a, first ? "f-acc-soft" : "") + bar(15 + wp[0], 42, wp[1], 38, first ? a : "x", first ? "" : "f-acc-soft") + "</svg>");
-  });
+  }));
 
   // две ленти: горната a, долната b; delta – надписът на разликата
   function twoBars(n1, n2, a, b, l1, l2, dl) {
@@ -419,12 +420,12 @@
       rect(x + d, up ? 24 : 74, e - d, 36, "ln-thin ln-dash") + T(x + (d + e) / 2, up ? 47 : 97, dl, "t-m t-b t-acc") + "</svg>";
   }
 
-  gen("math.g2.two-step-problems", "mathFigTwoStep", function (rng) {
+  gen("math.g2.two-step-problems", "mathFigTwoStep", noCarry(function (rng) {
     var more = rng() < 0.5, d = ri(rng, 7, 16), a = more ? ri(rng, 12, 35) : ri(rng, d + 10, 45), b = more ? a + d : a - d;
     return pic(num("Колко топчета имат двамата заедно?", a + b, ["Първо намери колко топчета има Боби.", "После събери топчетата на Ани и на Боби."], "Боби има " + a + (more ? " + " : " − ") + d + " = " + b + ". Заедно: " + a + " + " + b + " = " + (a + b) + "."),
       "Две ленти. Лентата на Ани е " + a + " топчета. Лентата на Боби е " + (more ? "по-дълга с " : "по-къса с ") + d + " топчета.",
       more ? twoBarsMore(a, d) : twoBars("Ани", "Боби", a, b, a, "?", "−" + d));
-  });
+  }));
   function twoBarsMore(a, d) {
     var k = 250 / (a + d), x = 72;
     return SVG(340, 130) + T(x - 8, 47, "Ани", "t-e t-b") + T(x - 8, 97, "Боби", "t-e t-b") + bar(x, 24, a * k, 36, a) + bar(x, 74, a * k, 36, "", "f-acc-soft") + bar(x + a * k, 74, d * k, 36, "+" + d, "f-white") + L(x + a * k, 60, x + a * k, 74, "ln-thin ln-dash") + "</svg>";
