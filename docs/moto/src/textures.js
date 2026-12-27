@@ -136,6 +136,10 @@ export function facadeTexture(kind) {
       g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(X, Y + 250, S, 5);
     } else if (kind === 2) { // панел с редове прозорци
       glass(X + 26, Y + 74, 204, 108); g.fillStyle = '#f2f0ea'; for (const q of [26, 92, 160, 224]) g.fillRect(X + q, Y + 74, 7, 108); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(X, Y, S, 4); g.fillRect(X, Y, 4, S); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(X + 24, Y + 182, 210, 6);
+    } else if (kind === 4) { // общината: отвесни ребра и тесни прозорци
+      g.fillStyle = '#d8d1c2'; g.fillRect(X, Y, S, S); glass(X + 74, Y + 24, 124, 178); g.fillStyle = '#8f8a80'; g.fillRect(X + 74, Y + 202, 124, 54); g.fillStyle = '#f7f2e6'; g.fillRect(X, Y, 62, S); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(X + 62, Y, 12, S);
+    } else if (kind === 5) { // хотелът: еднакви балкони на всяка стая
+      g.fillStyle = '#3d3a37'; g.fillRect(X, Y, S, S); glass(X + 40, Y + 30, 176, 140); g.fillStyle = '#f6efe0'; g.fillRect(X, Y, 20, S); g.fillRect(X, Y, S, 16); g.fillStyle = '#e4d9c4'; g.fillRect(X + 20, Y + 158, S - 20, 82); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(X + 20, Y + 16, S - 20, 16); g.fillStyle = '#fffaf0'; g.fillRect(X + 20, Y + 150, S - 20, 10);
     } else {                 // стъклена сграда
       glass(X, Y, S, S); g.fillStyle = 'rgba(200,215,228,.16)'; g.fillRect(X, Y, S, S); g.fillStyle = '#b9c0c6'; for (const q of [0, 84, 170]) g.fillRect(X + q, Y, 6, S); g.fillRect(X, Y + 196, S, 60);
     }
