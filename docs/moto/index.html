@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Мото дуел</title>
+<meta name="description" content="3D състезание с мотори в браузъра: един или двама на един екран, клавиатура, джойпади или телефон. Три писти.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-label="Игрална сцена"></canvas>
+<div id="huds"></div>
+<div id="split" hidden></div>
+
+<main id="menu">
+  <header><h1>Мото дуел</h1><p id="pads" role="status">Един или двама на един екран</p></header>
+  <div id="rows"></div>
+  <button id="go" type="button">Старт</button>
+  <section id="keys">
+    <table><thead><tr><th></th><th>Играч 1</th><th>Играч 2</th><th>Джойпад</th></tr></thead><tbody id="keyrows"></tbody></table>
+  </section>
+  <p id="credits">3D модели: <a href="https://sketchfab.com/3d-models/c9a0a8711ed044098816f93fe64762ab" target="_blank" rel="noopener">мотор</a> от F1re_L1ne и <a href="https://sketchfab.com/3d-models/c64ba6f76a804c7f99563bfcef225f06" target="_blank" rel="noopener">пилот</a> от Peter_D, <a href="https://creativecommons.org/licenses/by/4.0/deed.bg" target="_blank" rel="noopener">CC BY 4.0</a>, с промени.</p>
+  <footer id="site"><a href="https://obr.education" target="_blank" rel="noopener"><img src="media/obr-logo.svg" alt="Образование без раници"></a><a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a><a href="../">Още игри</a><div data-ai-note></div></footer>
+</main>
+
+<section id="pause" class="sheet" hidden><h2>Пауза</h2><div class="btns"><button data-do="resume" type="button">Продължи</button><button data-do="restart" type="button">Започни отначало</button><button data-do="menu" type="button">Към менюто</button></div></section>
+<section id="result" class="sheet" hidden><h2 id="rtitle"></h2><div class="scroll"><table id="rtable"></table></div><p id="rnote"></p><div class="btns"><button data-do="restart" type="button">Още веднъж</button><button data-do="menu" type="button">Към менюто</button></div></section>
+<div id="load" role="status"><b>Мото дуел</b><span>Зареждам…</span></div>
+<script>addEventListener('error', e => { const l = document.getElementById('load'); if (!window.gameReady) { l.hidden = false; l.lastElementChild.textContent = location.protocol === 'file:' ? 'Играта трябва да се отвори през локален сървър. Виж README.md.' : 'Играта не тръгна: ' + (e.message || 'неуспешно зареждане на файл'); } }, true);</script>
+<script type="module" src="src/main.js"></script>
+<script src="../ai-note.js" defer></script>
+<script src="../consent.js" defer></script>
+</body>
+</html>
