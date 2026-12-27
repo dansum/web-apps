@@ -2622,7 +2622,7 @@ window.KOREN = window.KOREN || {};
     // М-28: иначе казваме подсказката на самата задача, защото „близо“ не показва какво да се провери.
     if (r && r.kind === "close") {
       var near1 = ex.hints && ex.hints[Math.max(+o.hintsShown || 0, n - 1)];
-      if (near1 && !leaks(plain(near1), ex)) r = { kind: "close", q: "Много близо си! " + plain(near1), own: true };
+      if (near1 && !leaks(plain(near1), ex)) r = { kind: "close", q: "Много близо си! " + plain(near1), own: true, raw: "Много близо си! " + near1 };
       else if (skObj && +skObj.grade <= 2) r = { kind: "close", q: SIMPLE_CLOSE };
     }
     if (invalid && r) return { message: leaks(r.q, ex) ? "Тук отговорът е число. Напиши го с цифри. Това не се брои за опит." : r.q,
@@ -2635,7 +2635,7 @@ window.KOREN = window.KOREN || {};
     // Г-15: общият съвет по вид задача често не пасва. Тогава казваме следващата подсказка на самата задача.
     if (!invalid && (!r || !DIAGNOSTIC[r.kind])) {
       var own = ex.hints && ex.hints[Math.max(+o.hintsShown || 0, n - 1)];
-      if (own && !leaks(plain(own), ex)) r = { kind: "own-hint", q: plain(own) };
+      if (own && !leaks(plain(own), ex)) r = { kind: "own-hint", q: plain(own), raw: own };
     }
     if (!r) r = { kind: "generic", q: SAFE_GENERIC[0] };
     if (leaks(r.q, ex)) {
@@ -2653,7 +2653,9 @@ window.KOREN = window.KOREN || {};
     // последна проверка на цялото съобщение: махаме всяко изречение, което съдържа отговора
     parts = parts.filter(function (x) { return !leaks(x, ex); });
     if (!parts.length) parts = [SAFE_GENERIC.filter(function (g) { return !leaks(g, ex); })[0] || "Прочети условието отново, бавно."];
-    return { message: parts.join(" "), kind: r.kind, suggestHint: n >= 2 && !!hasHints, guessing: !!slow, subject: subj };
+    // html: същото съобщение, но подсказката пази степените и индексите си (3<sup>x</sup>); интерфейсът го чисти с inline()
+    var html = r.raw && /<su[pb]>/i.test(r.raw) ? parts.map(function (x) { return x === r.q ? r.raw : escapeHtml(x); }).join(" ") : "";
+    return { message: parts.join(" "), html: html, kind: r.kind, suggestHint: n >= 2 && !!hasHints, guessing: !!slow, subject: subj };
   };
 
   /* Календарни дни до деня t: вечер „след 3 дни“ пак е 3, а не 2 (М-09). */

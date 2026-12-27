@@ -107,9 +107,9 @@ function res(icon, label, val, tip, tone) { return '<li class="' + (tone || '') 
 U.pollShare = function (S) { var t = G.Media && G.Media.trend && S.phase === 'campaign' ? G.Media.trend(S) : null, p = S.polls && S.polls[0]; return t ? G.pct(t.me.v) : p ? G.pct(p.s.me) : 'няма'; };
 U.pollAge = function (S) { var p = S.polls && S.polls[0]; return p && p.w && S.phase === 'campaign' && p.w < S.week ? 'Проуч. от ' + p.w + '. седм.' : 'Проучване'; };
 function top(S) {
-  var me = S.parties.me, camp = S.phase === 'campaign', left = S.weeks - S.week + 1;
+  var me = S.parties.me, yr = '<b class="yr">' + G.Economy.year(S, 0) + ' г.</b>', camp = S.phase === 'campaign', left = S.weeks - S.week + 1;
   return '<header class="top"><button class="brand" id="brandBtn" aria-label="Меню на играта"><b>240</b></button>' +
-    (S.phase === 'start' ? '<span class="grow"></span>' : '<div class="when"><strong>' + (camp ? 'Седмица ' + S.week + ' от ' + S.weeks : ({ election: 'Избори', coalition: 'Преговори', government: 'Управление', over: 'Край' })[S.phase] || '') + '</strong><span>' + (camp ? (G.Engine.isOfficial(S) ? 'официална кампания' : 'до вота: ' + G.pl(left, 'седмица', 'седмици')) : G.esc(me.name)) + '</span></div>' +
+    (S.phase === 'start' ? '<span class="grow"></span>' : '<div class="when"><strong>' + (camp ? 'Седмица ' + S.week + ' от ' + S.weeks : ({ election: 'Избори', coalition: 'Преговори', government: 'Управление', over: 'Край' })[S.phase] || '') + '</strong><span>' + (camp ? (G.Engine.isOfficial(S) ? yr + ', официална кампания' : yr + ', до вота: ' + G.pl(left, 'седмица', 'седмици')) : S.phase === 'government' && S.m.government && S.m.government.q ? yr + ', тримесечие ' + ((Math.min(S.m.government.q, G.Government.MAX) - 1) % 4 + 1) : yr) + '</span></div>' +
     '<ul class="res">' + (camp ? res('clock', 'Време', S.ap + '/' + S.apMax, 'Време за действия тази седмица. Възстановява се с нова седмица.', S.ap ? '' : 'low') : '') +
     res('wallet', 'Каса', G.eur(S.money), 'Пари в касата. Изразходвани: ' + G.eur(S.spent) + ' от законовия таван ' + G.eur(G.RULES.SPEND_CAP) + '.', S.money < 10000 ? 'low' : '') +
     (camp ? res('battery-medium', 'Енергия', Math.round(S.energy), 'Сили на лидера. При енергия под 35 действията са по-слаби, а рискът от гаф расте.', S.energy < 35 ? 'low' : '') : '') +
@@ -140,7 +140,7 @@ U.gloss = function (root) {
 /* Фокусът се връща на същия бутон и след прерисуване: по id или по data-данните му */
 function mark() { var a = document.activeElement, d; if (!a || a === document.body || !app.contains(a)) return null; if (a.id) return { id: a.id }; d = JSON.stringify(a.dataset); return { tag: a.tagName, d: d === '{}' ? null : d }; }
 function refocus(f) { if (!f || U.sceneOpen || hi.mods.length) return; var n = f.id ? document.getElementById(f.id) : f.d ? [].filter.call(app.querySelectorAll(f.tag), function (x) { return JSON.stringify(x.dataset) === f.d; })[0] : null; if (n && !n.disabled) n.focus({ preventScroll: true }); if (!app.contains(document.activeElement)) { var m = U.$('#main'); if (m) m.focus({ preventScroll: true }); } }
-U.refresh = function () { var y = window.scrollY, f = mark(); draw(); window.scrollTo(0, y); refocus(f); hsync(); if (G.save) G.save(U.S); };
+U.refresh = function () { if (U.auto) U.auto.run(U.S); var y = window.scrollY, f = mark(); draw(); window.scrollTo(0, y); refocus(f); hsync(); if (G.save) G.save(U.S); };
 
 /* Сцени на цял екран: G.scenes[type] = { title:fn(S,item)->текст, icon, cls, render:fn(root,S,item,done), auto:fn(S,item,skill) } */
 U.openScene = function () { document.querySelectorAll('.toast .outc').forEach(function (n) { n.closest('.toast').remove(); });
@@ -163,7 +163,7 @@ var endAt = 0;
 U.endWeek = function () { var S = U.S; if (Date.now() - endAt < 350) return; endAt = Date.now(); if (S.queue.length) return U.openScene();
   function go() { var r = G.Engine.endWeek(S); if (r !== true) return U.toast(r, 'down'); if (G.sound) G.sound('week'); if (S.phase === 'campaign') { U.cur = 'hq'; U.arg = null; } U.refresh(); window.scrollTo(0, 0); if (S.queue.length) U.openScene(); }
   if (S.ap >= 2) U.confirm('Остава ти време', 'Остават ти ' + S.ap + ' от ' + S.apMax + ' единици време за тази седмица. Неизползваното време не се пренася.', 'Приключи седмицата', go); else go(); };
-U.start = function (S) { if (hi.mods.length) { hfree(hi.mods.length); hi.mods = []; } U.S = S; U.cur = null; U.sceneOpen = false; app.inert = false; if (S.phase !== 'start' && G.Meta && G.Meta.claim) G.Meta.claim(); document.querySelectorAll('.scene,.modal').forEach(function (n) { n.remove(); }); document.body.classList.remove('noscroll'); U.refresh(); window.scrollTo(0, 0); if (S.queue && S.queue.length) U.openScene(); };
+U.start = function (S) { if (G.Editor) G.Editor.use(G.Editor.of(S)); if (hi.mods.length) { hfree(hi.mods.length); hi.mods = []; } U.S = S; U.cur = null; U.sceneOpen = false; app.inert = false; if (S.phase !== 'start' && G.Meta && G.Meta.claim) G.Meta.claim(); document.querySelectorAll('.scene,.modal').forEach(function (n) { n.remove(); }); document.body.classList.remove('noscroll'); U.refresh(); window.scrollTo(0, 0); if (S.queue && S.queue.length) U.openScene(); };
 U.setTheme = function (t) { U.theme = t; document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('izbori240.theme', t); } catch (e) {} };
 U.boot = function () {
   app = document.getElementById('app'); var t = null; try { t = localStorage.getItem('izbori240.theme'); } catch (e) {}

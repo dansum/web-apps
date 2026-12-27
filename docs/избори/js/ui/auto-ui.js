@@ -1,0 +1,34 @@
+/* Картата „Повтарящи се действия“ в „Щаб“ и „Управление“ и превключвателят при всяко действие */
+(function () {
+'use strict';
+if (!G.UI) return;
+var U = G.UI, A = G.Auto, X = U.auto = {}, open = false, esc = G.esc;
+function per(S) { return A.mode(S) === 'gov' ? ['всяко тримесечие', 'това тримесечие', 'следващото тримесечие', 'на тримесечие'] : ['всяка седмица', 'тази седмица', 'следващата седмица', 'на седмица']; }
+function cost(S, m, a, it) { if (m === 'week') { var t = A.target(S, a.id); if (t === null && it.pick) t = it.pick(S); if ((t === null || t === undefined) && a.target === 'region') return 'Цената зависи от района.'; return U.field.costHTML(S, a, t === null ? undefined : t); } return 'Време: ' + a.ap + (a.infl ? ', влияние: ' + a.infl : '') + (a.money ? ', ' + G.eur(a.money) : ''); }
+function sw(id, on, label) { return '<button type="button" class="sw" role="switch" aria-checked="' + on + '" data-auto="' + id + '" data-k="au-' + id + '" aria-label="' + esc(label) + '"><i></i></button>'; }
+X.card = function (S) {
+  var m = A.mode(S); if (!m) return ''; var d = A.data(S), L = A.list(S), n = L.filter(function (it) { return A.on(S, it.id); }).length, p = per(S), tm = A.time(S), wait = A.waits(S), k0 = 0, all = m === 'week' ? S.apMax : S.m.government.apMax;
+  return '<details class="card autoc"' + (open || wait ? ' open' : '') + '><summary><h2>' + U.icon('repeat') + ' Повтарящи се действия</h2><span class="small muted">' + (wait ? 'Чакат да ги потвърдиш.' : n ? G.pl(n, 'включено', 'включени') + ', ' + (tm > all ? 'искат ' + tm + ' единици време, а имаш ' + all : 'време: ' + tm + ' от ' + all + ' ' + p[3]) : 'Щабът ги прави вместо теб ' + p[0] + '.') + '</span></summary>' +
+    (wait ? '<div class="auw"><p><b>' + (m === 'week' ? 'Да повтаряме ли същото като в миналата кампания?' : 'Да повтаряме ли същото като в миналия кабинет?') + '</b> Изключи каквото не искаш. Ако не потвърдиш, щабът започва от ' + p[2] + '.</p>' + U.btn('Започни още сега', 'id="auGo"', { icon: 'check', cls: 'primary' }) + '</div>' : '') + '<p class="small muted">Включи това, което искаш да се прави ' + p[0] + '. Щабът го прави в началото ' + (m === 'week' ? 'на седмицата' : 'на тримесечието') + ', а цената е същата, както ако го направиш сам. Промените важат от ' + p[2] + '.</p>' + (tm > all ? '<p class="small warn">' + U.icon('triangle-alert') + ' Времето не стига за всички. Първи се изпълняват тези най-горе. Смени реда със стрелките.</p>' : '') +
+    '<ul class="aul">' + L.map(function (it) { var a = A.act(m, it), on = A.on(S, it.id), r = on ? A.row(S, it.id) : null, t = A.target(S, it.id), up = on && k0++ > 0, op = on ? A.options(S, it) : [];
+      return '<li>' + U.icon(a.icon) + '<div><b>' + a.name + '</b><span class="small muted auc">' + cost(S, m, a, it) + '</span>' + (it.note ? '<span class="small muted">' + it.note + '</span>' : '') +
+        (op.length ? '<select data-aut="' + it.id + '" data-k="aut-' + it.id + '" aria-label="Цел за „' + esc(a.name) + '“"><option value="">' + it.auto + '</option>' + op.map(function (o) { return '<option value="' + o.id + '"' + (String(o.id) === String(t) ? ' selected' : '') + '>' + esc(o.n) + '</option>'; }).join('') + '</select>' : '') +
+        (r ? '<span class="small aus ' + (r.s === 'ok' ? 'up' : r.s === 'no' ? 'down' : 'muted') + '">' + (r.s === 'ok' ? 'Направено ' + p[1] + (r.x ? ': ' + esc(r.x) : '') + '.' + (r.paid ? ' Платено: ' + G.eur(r.paid) + '.' : '') + (r.was ? ' ' + r.was : '') : (r.s === 'no' ? 'Пропуснато ' + p[1] + '. ' : '') + esc(r.x)) + '</span>' : '') + '</div><div class="aur">' + sw(it.id, on, a.name + ' ' + p[0]) + (up ? '<button type="button" class="btn aup" data-aup="' + it.id + '" data-k="aup-' + it.id + '" aria-label="Премести по-нагоре: ' + esc(a.name) + '">' + U.icon('arrow-up') + '</button>' : '') + '</div></li>'; }).join('') + '</ul>' +
+    '<label class="auk"><span>Щабът пази в касата поне</span><select id="auKeep" data-k="auKeep">' + A.KEEP.map(function (k) { return '<option value="' + k + '"' + (k === d.keep ? ' selected' : '') + '>' + G.eur(k) + '</option>'; }).join('') + '</select></label><label class="auk"><span>Време, което остава за теб</span><select id="auFree" data-k="auFree">' + [0, 1, 2, 3].map(function (k) { return '<option value="' + k + '"' + (k === d.free[m] ? ' selected' : '') + '>' + (k ? 'поне ' + k : 'каквото остане') + '</option>'; }).join('') + '</select></label><label class="auk"><span>Най-висока цена на едно действие</span><select id="auMax" data-k="auMax">' + A.MAX.map(function (k) { return '<option value="' + k + '"' + (k === d.max[m] ? ' selected' : '') + '>' + (k ? G.eur(k) : 'без ограничение') + '</option>'; }).join('') + '</select></label></details>';
+};
+/* Превключвател под избраното действие в каталога */
+X.line = function (S, a) { if (!A.has(S, a.id)) return ''; var on = A.on(S, a.id); return '<div class="aul1"><span class="small"><b>Повтаряй всяка седмица</b><br><span class="muted">' + (on ? 'Включено. Целта и условията са в „Повтарящи се действия“.' : 'Щабът ще го прави сам от следващата седмица.') + '</span></span>' + sw(a.id, on, 'Повтаряй всяка седмица: ' + a.name) + '</div>'; };
+X.bind = function (root, S) {
+  function save() { if (G.save) G.save(S); }
+  U.on(root, 'click', '.autoc > summary', function (b) { open = !b.parentNode.open; }); /* събитието идва преди картата да се отвори */
+  U.on(root, 'click', '[data-auto]', function (b) { var on = b.getAttribute('aria-checked') !== 'true'; A.set(S, b.dataset.auto, on); save(); U.refresh(); });
+  U.on(root, 'change', '[data-aut]', function (e) { var v = e.value, id = e.dataset.aut; A.set(S, id, null, v === '' ? '' : isNaN(+v) ? v : +v); save(); U.refresh(); });
+  U.on(root, 'change', '#auKeep', function (e) { A.data(S).keep = +e.value; save(); }); U.on(root, 'change', '#auFree', function (e) { A.data(S).free[A.mode(S)] = +e.value; save(); }); U.on(root, 'change', '#auMax', function (e) { A.data(S).max[A.mode(S)] = +e.value; save(); });
+  U.on(root, 'click', '[data-aup]', function (b) { A.up(S, b.dataset.aup); save(); U.refresh(); }); U.on(root, 'click', '#auGo', function () { open = true; A.start(S); U.refresh(); if (S.queue.length) U.openScene(); });
+};
+/* Изпълнява ги преди рисуването на екрана и казва накратко какво е направено */
+X.run = function (S) {
+  var r = S && !U.sceneOpen ? A.tick(S) : null; if (!r) return; var ok = r.filter(function (x) { return x.s === 'ok'; }), no = r.filter(function (x) { return x.s === 'no' && !x.same; }); if (!ok.length && !no.length) return;
+  setTimeout(function () { U.toast((ok.length ? '<b>Щабът направи:</b> ' + ok.map(function (x) { return x.n + (x.x ? ' (' + esc(x.x) + ')' : ''); }).join(', ') + '.' : '') + (no.length ? (ok.length ? ' ' : '') + '<b>Пропусна:</b> ' + no.map(function (x) { return x.n; }).join(', ') + '. Причината е в „Повтарящи се действия“.' : ''), ok.length ? '' : 'down', 'repeat'); }, 60);
+};
+})();
