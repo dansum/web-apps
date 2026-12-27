@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="bg"><head><meta charset="utf-8">
 <title>Намери съкровищата</title>
-<meta name="claude:search" content="Трудна детска игра за намиране на скрити предмети в картинка (hidden object game) на български език. Детето търси 30 предмета в три претрупани триизмерни картинки: таван с библиотека и спяща котка, пиратски остров с кораб и водопад и космическа станция с планета и извънземни. Картинката се приближава и мести, списъкът с 30 предмета е отдолу, с картинки, сенки или само думи. Има подсказки, звезди и запазване на напредъка.">
+<meta name="claude:search" content="Трудна детска игра за намиране на скрити предмети в картинка (hidden object game) на български език. Детето търси 30 предмета в осем претрупани триизмерни картинки: таван, пиратски остров и космическа станция, и пет фотореалистични – кухня, детска стая, работилница, лагер в гората и музей. Картинката се приближава и мести, списъкът с 30 предмета е отдолу, с картинки, сенки или само думи. Има подсказки, звезди и запазване на напредъка.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="../favicon.svg">
 <style>
@@ -10,6 +10,11 @@
 :root{color-scheme:dark;--bg:#1d110b;--wood:#3b2215;--card:#fff3da;--ink:#2b1810;--gold:#ffc94d;--btn:#5a3520;--done:#c98f2a;--tick:#14622f;--ok:#2f9e4f;--red:#b8323c;--white:#fff}
 body[data-p='1']{--bg:#0a3a4e;--wood:#0d5068;--btn:#17708c;--card:#fffaf0;--ink:#0a2a3a}
 body[data-p='2']{--bg:#12142e;--wood:#232650;--btn:#454a8c;--card:#f7f7ff;--ink:#1a1c3a}
+body[data-p='3']{--bg:#1c2a26;--wood:#33463f;--btn:#527065;--card:#fffaf0;--ink:#20302a}
+body[data-p='4']{--bg:#1d3444;--wood:#2d4f66;--btn:#43718f;--card:#fffaf0;--ink:#1a2c3a}
+body[data-p='5']{--bg:#241a16;--wood:#43302a;--btn:#6d4c3e;--card:#fff6ea;--ink:#2b1810}
+body[data-p='6']{--bg:#1e2a14;--wood:#364a24;--btn:#557038;--card:#fffbea;--ink:#222e14}
+body[data-p='7']{--bg:#14251f;--wood:#254138;--btn:#7c3038;--card:#fff8ea;--ink:#1c2b26}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--card);font:16px/1.25 Lato,system-ui,sans-serif;overflow:hidden}
@@ -41,13 +46,18 @@ h1{margin:0 auto 0 0;font-size:clamp(20px,2.4vw,30px);line-height:1.05}
 #say.on{opacity:1}
 #list{list-style:none;margin:0;padding:8px 12px 10px;background:var(--wood);display:grid;gap:5px;grid-template-columns:repeat(15,minmax(0,1fr))}
 #list li{position:relative;background:var(--card);color:var(--ink);border-radius:10px;padding:2px 1px 4px;text-align:center;font-size:13px;line-height:1.05;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;overflow-wrap:anywhere}
-#list i{display:block;width:clamp(34px,min(4.6vw,7.4vh),66px);aspect-ratio:1;background:url(ikonki.webp) 0 0/800% 800%}
+#list i{display:block;width:clamp(34px,min(4.6vw,7.4vh),66px);aspect-ratio:1;background:var(--ic,url(ikonki.webp)) 0 0/800% 800%}
 .shadow #list li:not(.got) i{filter:brightness(0) opacity(.8)}
 .words #list li:not(.got) i{display:none}.words #list li:not(.got){font-size:clamp(13px,1.25vw,16px)}
 #list .got{background:var(--done);color:var(--ink)}
 #list .got::after{content:"";position:absolute;right:6px;top:4px;width:8px;height:15px;border:solid var(--tick);border-width:0 5px 5px 0;transform:rotate(42deg)}
 #win,#load{position:absolute;inset:0;display:grid;place-items:center;background:#0009;padding:12px;cursor:default}
 #load{background:var(--bg);font-size:20px;text-align:center}#load b{display:block;width:220px;height:14px;margin:12px auto 0;border-radius:9px;background:#0006;overflow:hidden}#load b::before{content:"";display:block;height:100%;width:var(--p,0%);background:var(--gold)}
+#pick{border:0;border-radius:24px;padding:16px;background:var(--wood);color:var(--card);width:min(1000px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto}#pick::backdrop{background:#000b}
+#pick h2{margin:0 0 12px;font-size:26px;line-height:1.1;display:flex;justify-content:space-between;align-items:center;gap:12px}#pick h2 button{font-size:16px}
+#grid{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#grid button{padding:0 0 8px;overflow:hidden;font-weight:700;font-size:18px;line-height:1.15;border:4px solid transparent;background:var(--btn)}#grid button[aria-current=true]{border-color:var(--gold)}
+#grid i{display:block;aspect-ratio:1.6;background:url(miniatyuri.webp) 0 0/400% 200%;margin-bottom:6px}#grid small{display:block;font-weight:400;font-size:14px}
 [hidden]{display:none!important}
 #win>div{background:var(--card);color:var(--ink);border-radius:24px;padding:18px 26px;text-align:center;max-width:430px}
 #win h2{margin:0;font-size:38px;line-height:1.05}#win p{margin:8px 0 14px;font-size:18px}
@@ -56,15 +66,15 @@ h1{margin:0 auto 0 0;font-size:clamp(20px,2.4vw,30px);line-height:1.05}
 @media(max-width:900px){
  #list{grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:78px;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}
  #list li{scroll-snap-align:start}#list i{width:50px}.words #list{grid-auto-columns:104px}}
-@media(max-width:620px){header{padding:6px 8px;gap:6px}header button{padding:4px 7px;font-size:14px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#cnt{font-size:16px;margin-right:auto}#new{margin-left:auto}footer{font-size:13px;padding:2px 8px 4px;gap:0 16px}footer img{height:22px}footer [data-ai-note]{margin:0;flex-basis:100%}footer .d4-ai{font-size:12px;line-height:1.2}#say{font-size:16px}}
+@media(max-width:620px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}#pick{padding:12px}#pick h2{font-size:22px}header{padding:6px 8px;gap:6px}header button{padding:4px 7px;font-size:14px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#cnt{font-size:16px;margin-right:auto}#new{margin-left:auto}footer{font-size:13px;padding:2px 8px 4px;gap:0 16px}footer img{height:22px}footer [data-ai-note]{margin:0;flex-basis:100%}footer .d4-ai{font-size:12px;line-height:1.2}#say{font-size:16px}}
 @media(max-height:500px){header button{padding-left:9px!important;padding-right:9px!important;font-size:15px}footer{padding:0 8px;font-size:12px;flex-wrap:nowrap}footer img{height:18px}footer a{padding:2px 0;white-space:nowrap}footer .d4-ai{font-size:12px;line-height:1.1}h1{display:none}#cnt{margin-right:auto}header{padding:3px 8px}#list{display:grid;grid-template-columns:none;grid-template-rows:auto;grid-auto-flow:column;grid-auto-columns:76px;overflow-x:auto;padding:4px 8px}#list i{width:38px}}
-@media(max-height:500px) and (max-width:800px){header{gap:5px}header button{padding-left:7px!important;padding-right:7px!important;font-size:13.5px}#cnt{font-size:14px}}
+@media(max-height:500px) and (max-width:800px){footer{gap:0 10px}footer .d4-ai{font-size:11px;line-height:1.05}header{gap:5px}header button{padding-left:7px!important;padding-right:7px!important;font-size:13.5px}#cnt{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.halo::after{animation:none}}
 </style></head>
 <body>
 <div id="app">
 <header><h1>Намери съкровищата</h1><span id="cnt">0 от 30</span>
-<div class="seg" id="pics" role="group" aria-label="Картинка"><button data-k="0">Таван</button><button data-k="1">Остров</button><button data-k="2">Космос</button></div>
+<button id="pics" aria-haspopup="dialog">Картинка</button>
 <button id="hint">Подскажи ми</button>
 <div class="seg" id="modes" role="group" aria-label="Как изглежда списъкът"><button data-k="pics">Картинки</button><button data-k="shadow">Сенки</button><button data-k="words">Думи</button></div>
 <button id="snd">Звук: да</button><button id="new">Нова игра</button></header>
@@ -74,15 +84,17 @@ h1{margin:0 auto 0 0;font-size:clamp(20px,2.4vw,30px);line-height:1.05}
 <div id="load"><div><span id="lt">Отварям картинката…</span><b></b></div></div>
 <div id="win" hidden role="dialog" aria-labelledby="wt"><div><div id="stars"></div><h2 id="wt">Браво!</h2><p>Всички 30 съкровища са намерени.</p><button id="next">Нова игра</button></div></div></div>
 <ul id="list" tabindex="0" aria-label="Предмети за намиране"></ul>
-<footer><a href="https://obr.education" target="_blank" rel="noopener"><img src="media/obr-logo-light.svg" alt="Образование без раници"></a><a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a><a href="lesna/">Лесна игра</a><span data-ai-note></span></footer>
+<dialog id="pick" aria-labelledby="pt"><h2><span id="pt">Избери картинка</span><button id="pclose">Затвори</button></h2><div id="grid"></div></dialog>
+<footer><a href="https://obr.education" target="_blank" rel="noopener"><img src="media/obr-logo-light.svg" alt="Образование без раници"></a><a href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител</a><a href="lesna/">Лесна игра</a><a href="iztochnitsi.html">Източници</a><span data-ai-note></span></footer>
 </div>
 <script src="predmeti.js"></script>
+<script src="foto.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),N=30,RATIO=1.6,KEY='tavan-igra',view=$('view'),world=$('world');
 const names=Object.keys(NAMES), shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-// l: коя подредба (0,1 таван; 2,3 остров; 4,5 космос); rest: спрените игри на другите картинки, по номер на картинка
-let st={l:0,want:[],got:[],hints:0,m:'pics',snd:true,rest:{}};const FILES=['tavan-1','tavan-2','ostrov-1','ostrov-2','kosmos-1','kosmos-2'],pic=()=>st.l>>1;
+// l: коя подредба, по две на картинка по реда в PICS; rest: спрените игри на другите картинки, по номер на картинка
+let st={l:0,want:[],got:[],hints:0,m:'pics',snd:true,rest:{}};const PICS=[['tavan','Таван'],['ostrov','Остров'],['kosmos','Космос'],['kuhnya','Кухня'],['staya','Детска стая'],['rabotilnitsa','Работилница'],['lager','Лагер'],['muzei','Музей']],FILES=PICS.flatMap(p=>[p[0]+'-1',p[0]+'-2']),pic=()=>st.l>>1;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 // ---- звук ----
 let ac;const tone=(...n)=>{if(!st.snd)return;try{ac??=new AudioContext();ac.resume();n.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.36)})}catch{}};
@@ -122,13 +134,13 @@ function pick(k){const w=NAMES[k];if(st.got.includes(k)){say('Вече е нам
  const li=$('list').children[st.want.indexOf(k)],l=$('list');if(l.scrollWidth>l.clientWidth)l.scrollTo({left:li.offsetLeft-l.clientWidth/2+40});
  fly(k,li,()=>{li.classList.add('got');count();if(st.got.length===N)setTimeout(win,500)})}
 function mark(k){const s=spot(k);world.insertAdjacentHTML('beforeend',`<div class="ok" style="left:${s.c[0]*100}%;top:${s.c[1]*100}%"></div>`)}
-const cell=k=>{const i=names.indexOf(k);return `${i%8/7*100}% ${(i>>3)/7*100}%`};
+const cell=k=>{const i=(ICONS[pic()-3]||names).indexOf(k);return `${i%8/7*100}% ${(i>>3)/7*100}%`};
 function fly(k,li,done){const s=spot(k),r=view.getBoundingClientRect(),t=li.getBoundingClientRect(),f=document.createElement('div'),X=r.left+x+s.c[0]*bw*z,Y=r.top+y+s.c[1]*bh*z;
- f.className='fly';f.style.cssText=`left:${X}px;top:${Y}px;background:url(ikonki.webp) ${cell(k)}/800% 800%`;document.body.append(f);
+ f.className='fly';f.style.cssText=`left:${X}px;top:${Y}px;background:var(--ic,url(ikonki.webp)) ${cell(k)}/800% 800%`;document.body.append(f);
  const a=f.animate?.([{transform:'scale(.4)'},{transform:'scale(1.5) rotate(8deg)',offset:.35},{transform:`translate(${t.left+t.width/2-X}px,${t.top+t.height/2-Y}px) scale(.45)`}],{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?1:900,easing:'ease-in-out'});
  const fin=()=>{if(f.isConnected){f.remove();done()}};if(a){a.onfinish=fin;setTimeout(fin,1300)}else fin()}
 const count=()=>$('cnt').textContent=`${st.got.length} от ${N}`;
-function ui(){document.body.dataset.p=pic();document.querySelectorAll('#pics button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===pic()));document.body.className=st.m;document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st.m));$('snd').textContent='Звук: '+(st.snd?'да':'не');save()}
+function ui(){const p=pic();document.body.dataset.p=p;document.body.style.setProperty('--ic',`url(ikonki${p>2?'-'+PICS[p][0]:''}.webp)`);$('pics').textContent='Картинка: '+PICS[p][1];document.body.className=st.m;document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st.m));$('snd').textContent='Звук: '+(st.snd?'да':'не');save()}
 function draw(){world.querySelectorAll('.ok,.halo,button').forEach(e=>e.remove());$('win').hidden=true;
  $('list').innerHTML=st.want.map(k=>`<li class="${st.got.includes(k)?'got':''}"><i style="background-position:${cell(k)}"></i>${NAMES[k]}</li>`).join('');
  for(const k of names){const s=spot(k);if(!s)continue;const b=document.createElement('button');b.setAttribute('aria-label',NAMES[k]);b.dataset.k=k;b.style.cssText=`left:${s.b[0]*100}%;top:${s.b[1]*100}%;width:${(s.b[2]-s.b[0])*100}%;height:${(s.b[3]-s.b[1])*100}%`;b.onclick=()=>pick(k);world.append(b)}
@@ -144,7 +156,9 @@ $('modes').onclick=e=>{const b=e.target.closest('button');if(b){st.m=b.dataset.k
 $('snd').onclick=()=>{st.snd=!st.snd;if(!st.snd)try{speechSynthesis.cancel()}catch{}ui();tone(523)};
 let sure;$('new').onclick=()=>{if(st.got.length&&st.got.length<N&&!sure){$('new').textContent='Сигурно ли е?';sure=setTimeout(()=>{sure=0;$('new').textContent='Нова игра'},3000);return}clearTimeout(sure);sure=0;$('new').textContent='Нова игра';deal()};
 $('next').onclick=()=>deal();
-$('pics').onclick=e=>{const b=e.target.closest('button'),p=b&&+b.dataset.k;if(!b||p===pic())return;const o=st.rest[p],keep={l:st.l,want:st.want,got:st.got,hints:st.hints};st.rest={...st.rest,[pic()]:st.got.length<N?keep:null,[p]:null};
+$('pics').onclick=()=>{$('grid').innerHTML=PICS.map(([,n],i)=>{const g=i===pic()?st:st.rest[i],c=good(g)?g.got.length:0;return `<button data-k="${i}" aria-current="${i===pic()}"><i style="background-position:${i%4/3*100}% ${(i>>2)*100}%"></i>${n}<small>${c&&c<N?`${c} от ${N}`:i===pic()?'Тази картинка':'Нова игра'}</small></button>`}).join('');$('pick').showModal()};
+$('pclose').onclick=()=>$('pick').close();$('pick').onclick=e=>{if(e.target===$('pick'))$('pick').close()};
+$('grid').onclick=e=>{const b=e.target.closest('button'),p=b&&+b.dataset.k;if(!b)return;$('pick').close();if(p===pic())return;const o=st.rest[p],keep={l:st.l,want:st.want,got:st.got,hints:st.hints};st.rest={...st.rest,[pic()]:st.got.length<N?keep:null,[p]:null};
  first=true;if(good(o)&&o.l>>1===p&&o.got.length<N){Object.assign(st,o);draw()}else deal(p);size(false);first=false};
 // ---- зареждане на картинката с истински напредък ----
 const cache={};let want;
