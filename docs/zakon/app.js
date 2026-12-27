@@ -456,7 +456,8 @@ function describe(k, a, b) {
 }
 
 /* ---------------- home ---------------- */
-const ABBR = { 'zakon-2018-dv086-zfvs': 'ЗФВС', 'zakon-1958-dv013-zbsppmnziibg': 'ЗБППМН', 'zakon-1998-dv153-zch': 'ЗЧРБ', 'zakon-1988-dv060-zodovzidbgsg': 'ЗОДОВ', 'zakon-1996-dv044-zos': 'ЗОС', 'zakon-2009-dv042-zob': 'ЗОБ', 'zakon-2004-dv070-19423': 'ЗЗдр', 'zakon-1999-dv062-zlz': 'ЗЛЗ', 'zakon-1998-dv056-zsp': 'ЗСП', 'zakon-2001-dv112-znz': 'ЗНЗ', 'zakon-1997-dv124-zzbut': 'ЗЗБУТ', 'zakon-2003-dv048-106191': 'ЗОмб', 'zakon-2016-dv013-15520': 'ЗОП', 'zakon-2006-dv105-3005': 'ЗКПО', 'zakon-2009-dv006-14584': 'ЗУЕС', 'zakon-2018-dv105-78250': 'ЗХУ', 'zakon-2019-dv024-156809': 'ЗСУ', 'zakon-2007-dv046-zeu': 'ЗЕУ', 'zakon-1998-dv138-zrt': 'ЗРТ', 'zakon-2002-dv091-zoos': 'ЗООС', 'zakon-1999-dv067-zv': 'ЗВ', 'zakon-2000-dv034-zkir': 'ЗКИР', 'zakon-1991-dv017-zspzz': 'ЗСПЗЗ', 'zakon-2002-dv032-zspd': 'ЗСПД', 'zakon-1996-dv089-znch': 'ЗНЧ', 'zakon-1993-dv056-zapsmp': 'ЗАПСП', 'zakon-1991-dv077-zmsma': 'ЗМСМА', 'zakon-1999-dv067-zds': 'ЗДСл', 'zakon-1969-dv092-zann': 'ЗАНН', 'kodeks-1986-dv026-kt': 'КТ', 'kodeks-1999-dv110-65242': 'КСО', 'kodeks-1968-dv026-nk': 'НК', 'kodeks-2005-dv086-973': 'НПК', 'kodeks-2007-dv059-3951': 'ГПК', 'kodeks-2006-dv030-1655': 'АПК',
+const ABBR = { 'zakon-1999-dv030-zkvnvp': 'ЗКНВП', 'zakon-2002-dv054-zub': 'ЗУБ', 'zakon-2009-dv019-zkn': 'ЗКН', 'zakon-1996-dv044-zds': 'ЗДС', 'zakon-1996-dv104-znndzidbg': 'ЗННД', 'zakon-2003-dv046-zbth': 'ЗБТХ', 'zakon-1998-dv083-zsolldmzidbg': 'ЗСОЛЛДМ', 'zakon-1973-dv027-zna': 'ЗНА', 'zakon-1998-dv130-za': 'ЗА', 'zakon-1999-dv050-zzrk': 'ЗЗРК', 'zakon-1990-dv021-zukts': 'ЗУКТС', 'zakon-2001-dv034-zedeuuzidbg': 'ЗЕДЕУУ', 'zakon-2006-dv034-ztrryulntszi': 'ЗТР', 'zakon-1995-dv063-zatu': 'ЗАТУРБ', 'zakon-1991-dv050-zpgrrl': 'ЗПГРРЛ', 'zakon-1996-dv035-zozz': 'ЗОЗЗ', 'zakon-1998-dv133-zzt': 'ЗЗТ', 'zakon-2002-dv077-zbr': 'ЗБР', 'zakon-1996-dv045-zchav': 'ЗЧАВ', 'zakon-2000-dv078-zlod': 'ЗЛОД', 'zakon-2001-dv041-zra': 'ЗРА', 'zakon-2000-dv064-zpu': 'ЗПУ', 'zakon-1999-dv082-zap': 'ЗАвП', 'zakon-2000-dv026-zp': 'ЗП', 'zakon-2002-dv045-zzki': 'ЗЗКИ', 'zakon-1993-dv101-zttsti': 'ЗТТСТИ', 'zakon-1999-dv084-zmsp': 'ЗМСП', 'zakon-2018-dv091-zpssi': 'ЗПССИ', 'zakon-1997-dv095-zsrs': 'ЗСРС', 'zakon-2000-dv108-zzdpdpordmuz': 'ЗЗДПДП',
+  'zakon-2018-dv086-zfvs': 'ЗФВС', 'zakon-1958-dv013-zbsppmnziibg': 'ЗБППМН', 'zakon-1998-dv153-zch': 'ЗЧРБ', 'zakon-1988-dv060-zodovzidbgsg': 'ЗОДОВ', 'zakon-1996-dv044-zos': 'ЗОС', 'zakon-2009-dv042-zob': 'ЗОБ', 'zakon-2004-dv070-19423': 'ЗЗдр', 'zakon-1999-dv062-zlz': 'ЗЛЗ', 'zakon-1998-dv056-zsp': 'ЗСП', 'zakon-2001-dv112-znz': 'ЗНЗ', 'zakon-1997-dv124-zzbut': 'ЗЗБУТ', 'zakon-2003-dv048-106191': 'ЗОмб', 'zakon-2016-dv013-15520': 'ЗОП', 'zakon-2006-dv105-3005': 'ЗКПО', 'zakon-2009-dv006-14584': 'ЗУЕС', 'zakon-2018-dv105-78250': 'ЗХУ', 'zakon-2019-dv024-156809': 'ЗСУ', 'zakon-2007-dv046-zeu': 'ЗЕУ', 'zakon-1998-dv138-zrt': 'ЗРТ', 'zakon-2002-dv091-zoos': 'ЗООС', 'zakon-1999-dv067-zv': 'ЗВ', 'zakon-2000-dv034-zkir': 'ЗКИР', 'zakon-1991-dv017-zspzz': 'ЗСПЗЗ', 'zakon-2002-dv032-zspd': 'ЗСПД', 'zakon-1996-dv089-znch': 'ЗНЧ', 'zakon-1993-dv056-zapsmp': 'ЗАПСП', 'zakon-1991-dv077-zmsma': 'ЗМСМА', 'zakon-1999-dv067-zds': 'ЗДСл', 'zakon-1969-dv092-zann': 'ЗАНН', 'kodeks-1986-dv026-kt': 'КТ', 'kodeks-1999-dv110-65242': 'КСО', 'kodeks-1968-dv026-nk': 'НК', 'kodeks-2005-dv086-973': 'НПК', 'kodeks-2007-dv059-3951': 'ГПК', 'kodeks-2006-dv030-1655': 'АПК',
   'kodeks-2005-dv105-1225': 'ДОПК', 'kodeks-2009-dv047-22498': 'СК', 'kodeks-2014-dv019-82965': 'ИК', 'kodeks-2011-dv009-10005': 'ИК', 'kodeks-2015-dv102-15535': 'КЗ', 'kodeks-2005-dv103-1172': 'КЗ', 'kodeks-2005-dv042-292': 'КМЧП',
   'kodeks-1970-dv055-ktk': 'КТК', 'zakon-1991-dv048-tz': 'ТЗ', 'zakon-1950-dv275-zzd': 'ЗЗД', 'zakon-1949-dv022-zn': 'ЗН', 'zakon-2006-dv063-zdvds': 'ЗДДС', 'zakon-2001-dv001-zut': 'ЗУТ', 'zakon-1997-dv117-zmdt': 'ЗМДТ',
   'zakon-1998-dv070-zzo': 'ЗЗО', 'zakon-1999-dv020-zdp': 'ЗДвП', 'zakon-2000-dv055-zdoi': 'ЗДОИ', 'zakon-2002-dv001-zzld': 'ЗЗЛД', 'zakon-2015-dv079-15077': 'ЗПУО', 'zakon-1995-dv112-zvo': 'ЗВО', 'zakon-2000-dv048-zzd': 'ЗЗДет',
@@ -464,10 +465,12 @@ const ABBR = { 'zakon-2018-dv086-zfvs': 'ЗФВС', 'zakon-1958-dv013-zbsppmnzii
   'zakon-2003-dv086-zzdzidbg': 'ЗЗДискр', 'zakon-2005-dv027-zzdnzidbgsg': 'ЗЗДН', 'zakon-1999-dv068-zpoo': 'ЗПОО', konstitutsiya: 'КРБ' };
 /* "училище" also finds "училищното" */
 const stem = w => w.length > 4 ? w.replace(/(ите|ата|ят|та|то|[аяоеиът])$/, '') : w;
+/* a short word only at the beginning of a word: "лов" is not in "условия" */
+const has = (t, w) => w.length > 4 ? t.includes(w) : (' ' + t.replace(/[^a-zа-я0-9]+/g, ' ')).includes(' ' + w);
 /* every word of the search is in the name, or the search is the short name */
 function hit(a) {
   const q = S.q.trim().toLowerCase(), t = a.title.toLowerCase();
-  return !q || (ABBR[a.slug] || '').toLowerCase() === q || q.split(/\s+/).every(w => t.includes(stem(w)));
+  return !q || (ABBR[a.slug] || '').toLowerCase() === q || q.split(/\s+/).every(w => has(t, stem(w)));
 }
 /* the same search in the topics and in the captions of the articles of all acts (data/caps.json) */
 let CAPS = null;
@@ -476,7 +479,7 @@ async function homeFind() {
   if (q.length < 2) { el.innerHTML = ''; return; }
   if (!CAPS) { el.innerHTML = '<p class="cnt">Търсене…</p>'; [CAPS, TEME] = await Promise.all([getJSON('data/caps.json'), TEME || getJSON('data/teme.json')]); }
   if (q !== S.q.trim().toLowerCase() || !$('#hf')) return;
-  const ws = q.split(/\s+/).map(stem), all = t => { t = t.toLowerCase(); return ws.every(w => t.includes(w)); };
+  const ws = q.split(/\s+/).map(stem), all = t => { t = t.toLowerCase(); return ws.every(w => has(t, w)); };
   const ts = TEME.filter(x => all(x.name + ' ' + x.desc)), xs = [];
   for (const [s, list] of Object.entries(CAPS)) for (const [k, n, c] of list) if (all(c)) xs.push([s, k, n, c]);
   const nm = s => ABBR[s] && s !== 'konstitutsiya' ? actTitle(IDX.acts.find(a => a.slug === s)) : 'Конституция', N = 40;
