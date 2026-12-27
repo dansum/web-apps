@@ -36,7 +36,7 @@ P.setBackground = function (S, id) { var p = D(S), b = G.byId(P.BACKGROUNDS, id)
 P.HARD = 6;
 P.need = function (v) { return (5 + v * 1.5) * (v >= P.HARD ? 2 : 1); };
 P.practice = function (S, st, n) { var p = D(S); if (!p || p.stats[st] === undefined) return; p.prac[st] = (p.prac[st] || 0) + n;
-  var nd = P.need(p.stats[st]); if (p.prac[st] >= nd && p.stats[st] < 10) { p.prac[st] -= nd; p.stats[st]++; E.log(S, 'trending-up', G.byId(P.STATS, st).name + ' на лидера: ' + p.stats[st] + '.', 'up'); }
+  var nd = P.need(p.stats[st]); if (p.prac[st] >= nd && p.stats[st] < 10) { p.prac[st] -= nd; p.stats[st]++; E.log(S, 'trending-up', G.byId(P.STATS, st).name + ' на лидера вече е на ниво ' + p.stats[st] + '.', 'up'); }
   if (p.prac[st] <= -(5 + p.stats[st] * 1.5) && p.stats[st] > 1) { p.prac[st] = 0; p.stats[st]--; E.log(S, 'trending-down', G.byId(P.STATS, st).name + ' на лидера пада до ' + p.stats[st] + '.', 'down'); } };
 
 P.BRANCHES = [

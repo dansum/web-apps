@@ -331,7 +331,7 @@ function meetGain(S, t) { return (7 + X.closeness(S, 'me', t) / 10) * c(1.1 - Ma
 def({ id: 'meeting', name: 'Тиха среща', cat: 'diplo', icon: 'coffee', target: 'rival', perWeek: 1, desc: 'Кафе без камери. Подобрява отношенията. Ако партията е далечна по идеи, може да изтече снимка.',
   cost: { infl: 5, energy: 4 }, can: function (S, t) { return merged(S, t) || (t && red(S, t) ? 'Имаш червена линия към тях.' : true); },
   preview: function (S, t) { return { rel: rl(t, Math.round(meetGain(S, t))) }; },
-  run: function (S, t) { var cl = X.closeness(S, 'me', t), n = Math.round(meetGain(S, t) * (.75 + .55 * G.fate(S, 'meet' + t))); if (cl < 42 && G.fate(S, 'photo' + t) < .3) return { text: 'Снимка от тихата среща ' + G.s(q(S, t)) + ' стигна до медиите. Твоите хора питат какво става.', fx: { rel: rl(t, n), unity: -4, trust: -1.5 }, tone: 'down' }; return { text: 'Тиха среща ' + G.s(q(S, t)) + '. Разбрахте се за повече, отколкото очаквахте.', fx: { rel: rl(t, n), xp: 2 }, tone: 'up' }; } });
+  run: function (S, t) { var cl = X.closeness(S, 'me', t), n = Math.round(meetGain(S, t) * (.75 + .55 * G.fate(S, 'meet' + t))); if (cl < 42 && G.fate(S, 'photo' + t) < .3) return { text: 'Снимка от тихата среща ' + G.s(q(S, t)) + ' стигна до медиите. Твоите хора питат какво става.', fx: { rel: rl(t, n), unity: -4, trust: -1.5 }, tone: 'down' }; return { text: 'Тиха среща ' + G.s(q(S, t)) + '. ' + ['Разбрахте се за повече, отколкото очаквахте.', 'Говорихте за децата и чак накрая за политика. Помогна.', 'Не се съгласихте за нищо, но си разменихте телефоните.', 'Намерихте една тема, по която мислите еднакво.', 'Кафето изстина, а разговорът продължи.'][(S.week + S.cycle * 3) % 5], fx: { rel: rl(t, n), xp: 2 }, tone: 'up' }; } });
 
 def({ id: 'swap', name: 'Обмен на информация', cat: 'diplo', icon: 'messages-square', target: 'rival', perWeek: 1, desc: 'Получаваш досие за най-големия им противник. Те научават нещо за теб: ако ви се развалят отношенията, ударите им ще са по-точни.',
   cost: { infl: 3 }, can: function (S, t) { return merged(S, t) || (t && X.rel(S, 'me', t) < 12 ? 'Нужни са отношения поне 12.' : true); },
@@ -465,8 +465,8 @@ function mergeOpts(S, pid) {
 }
 function offer(S) { /* съперниците също искат нещо */
   var R = st(S), L = alive(S).filter(function (p) { return !R.pacts[p] && !red(S, p); }), o = [], e = R.est[0];
-  L.forEach(function (p) { var r = X.rel(S, 'me', p), en = (X.threats(S, p).filter(function (x) { return x.pid !== 'me'; })[0] || {}).pid; if (r > 5) o.push({ k: 'pact', pid: p, w: 1 + r / 30 }); if (r > -5 && en && !red(S, en)) o.push({ k: 'gang', pid: p, en: en, w: .8 }); if (S.parties[p].unity < 58) o.push({ k: 'defect', pid: p, w: 1.2, g: G.pick(S, X.style(S, p).focus) }); if (r < 0 && e.me > 12) o.push({ k: 'ultimatum', pid: p, w: .9, i: bestIssue(S, 'me', p).id }); });
-  if (o.length) { var x = G.weighted(S, o, function (y) { return y.w; }); delete x.w; G.Engine.push(S, { type: 'offer', o: x }); }
+  L.forEach(function (p) { var r = X.rel(S, 'me', p), en = (X.threats(S, p).filter(function (x) { return x.pid !== 'me'; })[0] || {}).pid; if (r > 5) o.push({ k: 'pact', pid: p, w: 1 + r / 30 }); if (r > -5 && en && !red(S, en)) o.push({ k: 'gang', pid: p, en: en, w: .8 }); if (S.parties[p].unity < 58 && R.defC !== S.cycle) o.push({ k: 'defect', pid: p, w: 1.2, g: G.pick(S, X.style(S, p).focus) }); if (r < 0 && e.me > 12) o.push({ k: 'ultimatum', pid: p, w: .9, i: bestIssue(S, 'me', p).id }); });
+  if (o.length) { var x = G.weighted(S, o, function (y) { return y.w; }); delete x.w; if (x.k === 'defect') R.defC = S.cycle; G.Engine.push(S, { type: 'offer', o: x }); }
 }
 function offerDef(S, o) {
   var n = q(S, o.pid), no = { id: 'no', label: 'Отказваме', icon: 'x', desc: 'Учтиво, без обяснения.', fx: { rel: rl(o.pid, -4) }, good: 'Отказът мина тихо.' };

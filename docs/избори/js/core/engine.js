@@ -8,7 +8,7 @@ E.newGame = function (opt) {
   opt = opt || {};
   var d = G.byId(G.DIFFICULTIES, opt.difficulty) || G.DIFFICULTIES[1];
   var S = {
-    v: 1, soft: 1, seed: opt.seed || 1, rng: (opt.seed || 1) | 0, difficulty: d.id, scenario: opt.scenario || 'classic', mode: opt.mode || 'mix', sim: opt.sim || 'game', heat: opt.heat || 'mild',
+    v: 1, soft: 2, seed: opt.seed || 1, rng: (opt.seed || 1) | 0, difficulty: d.id, scenario: opt.scenario || 'classic', mode: opt.mode || 'mix', sim: opt.sim || 'game', heat: opt.heat || 'mild',
     phase: 'campaign', cycle: 1, week: 1, weeks: opt.weeks || E.WEEKS, pace: opt.pace || E.paceOf(opt.weeks || E.WEEKS), ap: R.AP, apMax: R.AP, money: opt.money || 90000 * d.money, spent: 0,
     energy: 100, infl: 20, xp: 0, risk: 0, order: ['me'], parties: {}, att: {}, gotv: {}, mob: {}, salience: {}, turnoutMood: 1,
     queue: [], log: [], flags: {}, m: {}, polls: [], hist: [], used: {}, result: null, stats: { actions: 0, decisions: 0 }
@@ -233,7 +233,7 @@ A({ id: 'meet', name: 'Среща с група', cat: 'field', icon: 'users-rou
   run: function (S, t) { var o = {}; o[t] = 1.5 * E.meetK(S, t) * eff(S, 'act.meet', { group: t }) * G.range(S, .7, 1.3); var m = S.m.meets = S.m.meets || {}; m[t] = (m[t] || 0) + 1; return { text: 'Среща: ' + G.byId(G.GROUPS, t).name + '.', fx: { groups: o, xp: 3 } }; } });
 /* всяка скорошна вечер сваля следващата с 12%, а седмица почивка връща едно ниво */
 function fundTired(S) { var z = G.m(S, 'fund', { w: 0, n: 0 }); return S.week < z.w ? 0 : Math.max(0, z.n - (S.week - z.w)); }
-function fundBase(S, done) { return (7000 + 260 * S.parties.me.trust) * E.diff(S).money * Math.pow(.88, fundTired(S)) * G.clamp(1 - (S.money - 60000) / 350000, .3, 1) * ((S.used.fund || 0) > (done ? 1 : 0) ? .6 : 1) * eff(S, 'act.fund'); }
+function fundBase(S, done) { return (7000 + 260 * S.parties.me.trust) * E.diff(S).money * Math.pow(.88, fundTired(S)) * G.clamp(1 - (S.money + G.Res.kept(S) - 60000) / 350000, .3, 1) * ((S.used.fund || 0) > (done ? 1 : 0) ? .6 : 1) * eff(S, 'act.fund'); }
 A({ id: 'fund', name: 'Вечер за дарители', cat: 'money', icon: 'hand-coins', target: 'none', desc: 'Законни дарения от граждани, вписани в регистъра. Колкото повече ти вярват, толкова повече дават. Честите вечери носят по-малко, а при пълна каса хората дават по-малко.',
   cost: { ap: 1, energy: 8 }, perWeek: 2, info: function (S) { var b = fundBase(S); return 'Очаквани дарения: ' + G.eur(Math.round(b * .75 / 500) * 500) + ' – ' + G.eur(Math.round(b * 1.3 / 500) * 500) + '.'; },
   run: function (S) { var n = Math.round(fundBase(S, 1) * G.range(S, .75, 1.3)), z = G.m(S, 'fund', { w: 0, n: 0 }); z.n = fundTired(S) + 1; z.w = S.week; return { text: 'Дарителска вечер: ' + G.eur(n) + '.', fx: { money: n, groups: { business: .3 }, xp: 2 }, tone: 'up' }; } });

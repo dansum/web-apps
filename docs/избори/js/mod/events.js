@@ -208,7 +208,8 @@ function fresh(S, s) { return !M(S).seen[s.id]; }
 function pool(S, fn) { return Object.keys(X.all).map(function (k) { return X.all[k]; }).filter(function (s) { return G.Realism.ok(S, s) && fn(s); }); }
 /* Твърдения за страната в ситуациите: след управление важат само ако още са верни */
 function now(S, id) { return G.Economy.state(S, id); }
-var NEED = { budgetjuly: function (S) { return S.cycle === 1 || now(S, 'bal') < -3; }, nobudget: function (S) { return S.cycle === 1; }, ec_freeze: function (S) { return now(S, 'infl') > 2.2; }, ec_euro: function (S) { return now(S, 'infl') > 2; }, onegate: function (S) { return now(S, 'admin') < 65; }, registers: function (S) { return now(S, 'admin') < 65; }, commercialcourt: function (S) { return now(S, 'inst') < 62; } };
+function inHouse(S) { return S.cycle > 1 && !!((S.m.meta || {}).el || []).length && S.m.meta.el[S.m.meta.el.length - 1].seats > 0; }
+var NEED = { quorum: inHouse, tiktok: inHouse, budgetjuly: function (S) { return S.cycle === 1 || now(S, 'bal') < -3; }, nobudget: function (S) { return S.cycle === 1; }, ec_freeze: function (S) { return now(S, 'infl') > 2.2; }, ec_euro: function (S) { return now(S, 'infl') > 2; }, onegate: function (S) { return now(S, 'admin') < 65; }, registers: function (S) { return now(S, 'admin') < 65; }, commercialcourt: function (S) { return now(S, 'inst') < 62; } };
 function modeOk(S, s) { return s.kind !== 'news' ? S.mode !== 'real' : S.mode === 'real' ? s.real : S.mode === 'fiction' ? !s.real : true; }
 function draw(S) {
   var ok = function (s) { return inWindow(S, s) && modeOk(S, s) && (!s.cond || s.cond(S)) && (!NEED[s.id] || NEED[s.id](S)); };
@@ -228,7 +229,7 @@ function news(S) {
 /* „За час“: ситуациите за седмицата зависят само от числото на класа, за да могат групите да ги сравняват */
 function sameWeek(S) {
   var sc = G.Meta && G.Meta.scenario ? G.Meta.scenario(S) : null; if (!sc || sc.id !== 'lesson' || S.cycle > 1) return false; var m = M(S), keep = S.rng, w;
-  S.rng = (Math.imul(S.seed | 0, 7919) + 104729) | 0; var L = G.shuffle(S, pool(S, function (s) { return (s.kind === 'news' || s.kind === 'solo') && !s.cond && modeOk(S, s); }).sort(function (a, b) { return a.id < b.id ? -1 : 1; })), n = [0, 1, 2, 2, 1, 1], at = 0;
+  S.rng = (Math.imul(S.seed | 0, 7919) + 104729) | 0; var L = G.shuffle(S, pool(S, function (s) { return (s.kind === 'news' || s.kind === 'solo') && !s.cond && (!NEED[s.id] || NEED[s.id](S)) && modeOk(S, s); }).sort(function (a, b) { return a.id < b.id ? -1 : 1; })), n = [0, 1, 2, 2, 1, 1], at = 0;
   for (w = 1; w < S.week; w++) at += n[Math.min(w, 5)] - (w === 1 ? 1 : 0); if (S.week > 1) for (w = 0; w < n[Math.min(S.week, 5)]; w++) { var s = L[(at + w) % L.length]; S.rng = (Math.imul(S.seed | 0, 31) + at + w) | 0; put(S, s, ctx(S, s)); }
   S.rng = keep; m.last = S.queue.length; return true;
 }
