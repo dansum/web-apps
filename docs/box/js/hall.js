@@ -21,14 +21,15 @@ vec3 arm(vec3 p,float t){float w=act();if(pt.x<1.5)return p;float sd=pt.y,b=uT*m
  float wave=mix(-.28-.24*sin(b),-.42+.2*sin(b*1.5),cl);if(ph.z>1.5)wave=-.1+.05*sin(b*.4)*sd;p=rZ(p,sd*mix(.14,wave,w));return p+vec3(sd*.19,.45,0.)*t;}
 float hop(){float w=act();return ph.z>1.5?abs(sin(uT*2.2+ph.x))*.03:w*(.05+abs(sin(uT*(4.+ph.y*2.)+ph.x*(1.-uC)))*.1);}
 `;
+let farM=null,keyL=null,envMk=()=>{};
 function hall(scene,ren,logo){
   scene.background=new THREE.Color('#050c1f');scene.fog=new THREE.Fog('#050c1f',9,30);
   // отражения: малка „студийна“ стая
   const es=new THREE.Scene();es.background=new THREE.Color('#0b1430');const pl=(x,y,z,w,h,c,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
   pl(0,8,0,7,7,'#fff4e2',7);pl(8,4,3,3,5,'#ffe0c0',2.5);pl(-8,4,-3,3,5,'#a9c8ff',3);pl(0,-5,0,12,12,'#2a5db8',.35);
-  const pm=new THREE.PMREMGenerator(ren);scene.environment=pm.fromScene(es,.03).texture;
+  envMk=()=>{const pm=new THREE.PMREMGenerator(ren);scene.environment=pm.fromScene(es,.03).texture;pm.dispose()};envMk();
   scene.add(new THREE.HemisphereLight('#cfe0ff','#28427a',.35));
-  const sp=new THREE.SpotLight('#fff3e0',150,0,.62,.55,2);sp.position.set(1.6,8.2,1.2);sp.target.position.set(0,0,0);sp.castShadow=true;sp.shadow.mapSize.set(2048,2048);sp.shadow.camera.near=4;sp.shadow.camera.far=11;sp.shadow.bias=-.0004;sp.shadow.normalBias=.012;sp.shadow.radius=4;scene.add(sp,sp.target);
+  const sp=keyL=new THREE.SpotLight('#fff3e0',150,0,.62,.55,2);sp.position.set(1.6,8.2,1.2);sp.target.position.set(0,0,0);sp.castShadow=true;sp.shadow.mapSize.set(2048,2048);sp.shadow.camera.near=4;sp.shadow.camera.far=11;sp.shadow.bias=-.0004;sp.shadow.normalBias=.012;sp.shadow.radius=4;scene.add(sp,sp.target);
   const d1=new THREE.DirectionalLight('#ffd9b8',.9);d1.position.set(6,4,-5);const d2=new THREE.DirectionalLight('#9dc0ff',1.1);d2.position.set(-6,4,4);scene.add(d1,d2);for(const[x,z]of[[3.5,3.5],[-3.5,-3.5]]){const l=new THREE.DirectionalLight('#ffe9d6',.42);l.position.set(x,1.4,z);scene.add(l)}
   const std=(c,r=.6,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,...o}),box=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);scene.add(b);return b};
   // платно
@@ -68,7 +69,7 @@ function hall(scene,ren,logo){
         float mo=length(vec2(p.x/.026,(p.y-.03-ax*ax*(8.-vW*5.))/(.0045+.014*vW)));if(mo<1.)c=mix(vec3(.45,.13,.11),vec3(.12,.02,.02),vW);if(mo<1.&&vW>.5&&p.y>.036)c=vec3(.85);
         if(vS.z>.3&&vS.z<.38&&p.y<.055&&mo>1.)c=mix(c,ha,.65);c=mix(c,c*vec3(1.1,.7,.65),.35*exp(-900.*dot(vec2(ax-.045,p.y-.058),vec2(ax-.045,p.y-.058))));}}
      else c=vP<2.5?vC:vP<3.5&&vS.z>.4?vC:sk;diffuseColor.rgb=c*.78;`).replace('#include <opaque_fragment>',TOONF.replace('uT>','uToon>')+'#include <opaque_fragment>')};
-  inst(fanGeo(true),fm,near);const fr=inst(fanGeo(false),fm,far);fewer=()=>{fr.count=far.filter(p=>p.y<-1.1+.5+2.5+.42).length};
+  inst(fanGeo(true),fm,near);const fr=inst(fanGeo(false),fm,far);farM=fr;fewer=()=>{fr.count=far.filter(p=>p.y<-1.1+.5+2.5+.42).length};
   // плакати
   const pc2=document.createElement('canvas');pc2.width=1024;pc2.height=1024;const pg=pc2.getContext('2d'),dp=fl=>POST.forEach((t,i)=>{const x=(i%2)*512,y=(i>>1)*256;pg.save();pg.beginPath();pg.rect(x,y,512,256);pg.clip();const bg=['#ffffff','#ffd84a','#ffffff','#fff3c9','#ffffff','#ffffff','#0a2a66','#fff'][i];pg.fillStyle=bg;pg.fillRect(x,y,512,256);
     if(t==='БЪЛГАРИЯ'){pg.fillStyle='#00966e';pg.fillRect(x,y+85,512,86);pg.fillStyle='#d62612';pg.fillRect(x,y+171,512,85)}pg.fillStyle=i===6?'#fff':i===5?'#10224a':['#0a2a66','#b3121c','#00704f','#0a2a66','#b3121c','','','#0a2a66'][i];pg.textAlign='center';pg.textBaseline='middle';const L=t.split('\n');let f=110;do{pg.font=`700 ${f}px Lato,"Arial Narrow",sans-serif`;f-=4}while(Math.max(...L.map(l=>pg.measureText(l).width))>460);f=Math.min(f,L.length>1?84:120);pg.font=`700 ${f}px Lato,sans-serif`;
