@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { heightAt } from './tracks.js';
 import { clamp } from './util.js';
+import { plan } from './physics.js';
 import { softDot } from './textures.js';
 
 export class Effects {
@@ -21,11 +22,10 @@ export class Effects {
     this.guide(world.T);
   }
   guide(T) {
-    const P = [], C = [], U = [], idx = []; const red = new THREE.Color('#ff2a1a'), yel = new THREE.Color('#ffc400'), grn = new THREE.Color('#25e07a'), c = new THREE.Color();
+    const P = [], C = [], U = [], idx = [];
     for (let k = 0; k <= T.n; k++) {
-      const i = k % T.n, a = (T.vline[(i + 4) % T.n] ** 2 - T.vline[i] ** 2) / (8 * T.ds); // ускорение по профила
-      const u = clamp((a + 7) / 7, 0, 1); c.copy(u < 0.5 ? red : yel).lerp(u < 0.5 ? yel : grn, (u % 0.5) * 2); if (u >= 1) c.copy(grn);
-      for (const o of [-0.42, 0.42]) { const d = T.line[i] + o; P.push(T.x[i] + T.tz[i] * d, heightAt(T, i * T.ds, d) + 0.035, T.z[i] - T.tx[i] * d); C.push(c.r, c.g, c.b); U.push(o, k * T.ds); }
+      const i = k % T.n;
+      for (const o of [-0.42, 0.42]) { const d = T.line[i] + o; P.push(T.x[i] + T.tz[i] * d, heightAt(T, i * T.ds, d) + 0.035, T.z[i] - T.tx[i] * d); C.push(0, 1, 0); U.push(o, k * T.ds); }
       if (k) { const v = k * 2; idx.push(v - 2, v - 1, v, v - 1, v + 1, v); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(idx);
@@ -33,6 +33,17 @@ export class Effects {
       vertexShader: 'varying vec3 c; varying vec2 u; varying float z; void main(){ c=color; u=uv; vec4 m=modelViewMatrix*vec4(position,1.); z=-m.z; gl_Position=projectionMatrix*m; }',
       fragmentShader: 'varying vec3 c; varying vec2 u; varying float z; uniform float k; void main(){ float q=mod(u.y+abs(u.x)*1.6,5.); float a=smoothstep(0.,.12,q)*(1.-smoothstep(1.5,1.62,q)); a*=smoothstep(3.,9.,z)*(1.-smoothstep(90.,170.,z)); gl_FragColor=vec4(c*k,a*.62); }' }));
     this.line.renderOrder = 2; this.line.frustumCulled = false; this.w.scene.add(this.line);
+  }
+  // Оцветява линията пред даден мотор според скоростта му; вика се преди всеки изглед, защото двамата играчи имат различни скорости
+  aim(b) {
+    const T = this.w.T, m = Math.min(T.n - 8, Math.ceil(185 / T.ds)), o = plan(T, b.s, b.v, this.plan ||= new Float32Array(m), m), C = this.line.geometry.attributes.color, i0 = Math.floor(b.s / T.ds);
+    const [R, Y, G] = this.cols ||= ['#ff2a1a', '#ffc400', '#25e07a'].map(q => new THREE.Color(q)), c = this.col ||= new THREE.Color();
+    for (let j = -4; j < m - 2; j++) {
+      let a = 0; for (let q = -2; q <= 2; q++) a += o[clamp(j + q, 0, m - 1)] / 5; // леко изглаждане, за да не трепти
+      c.copy(Y).lerp(a < 0 ? R : G, clamp(Math.abs(a) * 1.7, 0, 1)); const i = ((i0 + j) % T.n + T.n) % T.n;
+      for (const v of i ? [i] : [0, T.n]) { C.setXYZ(v * 2, c.r, c.g, c.b); C.setXYZ(v * 2 + 1, c.r, c.g, c.b); }
+    }
+    C.needsUpdate = true;
   }
   emit(x, y, z, vx, vy, vz, s, gs, l, r, g, b, a, grav = 0) { const p = this.p[this.pi = (this.pi + 1) % this.M]; Object.assign(p, { x, y, z, vx, vy, vz, s, gs, l, L: l, r, g, b, a, grav }); }
   update(dt, bikes) {

@@ -211,7 +211,7 @@ function step(dt, draw = true) {
     const b = mode === 'menu' ? race.order[0] : race.bikes[i], [x, y, w, h] = v.r4, tvOn = mode === 'menu' || race.finished || b.done != null; race.bikes.forEach((_, j) => { models[j].head.visible = models[j].torso.visible = true; });
     const f = tvOn ? (views.length > 1 ? orbit(v, b, dt) : tvCam(v, b, dt)) : chase(v, b, models[i], backs[i], dt || 1e-4);
     race.bikes.forEach((o, j) => models[j].lod(o !== b && Math.hypot(o.x - v.cam.position.x, o.z - v.cam.position.z) > QUALITY[opt.q].near));
-    fx.pm.uniforms.h.value = h * layout.pr * scale; v.size(w, h, layout.pr * scale); world.prepare(v.cam, f); v.render(world.scene, x, innerHeight - y - h, w, h, { blur: tvOn ? 0 : 0.062 * smooth(22, 92, b.v), exp: world.M.exp, sat: world.M.sat, hit: tvOn ? 0 : b.hit * (b.state === 'crash' ? 1 : 0.3), time });
+    fx.pm.uniforms.h.value = h * layout.pr * scale; v.size(w, h, layout.pr * scale); world.prepare(v.cam, f); if (fx.line.visible) fx.aim(b); v.render(world.scene, x, innerHeight - y - h, w, h, { blur: tvOn ? 0 : 0.062 * smooth(22, 92, b.v), exp: world.M.exp, sat: world.M.sat, hit: tvOn ? 0 : b.hit * (b.state === 'crash' ? 1 : 0.3), time });
     huds[i]?.update(race, b, dt);
   });
 }
