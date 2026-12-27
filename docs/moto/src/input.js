@@ -41,7 +41,7 @@ export class Input {
     const tp = this.touch[i]; if (tp) { kx += (tp.has('left') ? 1 : 0) - (tp.has('right') ? 1 : 0); b = Math.max(b, tp.has('brake') ? 1 : 0); t = Math.max(t, this.autogas ? (b ? 0 : 1) : tp.has('gas') ? 1 : 0); if (tp.kind === 'tilt') px = this.tilt.steer(this.sens); }
     kx = clamp(kx, -1, 1); const rate = kx === 0 ? 5.5 : Math.sign(kx) !== Math.sign(this.st[i]) ? 7 : 2.9, d = kx - this.st[i]; this.st[i] += clamp(d, -rate * dt, rate * dt); if (kx === 0 && Math.abs(this.st[i]) < 0.02) this.st[i] = 0;
     for (const p of S.pads) { const r = this.readPad(p); if (Math.abs(r.steer) > Math.abs(px)) px = r.steer; t = Math.max(t, r.throttle); b = Math.max(b, r.brake); back ||= r.back; }
-    out.steer = Math.abs(px) > Math.abs(this.st[i]) ? px : this.st[i]; out.throttle = b > 0.2 && t === 1 && !S.pads.length ? 0 : t; out.brake = b; return back;
+    out.steer = Math.abs(px) > Math.abs(this.st[i]) ? px : this.st[i]; const D = this.dig ||= []; D[i] = kx ? true : Math.abs(px) > 0.05 ? false : D[i] ?? !(S.pads.length || tp?.kind === 'tilt'); out.digital = D[i]; /* последно: клавиши или плавно */ out.throttle = b > 0.2 && t === 1 && !S.pads.length ? 0 : t; out.brake = b; return back;
   }
   rumble(i, dev, two, strong, weak, ms) { for (const p of this.sources(i, dev, two).pads) { try { p.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) })?.catch?.(() => {}); } catch { /* без вибрация */ } } }
   // Събития за менюта: списък от { a: up|down|left|right|ok|back|pause|view, player }

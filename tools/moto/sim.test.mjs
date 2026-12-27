@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { TRACKS, buildTrack } from '../../docs/moto/src/tracks.js';
 import { Race, DT } from '../../docs/moto/src/race.js';
 import { Driver } from '../../docs/moto/src/ai.js';
+import { Bike, guideProfile, plan } from '../../docs/moto/src/physics.js';
 
 for (const def of TRACKS) {
   const T = buildTrack(def);
@@ -42,7 +43,7 @@ for (const def of TRACKS) test(`${def.id}: кара се с клавиатура
   while (b.done == null && n++ < 260 / DT) {
     if (n % 18 === 0) { g.update(DT * 18, R.bikes); const w = b.in.steer; key = Math.abs(w - st) < 0.12 ? key : w > st ? 1 : -1; if (Math.abs(w) < 0.06) key = 0; thr = b.in.throttle > 0.3 ? 1 : 0; brk = b.in.brake > 0.1 ? 1 : 0; }
     const d = key - st, rate = key === 0 ? 5.5 : 2.9; st += Math.max(-rate * DT, Math.min(rate * DT, d));
-    Object.assign(b.in, { steer: st, throttle: thr, brake: brk }); R.tick(DT);
+    Object.assign(b.in, { steer: st, throttle: thr, brake: brk, digital: true }); R.tick(DT);
   }
   console.log(def.id, 'клавиатура', b.best?.toFixed(1), 'падания', b.crashes || 0);
   assert.ok(b.done != null && (b.crashes || 0) <= 2);
@@ -56,4 +57,25 @@ test('жироскоп: завъртане като волан, независи
     const x = right * Math.cos(A) + up * Math.sin(A), y = -right * Math.sin(A) + up * Math.cos(A);   // „нагоре“ в осите на устройството
     const beta = Math.asin(y) * D, gamma = Math.atan2(-x, z) * D; near(rollFrom(beta, gamma, a), r);
   }
+});
+
+// Линията за помощ: пълна спирачка от началото на червеното трябва да стига до завоя със скоростта за него, не много преди него.
+for (const def of TRACKS) test(`${def.id}: червеното започва там, където трябва да се спира`, () => {
+  const T = buildTrack(def), P = guideProfile(T), out = new Float32Array(4); let zones = 0; const V = [];
+  for (let i = 1; i < T.n; i++) { // завои: места, където профилът има дъно след силно спиране
+    if (!(P[i] < P[i - 1] && P[i] <= P[(i + 1) % T.n])) continue; let a = i; while (P[(a - 1 + T.n) % T.n] > P[a] && i - a < 90) a--; if (P[(a + T.n) % T.n] - P[i] < 18) continue;
+    const b = new Bike(T, 0); b.assist = 1; const s0 = a * T.ds - 60, j = Math.floor((s0 + T.len) / T.ds) % T.n; b.place((s0 + T.len) % T.len, T.line[j], Math.min(80, P[(a + T.n) % T.n]) - 3); b.h += Math.atan2(...b.aim(12, 1)) - b.h;
+    let st = 0, red = null, n = 0, v0 = 0, waste = 0; const rel = () => ((i * T.ds - b.s) % T.len + T.len * 1.5) % T.len - T.len / 2;
+    while (rel() > 0 && n++ < 20 / DT && b.state === 'ride') { plan(T, b.s, b.v, out, 4); if (red == null && out[0] < -0.5 && rel() <= (i - a) * T.ds) { red = rel(); v0 = b.v; } const gas = out[0] > 0.6, brk = out[0] < -0.5 ? 1 : 0; if (red != null && gas) waste += DT;
+      const [dx, dz] = b.aim(6 + b.v * 0.36, 1), an = Math.atan2(dx, dz) - b.h; st = Math.max(-1, Math.min(1, Math.atan(b.v ** 2 * 2 * Math.sin(an) / Math.hypot(dx, dz) / 9.81) / 1.02)); Object.assign(b.in, { steer: st, throttle: gas ? 1 : 0, brake: brk }); b.step(DT); }
+    if (red == null || v0 - P[i] < 12) continue; zones++; V.push(`${red.toFixed(0)}м ${(v0 * 3.6).toFixed(0)}→${(b.v * 3.6).toFixed(0)} (${(P[i] * 3.6).toFixed(0)}) газ ${waste.toFixed(2)}с`);
+    assert.ok(b.state === 'ride' && Math.abs(b.v / P[i] - 1) < 0.1, `завой ${i}: ${V.at(-1)}`); assert.ok(waste < 0.35, `завой ${i}: ${V.at(-1)}`);
+  }
+  console.log(def.id, 'спирания: начало на червеното, км/ч (нужни), подкана за газ', V.join(' ')); assert.ok(zones >= 3);
+});
+// Помощта при клавиши не кара вместо играча
+for (const def of TRACKS) test(`${def.id}: с клавиши, но без завиване, моторът излиза от пистата`, () => {
+  const R = new Race(buildTrack(def), { humans: 1, ai: 0, laps: 1, assists: [1] }), b = R.bikes[0]; let off = 0;
+  for (let n = 0; n < 40 / DT; n++) { b.in.throttle = 1; b.in.digital = true; R.tick(DT); if (Math.abs(b.d) > 8.3) off++; }
+  assert.ok(off * DT > 3);
 });

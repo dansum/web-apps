@@ -18,6 +18,42 @@ const SURF = {
 // Нива на помощ за всеки играч
 export const ASSIST = { full: 2, normal: 1, off: 0 };
 
+export const KEYS = { free: 0.25, hold: 0.8, key: 0.3, away: 0.6 };   // помощ при клавиши на „Стандартна“
+// Докъде може да наклони пилотът при тази скорост
+const leanCap = v => MAX_LEAN * smooth(0.5, 11, v) * (1 - 0.3 * smooth(48, 85, v));
+
+// ── Линията за помощ ──
+// Най-късното спиране, което моторът наистина може: същите сили като в step(), с малък запас за реакция
+// и по-голям при наклон, защото там спирачката хваща слабо и закъснението не се наваксва.
+const BRAKE = 0.95, CORNER = 0.88;
+const brakeAt = (v, k) => {
+  const use = clamp(v * v * Math.abs(k) / SURF.road.lat, 0, 1), grip = SURF.road.lon * Math.sqrt(Math.max(0.05, 1 - use * use * 0.92));
+  return Math.min(12.2, grip * 0.96);
+};
+const dragAt = v => DRAG / MASS * 1.12 * v * v + 1.3 * smooth(2, 12, v);
+export function guideProfile(T) { // най-високата скорост във всяка точка, от която още може да се влезе в следващите завои
+  const { n, ds } = T, k = T.klineRaw, u = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const c = Math.max(Math.abs(k[i]), 1e-4); let v = 94; for (let q = 0; q < 12; q++) v = lerp(v, Math.min(94, Math.sqrt(CORNER * Math.min(SURF.road.lat, G * Math.tan(leanCap(v))) / c)), 0.6); u[i] = v; }
+  for (let i = 2 * n - 1; i >= 0; i--) {
+    const a = i % n, b = (a + 1) % n, v = u[b], use = Math.min(1, v * v * Math.abs(k[a]) / SURF.road.lat), dec = BRAKE * (1 - 0.35 * use) * brakeAt(v, k[a]) + dragAt(v) + G * T.slope[a];
+    u[a] = Math.min(u[a], Math.sqrt(v * v + 2 * Math.max(1, dec) * ds));
+  }
+  return u;
+}
+// Какво да прави пилотът напред при сегашната си скорост. out[j]: −1 = пълна спирачка … 0 = задръж … 1 = пълна газ.
+export function plan(T, s, v, out, m) {
+  const { n, ds } = T, P = T.vguide ||= guideProfile(T), i0 = Math.floor(mod(s, T.len) / ds); let u = Math.max(v, 3);
+  for (let j = 0; j < m; j++) {
+    const a = (i0 + j) % n, b = (a + 1) % n, k = T.klineRaw[a], g = G * T.slope[a], drag = dragAt(u), br = brakeAt(u, k);
+    const use = clamp(u * u * Math.abs(k) / SURF.road.lat, 0, 1), go = Math.min(10.6, POWER * 0.95 / (MASS * Math.max(u, 8)), SURF.road.lon * Math.sqrt(1 - use * use * 0.92)) - DRAG / MASS * u * u - g;
+    const soon = P[(a + 2 + Math.ceil(u * 0.8 / ds)) % n] < u; // скоро пак се спира: не подканяй за газ, а само задръж
+    const next = clamp(P[b], Math.sqrt(Math.max(9, u * u - 2 * (br + drag + g) * ds)), Math.sqrt(Math.max(9, u * u + 2 * (soon ? Math.min(go, -drag - g) : go) * ds))), acc = (next * next - u * u) / (2 * ds);
+    const need = acc + drag + g; // без газ и спирачка моторът сам губи drag + g
+    out[j] = need < -0.8 ? -clamp(-need / br, 0, 1) : clamp((need + 0.8) / Math.max(1, go + drag + g), 0, 1); u = next;
+  }
+  return out;
+}
+
 export class Bike {
   constructor(track, id) {
     this.T = track; this.id = id;
@@ -59,6 +95,10 @@ export class Bike {
       const need = this.brakeNeed();
       if (need > 0.1) { thr = 0; brk = Math.max(brk, need); }
       steer = clamp(steer * 0.45 + guide * 0.92, -1, 1);
+    } else if (this.assist === 1 && inp.digital && !this.isAI && this.surf !== 'gravel') {
+      // Клавиш или копче е „всичко или нищо“: натискът казва накъде, а помощта дозира колко
+      const K = KEYS, w = Math.abs(steer);
+      steer = w < 0.04 ? guide * K.free : steer * guide > 0 ? clamp(steer * K.key + guide * (K.free + (K.hold - K.free) * w), -1, 1) : steer * K.away;
     } else if (this.assist === 1 && !this.isAI && steer * guide > 0) {
       steer = clamp(steer * 0.78 + guide * 0.3, -1, 1);     // при завой в правилната посока леко намества наклона
     } else if (this.assist === 1 && Math.abs(steer) < 0.04 && Math.abs(k) < 0.003 && this.surf === 'road') {
@@ -67,7 +107,7 @@ export class Bike {
     this.thr = damp(this.thr, thr, 14, dt); this.brk = damp(this.brk, brk, 16, dt); this.steer = steer;
 
     // Наклон: по-мудна смяна при висока скорост (жироскопичен ефект)
-    const maxLean = MAX_LEAN * smooth(0.5, 11, v) * (this.isAI ? 1 : 1 - 0.3 * smooth(48, 85, v)) * (S.rough > 0.5 ? 0.5 : 1);
+    const maxLean = (this.isAI ? MAX_LEAN * smooth(0.5, 11, v) : leanCap(v)) * (S.rough > 0.5 ? 0.5 : 1);
     const rate = lerp(2.7, 1.55, smooth(20, 85, v));
     const want = clamp((steer * maxLean - this.lean) * 7, -rate, rate);
     this.leanRate = damp(this.leanRate, want, 16, dt);
@@ -110,7 +150,7 @@ export class Bike {
     }
     // На трева или чакъл има кратък гратис да изправиш мотора; без помощи е почти никакъв
     this.loose = S.rough > 0.7 && Math.abs(this.lean) > 0.62 && v > 16 ? (this.loose || 0) + dt : 0;
-    if (this.assist < 2 && this.loose > (this.assist ? 0.45 : 0.08)) return this.crash(tr('Падане извън асфалта'));
+    if (this.assist < 2 && this.loose > (this.assist ? inp.digital ? 0.9 : 0.45 : 0.08)) return this.crash(tr('Падане извън асфалта'));
 
     // Завиване
     const vv = Math.max(this.v, 4);
