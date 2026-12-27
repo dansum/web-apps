@@ -115,7 +115,7 @@ function land0(a,o,p){const D=p.D,di=a.di;if(G.mode!=='fight')return;
 // съперникът наказва предвидимия удар с контра
 function punish(a,o,p){if(o.cpu&&!G.tr&&(p.rn||1)>=4&&o.look.id!=='bobi'){o.ai.gu=Math.min(o.ai.gu,.12);o.ai.seq=['cross','hookL'];o.ai.pat=1.3}}
 function push(a,o,v){const d=o.pos.clone().sub(a.pos).normalize();o.vel.addScaledVector(d,v*2)}
-function knock(a,o,p){o.hp=0;o.kds++;a.rd.k++;o.down=1;o.p=o.q=null;a.p=a.q=null;G.mode='count';G.down=o;G.tire=cl(1-o.sta/100);G.ct=0;G.cn=0;G.mashv=0;G.need=10+o.kds*4;G.upAt=o.cpu?4+Math.random()*3+(o.kds-1)*1.2+G.tire*2:99;G.drain=(1+3.5*Math.pow(G.tire,1.2)+(o.kds-1)*.4)/Math.sqrt(o.ce);$('mf').textContent=o.cpu?'':`${L_('Умора')} ${Math.round(G.tire*100)}%. ${L_(G.tire>.6?'Барчето пада много бързо!':G.tire>.3?'Барчето пада бързо.':'Барчето пада бавно.')}`;G.slow=.5;cheer(1);crowdU.e.value=1;rumble(o,1,400);say('Нокдаун!');const[fn,fm]=pickFall(o,p.D,p.body);o.fall(fn,fm);dbg('нокдаун: '+fn);crowdEv('kd',o.i);setTimeout(()=>speak('stop'),350)
+function knock(a,o,p){o.hp=0;o.kds++;a.rd.k++;o.down=1;o.p=o.q=null;a.p=a.q=null;G.mode='count';G.down=o;G.tire=cl(1-o.sta/100);G.ct=0;G.cn=0;G.mashv=0;G.need=9+o.kds*3;G.upAt=o.cpu?4+Math.random()*3+(o.kds-1)*1.2+G.tire*2:99;G.drain=(.8+2.6*Math.pow(G.tire,1.2)+(o.kds-1)*.35)/Math.pow(o.ce,1.4);$('mf').textContent=o.cpu?'':`${L_('Умора')} ${Math.round(G.tire*100)}%. ${L_(G.tire>.6?'Барчето пада много бързо!':G.tire>.3?'Барчето пада бързо.':'Барчето пада бавно.')}${G.flow&&G.flow.nomath&&C_&&o.i===0?` ${L_('Издръжливост')}: ${L_('ниво')} ${lvl(C_.xp[2])[0]}.`:''}`;G.slow=.5;cheer(1);crowdU.e.value=1;rumble(o,1,400);say('Нокдаун!');const[fn,fm]=pickFall(o,p.D,p.body);o.fall(fn,fm);dbg('нокдаун: '+fn);crowdEv('kd',o.i);setTimeout(()=>speak('stop'),350)
  
   $('mash').hidden=!!o.cpu||o.kds>=3;$('mk').textContent=o.src==='kb'?(G.two&&F[0].src==='kb'?(o.i?'K':'F'):'J'):'A / ✕';hint('')}
 function say(t){$('msg').textContent=L_(t)}
@@ -246,7 +246,7 @@ function partStep(dt){const o=dO.m||(dO.m=new THREE.Object3D());drops.forEach((q
 // ===== Ход на мача =====
 const NEWF=(i,l)=>new Fighter(i,{...l,wc:G.wc,fem:G.g,tail:G.g,lash:G.g});
 function setFoe(look){G.foe=look;if(F[1])F[1].b.dispose();const f=NEWF(1,look);F[1]=f;F[0].foe=f;f.foe=F[0];f.cpu=true;paintAll()}
-function setStyle(v){STY=v;TOON.value=v;save('boksSty',v);if(ref0)trEnd();for(const w of[ref,man,coach]){const k=w.b.k,vis_=w.b.g.visible;w.b.dispose();w.b=new Body(scene,k);w.b.g.visible=vis_}rebuild();setFoe(G.foe);if(G.mode==='menu')stageMenu();vis()}
+function setStyle(v){STY=v;TOON.value=v;save('boksSty',v);for(const e of fitP){const y=e.b.g.position.y,k=e.b.k;e.b.dispose();e.b=new Body(scene,k);e.b.g.position.y=y;fitG.add(e.b.g)}if(ref0)trEnd();for(const w of[ref,man,coach]){const k=w.b.k,vis_=w.b.g.visible;w.b.dispose();w.b=new Body(scene,k);w.b.g.visible=vis_}rebuild();setFoe(G.foe);if(G.mode==='menu')stageMenu();vis()}
 function rebuild(){if(F[0])F[0].b.dispose();F[0]=NEWF(0,ME)}
 function newOpp(i){G.opp=i;setFoe(OPP[i]);if(G.mode==='menu')stageMenu();ops()}
 function setWeight(i){if(i===G.wc&&F[1])return;G.wc=i;save('boksW',i);rebuild();newOpp(G.opp)}
@@ -262,11 +262,11 @@ function weights(){$('wts').innerHTML=WC.map((w,i)=>`<button data-w="${i}" aria-
 function setName(i,t,flag){const e=$('n'+i);e.textContent=t;if(flag){const s=document.createElement('i');s.className='flg';s.innerHTML=FLAG(flag);i?e.append(s):e.prepend(s)}}
 function stats(v){G.st=v;save('boksSt',v);document.body.classList.toggle('nost',!v);$('bst').setAttribute('aria-pressed',v)}
 function stageMenu(){F[0].reset(true);F[1].reset(true);F[0].pose=F[1].pose='';F[0].place(-.56,.08,Math.PI/2);F[1].place(.56,-.08,-Math.PI/2);ref.place(0,-1.7,0)}
-const placeTick=dt=>{const p=place&&PL[place]&&PL[place].userData.tick;if(p)p(dt);arTick(dt)};
+const placeTick=dt=>{const p=place&&PL[place]&&PL[place].userData.tick;if(p)p(dt);arTick(dt);gymTick(dt);musTick()};
 function start(two){trEnd();cmtOff();if(G.story===undefined||!G.flow)coach.b.g.visible=false;G.bst=null;RB.length=0;G.k10=0;G.led=0;G.skT=0;G.nr=!two&&G.flow&&G.flow.nr||3;G.len=!two&&G.flow&&G.flow.len||60;dbg('старт: '+(two?'двама':'срещу компютъра')+', джойпади '+pads.length+', активни '+pads.filter(p=>p.act).length);G.startT=performance.now();audio();loadK(lang);G.two=two;G.round=1;G.shown=false;G.mode='talk';F[0].cpu=false;F[1].cpu=!two;const ac=pads.filter(p=>p.act);F[0].src=ac[0]?ac[0].p.index:'kb';F[1].src=two?(ac[1]?ac[1].p.index:'kb'):'cpu';F[1].kbd=F[1].src==='kb';
   for(const f of F){f.reset(true);f.pose='';f.down=0;f.rude=f.mq=f.dg=f.kL=0}if(two)F[1].hp=F[1].max=F[1].ghost=F[0].max;G.counted=1;paintAll();G.prize='belt';if(G.tour)tourStart();else if(G.flow)G.flow.names();else{setName(0,L_(two?'Червен':'Ти'));setName(1,L_(two?'Син':OPP[G.opp].name));posters_()}
   // голямата арена е за финалите на турнирите и за турнира на четвъртата година
-  {const a=!two&&(G.flow&&G.flow.ar||G.tour&&G.tour.w.length===3);setArena(!!a);if(a)arText($('n0').textContent,$('n1').textContent,G.flow&&G.flow.ar||G.tour&&G.tour.kind==='obr'?L_('Турнир „Образование без раници“'):L_('Олимпийски турнир'))}
+  {const a=!two&&(G.flow&&G.flow.ar||G.tour&&G.tour.w.length===3);setArena(!!a);setGym(!two&&G.flow&&G.flow.gym);if(a)arText($('n0').textContent,$('n1').textContent,G.flow&&G.flow.ar||G.tour&&G.tour.kind==='obr'?L_('Турнир „Образование без раници“'):L_('Олимпийски турнир'))}
   // съдията говори в центъра на ринга
   F[0].place(-.6,0,Math.PI/2);F[1].place(.6,0,-Math.PI/2);ref.place(.1,-1.1,0);G.win=null;G.tt=0;G.tv=0;G.touch=false;G.t=G.len||60;$('rnd').textContent=`${L_('Рунд')} 1 ${L_('от')} ${G.nr||3}`;say('');show('hud');hud();camera(0,true);if(G.flow&&G.flow.quick)round()}
 const TALK=['Искам чист двубой! Слушайте командите ми и се пазете през цялото време.','Докоснете ръкавиците. Успех!'];
@@ -288,7 +288,7 @@ function card(t,p,rows,acts){$('cf').innerHTML='';$('ct').textContent=L_(t);$('c
   $('ca').replaceChildren(...acts.map(([n,f],i)=>{const b=document.createElement('button');b.textContent=L_(n);if(!i)b.className='go';b.onclick=f;return b}));show('card')}
 function pause(){if(G.mode==='pause')return resume();if(!['fight','intro','count','talk'].includes(G.mode))return;G.pm=G.mode;G.mode='pause';hush();card('Пауза',G.np?'':'Натисни „Продължи“, когато си готов.',[],[['Продължи',resume],['Към менюто',menu]])}
 function resume(){G.mode=G.pm;show('hud')}
-function menu(){$('cmb').hidden=true;setArena(false);if(trG)trG.visible=false;const tr=!!G.tr;trEnd();cmtOff();if(G.mq){G.mq();G.mq=null}G.redraw=null;G.story=undefined;coach.b.g.visible=false;G.rp=null;$('rpl').hidden=true;document.body.classList.remove('fin');G.mode='menu';$('pop').textContent='';say('');hint('');$('mash').hidden=true;sub('');hush();G.two=false;G.flow=null;G.tour=null;if(G.foe!==OPP[G.opp])setFoe(OPP[G.opp]);G.foe=OPP[G.opp];paintAll(false);stageMenu();show('menu')}
+function menu(){$('cmb').hidden=true;setArena(false);setGym(false);if(trG)trG.visible=false;const tr=!!G.tr;trEnd();cmtOff();if(G.mq){G.mq();G.mq=null}G.redraw=null;G.story=undefined;coach.b.g.visible=false;G.rp=null;$('rpl').hidden=true;document.body.classList.remove('fin');G.mode='menu';$('pop').textContent='';say('');hint('');$('mash').hidden=true;sub('');hush();G.two=false;G.flow=null;G.tour=null;if(G.foe!==OPP[G.opp])setFoe(OPP[G.opp]);G.foe=OPP[G.opp];paintAll(false);stageMenu();show('menu')}
 let fi=0;
 const SCR=['menu','ctl','card','load','gear','tour','brk','more','story','mathq','cls','alb','car'];
 function show(s){for(const n of SCR)$(n).hidden=n!==s;$('lang').hidden=!['menu','ctl','tour','brk','more','story','cls','alb','car'].includes(s);$('bst').hidden=s!=='hud';$('hud').hidden=!(s==='hud'||s==='card');G.scr=s;vis();fi=s==='menu'?btns().indexOf($('bgo')):0;mark(false)}
@@ -305,8 +305,8 @@ $('bgo').onclick=()=>start(false);$('b2').onclick=()=>start(true);$('bgr').oncli
 $('btr').onclick=()=>{show('tour');tourUI()};$('bct').onclick=()=>{lastB='';show('ctl')};$('bmap').onclick=wizard;$('brst').onclick=resetPads;$('bback').onclick=()=>show('menu');
 function padDraw(){if(G.scr!=='ctl')return;diag();const p=cur();document.querySelectorAll('#pb [data-b]').forEach(e=>e.classList.toggle('on',!!(p&&p.B[e.dataset.b])));$('sl').setAttribute('transform',`translate(${p?p.x*10:0} ${p?p.y*10:0})`);$('sr').setAttribute('transform',`translate(${p?p.rx*10:0} ${p?p.ry*10:0})`)}
 
-for(const b of $('lang').children)b.onclick=()=>{lastB='';setLang(b.dataset.l);ctb();$('cml').innerHTML=comboList();ops();weights();tourUI();if(G.scr==='brk')showBracket();if(G.scr==='more')moreUI();if(G.scr==='car')carDraw();if(G.scr==='alb')$('abg').innerHTML=FC.map(f=>fcHTML(f[0],load('boksCards',{})[f[0]]||0)).join('');if(G.scr==='cls')$('cls2').hidden?classUI():classShow();if(G.redraw)G.redraw();loadK(lang);$('bmap').textContent=L_('Настрой джойпада');padUI();if(window.d4Consent&&d4Consent.relang)d4Consent.relang();fi=btns().indexOf(b);mark(false)};
-setLang(lang);ctb();$('cml').innerHTML=comboList();
+for(const b of $('lang').children)b.onclick=()=>{lastB='';setLang(b.dataset.l);musUI();ctb();$('cml').innerHTML=comboList();ops();weights();tourUI();if(G.scr==='brk')showBracket();if(G.scr==='more')moreUI();if(G.scr==='car')carDraw();if(G.scr==='alb')$('abg').innerHTML=FC.map(f=>fcHTML(f[0],load('boksCards',{})[f[0]]||0)).join('');if(G.scr==='cls')$('cls2').hidden?classUI():classShow();if(G.redraw)G.redraw();loadK(lang);$('bmap').textContent=L_('Настрой джойпада');padUI();if(window.d4Consent&&d4Consent.relang)d4Consent.relang();fi=btns().indexOf(b);mark(false)};
+setLang(lang);ctb();musUI();$('bmu').onclick=musNext;$('cml').innerHTML=comboList();
 const idle={mx:0,mz:0,lean:[0,0,0],guard:false,body:false,press:null};
 function step(rdt){poll();nav();padDraw();if(G.mode==='replay'){replay(rdt);for(const k in hit)delete hit[k];return}
   for(const p of pads){if(p.e[9])pause();if(p.e[8]&&G.scr==='hud')stats(!G.st)}
@@ -339,7 +339,7 @@ $('bdb').onclick=()=>setDebug(!G.dbg);$('dbc').onclick=$('erc').onclick=async e=
 $('erx').onclick=()=>{$('ber').hidden=true};
 addEventListener('error',e=>fail(e.message||'зареждане',e.error));addEventListener('unhandledrejection',e=>fail('обещание: '+(e.reason&&e.reason.message||e.reason),e.reason));
 let ctxT=0;$('c').addEventListener('webglcontextlost',e=>{e.preventDefault();dbg('графичният контекст се загуби, възстановяване');if(G.mode!=='pause')pause();ctxT=setTimeout(()=>{fail('графичният контекст не се върна');$('ctx').hidden=false},5000)});
-$('c').addEventListener('webglcontextrestored',()=>{clearTimeout(ctxT);$('ctx').hidden=true;setTimeout(()=>{try{envMk();if(arRT)arRT.dispose();matDraw();dbg('графиката се възстанови')}catch(e){fail('възстановяване',e)}},50)});$('ctb2').onclick=()=>location.reload();
+$('c').addEventListener('webglcontextrestored',()=>{clearTimeout(ctxT);$('ctx').hidden=true;setTimeout(()=>{try{envMk();if(arRT)arRT.dispose();matDraw();dbg('графиката се възстанови')}catch(e){fail('възстановяване',e)}},50)});$('ctxr').onclick=()=>location.reload();
 
 async function boot(){const pr=(v,t)=>{$('lb').style.transform=`scaleX(${v})`;if(t)$('lt').textContent=L_(t);return new Promise(r=>setTimeout(r,20))};
   if(!window.THREE){$('lt').textContent=L_('3D библиотеката не се зареди. Провери интернет връзката и презареди страницата.');return}
