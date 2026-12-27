@@ -10,6 +10,7 @@ var store = M.store = {
   get: function (k) { var v = null; if (k in mem) v = mem[k]; else try { v = ls() ? ls().getItem(PRE + k) : null; } catch (e) {} if (v === undefined || v === null) return null; try { return JSON.parse(v); } catch (e) { return null; } },
   /* true: на диска, 'mem': само в паметта */
   set: function (k, o) { var t = JSON.stringify(o); try { if (ls()) { ls().setItem(PRE + k, t); delete mem[k]; return true; } } catch (e) {} /* пълна памет: старият запис остава на диска, новият – до затваряне */ mem[k] = t; return 'mem'; },
+  has: function (k) { if (k in mem) return true; try { return !!(ls() && ls().getItem(PRE + k)); } catch (e) { return false; } },
   del: function (k) { delete mem[k]; try { if (ls()) ls().removeItem(PRE + k); } catch (e) {} }
 };
 
@@ -95,7 +96,7 @@ M.SCENARIOS = [
     goal: { text: 'Поне 12%, доверие 70 и спазен залог', test: function (S, m) { return el(m) && el(m).share >= 12 && el(m).trust >= 70 && !el(m).dark && el(m).spent <= 350000; } },
     setup: function (S) { S.parties.me.trust = 66; }, mods: { 'income.donors': 1.15 } },
   /* режим за час: малко действия, малко екрани, скрити ефекти. acts и screens важат само в кампанията */
-  { id: 'lesson', name: 'Кампания за един час', icon: 'graduation-cap', level: 'Лесен', cls: true, start: 7.5, money: 30000, weeks: 5, lock: 5, line: 'Последните пет седмици. Партията вече е над прага, а щабът решава само най-важното.',
+  { id: 'lesson', name: 'Кратка кампания', icon: 'graduation-cap', level: 'Лесен', cls: true, start: 7.5, money: 30000, weeks: 5, lock: 5, line: 'Последните пет седмици. Партията вече е над прага, а щабът решава само най-важното.',
     has: ['Начален дял около 7,5%', 'Структури в 14 района и готови листи', 'Най-важните действия и пет екрана'], limit: 'Само 5 седмици. Точният ефект се вижда след избора.',
     acts: ['rally', 'doors', 'meet', 'posters', 'concert', 'gotv', 'interview', 'poll', 'fund', 'rest', 'study', 'debatePrep', 'debateSpar'], screens: ['hq', 'map', 'program', 'economy', 'codex'],
     goal: { text: 'Поне 10% от гласовете', test: function (S, m) { return el(m) && el(m).share >= 10; } }, setup: classSetup },
@@ -118,6 +119,7 @@ function classSetup(S) {
 function genSetup(S, o) { var z = G.byId(M.SIZES, o.draft && o.draft.size) || M.SIZES[1], top = bigFirst(z.org); allOrg(S, function (r) { return top.indexOf(r.id) >= 0 ? z.lvl : 0; }); if (G.People && G.People.fill) G.People.fill(S); }
 /* Сила на партията в готовите кампании: началото и рамката, в която остава делът */
 M.SIZES = [{ id: 'small', name: 'Малка', line: 'около 6%, малко над прага', start: 6, lo: 5.2, hi: 7, org: 8, lvl: 1 }, { id: 'mid', name: 'Средна', line: 'около 12%', start: 11.5, lo: 10, hi: 14, org: 16, lvl: 2 }, { id: 'first', name: 'Първа партия', line: 'около 26%, първа в класирането', start: 26, lo: 25, hi: 29, org: 31, lvl: 3 }];
+M.classSetup = classSetup;
 M.scenario = function (S) { return G.byId(M.SCENARIOS, S.scenario) || M.SCENARIOS[0]; };
 M.leader = function (S) { return S.m.meta && G.byId(M.LEADERS, S.m.meta.leader); };
 
@@ -142,7 +144,7 @@ M.screenOn = function (S, id) { var sc = S.phase === 'campaign' && S.scenario ? 
 M.actOn = function (S, id) { var a = M.scenario(S).acts; return !a || S.cycle > 1 || a.indexOf(id) >= 0; };
 G.Actions.list.forEach(function (a) { var show = a.show, can = a.can;
   a.show = function (S) { return M.actOn(S, a.id) && (!show || show(S)); };
-  a.can = function (S, t) { return !M.actOn(S, a.id) ? 'Това действие не участва в режима за час.' : can ? can(S, t) : true; }; });
+  a.can = function (S, t) { return !M.actOn(S, a.id) ? 'Това действие не участва в опростената игра.' : can ? can(S, t) : true; }; });
 /* Изиграва кампанията бързо, със същата случайност като истинската, и я държи в рамката на избраната сила */
 function flush(S, k) { var n = 0; while (S.queue.length && n++ < 200) { var it = S.queue[0]; G.scenes[it.type].auto(S, it, k); if (S.queue[0] === it) G.Engine.done(S); } }
 function pin(S, z) { var sh = G.Model.compute(S).share, v = G.clamp(sh.me, z.lo, z.hi), t = {}, top = 0; if (Math.abs(v - sh.me) < .05 && z.id !== 'first') return; S.order.forEach(function (p) { t[p] = p === 'me' ? v : sh[p] * (100 - v) / (100 - sh.me); });
@@ -242,15 +244,17 @@ M.score = function (S) {
     if (nst) { var sv = Math.round(state / nst * 45); v += (part ? sv : sv * .3) + 15; why.push('Държавата след теб: ' + (sv > 6 ? 'по-добре отпреди.' : sv < -6 ? 'по-зле отпреди.' : 'почти същата.')); }
     if (mine) { v += Math.min(15, mine * 4); } if (laws) why.push('Приети закони: ' + laws + ', твои: ' + mine + '.'); if (kept || broken) { v += Math.min(25, kept * 7) - broken * 7; why.push('Обещания: ' + G.pl(kept, 'спазено', 'спазени') + ', ' + G.pl(broken, 'нарушено', 'нарушени') + '.'); } if (terms) { v += Math.min(5, terms * .3); why.push('Тримесечия: ' + terms + '.'); } if (appr) { v += c((appr - 40) * .5, -8, 12); why.push('Средно одобрение: ' + Math.round(appr) + '%.'); } if (S.gov && typeof S.gov.stab === 'number' && part) { v += S.gov.stab * .03; why.push('Стабилност на кабинета: ' + Math.round(S.gov.stab) + ' от 100.'); }
   } else why.push('Без участие в управлението.');
-  cats.push({ id: 'power', name: 'Управление', icon: 'landmark', w: .25, v: c(v, 0, 100), why: why });
+  var own = G.Editor && G.Editor.of(S), stop = own && own.goal.k !== 'gov' && !g.length; /* сценарият свършва с вота: управлението не влиза в сметката */
+  if (!stop) cats.push({ id: 'power', name: 'Управление', icon: 'landmark', w: .25, v: c(v, 0, 100), why: why });
   var dark = m.cats.dark || 0, over = E.some(function (e) { return e.spent > G.RULES.SPEND_CAP; }); v = me.trust * .75 + (100 - S.risk) * .15 + (dark ? -7 * dark : 12) - (over ? 25 : 0);
   why = ['Доверие в края: ' + Math.round(me.trust) + ' от 100.', dark ? 'Рискови ходове: ' + dark + '.' : 'Нито един рисков ход.']; if (over) why.push('Законовият таван на разходите е надхвърлен.');
   cats.push({ id: 'honest', name: 'Почтеност', icon: 'scale', w: .2, v: c(v, 0, 100), why: why });
   var org = 0, k; for (k in me.org) org += me.org[k]; v = me.unity * .45 + Math.min(40, org * .7) + c(S.money / 8000, -15, 15);
   cats.push({ id: 'party', name: 'Партия', icon: 'users', w: .15, v: c(v, 0, 100), why: ['Единство: ' + Math.round(me.unity) + ' от 100.', 'Структури: ' + G.num(org) + ' нива общо.', 'В касата: ' + G.eur(S.money) + '.'] });
+  if (stop) cats.forEach(function (x) { x.w = Math.round(x.w / .75 * 100) / 100; });
   cats.forEach(function (x) { x.v = Math.round(x.v); });
   var sc = M.scenario(S), goal = false; try { goal = !!sc.goal.test(S, m); } catch (e) {}
-  var coef = { easy: .8, normal: 1, hard: 1.2, iron: 1.4 }[d.id] || 1, base = G.sum(cats.map(function (x) { return x.v * x.w; })) * 10, total = Math.round(base * coef + (goal ? 100 : 0)), inn = best && best.seats > 0, rank = M.RANKS.filter(function (r) { return total >= r[0]; }).pop(); if (inn && total < 500) rank = inGov(m) ? [0, 'Партньор във властта', 'Подписа коалиционния договор. Сега двете страни трябва да го спазват.'] : [0, 'Депутат от последния ред', 'Вече си в залата. Остава и да се чуе, че си там.']; if (!inn && total >= 500) rank = M.RANKS[2];
+  var coef = { easy: .8, normal: 1, hard: 1.2, iron: 1.4 }[d.id] || 1, base = G.sum(cats.map(function (x) { return x.v * x.w; })) * 10, total = Math.round(base * coef + (goal ? 100 : 0)), inn = best && best.seats > 0, rank = M.RANKS.filter(function (r) { return total >= r[0]; }).pop(); if (inn && total < 500) rank = inGov(m) ? [0, 'Партньор във властта', (S.m.government && S.m.government.stage === 'fell' || (S.m.archive || []).some(function (a) { return a && a.fell; })) ? 'Влезе в правителство, но то не изкара целия мандат.' : rec.length ? 'Участва в управлението и остави следа в него.' : 'Влезе в правителство. Оттук нататък те съдят по делата.'] : [0, 'Депутат от последния ред', 'Вече си в залата. Остава и да се чуе, че си там.']; if (!inn && total >= 500) rank = M.RANKS[2];
   return { cats: cats, base: Math.round(base), coef: coef, goal: goal, goalText: sc.goal.text, total: total, rank: rank[1], line: rank[2], best: best || null };
 };
 /* Записва равносметката и рекорда веднъж */
@@ -272,9 +276,10 @@ M.validate = function (S) {
   try {
     if (!S || typeof S !== 'object') return 'Записът е празен.'; if (S.v !== 1) return 'Записът е от друга версия на играта.'; if (PH.indexOf(S.phase) < 0) return 'Непознат етап на играта.';
     if (!['week', 'weeks', 'cycle', 'ap', 'apMax', 'money', 'spent', 'energy', 'infl', 'xp', 'risk', 'rng', 'turnoutMood'].every(function (k) { return num(S[k]); })) return 'Липсват основни числа.';
+    if (Math.abs(S.money) > 5e7 || S.energy < -1 || S.energy > 150 || S.apMax > 20 || S.ap > 30 || S.week > 60 || S.cycle > 200 || Math.abs(S.infl) > 1000 || S.xp > 1e5) return 'Числата в записа са извън правилата на играта.';
     if (!['queue', 'log', 'polls', 'hist', 'order'].every(function (k) { return Array.isArray(S[k]); }) || !['m', 'flags', 'used', 'stats', 'salience', 'gotv', 'mob', 'att'].every(function (k) { return S[k] && typeof S[k] === 'object'; })) return 'Записът е непълен.';
     var ids = ['me'].concat(G.RIVALS.map(function (r) { return r.id; }), 'oth'); if (S.order.join() !== ids.join()) return 'Партиите в записа не съвпадат.';
-    for (var i = 0; i < ids.length; i++) { var p = S.parties[ids[i]]; if (!p || typeof p.name !== 'string' || !/^#[0-9a-f]{6}$/i.test(p.color) || !/^[a-z0-9-]+$/.test(p.icon) || !['trust', 'unity', 'ent', 'momentum', 'base'].every(function (k) { return num(p[k]); }) || !p.issues || !p.org || !p.reg || !p.aff || !Array.isArray(p.pos)) return 'Повредени данни за партия.'; }
+    for (var i = 0; i < ids.length; i++) { var p = S.parties[ids[i]]; if (!p || typeof p.name !== 'string' || !/^#[0-9a-f]{6}$/i.test(p.color) || !/^[a-z0-9-]+$/.test(p.icon) || !['trust', 'unity', 'ent', 'momentum', 'base'].every(function (k) { return num(p[k]); }) || !p.issues || !p.org || !p.reg || !p.aff || !Array.isArray(p.pos)) return 'Повредени данни за партия.'; if (['trust', 'unity', 'ent'].some(function (k) { return p[k] < -1 || p[k] > 101; })) return 'Числата в записа са извън правилата на играта.'; }
     if (!G.REGIONS.every(function (r) { return S.gotv[r.id] && S.att[r.id] && G.GROUPS.every(function (g) { return S.att[r.id][g.id]; }); })) return 'Липсват райони.';
     if (!num(G.Model.national(S))) return 'Числата в записа са повредени.';
     if (S.queue.some(function (q) { return !q || typeof q.type !== 'string' || !Object.prototype.hasOwnProperty.call(G.scenes, q.type); })) return 'В записа има непозната ситуация.';
@@ -285,6 +290,8 @@ M.validate = function (S) {
 };
 M.pack = function (S, label) { return { v: M.SAVE_V, t: Date.now(), label: label || '', party: S.parties.me.name, color: S.parties.me.color, icon: S.parties.me.icon, week: S.week, weeks: S.weeks, cycle: S.cycle, phase: S.phase, diff: S.difficulty, sc: S.scenario, S: S }; };
 M.read = function (k) { var p = store.get(k); return p && p.v === M.SAVE_V && p.S && typeof p.S === 'object' && typeof p.party === 'string' && isFinite(p.t) && p.phase ? p : null; };
+/* Има автоматичен запис, но не може да се прочете */
+M.broken = function () { return store.has('auto') && !M.read('auto'); };
 M.lastSave = null;
 /* Един раздел държи записа. Старият раздел спира да пише, докато играчът не избере „Продължи тук“ */
 M.TAB = String(Math.random()).slice(2, 10);

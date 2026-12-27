@@ -13,6 +13,7 @@ function tone(v) { return v > .5 ? 'up' : v < -.5 ? 'down' : ''; }
 /* ---- Фигури: плосък плакатен портрет в цвета на партията ---- */
 var LOOK = {
   me:    { hair: 'M36 40C33 18 49 10 62 11c17 1 25 13 22 30-3-8-9-13-16-14-12-1-24 1-32 13z', brow: 0, extra: '<path class="f-s" d="M50 82l10 9 10-9"/>' },
+  her:   { hair: 'M33 74C25 40 37 11 60 11s36 28 27 63l-9-2c4-14 5-27 0-37-11 0-20-4-27-10-3 8-8 12-9 20-1 10 0 18 1 27z', brow: -1, extra: '<path class="f-s" d="M50 82l10 9 10-9"/>' },
   red:   { hair: 'M36 42c-3-20 7-31 24-31s28 10 24 31c-2-8-3-13-7-17-9 3-21 3-33-2-5 5-6 11-8 19z', brow: 1, jaw: 1, extra: '<path class="f-h" d="M56 86h8l3 26-7 7-7-7z"/>' },
   hora:  { hair: 'M60 2c7 0 11 4 11 9 10 4 16 14 14 32-3-10-9-17-25-18-16 1-22 8-25 18-2-18 4-28 14-32 0-5 4-9 11-9z', brow: -1, glass: 1, extra: '<g class="f-l"><circle cx="50" cy="87" r="2.6"/><circle cx="55" cy="90" r="2.6"/><circle cx="60" cy="91" r="2.6"/><circle cx="65" cy="90" r="2.6"/><circle cx="70" cy="87" r="2.6"/></g>' },
   nova:  { hair: 'M35 42l-3-16 8 3 1-13 9 7 5-13 8 11 10-9 1 12 11-3-4 9 5 4-5 10c-3-9-9-14-19-14-12 0-21 4-26 12z', brow: 2, extra: '<path class="f-b2" d="M95 112V72l-3-10 5-2 3-15c1-4 6-3 6 1l-1 14 6 3-2 14 1 35z"/><path class="f-f" d="M92 62l5-2 3-15c1-4 6-3 6 1l-1 14 6 3-2 11H95z"/>' },
@@ -22,7 +23,7 @@ var LOOK = {
   eco:   { hair: 'M33 80C24 40 36 10 60 10s37 30 27 70l-10-3c5-16 6-31 1-42-10-1-20-5-27-12-3 9-8 13-9 21-1 12 0 22 3 33z', brow: 0, extra: '<path class="f-l" d="M40 60c-6 3-7 9-3 13 5-2 6-8 3-13z"/>' }
 };
 function figure(S, pid, calm, talk) {
-  var p = S.parties[pid], k = LOOK[pid !== 'me' && (G.byId(G.RIVALS, pid) || {}).look || pid] || LOOK.me, hot = calm < 25 ? 2 : calm < 50 ? 1 : 0, b = (k.brow || 0) + hot, w = k.wide ? 6 : 0;
+  var p = S.parties[pid], k = pid === 'me' ? /[ая]$/i.test(String(p.leader || '').trim()) ? LOOK.her : LOOK.me : LOOK[(G.byId(G.RIVALS, pid) || {}).look || pid] || LOOK.me, hot = calm < 25 ? 2 : calm < 50 ? 1 : 0, b = (k.brow || 0) + hot, w = k.wide ? 6 : 0;
   var brow = '<path class="f-s" d="M45 ' + (38 + Math.min(b, 0)) + 'l11 ' + (b * 1.4) + 'M75 ' + (38 + Math.min(b, 0)) + 'l-11 ' + (b * 1.4) + '"/>';
   var mouth = k.nomouth && !talk && hot < 2 ? '' : talk || hot > 1 ? '<ellipse class="f-h" cx="60" cy="' + (k.nomouth ? 65 : 62) + '" rx="' + (hot > 1 ? 7 : 5) + '" ry="' + (hot > 1 ? 5 : 3.5) + '"/>' : '<path class="f-s" d="M53 61q7 ' + (hot ? -1 : 4) + ' 14 0"/>';
   var glass = k.glass ? '<g class="f-s">' + (k.glass > 1 ? '<rect x="42" y="41" width="15" height="10" rx="2"/><rect x="63" y="41" width="15" height="10" rx="2"/>' : '<circle cx="50" cy="46" r="8"/><circle cx="70" cy="46" r="8"/>') + '<path d="M57 45h6"/></g>' : '';
@@ -56,7 +57,7 @@ function rules() {
 
 /* ---- Покана ---- */
 G.scenes.debateInvite.render = function (root, S, it, done) {
-  var p = D.store(S).plan[it.slot], K = D.KINDS[p.kind], pick = p.opts.length > 1 ? -1 : 0;
+  var p = D.store(S).plan[it.slot], K = D.KINDS[p.kind], pick = p.opts.length > 1 ? (it.pick === undefined ? -1 : it.pick) : 0;
   function draw() {
     var aud = pick >= 0 ? p.opts[pick].aud : null;
     root.innerHTML = '<div class="db-inv"><p class="muted small">' + U.icon('calendar') + ' Следващата седмица, седмица ' + p.w + ' от ' + S.weeks + '</p><h2>Покана: ' + K.name.toLowerCase() + '</h2><p>' + K.about + (p.kind === 'duel' ? ' От опонента зависи и каква публика ще има в залата.' : '') + '</p>' +
@@ -69,7 +70,7 @@ G.scenes.debateInvite.render = function (root, S, it, done) {
       '<p class="small muted">След като приемеш, в щаба се появяват „Подготовка за дебат“ и „Тренировъчен дебат“. Имаш една седмица.</p>' +
       '<div class="db-dec stick"><div><span class="small muted">Ако откажеш:</span>' + U.hint(S, D.declineFx(S, p.kind), 'media') + '</div><div class="row">' + U.btn('Отказваме', 'data-no', { cls: 'ghost' }) + U.btn(pick < 0 ? 'Избери опонент' : 'Приемаме', 'data-yes', { cls: 'primary big', icon: 'mic', disabled: pick < 0 }) + '</div></div></div>';
   }
-  U.on(root, 'click', '[data-pick]', function (b) { pick = +b.dataset.pick; draw(); var n = root.querySelector('[data-pick="' + pick + '"]'); if (n) n.focus({ preventScroll: true }); });
+  U.on(root, 'click', '[data-pick]', function (b) { pick = it.pick = +b.dataset.pick; if (G.save) G.save(S); draw(); var n = root.querySelector('[data-pick="' + pick + '"]'); if (n) n.focus({ preventScroll: true }); });
   U.on(root, 'click', '[data-yes]', function () { D.accept(S, it.slot, pick); snd('act'); done(); });
   U.on(root, 'click', '[data-no]', function () { U.confirm('Отказ от дебат', 'Празният стол ще бъде в кадър цяла вечер. Сигурно ли е?', 'Няма да участваме', function () { D.decline(S, it.slot); done(); }, 'danger', 'Назад'); });
   draw();

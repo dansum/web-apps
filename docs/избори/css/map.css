@@ -5,7 +5,7 @@
 .bgmap .shadow { fill: var(--shade); opacity: .45; }
 .bgmap .rs { stroke: var(--bg); stroke-width: 1.8; stroke-linejoin: round; } .bgmap .hit { fill: transparent; }
 .bgmap.act .rg { cursor: pointer; } .bgmap.act .rg:hover .rs { stroke: var(--ink); stroke-width: 3; }
-.bgmap .rg:focus { outline: none; } .bgmap .rg:focus-visible .rs { stroke: var(--accent); stroke-width: 7; paint-order: stroke; }
+.bgmap .rg:focus { outline: none; } .bgmap .rg:focus-visible .rs { stroke: var(--focus); stroke-width: 7; paint-order: stroke; }
 .bgmap .selp { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; pointer-events: none; }
 .bgmap .deco { pointer-events: none; } .bgmap .peaks { fill: none; stroke: var(--ink); stroke-width: 1.5; opacity: .16; stroke-linejoin: round; stroke-linecap: round; }
 .bgmap .sealab { fill: var(--ink2); font-size: 19px; font-style: italic; text-anchor: middle; }
@@ -17,7 +17,7 @@
 @container (max-width: 560px) { .bgmap .mn, .bgmap .ms, .bgmap .peaks, .bgmap .sealab, .bgmap .it { display: none; } .bgmap .ml, .bgmap .ml.in { font-size: 33px; stroke-width: 6px; } }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* екран „Карта“ */
-.mapscr { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr) 348px; align-items: start; }
+.mapscr { display: grid; grid-template-rows: auto 1fr; gap: var(--gap); grid-template-columns: minmax(0, 1fr) 348px; align-items: start; }
 .mapcard .tabs { gap: 2px; margin-bottom: 10px; } .maphead { display: flex; gap: 12px; align-items: center; min-height: 44px; margin-bottom: 6px; } .maphead p { flex: 1; margin: 0; } .maphead select { width: auto; max-width: 220px; }
 .mapzoom { overflow: auto; border-radius: 12px; } .mapzoom.big { max-height: 74dvh; } .mapzoom.big .bgmap { width: 190%; }
 .legend { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; } .legend .zoomb { margin-left: auto; } .src { margin: 8px 0 0; }
@@ -32,7 +32,7 @@
 .mwhy { color: var(--warn); }
 .mixl { display: grid; gap: 4px; font-size: 14px; } .mixl li { display: grid; grid-template-columns: 18px 1fr auto 30px; gap: 8px; align-items: center; } .mixl .ic { color: var(--ink2); } .mixl small { font-size: 13px; text-align: right; }
 .rlist h3 { margin-bottom: 4px; } .rtab td { padding: 0 8px; height: 44px; } .rtab th { padding: 0 8px; } .rtab th button { min-height: 44px; border: 0; background: none; padding: 0; color: inherit; font-weight: 700; white-space: nowrap; } .rtab td button { min-height: 44px; width: 100%; padding: 0; border: 0; background: none; text-align: left; font-weight: 700; color: var(--link); } .rtab tr.on td { background: var(--panel2); } .mflip { transform: rotate(180deg); }
-@media (max-width: 1000px) { .mapscr { grid-template-columns: minmax(0, 1fr); } .rpanel { grid-row: auto; } }
+@media (max-width: 1000px) { .mapscr { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .rpanel { grid-row: auto; } }
 @media (max-width: 560px) { .mapcard { padding: 10px; } .rtab .opt { display: none; } .rtab th button, .rtab td { font-size: 14px; } .maphead { flex-wrap: wrap; } .maphead p { flex: 1 0 100%; } .maphead select { width: 100%; max-width: none; } .mbars li { grid-template-columns: 130px 1fr 50px; } }
 .bgmap .inset .selp { stroke-width: 2.8; }
 .mapcard .tabs { gap: 2px; flex-wrap: wrap; border-bottom: 0; } .mapcard .tabs button { border-radius: 10px; border-bottom: 0; padding: 8px 8px; font-size: 15px; } .mapcard .tabs [aria-pressed=true] { background: var(--panel2); box-shadow: inset 0 -3px 0 var(--accent); }
@@ -62,3 +62,5 @@
 .rtab button { min-width: 44px; min-height: 44px; }
 
 @media (max-width: 720px) { .actd .do { display: contents; } .actd .do-p, .actd .do-c { margin-bottom: 8px; } #hqRun { position: sticky; z-index: 2; bottom: calc(130px + env(safe-area-inset-bottom)); width: 100%; box-shadow: 0 2px 12px rgba(0, 0, 0, .25); } }
+
+.ra-b .chip > span { white-space: nowrap; } .ra-b .chip { flex-wrap: wrap; column-gap: 6px; }
