@@ -240,6 +240,7 @@ function week(S) {
   /* 1. продължения с настъпил срок: най-много две */
   var due = m.sched.filter(function (x) { return x.due <= m.turn; }).slice(0, 2);
   due.forEach(function (x) { m.sched.splice(m.sched.indexOf(x), 1); var s = X.get(x.id); if (s) { X.push(S, x.id, x.c || ctx(S, s)); urgent++; } });
+  var own = S.cycle === 1 && G.Editor && G.Editor.of(S); own = own && own.only; /* само ситуациите на автора */
   /* 2. скандал */
   if (m.turn - m.lastScandal > 2 && G.chance(S, X.scandalChance(S))) {
     var sev = S.risk > 65 ? 3 : S.risk > 38 ? 2 : 1, q = pool(S, function (s) { return s.kind === 'scandal' && s.sev === sev && m.seen[s.id] !== S.cycle; });
@@ -249,6 +250,7 @@ function week(S) {
   /* 3. ритъм: средно около 1,2 сцени, най-много 3 заедно с чуждите */
   var want = G.weighted(S, [0, 1, 2, 3], function (k) { return [.12, .47, .34, .07][k]; }); if (m.last >= 3) want = Math.min(want, 1); if (m.last === 0) want = Math.max(want, 1);
   var room = Math.min(want - urgent, 3 - n0 - urgent);
+  if (own) room = 0;
   if (S.week === 2 && S.cycle === 1 && S.mode !== 'real' && room > 0 && fresh(S, X.get('presser'))) { put(S, X.get('presser')); room--; }
   if (room > 0 && m.turn - m.lastCond > 1 && G.chance(S, .5)) {
     var cs = pool(S, function (s) { return s.kind === 'cond' && m.seen[s.id] !== S.cycle && s.cond(S); });
@@ -259,6 +261,7 @@ function week(S) {
     var st = pool(S, function (s) { return s.kind === 'start' && fresh(S, s) && inWindow(S, s) && S.weeks - S.week >= s.len && (!s.cond || s.cond(S)); });
     if (st.length) { put(S, G.pick(S, st)); room--; }
   }
+  if (own) room = 0;
   while (room-- > 0) { var d = draw(S); if (d) put(S, d); }
   m.last = S.queue.length;
 }

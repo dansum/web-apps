@@ -278,7 +278,7 @@ M.validate = function (S) {
     if (!G.REGIONS.every(function (r) { return S.gotv[r.id] && S.att[r.id] && G.GROUPS.every(function (g) { return S.att[r.id][g.id]; }); })) return 'Липсват райони.';
     if (!num(G.Model.national(S))) return 'Числата в записа са повредени.';
     if (S.queue.some(function (q) { return !q || typeof q.type !== 'string' || !Object.prototype.hasOwnProperty.call(G.scenes, q.type); })) return 'В записа има непозната ситуация.';
-    if (S.queue.some(function (q) { return q.type === 'situation' && !G.Events.get(q.id); })) return 'В записа има непозната ситуация.';
+    if (S.queue.some(function (q) { return q.type === 'situation' && !G.Events.get(q.id) && !G.Editor.knows(S, q.id); })) return 'В записа има непозната ситуация.';
     try { var probe = G.clone(S); if (!isFinite(G.Model.national(probe))) return 'Числата в записа не съвпадат.'; if (probe.phase === 'campaign') { G.Economy.path(probe, 'me'); G.Media.programBudget(probe); } } catch (e) { return 'Записът е повреден.'; }
     return true;
   } catch (e) { return 'Записът е повреден.'; }

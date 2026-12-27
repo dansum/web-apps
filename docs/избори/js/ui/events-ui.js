@@ -49,7 +49,7 @@ G.scenes.situation.render = function (root, S, it, done) {
   function draw(after) {
     var place = it.c && it.c.r && /\{region\}/.test(s.head + s.body) ? G.region(it.c.r).name : '';
     var steps = h && h.steps.length && !(it.done && h.steps.length === 1) ? h.steps.slice(0, it.done ? -1 : undefined) : [];
-    var head = '<header class="ev-head"><p class="ev-meta">' + U.icon(s.icon) + '<span>' + s.tag + '</span>' + (place ? '<span>' + G.esc(place) + '</span>' : '') + (s.real ? '<span class="ev-real">Истинска история' + (s.when ? ', ' + s.when : '') + '</span>' : '') + (ch ? '<span class="ev-real">' + ch.name + '</span>' : '') + '</p><h1>' + G.esc(X.text(S, s.head, it.c)) + '</h1>' +
+    var head = '<header class="ev-head has-pic">' + U.pic(s.icon, s.id) + '<p class="ev-meta">' + U.icon(s.icon) + '<span>' + s.tag + '</span>' + (place ? '<span>' + G.esc(place) + '</span>' : '') + (s.real ? '<span class="ev-real">Истинска история' + (s.when ? ', ' + s.when : '') + '</span>' : '') + (ch ? '<span class="ev-real">' + ch.name + '</span>' : '') + '</p><h1>' + G.esc(X.text(S, s.head, it.c)) + '</h1>' +
       (steps.length ? '<p class="ev-prev small">' + U.icon('undo-2') + '<span>Дотук: ' + steps.map(function (x) { return G.esc(x.choice); }).join(' → ') + '</span></p>' : '') + (it.done ? '' : '<p class="ev-body">' + G.esc(X.text(S, s.body, it.c)) + '</p>') + '</header>';
     if (!it.done) {
       var lk = X.locks(S, it);
@@ -58,7 +58,7 @@ G.scenes.situation.render = function (root, S, it, done) {
       var d = it.done, o = s.options[d.i];
       root.innerHTML = head + '<p class="ev-choice"><span class="muted">Решението ти</span><strong>' + G.esc(X.text(S, o.label, it.c)) + '</strong></p>' +
         (d.won === null ? '' : '<p class="ev-roll ' + (d.won ? 'up' : 'down') + '">' + U.icon('dices') + (d.won ? 'Успя' : 'Не успя') + ' при ' + G.pct(d.p * 100, 0) + ' шанс</p>') +
-        '<p class="ev-body">' + G.esc(d.text) + '</p>' + U.chips(S, d.chips) + (U.econ ? U.econ.spot(S, s.id) : '') + whyHtml(o, d) + (d.region ? '<p class="small muted">Промените при групите са само в район „' + G.region(d.region).name + '“.</p>' : '') +
+        '<p class="ev-body">' + G.esc(d.text) + '</p>' + U.chips(S, d.chips) + U.voters.react(d.folk) + (U.econ ? U.econ.spot(S, s.id) : '') + whyHtml(o, d) + (d.region ? '<p class="small muted">Промените при групите са само в район „' + G.region(d.region).name + '“.</p>' : '') +
         (d.fit ? '<p class="small ' + (d.fit > 0 ? 'up' : 'down') + '">' + (d.fit > 0 ? 'Решението съвпада с програмата ти и това носи доверие.' : 'Решението противоречи на програмата ти и това струва доверие.') + '</p>' : '') +
         (d.prom ? '<p class="ev-note">' + U.icon('clock') + '<span>Обещание до края на седмица ' + d.prom.due + ': ' + G.esc(d.prom.text) + '.</span></p>' : '') + (d.next ? '<p class="ev-note">' + U.icon('git-branch') + '<span>Това още не е краят. Очаквай продължение.</span></p>' : '') +
         (s.fact ? '<aside class="ev-fact"><h2>' + U.icon('lightbulb') + (s.real ? 'Какво стана наистина' : 'Знаеш ли?') + '</h2><p>' + G.esc(s.fact) + '</p>' + srcHtml(s) + '</aside>' : '') +
