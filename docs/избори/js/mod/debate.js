@@ -42,9 +42,9 @@ D.LEAD = {
   red:   { w: { fact: 2.4, attack: 2, calm: 1.8, promise: 1.8, past: 1.2, trap: .8, story: .6, counter: .8, humor: .3, talk: .8 }, about: 'Сух и точен. Редува сметки с удари.', calm: 72 },
   hora:  { w: { story: 3, promise: 2.6, calm: 1.4, past: 1.2, fact: .9, attack: .7, counter: .5, humor: .6, trap: .3, talk: 1 }, about: 'Разказва и обещава. Трудно се ядосва.', calm: 76 },
   nova:  { w: { attack: 3.4, humor: 1.5, past: 1.4, promise: 1.8, trap: 1, counter: .7, talk: 1.6, story: .6, fact: .3, calm: .3 }, about: 'Вика и напада. Пали се бързо и греши.', calm: 52 },
-  prog:  { w: { fact: 3.6, counter: 1.2, trap: 1.2, promise: 1.4, humor: .8, calm: 1.2, attack: .8, story: .4, past: .6, talk: .5 }, about: 'Доводи, схеми, капани. Слаба е в разказите.', calm: 66 },
+  prog:  { w: { fact: 3.6, counter: 1.2, trap: 1.2, promise: 1.4, humor: .8, calm: 1.2, attack: .8, story: .4, past: .6, talk: .5 }, about: 'Разчита на доводи и капани. Трудно разказва истории.', calm: 66 },
   narod: { w: { attack: 3, past: 2.6, story: 1.3, promise: 1, counter: .6, trap: .6, calm: .5, humor: .4, fact: .4, talk: 1.4 }, about: 'Натиск от първата минута, с поглед назад.', calm: 60 },
-  reg:   { w: { story: 2.2, talk: 2, calm: 2.2, humor: 1.6, promise: 1.8, counter: 1, fact: .5, attack: .4, past: .6, trap: .4 }, about: 'Не спори, а омайва. Трудно ще го хванеш натясно.', calm: 78 },
+  reg:   { w: { story: 2.2, talk: 2, calm: 2.2, humor: 1.6, promise: 1.8, counter: 1, fact: .5, attack: .4, past: .6, trap: .4 }, about: 'Не спори, а омайва. Трудно се притиска.', calm: 78 },
   eco:   { w: { fact: 2.4, story: 2, promise: 1.3, calm: 1.2, humor: 1, attack: .9, counter: .7, trap: .9, past: .7, talk: .6 }, about: 'Доводи и лични истории в равни части.', calm: 62 }
 };
 var ANY = { w: { fact: 1, story: 1, promise: 1, attack: 1, past: 1, trap: .6, counter: .7, humor: .8, calm: 1, talk: 1 }, about: 'Непознат стил.', calm: 62 };
@@ -222,7 +222,8 @@ D.face = function (S, d, card) {
   var p = D.preview(S, d, card.id), all = d.hand.map(function (h) { return D.preview(S, d, h.id).own; }), o = { like: [], dis: [], tags: [], rel: p.rel }, f = T[card.t].fam;
   d.aud.forEach(function (g) { var v = p.own[g], mid = G.sum(all.map(function (x) { return x[g]; })) / all.length; if (v > 2.5 && v > mid + .6) o.like.push([g, v]); else if (v < .6 || v < mid - 2) o.dis.push([g, -v]); });
   ['like', 'dis'].forEach(function (k) { o[k] = o[k].sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2).map(function (x) { return x[0]; }); }); /* най-много по две групи, за да се чете бързо */
-  if (p.rel > 0) o.tags.push({ t: 'Оборва казаното', k: 'up' }); if (p.rel < 0) o.tags.push({ t: 'Слаб отговор на казаното', k: 'down' });
+  var blind = !d.prep && ['hard', 'iron'].indexOf(S.difficulty) >= 0; /* на високите трудности без подготовка трябва сам да прецениш какво оборва */
+  if (p.rel > 0 && !blind) o.tags.push({ t: 'Оборва казаното', k: 'up' }); if (p.rel < 0 && !blind) o.tags.push({ t: 'Слаб отговор на казаното', k: 'down' });
   if (p.m.ask > 1 && card.t !== 'humor') o.tags.push({ t: 'Отговаря на въпроса', k: 'up' }); if (p.m.repeat < .85) o.tags.push({ t: 'Вече го използва', k: 'down' });
   if (f === 'content' && p.pos < -.7) o.tags.push({ t: 'Залата не е съгласна с теб', k: 'down' }); if (f === 'press' && p.pos < -.7) o.tags.push({ t: 'Залата е съгласна с опонента', k: 'down' });
   if (p.risk > .03) o.tags.push({ t: 'Риск да сгрешиш', k: 'down' }); if (card.t === 'calm' && d.calm < 60) o.tags.push({ t: 'Успокоява те', k: 'up' }); return o;

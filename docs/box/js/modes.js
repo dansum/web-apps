@@ -5,13 +5,15 @@ const setS=(k,v)=>{set[k]=v;save('boksSet',set)};
 
 // ---- коментатор: всяка реплика се чува веднъж, преди видът да се завърти отново ----
 const bag={};let kv=null,kend=0,kpr=0,klast=0,kEv=[];
-function cmt(k,pr=1){if(!set.com||!KL[k]||G.tr||G.mode==='menu')return;const now=clockT;if(voice&&G.mode==='talk')return;
-  if(now<kend&&pr<=kpr||pr<2&&now-klast<2.6)return;let b=bag[k];if(!b||!b.length){b=bag[k]=shuffle(KL[k].map((_,i)=>i));if(b.length>1&&b[b.length-1]===bag['_'+k])b.reverse()}const i=b.pop();bag['_'+k]=i;
-  if(kv)try{kv.stop()}catch(e){}kv=null;let d=0;const buf=BUF['k_'+k+i+'_'+lang];if(AC&&buf){kv=AC.createBufferSource();const g=AC.createGain();g.gain.value=1;kv.buffer=buf;kv.connect(g).connect(mas);kv.start();d=buf.duration}
-  kpr=pr;klast=now;kend=now+(d||2.6)+.25;const e=$('cmt');e.textContent=KL[k][i][lang==='en'?1:0];e.hidden=false}
-function cmtOff(){cQ=[];cEnd=0;G.gs=0;if(kv)try{kv.stop()}catch(e){}kv=null;kend=0;$('cmt').hidden=true}
+const CNM=[['Мартин','Martin'],['Деси','Desi']];let kAns=null;
+function cmt(k,pr=1){if(!set.com||!KL[k]||G.tr||G.mode==='menu')return;const now=clockT;if(voice&&G.mode==='talk'&&k!=='arena')return;
+  if(now<kend&&pr<=kpr||pr<2&&now-klast<2.6)return;kAns=null;let b=bag[k];if(!b||!b.length){b=bag[k]=shuffle(KL[k].map((_,i)=>i));if(b.length>1&&b[b.length-1]===bag['_'+k])b.reverse()}const i=b.pop(),l=KL[k][i];bag['_'+k]=i;cSay(k+i,l,l[2]||0,pr);if(l[3])kAns=[kend-.1,k+i+'r',l[3],1-(l[2]||0)]}
+// изрича реплика; отговорът на другия коментатор идва след нея, ако нищо по-важно не го прекъсне
+function cSay(n,l,w,pr){const now=clockT;if(kv)try{kv.stop()}catch(e){}kv=null;let d=0;const buf=BUF['k_'+n+'_'+lang];if(AC&&buf){kv=AC.createBufferSource();const g=AC.createGain();g.gain.value=1;kv.buffer=buf;kv.connect(g).connect(mas);kv.start();d=buf.duration}
+  kpr=pr;klast=now;kend=now+(d||2.6)+.25;const e=$('cmt'),q=document.createElement('b');q.textContent=CNM[w][lang==='en'?1:0];q.className='k'+w;e.replaceChildren(q,' '+l[lang==='en'?1:0]);e.hidden=false}
+function cmtOff(){kAns=null;cQ=[];cEnd=0;G.gs=0;if(kv)try{kv.stop()}catch(e){}kv=null;kend=0;$('cmt').hidden=true}
 let kWanted='';
-async function loadK(l){if(kWanted.includes(l)||!AC)return;kWanted+=l;const L=[...Object.keys(KL).flatMap(k=>KL[k].map((_,i)=>k+i)),...Object.keys(TL).map(k=>'t_'+k)];let bad=0;
+async function loadK(l){if(kWanted.includes(l)||!AC)return;kWanted+=l;const L=[...Object.keys(KL).flatMap(k=>KL[k].flatMap((l,i)=>l[3]?[k+i,k+i+'r']:[k+i])),...Object.keys(TL).map(k=>'t_'+k)];let bad=0;
   await Promise.all([0,1,2,3].map(async q=>{for(let j=q;j<L.length;j+=4){const n=L[j]+'_'+l;try{let ab;if(window.SNDB64)ab=Uint8Array.from(atob(SNDB64['k_'+n]),c=>c.charCodeAt(0)).buffer;else ab=await(await fetch('audio/k/'+n+'.mp3')).arrayBuffer();BUF['k_'+n]=await AC.decodeAudioData(ab)}catch(e){bad++}}}));if(bad)dbg('коментатор: липсват '+bad+' записа')}
 const coachSay=k=>play('k_t_'+k+'_'+lang,1.15,true);
 // ---- публика: следи мача, вика за единия или другия ъгъл, ахва, пляска ----
@@ -35,16 +37,16 @@ function crowdTick(dt){const m=G.mo||(G.mo=[0,0]),U=crowdU,on=G.mode==='fight'&&
 
 // ---- комиксови надписи в анимационния стил ----
 const CW=[['БАМ!','BAM!','#e0262f'],['ТУП!','THUD!','#1f62d6'],['ПРАС!','WHACK!','#7a3fb0'],['ОПА!','WHOA!','#1d8f4e']];let cws=[];
-function comic(p,f){if(!cws.length)for(let i=0;i<5;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true}));s.visible=false;scene.add(s);cws.push({s,t:9})}
-  const c=cws.reduce((a,b)=>a.t>b.t?a:b),w=CW[Math.random()*CW.length|0],k='cw'+w[1]+lang,tx=GEO[k]||(GEO[k]=(()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=384;const g=cv.getContext('2d');g.translate(256,192);g.rotate(-.12);const st=(a,b,fl)=>{g.beginPath();for(let i=0;i<26;i++){const q=i*Math.PI/13,r=i%2?.68:1;g.lineTo(Math.cos(q)*a*r,Math.sin(q)*b*r)}g.closePath();g.fillStyle=fl;g.fill()};st(250,186,'#14101c');st(236,172,'#fff');st(212,150,'#ffd84a');g.font='700 104px Lato,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=18;g.lineJoin='round';g.strokeStyle='#14101c';const t=w[lang==='en'?1:0];g.strokeText(t,0,4,330);g.fillStyle=w[2];g.fillText(t,0,4,330);const x=new THREE.CanvasTexture(cv);x.colorSpace=THREE.SRGBColorSpace;return x})());
+function comic(p,f,wd){if(!cws.length)for(let i=0;i<5;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true}));s.visible=false;scene.add(s);cws.push({s,t:9})}
+  const c=cws.reduce((a,b)=>a.t>b.t?a:b),w=wd||CW[Math.random()*CW.length|0],k='cw'+w[1]+lang,tx=GEO[k]||(GEO[k]=(()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=384;const g=cv.getContext('2d');g.translate(256,192);g.rotate(-.12);const st=(a,b,fl)=>{g.beginPath();for(let i=0;i<26;i++){const q=i*Math.PI/13,r=i%2?.68:1;g.lineTo(Math.cos(q)*a*r,Math.sin(q)*b*r)}g.closePath();g.fillStyle=fl;g.fill()};st(250,186,'#14101c');st(236,172,'#fff');st(212,150,w[3]?'#dfe4ec':'#ffd84a');g.font='700 104px Lato,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=18;g.lineJoin='round';g.strokeStyle='#14101c';const t=w[lang==='en'?1:0];g.strokeText(t,0,4,330);g.fillStyle=w[2];g.fillText(t,0,4,330);const x=new THREE.CanvasTexture(cv);x.colorSpace=THREE.SRGBColorSpace;return x})());
   c.s.material.map=tx;c.s.material.needsUpdate=true;c.s.position.copy(p).add(V((Math.random()-.5)*.3,.28,0));c.t=0;c.f=.38+Math.min(.3,f*.02);c.s.visible=true}
 function comicTick(dt){for(const c of cws)if(c.t<9){c.t+=dt;const u=c.t/.62;if(u>=1){c.t=9;c.s.visible=false;continue}const k=c.f*(u<.18?u/.18*1.18:1.18-.18*Math.min(1,(u-.18)/.1));c.s.scale.set(k*1.33,k,1);c.s.material.opacity=u<.7?1:1-(u-.7)/.3;c.s.position.y+=dt*.12}}
 // какво се случи на ринга
-function ev(a,o,p){if(p.res==='hit'&&STY&&(p.dm||0)>3.4)comic(o.b.headC,p.dm);if(!G.tr){if(p.res==='hit')crowdEv('hit',a.i,p.dm||0);else if(p.res==='miss'&&clockT-(o.dodged||-9)<.1)crowdEv('dodge',o.i)}if(G.tr){G.tr.ev&&G.tr.ev(a,o,p);return}const R=a.i===0,D=p.D;
+function ev(a,o,p){if(!G.tr)staleShow(a);if(p.res==='hit'&&STY&&(p.dm||0)>3.4&&(p.rn||1)<4&&!(p.cq&&!a.cpu))comic(o.b.headC,p.dm);if(!G.tr){if(p.res==='hit')crowdEv('hit',a.i,p.dm||0);else if(p.res==='miss'&&clockT-(o.dodged||-9)<.1)crowdEv('dodge',o.i)}if(G.tr){G.tr.ev&&G.tr.ev(a,o,p);return}const R=a.i===0,D=p.D;
   if(p.res==='hit'){kEv.push([clockT,a.i]);kEv=kEv.filter(e=>clockT-e[0]<2.2);const f=p.dm||0;if(f>(G.bst?G.bst.f:6)&&G.rec){G.bst={f,at:clockT+.55}}if(G.mode==='count'){cmt('kd',4);return}
-    const c=kEv.filter(e=>e[1]===a.i).length;if(p.ctr)cmt('counter',2);else if(c>=3){cmt('combo',2);kEv=[]}else if(D.k==='u')cmt('upper',2);else if(p.body)Math.random()<.5&&cmt('body');else if(D.d>=8)Math.random()<.6&&cmt(R?'bigR':'bigB')}
+    const c=kEv.filter(e=>e[1]===a.i).length;if(p.ctr)cmt('counter',2);else if(p.cq&&p.cq[2]===3){cmt('super',3);kEv=[]}else if((p.rn||1)>=4&&Math.random()<.45)cmt('stale',2);else if(p.cq&&p.cq[2]>1||c>=3&&(p.rn||1)<3){cmt('combo',2);kEv=[]}else if(D.k==='u')cmt('upper',2);else if(p.body)Math.random()<.5&&cmt('body');else if(D.d>=8)Math.random()<.6&&cmt(R?'bigR':'bigB')}
   else if(p.res==='block')Math.random()<.35&&cmt('block');else if(p.res==='miss'&&clockT-(o.dodged||-9)<.1){o.dg=(o.dg||0)+1;Math.random()<.7&&cmt('dodge')}}
-function kTick(dt){comicTick(dt);if(clockT>kend)$('cmt').hidden=true;if(G.mode!=='fight'||G.tr)return;const[a,b]=F;if(G.t<=10&&!G.k10){G.k10=1;cmt('ten',2)}
+function kTick(dt){comicTick(dt);if(kAns&&clockT>=kAns[0]){const a=kAns;kAns=null;if(G.mode!=='count'&&G.mode!=='menu')cSay(a[1],a[2],a[3],1)}if(clockT>kend)$('cmt').hidden=true;if(G.mode!=='fight'||G.tr)return;const[a,b]=F;if(G.t<=10&&!G.k10){G.k10=1;cmt('ten',2)}
   if(clockT-klast<5.5||clockT<kend)return;const h=i=>F[i].tot.l+(G.counted?0:F[i].rd.l),d=h(0)-h(1),q=Math.random();
   if(G.led&&d*G.led<-1){G.led=Math.sign(d);return cmt('back')}if(Math.abs(d)>3)G.led=Math.sign(d);
   if(a.hp<a.max*.28&&!a.kL){a.kL=1;return cmt('lowR',2)}if(b.hp<b.max*.28&&!b.kL){b.kL=1;return cmt('lowB',2)}
@@ -73,8 +75,8 @@ function gym(){coach=new Walker({ref:1,nobow:1,shirt:'#FA961E',skin:'#d9a583',ha
 let ref0=null;
 function trStart(k,done){audio();loadK(lang);G.two=false;G.kbd=0;G.win=null;G.t=60;G.counted=1;F[0].cpu=false;const ac=pads.filter(p=>p.act);F[0].src=ac[0]?ac[0].p.index:'kb';F[1].src='cpu';F[1].kbd=false;
   setFoe({...OPP[0],re:0,tele:2.3,dm:.05,main:'#1f62d6'});for(const f of F){f.reset(true);f.pose='';f.down=0}F[0].place(0,-.75,0);F[1].place(0,.45,Math.PI);if(!ref0)ref0=ref;ref0.b.g.visible=false;ref=coach;coach.b.g.visible=true;coach.place(-1.1,.5,Math.PI/2+.6);
-  G.tr=k==='learn'?learn():k==='hen'?henGame(done):mini(k,done);G.tr.k=k;show('hud');$('hud').hidden=true;$('trp').hidden=false;G.mode='fight';document.body.classList.remove('fin');say('');hint('');camera(0,true)}
-function trEnd(){if(!G.tr)return;if(G.tr.end)G.tr.end();G.tr=null;$('trp').hidden=true;bagG.visible=rope.visible=false;padM.forEach(m=>m.visible=false);coach.b.g.visible=false;if(ref0){ref=ref0;ref0=null;ref.b.g.visible=true}F[1].b.g.visible=true;F[1].aimO=null}
+  G.tr=k==='learn'?learn():k==='hen'?henGame(done):NEWT[k]?NEWT[k](done):mini(k,done);G.tr.k=k;show('hud');$('hud').hidden=true;$('trp').hidden=false;G.mode='fight';document.body.classList.remove('fin');say('');hint('');camera(0,true)}
+function trEnd(){if(!G.tr)return;if(G.tr.end)G.tr.end();setPlace(null);G.tr=null;$('trp').hidden=true;bagG.visible=rope.visible=false;padM.forEach(m=>m.visible=false);coach.b.g.visible=false;if(ref0){ref=ref0;ref0=null;ref.b.g.visible=true}F[1].b.g.visible=true;F[1].aimO=null}
 function panel(t,big,sub,pct){$('trt').textContent=t;$('trb').textContent=big;$('trb').hidden=!big;$('trs').textContent=sub;$('trf').style.transform=`scaleX(${cl(pct)})`}
 function learn(){const f=F[1],S=[
   ['hi',1,'move',e=>e==='near','Ела близо до съперника'],['jab',3,'jab',e=>e.p==='jab'&&e.r==='hit','Ляв прав'],['cross',3,'cross',e=>e.p==='cross'&&e.r==='hit','Десен прав'],['hook',2,'hookL',e=>/hook/.test(e.p)&&e.r==='hit','Кроше'],['upper',2,'upper',e=>e.p==='upper'&&e.r==='hit','Ъперкът'],
@@ -89,7 +91,7 @@ function learn(){const f=F[1],S=[
 const done_=k=>{const d=load('boksDone',{});d[k]=(d[k]||0)+1;save('boksDone',d)},bestOf=(k,v)=>{const b=load('boksBest',{}),n=!b[k]||v>b[k];if(n){b[k]=v;save('boksBest',b)}return[b[k],n]};
 const MN={bag:['Чувал','Удряй по поръчка. Вярна серия носи повече точки.'],pads:['Лапи','Удари светналата лапа, преди да угасне.'],rope:['Въже','Скочи точно когато въжето мине под краката.']};
 function mini(k,done){const o={t:k==='rope'?40:35,sc:0,co:0,mx:0,rdy:3.2,ph:0,th:[0,0,0,0],y:0,vy:0,trip:0,T:1.02,over:0};const all=['jab','cross','hookL','hookR','upper'],nx=()=>{o.q=Array.from({length:k==='bag'?3:1},()=>all[Math.random()*(k==='bag'||o.sc>6?5:2)|0]);o.qi=0;o.dl=o.dm=Math.max(.95,2-o.sc*.045)};nx();
-  F[1].b.g.visible=false;coach.b.g.visible=true;if(k==='bag')bagG.visible=true;if(k==='pads')padM.forEach(m=>m.visible=true);if(k==='rope'){rope.visible=true;F[0].place(0,0,.35)}
+  F[1].b.g.visible=false;coach.b.g.visible=true;if(k==='bag')bagG.visible=true;if(k==='pads')padM.forEach(m=>m.visible=true);if(k==='rope'){rope.visible=true;F[0].place(0,0,.35);setPlace('hood');o.end=()=>setPlace(null)}
   const good=n=>{o.sc+=n;o.co++;o.mx=Math.max(o.mx,o.co);tick()},miss=()=>{o.co=0;noise(300,.12,.3)};
   o.ev=(a,t,p)=>{if(a.i)return;const n=Object.keys(PU).find(q=>PU[q]===p.D);if(k==='bag'){if(p.res!=='hit')return;const d=V(0,0,1).applyQuaternion(qy(a.yaw)),f=p.D.d*.017;o.th[2]+=d.z*f;o.th[3]+=d.x*f;if(n===o.q[o.qi]){o.qi++;good(2+Math.min(3,o.co/5|0));if(o.qi>=3){o.sc+=5;cheer(.4);nx()}}else{o.qi=0;miss()}}
     else if(k==='pads'){if(o.lock>0)return;if(n===o.q[0]&&p.res==='hit'){good(1);o.lock=.32;nx();o.dl+=.32}else{miss()}}};
@@ -153,7 +155,7 @@ function classShow(){menu();show('cls');const E=i=>i===null||i===undefined?'<p>&
 
 // ---- екрани ----
 function moreUI(){const d=load('boksDone',{}),b=load('boksBest',{}),c=load('boksCards',{}),s=load('boksStory',0);
-  const T_=[['learn','Обучение','Треньорът показва ударите един по един.',d.learn?'Готово':'Започни оттук'],['story','Път до финала','История за една стара зала и един голям финал.',s?`${L_('Глава')} ${s+1}/${ST.length}`:''],['bag',...MN.bag,b.bag],['pads',...MN.pads,b.pads],['rope',...MN.rope,b.rope],['hen','Хвани кокошката','Тичай из двора. Трудно е, но с опита става по-лесно.',b.hen],['class','Турнир за клас','От 2 до 8 деца се редуват, двама по двама.',''],['cards','Карти за честна игра','За уважение и смелост, не само за сила.',`${FC.filter(x=>c[x[0]]).length}/${FC.length}`]];
+  const T_=[['learn','Обучение','Треньорът показва ударите един по един.',d.learn?'Готово':'Започни оттук'],['story','Път до финала','История за една стара зала и един голям финал.',s?`${L_('Глава')} ${s+1}/${ST.length}`:''],['bag',...MN.bag,b.bag],['pads',...MN.pads,b.pads],['rope',...MN.rope,b.rope],...['run','log','push','cart'].map(k=>[k,...MN[k],b[k]]),['hen','Хвани кокошката','Тичай из двора. Трудно е, но с опита става по-лесно.',b.hen],['class','Турнир за клас','От 2 до 8 деца се редуват, двама по двама.',''],['cards','Карти за честна игра','За уважение и смелост, не само за сила.',`${FC.filter(x=>c[x[0]]).length}/${FC.length}`]];
   $('mrg').innerHTML=T_.map(([k,n,t,x])=>`<button data-k="${k}"><b>${L_(n)}</b><span>${L_(t)}</span><i>${x===undefined?'':typeof x==='number'?`${L_('Рекорд')}: ${x}`:L_(x)}</i></button>`).join('');
   $('mrg').querySelectorAll('button').forEach(e=>e.onclick=()=>{const k=e.dataset.k;if(k==='story'){story(load('boksStory',0));return}if(k==='class'){$('cls1').hidden=false;$('cls2').hidden=true;show('cls');classUI();return}if(k==='cards'){show('alb');$('abg').innerHTML=FC.map(f=>fcHTML(f[0],load('boksCards',{})[f[0]]||0)).join('');return}trStart(k)});
   const tg=(k,n)=>`<button data-s="${k}" aria-pressed="${set[k]}">${L_(n)}</button>`;$('sts').innerHTML=tg('com','Коментатор')+tg('rep','Повторения')+tg('math','Математически рунд');$('sts').querySelectorAll('button').forEach(e=>e.onclick=()=>{setS(e.dataset.s,!set[e.dataset.s]);if(!set.com)cmtOff();const i=btns().indexOf(e);moreUI();fi=i;mark(false)});

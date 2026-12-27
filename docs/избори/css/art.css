@@ -39,3 +39,7 @@
 .ed-o { padding: 12px; margin: 10px 0; border-radius: 12px; background: var(--bg); display: grid; gap: 12px; } .ed-gr { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); } .ed-st { display: grid; grid-template-columns: 1fr 44px 34px 44px; align-items: center; font-size: 14px; } .ed-st b { text-align: center; }
 .ed-er { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--down); margin: 0 0 12px; } .ed-er li { padding: 2px 0; } .ed-pics { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .ed-pics button { padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 13px; } .ed-pics button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .ed input[type=color] { width: 100%; height: 44px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+/* събития с хората */
+.lf { gap: 16px; align-items: flex-start; margin: 8px 0 16px; } .lf p { margin: 0; font-size: 18px; } .lf > .ic { width: 44px; height: 44px; flex: none; }
+/* цел и бележки в редактора */
+.ed-goal { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; margin: 8px 0 14px; border-left: 4px solid var(--accent); border-radius: 8px; } .ed-goal .ic { flex: none; margin-top: 2px; } .ed-n { font-weight: 400; opacity: .75; }

@@ -1,21 +1,50 @@
 #!/usr/bin/env python3
-"""Записва репликите от js/lines.js с Piper. Пускане: python3 voices.py <папка с моделите> [само този вид]
-Модели (huggingface.co/rhasspy/piper-voices): bg_BG-dimitar-medium (CC0), norman.onnx и john.onnx (обществено достояние)."""
-import json, pathlib, subprocess, sys, tempfile, wave
-from piper_tts import PiperVoice, SynthesisConfig
+"""Записва коментаторите и треньора от js/lines.js със Supertonic 3 (huggingface.co/Supertone/supertonic-3, лиценз OpenRAIL-M).
+Пускане: pip install supertonic faster-whisper jiwer; python3 voices.py [--check] [само тези видове, ...]
+Гласове: M1 Мартин (водещ), F2 Деси (анализатор), M3 бай Стоян. С --check всеки запис се разпознава с Whisper и лошите се правят отново."""
+import json, pathlib, re, subprocess, sys, tempfile
+import numpy as np, soundfile as sf
+from supertonic import TTS
 D = pathlib.Path(__file__).resolve().parent.parent
-M = pathlib.Path(sys.argv[1])
 L = json.loads(subprocess.check_output(['node', '-e', f'console.log(JSON.stringify(require({json.dumps(str(D / "js/lines.js"))})))']))
 out = D / 'audio/k'; out.mkdir(exist_ok=True)
-bg, en, co = (PiperVoice.load(str(M / f)) for f in ('bg_BG-dimitar-medium.onnx', 'norman.onnx', 'john.onnx'))
-def rec(v, text, name, speed, pitch, eq):
-    with tempfile.NamedTemporaryFile(suffix='.wav') as t:
-        with wave.open(t.name, 'wb') as w: v.synthesize_wav(text, w, syn_config=SynthesisConfig(length_scale=speed * pitch, noise_scale=.5, noise_w_scale=.4))
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t.name, '-af', f'asetrate={int(22050 * pitch)},aresample=22050,{eq},silenceremove=start_periods=1:start_threshold=-45dB,loudnorm=I=-15:TP=-1.5', '-ar', '22050', '-ac', '1', '-b:a', '32k', str(out / f'{name}.mp3')], check=True)
-TV = 'highpass=f=160,equalizer=f=2600:t=q:w=1.2:g=4,acompressor=threshold=0.1:ratio=3'
+args = sys.argv[1:]; check = '--check' in args; only = [a for a in args if a != '--check']
+t = TTS(model='supertonic-3', auto_download=True); V = {v: t.get_voice_style(voice_name=v) for v in ('M1', 'F2', 'M3')}
+HOT = {'bigR', 'bigB', 'upper', 'combo', 'super', 'counter', 'dodge', 'kd', 'up', 'back', 'ten', 'lowR', 'lowB', 'winR', 'winB', 'final', 'arena', 'tko'}
+FX = 'highpass=f=95,equalizer=f=3200:t=q:w=1.3:g=2.5,acompressor=threshold=0.12:ratio=2.6:attack=6:release=90'
+def rec(v, text, lang, name, sp, fx=FX):
+    a, _ = t.synthesize(text, voice_style=V[v], lang=lang, total_steps=20, speed=sp); a = np.squeeze(a)
+    with tempfile.NamedTemporaryFile(suffix='.wav') as f:
+        sf.write(f.name, a, t.sample_rate)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-af', f'{fx},silenceremove=start_periods=1:start_threshold=-46dB,areverse,silenceremove=start_periods=1:start_threshold=-46dB,areverse,apad=pad_dur=0.06,loudnorm=I=-15:TP=-1.5', '-ar', '24000', '-ac', '1', '-b:a', '40k', str(out / f'{name}.mp3')], check=True)
+J = []
 for k, ls in L['KL'].items():
-    for i, (b, e) in enumerate(ls):
-        rec(bg, b, f'{k}{i}_bg', 1.02, 1.07, TV); rec(en, e, f'{k}{i}_en', .9, 1.03, TV)
+    for i, l in enumerate(ls):
+        w = l[2] if len(l) > 2 else 0; sp = 1.16 if k in HOT else 1.06
+        for q, lang in enumerate(('bg', 'en')):
+            J.append((k, ['M1', 'F2'][w], l[q], lang, f'{k}{i}_{lang}', sp))
+            if len(l) > 3: J.append((k, ['F2', 'M1'][w], l[3][q], lang, f'{k}{i}r_{lang}', 1.08))
 for k, (b, e) in L['TL'].items():
-    rec(bg, b, f't_{k}_bg', 1.02, .88, 'bass=g=3'); rec(co, e, f't_{k}_en', 1.0, .92, 'bass=g=3')
-print(len(list(out.glob('*.mp3'))), 'записа')
+    for x, lang in ((b, 'bg'), (e, 'en')): J.append(('t', 'M3', x, lang, f't_{k}_{lang}', 1.0))
+if only: J = [j for j in J if j[0] in only]
+for _, v, x, lang, n, sp in J: rec(v, x, lang, n, sp)
+print(len(J), 'записа', flush=True)
+if check:
+    from faster_whisper import WhisperModel
+    import jiwer
+    W = WhisperModel('large-v3-turbo', device='cpu', compute_type='int8', cpu_threads=2); nm = lambda s: ' '.join(re.sub(r"[^a-zа-я0-9 ]", ' ', s.lower()).split())
+    def cer(n, x, lang):
+        a = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(out / f'{n}.mp3'), '-f', 'f32le', '-ar', '16000', '-ac', '1', '-'], capture_output=True).stdout
+        g, _ = W.transcribe(np.frombuffer(a, np.float32), language=lang, beam_size=1); h = ' '.join(s.text for s in g); return jiwer.cer(nm(x), nm(h) or 'x'), h
+    al = []
+    for _, v, x, lang, n, sp in J:
+        if lang == 'en': continue
+        c, h = cer(n, x, lang)
+        for r in range(3):
+            if c <= .1: break
+            keep = (out / f'{n}.mp3').read_bytes(); rec(v, x, lang, n, sp - .05 * (r + 1)); c2, h2 = cer(n, x, lang)
+            if c2 < c: c, h = c2, h2
+            else: (out / f'{n}.mp3').write_bytes(keep)
+        al.append(c)
+        if c > .1: print(f'{c:.2f} {n}: {x} -> {h}', flush=True)
+    print('средно', round(float(np.mean(al)), 3), 'от', len(al), flush=True)

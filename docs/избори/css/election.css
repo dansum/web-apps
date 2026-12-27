@@ -46,4 +46,4 @@
 @media (max-width: 1000px) { .el-col { display: contents; } .el-parl { order: 1; } .el-tab { order: 2; } .el-map { order: 3; } .el-feed { order: 4; max-height: none; } }
 @media (max-width: 860px) { .el-n > span { white-space: normal; line-height: 1.15; overflow-wrap: anywhere; } .el-bars li > span:first-child { white-space: normal; } }
 .el-t th button { min-width: 44px; min-height: 44px; }
-@media (max-width: 560px) { .el-th, .el-row { grid-template-columns: minmax(0, 1fr) 62px 56px 34px; gap: 4px; } .el-n > span { overflow-wrap: normal; } .el-th { font-size: 13px; } }
+@media (max-width: 560px) { .el-th, .el-row { grid-template-columns: minmax(0, 1fr) 62px 56px 34px; gap: 4px; } .el-n > span { overflow-wrap: normal; } .el-th { font-size: 11px; } }

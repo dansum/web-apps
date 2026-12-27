@@ -184,7 +184,8 @@ class Body{
 
     this.headC=V();this.blink=2;this.lidv=0}
   paint(p){for(const[a,b]of[['shirt','cShirt'],['short','cShort'],['glove','cGlove'],['helm','cHelm']])if(p[a])this.u[b].value.set(p[a]);if(p.short)this.u.cF.value.set(p.short)}
-  dispose(){this.g.parent.remove(this.g)}
+  // освобождава видеопаметта; общите форми от GEO остават
+  dispose(){this.g.removeFromParent();const keep=new Set(Object.values(GEO));this.g.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose();if(o.isMesh){if(!keep.has(o.geometry))o.geometry.dispose();for(const m of[].concat(o.material))if(m!==INK)m.dispose()}})}
   set(i,p,q){this.bones[i].position.copy(p);this.bones[i].quaternion.copy(q)}
   torso(o){const s=this.s,Yw=qy(o.yaw),Y=Yw.clone().multiply(qx(o.pi||0)).multiply(qz(o.ro||0)),le=qx(o.leanF).multiply(qz(-o.leanS));this.Y=Yw;
     const P=o.pos.clone().add(V(o.px||0,0,o.pz||0).applyQuaternion(Yw));P.y=(.95-o.crouch)*s;
