@@ -2248,8 +2248,15 @@ window.KOREN = window.KOREN || {};
   var EXPR_Q = ["Провери реда на действията: първо скобите, после умножение и деление, накрая събиране и изваждане. Кое направи първо?",
     "Пресметни израза на части и запиши всеки междинен резултат. Къде може да е грешката — в действието или в знака?",
     "Провери знаците: минус по минус дава плюс, минус по плюс дава минус. Важи ли това на всяка стъпка?"];
+  // Едно-единствено действие: „ред на действията“ и „на части“ не пасват (−9 · 9).
+  var ONE_OP_Q = ["Пресметни действието още веднъж, бавно. После провери с обратното действие.", "Кое действие показва знакът между двете числа? Пресметни го още веднъж."];
+  function opsCount(ex) { return (plain(ex.prompt).match(/[\d)]\s*[+\-−–·*×:]\s*(?=[(\-−–]?\s*\d)/g) || []).length; }
   // Съвет за знаците само когато в условието или в отговора има минус.
-  function exprQ(ex) { return /[−–-]\s*[\d(a-z]/i.test(plain(ex.prompt)) || numAnswers(ex).some(function (x) { return x < 0; }) ? EXPR_Q : EXPR_Q.slice(0, 2); }
+  function exprQ(ex) {
+    if (opsCount(ex) < 2) return ONE_OP_Q;
+    return exprSigns(ex);
+  }
+  function exprSigns(ex) { return /[−–-]\s*[\d(a-z]/i.test(plain(ex.prompt)) || numAnswers(ex).some(function (x) { return x < 0; }) ? EXPR_Q : EXPR_Q.slice(0, 2); }
   function numberHint(ex, ua, subj) {
     ua = String(ua == null ? "" : ua).replace(/^\s*\(\s*([-+−–]?[\d.,]+)\s*\)\s*$/, "$1");
     var u = parseNum(ua), tol = Number(ex.tolerance) || 0, all = numAnswers(ex);
@@ -2272,7 +2279,8 @@ window.KOREN = window.KOREN || {};
       "Провери знака на всяка стъпка. Къде плюс може да е станал минус или обратно?"]) };
     // T04-2: числов израз без неизвестно („(−15) : 3 − 1“) – съвети за реда на действията и знаците, не за „ключови думи“.
     var PX = plain(ex.prompt).toLowerCase();
-    var isExpr = PX.length < 140 && /[\d)]\s*[+\-−–·*×:]\s*[(\-−–]?\s*\d/.test(PX) && !/(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|=\s*\?|колко (пъти|души|деца|лв|лева|км|кг|см|м|km|kg|cm|m)\b/.test(PX);
+    // Само при предмети със сметки: „2-5“ в полето „Страници“ или двоично 100 − 1 не са такъв израз.
+    var isExpr = (!subj || subj === "math" || subj === "physics" || subj === "chemistry" || subj === "nature") && PX.length < 140 && /[\d)]\s*[+\-−–·*×:]\s*[(\-−–]?\s*\d/.test(PX) && !/(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|=\s*\?|колко (пъти|души|деца|лв|лева|км|кг|см|м|km|kg|cm|m)\b/.test(PX);
     var nums = numsInPrompt(ex.prompt);
     if (nums.some(function (x) { return near(x, u, tol); }) && !nums.some(function (x) { return nearAny(x); }))
       return subj === "history" ? { kind: "copied", q: "Това число е в условието, но там е за друго. За кое събитие пита въпросът?" }
@@ -2300,7 +2308,7 @@ window.KOREN = window.KOREN || {};
       "Провери стъпката, в която делиш на коефициента пред x. Знакът му плюс ли е или минус?"]) };
     if (subj === "math" && /(^|[^a-z])[xyabn]([^a-z]|$)/.test(P0)) { var hq0 = hsMathHint(P0); if (hq0) return { kind: "math-topic", q: pick(hq0) }; }
     // избрано друго действие?
-    for (var i = 0; i < nums.length; i++) for (var j = 0; j < nums.length; j++) {
+    if (subj !== "it") for (var i = 0; i < nums.length; i++) for (var j = 0; j < nums.length; j++) {
       if (i === j) continue;
       var x = nums[i], y = nums[j];
       var ops = [x + y, x - y, x * y, y !== 0 ? x / y : NaN];
@@ -2312,7 +2320,7 @@ window.KOREN = window.KOREN || {};
     if (isExpr && subj !== "history") return { kind: "order", q: pick(exprQ(ex)) };
     var hsq = subj === "math" && rel > 0.05 ? hsMathHint(P) : null;
     if (hsq) return { kind: "math-topic", q: pick(hsq) };
-    if (subj === "history" && /колко (години|века|столетия|дни|месеца)|продължил|траял/.test(P))
+    if (subj === "history" && nums.length >= 2 && /колко (години|века|столетия|дни|месеца)|продължил|траял/.test(P))
       return { kind: "duration", q: pick(["Коя година е по-ранна и коя по-късна? Как се смята колко време е минало между тях?",
         "Подреди двете дати по време. После помисли: с кое действие се намира разликата?"]) };
     if (subj === "history" && /век/.test(P) && a > 0 && a <= 21 && Math.round(a) === a) return { kind: "century", q: SUBJ_NUM.history[1] };

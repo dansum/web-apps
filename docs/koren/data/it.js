@@ -504,8 +504,9 @@
     if (k === 3) {
       var m = ri(rng, 3, 6), p = 1;
       for (i = 1; i <= m; i++) p *= i;
+      var fac = []; for (i = 1; i <= m; i++) fac.push(i);
       t = { lines: ["p = 1", "for i in range(1, " + (m + 1) + "):", "    p = p * i", "print(p)"], out: [String(p)], ask: Q_NUM };
-      return codeEx(rng, t, ["p се умножава по 1, 2, …, " + m + ".", "Пресметни 1 · 2 · … · " + m + "."], "1 · 2 · … · " + m + " = " + p + ".");
+      return codeEx(rng, t, ["p се умножава по " + fac.join(", ") + ".", "Пресметни " + fac.join(" · ") + "."], fac.join(" · ") + " = " + p + ".");
     }
     var a2 = ri(rng, 0, 5), step = ri(rng, 2, 5), b2 = a2 + step * ri(rng, 2, 6) + ri(rng, 0, step - 1), last = a2;
     t = { lines: ["for i in range(" + a2 + ", " + b2 + ", " + step + "):", "    print(i)"], out: [], ask: Q_LAST };
@@ -535,7 +536,7 @@
       var mins = ri(rng, 61, 600), h = Math.floor(mins / 60), mm = mins % 60;
       t = { lines: ["t = " + mins, "h = t // 60", "m = t % 60", "print(h, m)"], out: [h + " " + mm], ask: Q_WHAT, wrong: [mm + " " + h, h + " " + (mm + 1), (h + 1) + " " + mm, h + " " + (mins - h * 50)] };
       return codeEx(rng, t, ["В един час има 60 минути.", "Колко цели часа има в " + mins + " минути? Останалите минути са m."],
-        mins + " минути са " + h + " часа и " + mm + " минути. Програмата извежда „" + h + " " + mm + "“.");
+        mins + " минути са " + h + (h === 1 ? " час" : " часа") + " и " + mm + (mm === 1 ? " минута" : " минути") + ". Програмата извежда „" + h + " " + mm + "“.");
     }
     var v = ri(rng, 10, 99), ev = v % 2 === 0;
     t = { lines: ["n = " + v, "print(n % 2 == 0)"], out: [ev ? "True" : "False"], ask: Q_WHAT, wrong: [ev ? "False" : "True", "0", "1"] };
@@ -588,9 +589,9 @@
         "x = " + x + ", затова програмата извежда „" + ans + "“.");
     }
     if (k === 1) {
-      var sc = ri(rng, 20, 100), g = sc >= 90 ? "A" : sc >= 75 ? "B" : sc >= 50 ? "C" : "D";
-      t = { lines: ["score = " + sc, "if score >= 90:", "    print(\"A\")", "elif score >= 75:", "    print(\"B\")", "elif score >= 50:", "    print(\"C\")", "else:", "    print(\"D\")"],
-        out: [g], ask: Q_WHAT, wrong: ["A", "B", "C", "D"].filter(function (w) { return w !== g; }) };
+      var sc = ri(rng, 20, 100), g = sc >= 90 ? "6" : sc >= 75 ? "5" : sc >= 50 ? "4" : "2";
+      t = { lines: ["score = " + sc, "if score >= 90:", "    print(6)", "elif score >= 75:", "    print(5)", "elif score >= 50:", "    print(4)", "else:", "    print(2)"],
+        out: [g], ask: Q_WHAT, wrong: ["6", "5", "4", "2"].filter(function (w) { return w !== g; }) };
       return codeEx(rng, t, ["Условията се проверяват отгоре надолу. Изпълнява се само първият клон с вярно условие.", "Сравни " + sc + " с 90, после със 75, после с 50."],
         "За score = " + sc + " първото вярно условие води до „" + g + "“.");
     }
@@ -732,7 +733,7 @@
     var wrong = [F(r1, r2), F(shiftRef(plain(r1), dc, dr), shiftRef(plain(r2), dc, dr)), F(shiftRef(r1, dr, dc), shiftRef(r2, dr, dc)),
       F(shiftRef(r1, dc, dr), r2), F(r1, shiftRef(r2, dc, dr))];
     return choiceEx(rng, "В клетка " + COLL[src.c] + (src.r + 1) + " е формулата " + F(r1, r2) + ". Копираш я в клетка " + COLL[dst.c] + (dst.r + 1) + ". Каква ще е формулата там?", good, wrong,
-      ["При копиране " + (down ? dr + " реда надолу номерата на редовете растат с " + dr : dc + " колони надясно буквите на колоните се местят с " + dc) + ".",
+      ["При копиране " + (down ? dr + (dr === 1 ? " ред" : " реда") + " надолу номерата на редовете растат с " + dr : dc + (dc === 1 ? " колона" : " колони") + " надясно буквите на колоните се местят с " + dc) + ".",
         "Знакът $ заключва това, което е точно след него: $A – колоната, $1 – реда."],
       "Относителните части се преместват, а частите с $ остават. Формулата става " + good + ".");
   });

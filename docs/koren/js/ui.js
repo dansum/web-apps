@@ -447,7 +447,31 @@ window.KOREN = window.KOREN || {};
         }
       }
     })(tpl.content, out);
+    groupCode(out);
     return out;
+  }
+  // Програма на няколко реда: редовете не се пренасят (при Python отстъпът има значение), а блокът се плъзга сам.
+  function groupCode(root) {
+    var isBr = function (n) { return n.nodeType === 1 && n.tagName === "BR"; }, isCode = function (n) { return n.nodeType === 1 && n.tagName === "CODE"; };
+    var parents = [root].concat(Array.prototype.slice.call(root.querySelectorAll ? root.querySelectorAll("p, li, td") : []));
+    parents.forEach(function (par) {
+      var kids = Array.prototype.slice.call(par.childNodes), run = [];
+      function flush() {
+        while (run.length && !isCode(run[run.length - 1])) run.pop();
+        while (run.length && isBr(run[0])) run.shift();
+        var codes = run.filter(isCode).length, brs = run.filter(isBr).length;
+        if (codes >= 2 && brs >= codes - 1) {
+          var box = document.createElement("span"), after = run[run.length - 1].nextSibling;
+          box.className = "code-block";
+          par.insertBefore(box, run[0]);
+          run.forEach(function (n) { box.appendChild(n); });
+          if (after && isBr(after)) par.removeChild(after); // блокът сам започва нов ред
+        }
+        run = [];
+      }
+      kids.forEach(function (n) { if (isCode(n) || isBr(n) || (n.nodeType === 3 && !/[^\s\u00A0]/.test(n.nodeValue))) run.push(n); else flush(); });
+      flush();
+    });
   }
   ui.sanitize = sanitize;
   function inline(html) { return sanitize(html, INLINE_TAGS); }

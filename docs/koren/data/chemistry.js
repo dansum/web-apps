@@ -927,7 +927,7 @@
 
   add({
     id: "chemistry.formulas.molecular-mass", unitId: "chemistry.formulas", grade: 7, title: "Относителна молекулна маса",
-    summary: "Пресмяташ M<sub>r</sub> на вещество по формулата му.", prereqs: ["chemistry.formulas.reading", "math.decimals.intro", "math.arith.multiplication-table"],
+    summary: "Пресмяташ относителната молекулна маса на вещество по формулата му.", prereqs: ["chemistry.formulas.reading", "math.decimals.intro", "math.arith.multiplication-table"],
     lesson: [
       { type: "text", html: "<p><b>Относителната атомна маса A<sub>r</sub></b> показва колко пъти атомът е по-тежък от 1/12 от атома на въглерода <sup>12</sup>C. Взимаме я от периодичната система (закръглена):</p><p>H = 1, C = 12, N = 14, O = 16, Na = 23, Mg = 24, Al = 27, S = 32, Cl = 35,5, K = 39, Ca = 40, Fe = 56, Cu = 64, Zn = 65.</p>" },
       { type: "text", html: "<p><b>Относителната молекулна маса M<sub>r</sub></b> е сборът от A<sub>r</sub> на всички атоми във формулата. Няма мерна единица.</p>" },
@@ -3569,7 +3569,7 @@ G("chemMolarVolume", function (rng) {
     mh + " n = " + fmt(nn) + " mol; V = " + fmt(nn) + " · 22,4 = " + fmt(V) + " l.", "l", 0.05);
   return num("Каква е масата на " + fmt(V) + " l " + sp(f) + nu + "? " + arList([f]) + ".", m,
     ["Първо намери n = V : 22,4, после m = n · M.", "n = " + fmt(V) + " : 22,4 = " + fmt(nn) + " mol. " + mh],
-    "n = " + fmt(nn) + " mol; m = " + fmt(nn) + " · " + fmt(M) + " = " + fmt(m) + " g.", "g", 0.05);
+    "n = " + fmt(nn) + " mol; m = " + fmt(nn) + " · " + fmt(M) + (Math.abs(nn * M - m) > 1e-9 ? " ≈ " : " = ") + fmt(m) + " g.", "g", 0.05);
 });
 
 FULL["chemistry.quantities.molar-volume"] = {
@@ -4486,7 +4486,7 @@ G("chemMolarity", function (rng) {
     mh + " n = " + fmt(m) + " : " + fmt(M) + " = " + fmt(nn) + " mol; c = " + fmt(nn) + " : " + fmt(V) + " = " + fmt(c) + " mol/l.", "mol/l", 0.005);
   return num("Колко грама " + sp(f) + " са нужни за " + Vml + " ml разтвор с концентрация " + fmt(c) + " mol/l? " + arList([f]) + ".", m,
     ["n = c · V (V в литри), после m = n · M.", "n = " + fmt(c) + " · " + fmt(V) + " = " + fmt(nn) + " mol. " + mh],
-    "n = " + fmt(nn) + " mol; m = " + fmt(nn) + " · " + fmt(M) + " = " + fmt(m) + " g.", "g", 0.05);
+    "n = " + fmt(nn) + " mol; m = " + fmt(nn) + " · " + fmt(M) + (Math.abs(nn * M - m) > 1e-9 ? " ≈ " : " = ") + fmt(m) + " g.", "g", 0.05);
 });
 
 FULL["chemistry.solutions.molarity"] = {

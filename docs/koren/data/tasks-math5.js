@@ -191,7 +191,7 @@
     g.W = R(ox + g.x[1] * u + 26); g.H = R(oy - g.y[0] * v + 12);
     var X = function (x) { return ox + u * x; }, Y = function (y) { return oy - v * y; };
     g.P = function (x, y) { return [X(x), Y(y)]; };
-    for (n = Math.ceil(g.x[0]); n <= g.x[1]; n++) if (n) { s += L([X(n), Y(g.y[0])], [X(n), Y(g.y[1])], "ln-thin", FAINT); if (n % e === 0 && !(g.noX && g.noX(n))) { var a = g.xl ? g.xl(n) : fmt(n); t += T(X(n) - (n < 0 ? 3 : 0), Y(0) + 17, a, "t-s t-m"); lab.push([a, [X(n) - (n < 0 ? 3 : 0), Y(0) + 17], [X(n) - (n < 0 ? 3 : 0), Y(0) - 7]]); } }
+    for (n = Math.ceil(g.x[0]); n <= g.x[1]; n++) if (n) { s += L([X(n), Y(g.y[0])], [X(n), Y(g.y[1])], "ln-thin", FAINT); /* при ситна мрежа „−1“ на двете оси се застъпват */ if (n % e === 0 && !(n === -1 && u < 26 && v < 26 && e === 1 && ey === 1) && !(g.noX && g.noX(n))) { var a = g.xl ? g.xl(n) : fmt(n); t += T(X(n) - (n < 0 ? 3 : 0), Y(0) + 17, a, "t-s t-m"); lab.push([a, [X(n) - (n < 0 ? 3 : 0), Y(0) + 17], [X(n) - (n < 0 ? 3 : 0), Y(0) - 7]]); } }
     for (n = Math.ceil(g.y[0]); n <= g.y[1]; n++) if (n) { s += L([X(g.x[0]), Y(n)], [X(g.x[1]), Y(n)], "ln-thin", FAINT); if (n % ey === 0) { t += T(X(0) - 7, Y(n) + 4.5, fmt(n), "t-s t-e"); var w = fmt(n).length * 3.7; lab.push([fmt(n), [X(0) - 7 - w, Y(n) + 4.5], [X(0) + 7 + w, Y(n) + 4.5]]); } }
     s += L([X(g.x[0]) - 8, Y(0)], [X(g.x[1]) + 16, Y(0)], "ln", ' marker-end="url(#n)"') + L([X(0), Y(g.y[0]) + 8], [X(0), Y(g.y[1]) - 16], "ln", ' marker-end="url(#n)"');
     var xy = T(X(g.x[1]) + 17, Y(0) - 9, "x", "t-b t-m") + T(X(0) + 13, Y(g.y[1]) - 9, "y", "t-b t-m");
@@ -449,7 +449,7 @@
     var k = ri(g, 0, 2), p, s, a, b, c, r, al;
     if (k === 0) {
       r = pick(g, ["остроъгълен", "правоъгълен", "тъпоъгълен"]);
-      if (r === "правоъгълен") { a = 90; b = ri(g, 6, 12) * 5; } else if (r === "тъпоъгълен") { a = ri(g, 20, 26) * 5; b = ri(g, 6, 8) * 5; if (b === 180 - a - b) b -= 5; } else { a = ri(g, 10, 16) * 5; b = ri(g, 10, 16) * 5; while (180 - a - b < 35 || 180 - a - b > 85) b = ri(g, 10, 16) * 5; }
+      if (r === "правоъгълен") { a = 90; b = ri(g, 6, 12) * 5; } else if (r === "тъпоъгълен") { a = ri(g, 20, 24) * 5; b = ri(g, 6, 8) * 5; if (b === 180 - a - b) b -= 5; } else { a = ri(g, 10, 16) * 5; b = ri(g, 10, 16) * 5; while (180 - a - b < 35 || 180 - a - b > 85) b = ri(g, 10, 16) * 5; }
       c = 180 - a - b; var q = shuffle(g, [a, b, c]); p = fit(aas(q[0], q[1]), 330, 220);
       s = SVG(330, p.H) + poly(p, "ln f-white") + A(p[0], p[1], p[2], q[0] + "°") + A(p[1], p[2], p[0], q[1] + "°") + A(p[2], p[0], p[1], q[2] + "°") + names(p, "ABC");
       return pic(chFixed("Какъв е триъгълникът според ъглите си?", ["остроъгълен", "правоъгълен", "тъпоъгълен"], r, ["Гледай само най-големия ъгъл.", "Сравни най-големия ъгъл, " + Math.max(a, b, c) + "°, с 90°."],
