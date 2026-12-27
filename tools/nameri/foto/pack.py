@@ -2,13 +2,14 @@
 Прави картинките .webp, иконките по картинка, foto.js и страницата с източниците."""
 import sys,json,os,re,html
 from PIL import Image,ImageEnhance
-src,out=sys.argv[1:3]; here=os.path.dirname(os.path.abspath(__file__)); K=json.load(open(here+'/katalog.json')); SC=['kuhnya','staya','rabotilnitsa','lager','muzei']
-NAME={k:v[1] for k,v in K.items()}; NAME.update(knigi='купчина книги',kana='бяла кана',chasha2='зелена чаша',kanche='бяла чаша',sandache='дървено сандъче',pozharogasitel='пожаро\u00adгасител',byust='бюст на царица',vaza='каменна ваза',kniga='отворена книга',konstat='черен кон',svesht='свещи')
-SKIP={'koral','peshtera','palatka'}      # трудни за разпознаване от дете
+src,out=sys.argv[1:3]; here=os.path.dirname(os.path.abspath(__file__)); K=json.load(open(here+'/katalog.json')); SC=['kuhnya','staya','rabotilnitsa','lager','muzei','koleda','ferma','more','klas','sladkarnitsa','kabinet']
+NAME={k:v[1] for k,v in K.items()}; NAME.update(knigi='купчина книги',kana='бяла кана',chasha2='зелена чаша',kanche='бяла чаша',sandache='дървено сандъче',pozharogasitel='пожаро\u00adгасител',byust='бюст на царица',vaza='каменна ваза',kniga='отворена книга',konstat='черен кон',svesht='свещи',dzhembe='африкански барабан',kupa='сребърна купа',ovtsa='плюшена овца',zemya='синя планета',kompyutar='стар компютър',krokodil='череп на крокодил',stomna='кафяво шише')
+SKIP={'koral','peshtera','palatka','omar','mozak','gumichka','slanchogled'}      # трудни за разпознаване от дете
 HIDE={('rabotilnitsa','lopata'),('muzei','moai'),('lager','lak')}      # видими са, но се сливат с фона
 d=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':')); sp=[]; by=[]; ico=[]; used={}
 for s in SC:
     v=[json.load(open(f'{src}/ids/{s}-{l}.json')) for l in(0,1)]
+    for q in(v if s=='kabinet' else()): [x.update(a=round(x['a']*2.5)) for x in q.values() if x]      # в сферата предметите са по-близо до окото
     v=[{k:x for k,x in q.items() if x and x['a']>=8 and k not in SKIP and (s,k) not in HIDE} for q in v]; sp+=v
     ks=[k for k in v[0]|v[1] if any(q.get(k,{'a':0})['a']>=30 for q in v)]; ks+=[k for k in v[0]|v[1] if k not in ks]; assert len(ks)<=64; ico.append(ks); used.update({k:NAME[k] for k in ks})
     A=Image.new('RGBA',(128*8,128*8))
@@ -16,7 +17,8 @@ for s in SC:
     A.save(f'{out}/ikonki-{s}.webp',quality=86,method=6)
     for l in(0,1):
         p=f'{out}/{s}-{l+1}.webp'; f=f'{src}/fin/{s}-{l}.png'
-        if os.path.exists(f): im=ImageEnhance.Contrast(Image.open(f).convert('RGB')).enhance(1.04); im.save(p,quality=82,method=6)
+        if os.path.exists(f): im=ImageEnhance.Contrast(Image.open(f).convert('RGB')).enhance(1.04); im.save(p,quality=82 if s!='kabinet' else 78,method=6)
+        if s=='kabinet' and os.path.exists(f): im.resize((4096,2048),Image.LANCZOS).save(p.replace('.webp','-m.webp'),quality=80,method=6)
         by.append(os.path.getsize(p))
     print(s,[sum(x['a']>=30 for x in q.values()) for q in v],by[-2:],os.path.getsize(f'{out}/ikonki-{s}.webp'))
     names=[NAME[k] for k in ks]; dup={n for n in names if names.count(n)>1}; assert not dup,dup
@@ -39,13 +41,16 @@ open(out+'/iztochnitsi.html','w').write(f'''<!DOCTYPE html>
 <style>@font-face{{font-family:Lato;src:url(fonts/lato-regular.woff2) format("woff2");font-weight:400}}@font-face{{font-family:Lato;src:url(fonts/lato-bold.woff2) format("woff2");font-weight:700}}
 body{{margin:0 auto;max-width:900px;padding:20px 16px;font:17px/1.5 Lato,system-ui,sans-serif;background:#fffaf0;color:#2b1810}}h1{{font-size:28px;line-height:1.15}}a{{color:#7a2e12}}table{{width:100%;border-collapse:collapse;font-size:15px}}th,td{{text-align:left;padding:6px 8px;border-bottom:1px solid #e3d5bb;overflow-wrap:anywhere;vertical-align:top}}th{{background:#fff3da}}th:last-child,td:last-child{{white-space:nowrap}}</style></head><body>
 <p><a href="./">Към играта</a></p><h1>Източници на снимките и моделите</h1>
-<p>Кухнята, детската стая, работилницата, лагерът и музеят са сглобени на компютър от 3D модели, повечето от които са заснети от истински предмети. Моделите са от Objaverse (Sketchfab) и Google Scanned Objects (© 2020 Google LLC). Променили сме размера и положението им, намалили сме детайлите и сме ги осветили наново.</p>
+<p>Фотореалистичните картинки (от кухнята до кабинета) са сглобени на компютър от 3D модели, повечето от които са заснети от истински предмети. Моделите са от Objaverse (Sketchfab) и Google Scanned Objects (© 2020 Google LLC). Променили сме размера и положението им, намалили сме детайлите и сме ги осветили наново.</p>
 <p>Снимките на материалите и на околната среда са от <a href="https://polyhaven.com">Poly Haven</a>, с лиценз CC0. Авторите на моделите не са свързани с играта и не я препоръчват. Търговските марки върху някои предмети са на техните собственици.</p>
 <table><thead><tr><th>Модел</th><th>Автор</th><th>Лиценз</th></tr></thead><tbody>
 {tr}
 </tbody></table><script src="../consent.js" defer></script></body></html>
 '''); print('източници',len(R))
 # миниатюри за избора на картинка
-M=Image.new('RGB',(4*320,2*200))
-for i,s in enumerate(['tavan','ostrov','kosmos']+SC): M.paste(Image.open(f'{out}/{s}-1.webp').convert('RGB').resize((320,200),Image.LANCZOS),(i%4*320,i//4*200))
+def cut(p,yaw=.18,pitch=-.05,fov=1.25):     # изглед от сферата за миниатюрата
+    import numpy as np; a=np.asarray(Image.open(p).convert('RGB').resize((4096,2048))); X,Y=np.meshgrid((np.arange(640)-320)/320*np.tan(fov/2),(200-np.arange(400))/320*np.tan(fov/2)); y=Y*np.cos(pitch)+np.sin(pitch); z=np.cos(pitch)-Y*np.sin(pitch); x=X*np.cos(yaw)+z*np.sin(yaw); z=z*np.cos(yaw)-X*np.sin(yaw); n=np.sqrt(x*x+y*y+z*z)
+    return Image.fromarray(a[((.5-np.arcsin(y/n)/np.pi)*2047).astype(int),((np.arctan2(x,z)/2/np.pi+.5)*4095).astype(int)])
+M=Image.new('RGB',(5*320,3*200))
+for i,s in enumerate(['tavan','ostrov','kosmos']+SC): M.paste((cut if s=='kabinet' else lambda p:Image.open(p).convert('RGB'))(f'{out}/{s}-1.webp').resize((320,200),Image.LANCZOS),(i%5*320,i//5*200))
 M.save(out+'/miniatyuri.webp',quality=82,method=6)
