@@ -2,3 +2,5 @@
 tests/
 testing/снимки/
 testing/%D1%81%D0%BD%D0%B8%D0%BC%D0%BA%D0%B8/
+
+__pycache__/
