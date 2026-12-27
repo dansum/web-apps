@@ -1,0 +1,102 @@
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:900;font-style:italic;font-display:swap;src:url(vendor/fonts/sofia-sans-extra-condensed-cyrillic-900-italic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-style:normal;font-display:swap;src:url(vendor/fonts/sofia-sans-extra-condensed-cyrillic-800-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans";font-weight:400;font-style:normal;font-display:swap;src:url(vendor/fonts/sofia-sans-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans";font-weight:600;font-style:normal;font-display:swap;src:url(vendor/fonts/sofia-sans-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:900;font-style:italic;font-display:swap;src:url(vendor/fonts/sofia-sans-extra-condensed-latin-900-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2190-2193,U+2212}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-style:normal;font-display:swap;src:url(vendor/fonts/sofia-sans-extra-condensed-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2190-2193,U+2212}
+@font-face{font-family:"Sofia Sans";font-weight:400;font-style:normal;font-display:swap;src:url(vendor/fonts/sofia-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2190-2193,U+2212}
+@font-face{font-family:"Sofia Sans";font-weight:600;font-style:normal;font-display:swap;src:url(vendor/fonts/sofia-sans-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2190-2193,U+2212}
+:root{color-scheme:dark;--red:#d3121d;--ink:#121316;--paper:#f3f2ee;--num:"Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#121316;color:var(--paper);font:16px/1.45 "Sofia Sans",system-ui,sans-serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid #ffd21f;outline-offset:2px}
+
+/* Меню: бял лист върху живата сцена, с бордюр по ръба */
+#menu{position:fixed;inset:0 auto 0 0;width:min(560px,100%);padding:clamp(16px,3.2vh,34px) clamp(16px,2.6vw,36px);background:var(--paper);color:var(--ink);overflow-y:auto;display:flex;flex-direction:column;gap:clamp(10px,1.8vh,18px)}
+#menu::after{content:"";position:fixed;top:0;bottom:0;left:min(560px,100%);width:16px;background:repeating-linear-gradient(180deg,var(--red) 0 56px,#fff 56px 112px)}
+h1,h2{font:italic 900 clamp(46px,7.6vh,76px)/.86 var(--num);margin:0;letter-spacing:-.01em}
+#menu header p{margin:6px 0 0;font-size:17px}
+#rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:center;border-radius:8px}
+.row>span{font-weight:600}
+.row.on>span{color:var(--red)}
+.opts{display:flex;flex-wrap:wrap;gap:4px}
+.opts button{min-height:40px;padding:6px 11px;background:#e0ded7;border-radius:6px;font-weight:600}
+.opts button:hover{background:#d3d0c7}
+.opts button[aria-pressed=true]{background:var(--ink);color:#fff}
+.row.on .opts button[aria-pressed=true]{background:var(--red)}
+.row.tracks{grid-template-columns:minmax(0,1fr)}
+.row.tracks>span{display:none}
+.tracks .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tracks button{text-align:left;padding:10px 12px 12px;display:grid;gap:2px;align-content:start}
+.tracks svg{width:100%;height:clamp(64px,12vh,112px)}
+.tracks polygon{fill:none;stroke:currentColor;stroke-width:26;stroke-linejoin:round}
+.tracks b{font:800 25px/1 var(--num)}
+.tracks small{font-size:13.5px;line-height:1.25;font-weight:400}
+#go{background:var(--red);color:#fff;font:italic 900 38px/1 var(--num);padding:14px 20px 12px;border-radius:8px;min-height:60px;position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 10px var(--paper)}
+#go:hover,#go.on{background:var(--ink)}
+#keys{font-size:14px}
+#keys table{width:100%;border-collapse:collapse}
+#keys th{text-align:left;font-weight:700}
+#keys td,#keys th{padding:3px 6px 3px 0;border-bottom:1px solid #cfccc3;vertical-align:top}
+@media(max-width:560px){.row{grid-template-columns:1fr;gap:4px}.tracks button{padding:8px}.tracks b{font-size:21px}}
+
+.sheet{position:fixed;left:50%;top:50%;translate:-50% -50%;width:min(620px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--paper);color:var(--ink);padding:26px 28px 28px;border-left:16px solid;border-image:repeating-linear-gradient(180deg,var(--red) 0 40px,#fff 40px 80px) 16}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.btns button{min-height:48px;padding:8px 20px;background:var(--ink);color:#fff;border-radius:6px;font-weight:700}
+.btns button:hover,.btns button.on{background:var(--red)}
+.scroll{overflow-x:auto}
+#rtable{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}
+#rtable th{text-align:left;font-size:14px}#rtable td,#rtable th{padding:5px 10px 5px 0;border-bottom:1px solid #cfccc3;white-space:nowrap}
+#rtable tr.me{background:var(--red);color:#fff;font-weight:700}#rtable tr.me td:first-child{padding-left:8px}#rtable td:first-child{font:800 22px/1 var(--num)}
+#rnote{margin:12px 0 0}
+
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:#121316;text-align:center;padding:16px}
+#load b{font:italic 900 clamp(56px,12vw,120px)/.9 var(--num)}#load span{font-size:18px}
+#split{position:fixed;background:repeating-linear-gradient(var(--a,180deg),var(--red) 0 44px,#fff 44px 88px)}
+
+/* Уреди за всеки играч; размерът следва неговата част от екрана */
+.hud{position:fixed;container-type:size;overflow:hidden;pointer-events:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+.hud>div{position:absolute;font-size:clamp(12px,2.5cqmin,22px)}
+.hud b{font:800 1em/1 var(--num)}
+.pos{left:3cqmin;top:2.6cqmin;display:flex;gap:1em;align-items:flex-start}
+.pos .p{font:italic 900 5em/.8 var(--num)}.pos .p i{font-size:.42em;opacity:.85}
+.pos .l{font-size:1.05em;line-height:1.3}.pos .l b{font-size:1.7em}
+.times{right:3cqmin;top:2.6cqmin;text-align:right;font-variant-numeric:tabular-nums;line-height:1.3}
+.times .c{font:800 2.5em/1 var(--num)}
+.gauge{right:2cqmin;bottom:1.5cqmin}.gauge canvas,.map canvas{display:block}
+.map{left:2.4cqmin;bottom:2.4cqmin}
+.msg{left:0;right:0;top:21%;text-align:center}.msg span{display:block;font:italic 900 4em/1 var(--num)}.msg small{font-size:1.4em;font-weight:700}
+.lamps{left:0;right:0;top:9%;display:flex;gap:.6em;justify-content:center}.lamps i{width:2.4em;height:2.4em;border-radius:50%;background:#1b0c0c;border:.28em solid #0c0d0f}.lamps i.on{background:#ff2415;box-shadow:0 0 1.4em #ff2415}
+.gap{left:0;right:0;bottom:3cqmin;text-align:center;line-height:1.35}
+@container (max-width:520px){.gap{display:none}}
+
+/* Телефон */
+.phone #keys{display:none}
+.phone #gl,.touch{touch-action:none}
+.phone body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.phone #menu{touch-action:pan-y}
+.hud>.touch{inset:0}
+.touch button{pointer-events:auto;touch-action:none;display:grid;place-items:center;background:rgba(14,15,18,.5);border:2px solid rgba(255,255,255,.55);color:#fff;border-radius:14px;font:800 clamp(17px,4.6cqmin,26px)/1 var(--num);text-shadow:none;-webkit-tap-highlight-color:transparent}
+.touch button.on{background:#fff;color:var(--ink)}
+.touch svg{width:44%;pointer-events:none}
+.touch .tl,.touch .tr{position:absolute;bottom:3cqmin;display:flex;gap:2cqmin;align-items:flex-end}
+.touch .tl{left:2.5cqmin}.touch .tr{right:2.5cqmin}
+.touch .tl button,.touch .tr button{width:clamp(64px,14cqw,132px);height:clamp(76px,30cqmin,150px)}
+.touch [data-t=gas]{height:clamp(96px,40cqmin,190px)!important;border-color:#2fe07f}
+.touch [data-t=brake]{border-color:#ff5548}
+.touch.tilt .tl button,.touch.tilt .tr button{width:clamp(84px,20cqw,190px);height:clamp(110px,46cqmin,220px)!important}
+.touch .tt{position:absolute;top:2.5cqmin;left:50%;translate:-50%;display:flex;gap:10px}
+.touch .tt button{width:46px;height:46px;border-radius:50%}
+.hud.has-touch .gauge{right:auto;left:50%;translate:-50%;bottom:1cqmin}
+.hud.has-touch .map{bottom:auto;top:calc(2.6cqmin + 5.6em);left:2.4cqmin;opacity:.9}
+.hud.has-touch .gap{display:none}
+.hud.has-touch .lamps{top:calc(2.5cqmin + 58px)}
+@container (max-aspect-ratio:1/1){.hud.has-touch .touch .tl,.hud.has-touch .touch .tr{bottom:calc(1cqmin + clamp(92px,30cqmin,150px) + 14px)}.touch .tl button,.touch .tr button{width:21cqw;height:26cqw}.touch [data-t=gas]{height:34cqw!important}.touch .tt{left:auto;right:2.5cqmin;top:13cqmin;translate:none}}
+@media(max-height:480px){.tracks small{display:none}.tracks svg{height:52px}.tracks button{padding:8px 10px}#menu{gap:10px;padding-block:12px}.sheet{padding:16px 20px}.sheet h2{font-size:44px}#go{min-height:48px;padding-block:8px;font-size:30px}}
+.hud.has-touch .msg{top:calc(2.5cqmin + 100px)}
+#credits{font-size:14px;margin:0;opacity:.8}#credits a{color:inherit}
+#site{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;font-size:15px}#site a{color:inherit;padding:6px 0}#site img{display:block;height:40px}#site [data-ai-note]{flex-basis:100%}
