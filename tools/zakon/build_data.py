@@ -447,6 +447,9 @@ def notes_index(units_text):
     for k, t in units_text.items():
         if not t:
             continue
+        # "(ратифицирана със закон – ДВ, бр. 59 от 1998 г.) (ДВ, бр. 56 от 1999 г.)": where a treaty is published, not a change of this act;
+        # the same for an ordinance with a decision of the Supreme Court among its changes
+        t = re.sub(r'\([^()]*ратифиц[^()]*\)(?:\s*\(ДВ[^()]*\))?|\([^()]*Решение № \d+ на Върховния[^()]*\)', '', t)
         for note in re.findall(r'\(([^()]*(?:ДВ|бр\.)[^()]*)\)', t):
             for m in NOTE_DV.finditer(note):
                 dv = f'{int(m.group(1))}/{m.group(2)}'
