@@ -169,11 +169,11 @@ function make(d) {
   d = G.clone(d); var sc = G.byId(M.SCENARIOS, d.scenario) || M.SCENARIOS[0], diff = G.byId(G.DIFFICULTIES, d.difficulty) || G.DIFFICULTIES[1], L = G.byId(M.LEADERS, d.leader) || M.LEADERS[0], left = Math.max(0, M.bonusLeft(d.bonus || {})), aff = {}, k;
   for (k in sc.bonus || {}) aff[k] = sc.bonus[k]; for (k in d.bonus || {}) aff[k] = (aff[k] || 0) + d.bonus[k];
   return G.Engine.newGame({ name: (d.name || '').trim() || 'Движение „Утре“', short: (d.short || '').trim() || 'МУ', icon: d.icon, color: d.color, slogan: (d.slogan || '').trim(), leaderName: (d.leaderName || '').trim() || 'Лидерът', pos: M.compass(d.issues), issues: d.issues, bonus: aff,
-    difficulty: diff.id, weeks: sc.lock || d.weeks || sc.weeks, pace: sc.cls || sc.gen ? 1 : 0, mode: d.mode, sim: sc.cls || sc.gen ? 'game' : d.sim, heat: d.heat, scenario: sc.id, seed: (d.seed | 0) || 1, start: sc.gen ? (G.byId(M.SIZES, d.size) || M.SIZES[1]).start : sc.start + Math.max(0, M.BONUS.free - left) * M.BONUS.share, money: Math.round((sc.money + left * M.BONUS.cash + (L.money || 0)) * diff.money), leader: L.id, home: d.home, draft: d });
+    difficulty: diff.id, weeks: sc.lock || d.weeks || sc.weeks, pace: sc.cls || sc.gen ? 1 : 0, mode: d.mode, sim: sc.cls || sc.gen ? 'game' : d.sim, heat: d.heat, scenario: sc.id, seed: (d.seed | 0) || 1, start: sc.gen ? (G.byId(M.SIZES, d.size) || M.SIZES[1]).start : sc.start + Math.max(0, M.BONUS.free - left) * M.BONUS.share, money: sc.custom ? sc.money : Math.round((sc.money + left * M.BONUS.cash + (L.money || 0)) * diff.money), leader: L.id, home: d.home, draft: d });
 }
 function meta(S) { return G.m(S, 'meta', { el: [], gov: [], cats: {}, acts: {}, maxMoney: 0, minMoney: 0, draft: null, leader: '', cf: null, goal: null }); }
 G.on('newGame', function (S, opt) {
-  var m = meta(S), sc = M.scenario(S), L = G.byId(M.LEADERS, opt.leader), own = opt.draft; m.draft = opt.draft || null; m.leader = opt.leader || ''; m.home = opt.home || ''; m.spent0 = 0; if (sc.cls) m.hide = !!(own && own.hide);
+  var m = meta(S), sc = M.scenario(S), L = G.byId(M.LEADERS, opt.leader), own = opt.draft; m.draft = opt.draft || null; m.leader = opt.leader || ''; m.home = opt.home || ''; m.spent0 = 0; if (sc.cls) m.hide = !!(own && own.hide); if (own && own.custom && own.custom.hide) m.hide = true;
   if (!own && !opt.scenario) return;
   var sh = G.Model.compute(S).share, t = {}; S.order.forEach(function (p) { t[p] = sh[p]; });
   if (sc.setup) sc.setup(S, opt); if (L) G.fx.apply(S, L.fx);

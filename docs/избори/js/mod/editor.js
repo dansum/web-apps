@@ -12,28 +12,30 @@ function txt(s, n) { return String(s === undefined || s === null ? '' : s).repla
 function num(v, a, b, d, k) { v = +v; if (!isFinite(v)) v = d; var p = Math.pow(10, k || 0); return Math.round(G.clamp(v, a, b) * p) / p; }
 function one(v, L, d) { return L.indexOf(v) >= 0 ? v : d; }
 X.text = txt;
-X.option = function () { return { l: '', r: '', g: {}, t: 0, m: 0, i: '', d: 0 }; };
+X.option = function () { return { l: '', r: '', g: {}, t: 0, m: 0, i: '', d: 0, x: false }; };
 X.situation = function () { return { w: 2, h: '', b: '', p: 'megaphone', o: [X.option(), X.option()] }; };
-X.blank = function () { return { v: 1, name: '', line: '', weeks: 10, start: 5, money: 90000, goal: { k: 'share', n: 15 }, heat: 'mild', seed: 1000 + Math.floor(Math.random() * 9000), only: false, sal: {}, riv: ORIG.map(function (r) { return { id: r.id, name: r.name, short: r.short, leader: r.leader, line: r.line, color: r.color, start: r.start, look: r.id, iss: r.issues.slice() }; }), sit: [] }; };
+X.blank = function () { return { v: 1, name: '', line: '', weeks: 10, start: 5, money: 90000, goal: { k: 'share', n: 15 }, heat: 'mild', seed: 1000 + Math.floor(Math.random() * 9000), only: false, hide: true, ask: ['', '', ''], sal: {}, riv: ORIG.map(function (r) { return { id: r.id, name: r.name, short: r.short, leader: r.leader, line: r.line, color: r.color, start: r.start, look: r.id, iss: r.issues.slice() }; }), sit: [] }; };
 /* Чужд или свой обект → безопасно описание. Връща null, ако не прилича на сценарий */
 X.clean = function (d) {
   if (!d || typeof d !== 'object' || Array.isArray(d) || +d.v !== 1) return null; var b = X.blank(), g = d.goal && typeof d.goal === 'object' ? d.goal : {}, o;
-  o = { v: 1, name: txt(d.name, 40), line: txt(d.line, 220), weeks: num(d.weeks, 4, 14, 10), start: num(d.start, 1, 40, 5, 1), money: num(d.money, 5000, 600000, 90000), goal: { k: one(g.k, ['share', 'seats', 'first', 'gov'], 'share'), n: 0 }, heat: one(d.heat, ['mild', 'spicy'], 'mild'), seed: num(d.seed, 1, 999999999, 1000), only: d.only === true, sal: {}, riv: [], sit: [] };
+  o = { v: 1, name: txt(d.name, 40), line: txt(d.line, 220), weeks: num(d.weeks, 4, 14, 10), start: num(d.start, 1, 40, 5, 1), money: num(d.money, 5000, 600000, 90000), goal: { k: one(g.k, ['share', 'seats', 'first', 'gov'], 'share'), n: 0 }, heat: one(d.heat, ['mild', 'spicy'], 'mild'), seed: num(d.seed, 1, 999999999, 1000), only: d.only === true, hide: d.hide === true, ask: [0, 1, 2].map(function (i) { return txt((Array.isArray(d.ask) ? d.ask : [])[i], 160); }), sal: {}, riv: [], sit: [] };
   if (G.Realism && G.Realism.HEATS && !G.byId(G.Realism.HEATS, o.heat)) o.heat = G.Realism.HEATS[0].id; if (G.Realism && G.byId(G.Realism.HEATS, d.heat)) o.heat = d.heat;
   o.goal.n = o.goal.k === 'share' ? num(g.n, 4, 60, 15) : o.goal.k === 'seats' ? num(g.n, 1, 200, 40) : 0;
   G.ISSUE_IDS.forEach(function (k) { var v = num((d.sal || {})[k], .5, 2.5, 1, 1); if (v !== 1) o.sal[k] = v; });
   b.riv.forEach(function (r) { var q = (Array.isArray(d.riv) ? d.riv : []).filter(function (z) { return z && z.id === r.id; })[0] || r, iss = Array.isArray(q.iss) ? q.iss : r.iss;
     o.riv.push({ id: r.id, name: txt(q.name, 30) || r.name, short: txt(q.short, 4) || r.short, leader: txt(q.leader, 32) || r.leader, line: txt(q.line, 110) || r.line, color: /^#[0-9a-f]{6}$/i.test(q.color) ? q.color : r.color, start: num(q.start, 1, 60, r.start, 1), look: one(q.look, X.LOOKS.map(function (l) { return l[0]; }), r.id), iss: r.iss.map(function (v, i) { return num(iss[i], -2, 2, v); }) }); });
   (Array.isArray(d.sit) ? d.sit : []).slice(0, X.MAX.sit).forEach(function (s) { if (!s || typeof s !== 'object') return; var pics = X.PICS.map(function (p) { return p[0]; });
-    o.sit.push({ w: num(s.w, 2, o.weeks, 2), h: txt(s.h, 90), b: txt(s.b, 420), p: one(s.p, pics, 'megaphone'), o: (Array.isArray(s.o) ? s.o : []).slice(0, 4).map(function (a) { a = a && typeof a === 'object' ? a : {}; var gr = {}; G.GROUPS.forEach(function (z) { var v = num((a.g || {})[z.id], -3, 3, 0); if (v) gr[z.id] = v; });
-      return { l: txt(a.l, 110), r: txt(a.r, 300), g: gr, t: num(a.t, -5, 5, 0), m: num(a.m, -60000, 60000, 0), i: one(a.i, G.ISSUE_IDS, ''), d: num(a.d, -1, 1, 0) }; }) }); });
+    o.sit.push({ w: num(s.w, 2, 14, 2), h: txt(s.h, 90), b: txt(s.b, 420), p: one(s.p, pics, 'megaphone'), o: (Array.isArray(s.o) ? s.o : []).slice(0, 4).map(function (a) { a = a && typeof a === 'object' ? a : {}; var gr = {}; G.GROUPS.forEach(function (z) { var v = num((a.g || {})[z.id], -3, 3, 0); if (v) gr[z.id] = v; });
+      return { l: txt(a.l, 110), r: txt(a.r, 300), g: gr, t: num(a.t, -5, 5, 0), m: num(a.m, -60000, 60000, 0), i: one(a.i, G.ISSUE_IDS, ''), d: num(a.d, -1, 1, 0), x: a.x === true }; }) }); });
   return o;
 };
 /* Какво липсва, за да може да се играе: [[раздел, текст]] */
 X.check = function (d) {
-  var e = []; if (!d.name) e.push(['base', 'Сценарият няма име.']); if (!d.line) e.push(['base', 'Липсва кратко описание.']);
-  d.sit.forEach(function (s, i) { var n = 'Ситуация ' + (i + 1); if (!s.h) e.push(['sit', n + ' няма заглавие.']); if (!s.b) e.push(['sit', n + ' няма описание.']); if (s.o.length < 2) e.push(['sit', n + ' трябва да има поне два отговора.']); if (s.o.some(function (o) { return !o.l; })) e.push(['sit', n + ' има празен отговор.']); });
-  if (d.only && !d.sit.length) e.push(['sit', 'Избрани са само твоите ситуации, а няма нито една.']);
+  var e = []; if (!d.name) e.push(['base', 'Сценарият няма име.']); if (!d.line) e.push(['base', 'Полето „За какво става дума“ е празно.']);
+  d.sit.forEach(function (s, i) { var n = 'Ситуация ' + (i + 1); if (!s.h) e.push(['sit', n + ' няма заглавие.']); if (!s.b) e.push(['sit', n + ': полето „Какво се случва“ е празно.']); if (s.o.length < 2) e.push(['sit', n + ' трябва да има поне два отговора.']); if (s.o.some(function (o) { return !o.l; })) e.push(['sit', n + ' има празен отговор.']); });
+  d.sit.forEach(function (s, i) { if (s.w > d.weeks) e.push(['sit', 'Ситуация ' + (i + 1) + ' е в седмица ' + s.w + ', а кампанията свършва в седмица ' + d.weeks + '.']); });
+  d.riv.forEach(function (r, i) { if (!String(r.name).trim()) e.push(['riv', 'Партия ' + (i + 1) + ' няма име.']); else if (!String(r.leader).trim()) e.push(['riv', '„' + r.name + '“ няма лидер.']); });
+  if (d.only && !d.sit.length) e.push(['sit', 'Включено е „Само моите ситуации“, но още няма нито една.']);
   var names = d.riv.map(function (r) { return r.name.toLowerCase(); }); if (names.some(function (n, i) { return names.indexOf(n) !== i; })) e.push(['riv', 'Две партии имат еднакво име.']); return e;
 };
 /* Ефектът е половината от написаното за решението: до трима печеливши и нито един губещ значи, че решението няма цена */
@@ -53,10 +55,12 @@ function goal(g) {
 var SC = { id: 'custom', custom: true, icon: 'pen-line', level: 'Собствен', has: [], limit: '' }; M.SCENARIOS.push(SC);
 function fill(d) {
   var n = d ? d.sit.length : 0; SC.name = d ? d.name || 'Собствен сценарий' : 'Собствен сценарий'; SC.line = d ? d.line : ''; SC.start = d ? d.start : 3; SC.money = d ? d.money : 90000; SC.weeks = SC.lock = d ? d.weeks : 10; SC.goal = goal(d ? d.goal : { k: 'share', n: 15 });
-  SC.has = d ? ['Начален дял ' + G.pct(d.start), n ? G.pl(n, 'собствена ситуация', 'собствени ситуации') : 'Обичайните ситуации на играта'] : []; SC.limit = d && d.only ? 'Излизат само ситуациите на автора. Скандалите и нападенията остават.' : 'Ситуациите на автора се редуват с обичайните.';
+  SC.has = d ? ['Начален дял ' + G.pct(d.start), n ? G.pl(n, 'собствена ситуация', 'собствени ситуации') : 'Обичайните ситуации на играта'] : []; SC.limit = d && d.only ? 'Излизат само ситуациите от този сценарий. Дебатите, новините и нападенията от съперници остават.' : 'Ситуациите от този сценарий се редуват с обичайните.';
 }
 fill(null);
-SC.setup = function (S) { var d = X.of(S); if (!d) return; for (var k in d.sal) S.salience[k] = d.sal[k]; d.sit.forEach(function (s, i) { S.m.events.sched.push({ id: 'cus_' + i, due: s.w, c: {} }); }); S.m.events.sched.sort(function (a, b) { return a.due - b.due; }); };
+SC.setup = function (S) { var d = X.of(S); if (!d) return; for (var k in d.sal) S.salience[k] = d.sal[k]; d.sit.forEach(function (s, i) { S.m.events.sched.push({ id: 'cus_' + i, due: Math.min(s.w, d.weeks), c: {} }); }); S.m.events.sched.sort(function (a, b) { return a.due - b.due; }); };
+/* Нечестният ход влиза в „Почтеност“ на равносметката */
+var choose1 = G.Events.choose; G.Events.choose = function (S, it, i) { var r = choose1(S, it, i), q = /^cus_/.test(it.id) && G.Events.get(it.id); if (q && r && !r.error && q.options[i] && q.options[i].unfair) { var c = S.m.meta.cats; c.dark = (c.dark || 0) + 1; } return r; };
 X.of = function (S) { return S && S.scenario === 'custom' && S.m && S.m.meta && S.m.meta.draft && S.m.meta.draft.custom ? S.m.meta.draft.custom : null; };
 var cur = '';
 /* Включва сценарий (или връща обикновената игра при null). Сменя партиите на място, защото другите модули пазят връзки към тях */
@@ -65,7 +69,7 @@ X.use = function (d) {
   G.RIVALS.forEach(function (r) { rival(r, d && G.byId(d.riv, r.id)); }); fill(d);
   Object.keys(G.Events.all).forEach(function (k) { if (/^cus_/.test(k)) { delete G.Events.all[k]; delete G.Crises.list[k]; } });
   if (d) d.sit.forEach(function (s, i) { G.Events.all['cus_' + i] = { id: 'cus_' + i, kind: 'custom', tag: 'Сценарият', icon: s.p, issue: (s.o.filter(function (o) { return o.i; })[0] || {}).i || null, head: s.h, body: s.b, options: s.o.map(function (o) {
-    var x = { label: o.l, result: o.r || 'Решението е взето. Хората го обсъждат.', fx: { groups: {} } }; for (var g in o.g) x.fx.groups[g] = o.g[g] * .9; if (o.t) x.fx.trust = o.t; if (o.m) x.fx.money = o.m; if (o.i) { x.fx.sal = {}; x.fx.sal[o.i] = .25; if (o.d) { x.dir = {}; x.dir[o.i] = o.d; } } return x; }) }; });
+    var x = { label: o.l, result: o.r || 'Решението е взето. Хората го обсъждат.', fx: { groups: {} } }; for (var g in o.g) x.fx.groups[g] = o.g[g] * .9; if (o.t) x.fx.trust = o.t; if (o.m) x.fx.money = o.m; if (o.x) { x.fx.risk = 10; x.unfair = 1; } if (o.i) { x.fx.sal = {}; x.fx.sal[o.i] = .25; if (o.d) { x.dir = {}; x.dir[o.i] = o.d; } } return x; }) }; });
 };
 var create0 = M.create; M.create = function (d) { X.use(d && d.scenario === 'custom' ? d.custom : null); if (d && d.scenario === 'custom') { d = G.clone(d); d.custom = X.clean(d.custom) || X.blank(); } return create0(d); };
 /* Чакаща ситуация от собствен сценарий е позната, ако описанието ѝ е в самия запис */
@@ -74,17 +78,17 @@ X.knows = function (S, id) { var d = X.of(S), m = /^cus_(\d{1,2})$/.exec(id); re
 X.example = function () {
   var d = X.blank(); d.name = 'Спорът за язовира'; d.line = 'В малък град искат нов язовир. Едни виждат вода и работа, други се боят за реката и къщите си. Цялата страна вече говори за това.'; d.weeks = 6; d.start = 8; d.goal = { k: 'share', n: 14 }; d.sal = { green: 2, local: 1.6 }; d.seed = 2468;
   d.sit = [
-    { w: 2, h: 'Язовир или река?', b: 'Кметът иска язовир, за да няма режим на водата. Хора от три села идват в щаба ти. Къщите им са под бъдещата водна линия.', p: 'waves', o: [
-      { l: 'Подкрепяме язовира. Водата е за всички.', r: 'Градът въздъхна. В трите села свалиха плаката ти.', g: { families: 2, regions: 1, youth: -2 }, t: 0, m: 0, i: 'green', d: -1 },
-      { l: 'Против сме. Първо да се поправят тръбите.', r: 'В селата те посрещат с баница. В града питат кога ще има вода.', g: { youth: 2, lost: 1, families: -2 }, t: 0, m: 0, i: 'green', d: 1 },
-      { l: 'Искаме независима оценка, преди да решим.', r: 'И двете страни са малко недоволни, но никой не си тръгва.', g: { 'public': 1, regions: -1 }, t: 1, m: -4000, i: '', d: 0 }] },
-    { w: 3, h: 'Кой ще плати за преместването?', b: 'Около 140 семейства трябва да напуснат домовете си. Държавата предлага пари, които стигат за половин апартамент.', p: 'home', o: [
-      { l: 'Пълно обезщетение, дори язовирът да закъснее', r: 'Семействата подписват първите документи. Икономистите питат откъде са парите.', g: { regions: 2, seniors: 1, business: -2 }, t: 0, m: 0, i: 'local', d: 1 },
-      { l: 'Толкова, колкото позволява бюджетът', r: 'Сметката излиза. Хората от селата си тръгват мълчаливо.', g: { business: 2, regions: -2 }, t: 0, m: 0, i: 'local', d: -1 }] },
-    { w: 4, h: 'Протест на моста', b: 'Млади хора спират движението за час. Шофьорите свирят, а телевизията излъчва на живо. Всички чакат какво ще кажеш.', p: 'megaphone', o: [
-      { l: 'Отиваме при протестиращите', r: 'Снимката ти на моста обикаля мрежите. Шофьорите също я видяха.', g: { youth: 2, lost: 1, families: -1, seniors: -1 }, t: 0, m: 0, i: 'order', d: -1 },
-      { l: 'Искаме мостът да се отвори веднага', r: 'Движението тръгва. Протестът се мести пред твоя щаб.', g: { seniors: 2, business: 1, youth: -2 }, t: 0, m: 0, i: 'order', d: 1 },
-      { l: 'Каним двете страни на разговор', r: 'Разговорът е дълъг и без решение, но никой не вика.', g: { 'public': 1 }, t: 1, m: -2000, i: '', d: 0 }] }];
+    { w: 2, h: 'Язовир или река?', b: 'Кметът иска язовир, за да няма режим на водата. Хора от три села идват в щаба ти. Ако язовирът се построи, водата ще залее къщите им.', p: 'waves', o: [
+      { l: 'Подкрепяме язовира. Водата е за всички.', r: 'В града се зарадваха. В трите села свалиха плакатите ти.', g: { families: 2, regions: 1, youth: -2 }, t: 0, m: 0, i: '', d: 0 },
+      { l: 'Против сме. Първо да се поправят тръбите.', r: 'В селата те посрещат с баница. В града питат кога ще има вода.', g: { youth: 2, lost: 1, families: -2 }, t: 0, m: 0, i: '', d: 0 },
+      { l: 'Първо искаме независими експерти да проверят проекта.', r: 'И двете страни са малко недоволни, но се съгласяват да изчакат.', g: { 'public': 1, regions: -1 }, t: 1, m: -4000, i: '', d: 0 }] },
+    { w: 3, h: 'Кой ще плати за преместването?', b: 'Около 140 семейства трябва да напуснат домовете си. Парите, които държавата предлага, стигат само за половин апартамент.', p: 'home', o: [
+      { l: 'Пълно обезщетение, дори язовирът да закъснее', r: 'Семействата подписват първите документи. Икономистите питат откъде ще дойдат парите.', g: { regions: 2, seniors: 1, business: -2 }, t: 0, m: 0, i: 'local', d: 1 },
+      { l: 'Да се плати, колкото позволява бюджетът', r: 'Парите в бюджета стигат. Хората от селата си тръгват мълчаливо.', g: { business: 2, regions: -2 }, t: 0, m: 0, i: 'local', d: -1 }] },
+    { w: 4, h: 'Протест на моста', b: 'Млади хора протестират срещу язовира и спират движението за един час. Шофьорите свирят, а телевизията излъчва на живо. Всички чакат да чуят какво ще кажеш.', p: 'megaphone', o: [
+      { l: 'Отиваме при протестиращите', r: 'Снимката ти на моста обикаля социалните мрежи. Шофьорите от задръстването са ядосани.', g: { youth: 2, lost: 1, families: -1, seniors: -1 }, t: 0, m: 0, i: 'order', d: -1 },
+      { l: 'Искаме движението по моста да тръгне веднага', r: 'Колите тръгват. Протестът се мести пред твоя щаб.', g: { seniors: 2, business: 1, youth: -2 }, t: 0, m: 0, i: 'order', d: 1 },
+      { l: 'Каним двете страни на разговор', r: 'Разговорът е дълъг и не стига до решение, но всички се изслушват.', g: { 'public': 1 }, t: 1, m: -2000, i: '', d: 0 }] }];
   return X.clean(d);
 };
 /* Библиотека в браузъра */
