@@ -29,8 +29,8 @@ const EN = {
   'Каталуния': 'Catalunya', 'Истинско трасе в Испания: дълга права и бързи завои': 'Real layout in Spain: a long straight and fast corners', 'Шпилберг': 'Spielberg', 'Истинско трасе в Австрия: малко завои, стръмни изкачвания': 'Real layout in Austria: few corners, steep climbs',
   'Силвърстоун': 'Silverstone', 'Истинско трасе във Великобритания: равно, дълго и много бързо': 'Real layout in the UK: flat, long and very fast', 'Остин': 'Austin', 'Истинско трасе в САЩ: стръмен първи завой и дълга права': 'Real layout in the USA: a steep first corner and a long straight', 'Сепанг': 'Sepang', 'Истинско трасе в Малайзия: широки завои сред палми': 'Real layout in Malaysia: wide corners among palm trees',
   'Трасета: ©': 'Track layouts: ©', 'и': 'and', '; сгради във Варна:': '; buildings in Varna:', '. Останалата околност е измислена.': '. The rest of the scenery is made up.',
-  // отбори и реклами
-  'ВИХЪР': 'VIHAR', 'БАЛКАН': 'BALKAN', 'СКОК': 'SKOK', 'АРДА': 'ARDA', 'МИСИЯ': 'MISIA', 'ГРОМ': 'GROM',
+  // реклами
+  'ОБРАЗОВАНИЕ': 'EDUCATION', 'БЕЗ': 'WITHOUT', 'РАНИЦИ': 'BACKPACKS', 'ДАННИ': 'DATA', 'ЗА': 'FOR', 'ДОБРО': 'GOOD',
   'Орлов': 'Orlov', 'Вихров': 'Vihrov', 'Рибейро': 'Ribeiro', 'Танака': 'Tanaka', 'Маркети': 'Marchetti', 'Дюран': 'Durand', 'Халберг': 'Hallberg', 'Стоев': 'Stoev', 'Феран': 'Ferran', 'Кестлер': 'Kestler', 'О’Брайън': 'O’Brien',
 };
 export const DICT = { en: EN }, LANGS = ['bg', 'en'], web = typeof document !== 'undefined';
