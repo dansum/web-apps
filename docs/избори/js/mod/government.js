@@ -147,7 +147,7 @@ Q.lawScore = function (S, l, p, by, prep) {
   var V = V_(S), a = S.parties[p].issues[l.i] || 0, parts = [], s = 0, inC = S.gov.cab.indexOf(p) >= 0, sup = S.gov.support.indexOf(p) >= 0, govBill = by === 'me' ? Q.inCab(S) : S.gov.cab.indexOf(by) >= 0; function add(t, v) { v = Math.round(v * 100) / 100; if (v) { parts.push({ t: t, v: v }); s += v; } }
   add('Собствената им линия по темата', a * sg(l.d) * .62 - (Math.abs(l.d) > 1 ? .12 : 0));
   if (p === by) add('Техен закон', 2);
-  else if (govBill) add(inC ? 'Партньори в кабинета' : sup ? 'Подкрепят отвън' : 'Опозиция', inC ? .5 + (V.sat[p] === undefined ? 55 : V.sat[p]) / 100 : sup ? (V.sat[p] || 40) / 120 : -.95); else add(inC ? 'Законът е на опозицията' : 'И те са опозиция', inC ? -.75 : .2);
+  else if (govBill) add(inC ? 'Партньори в кабинета' : sup ? 'Подкрепят отвън' : 'Опозиция', inC ? .4 + (V.sat[p] === undefined ? 55 : V.sat[p]) / 100 : sup ? (V.sat[p] || 40) / 120 : -.95); else add(inC ? 'Законът е на опозицията' : 'И те са опозиция', inC ? -.75 : .2);
   if (govBill && inC && S.gov.program && sg(S.gov.program[l.i] || 0) === sg(l.d)) add('Записано е в общата програма', S.gov.agree ? .45 : .2);
   if (by === 'me' && p !== 'me') add('Отношения с теб', (S.parties.me.rel[p] || 0) * .006);
   if (l.maj === 'const') add('За Конституцията гласуват предпазливо', -.15);
@@ -172,8 +172,10 @@ Q.submit = function (S, id) {
 };
 Q.passed = function (S, l, am, v, pr) { pr = pr || {}; v.veto = vetoRoll(S, l); if (v.veto) { E.push(S, { type: 'gov', k: 'veto', id: l.id, am: am, y: v.res.y, deals: G.clone(pr.deals || {}), by: pr.by || '' }); Q.log(S, 'undo-2', 'Президентът върна „' + l.name + '“ за ново обсъждане.', 'down'); } else Q.enact(S, l, 'me', am); };
 Q.failed = function (S, l, v) { var V = V_(S); V.laws[l.id] = { st: 'failed', q: V.q }; G.fx.apply(S, { unity: -1 }); if (Q.inCab(S)) V.stab -= 2; Q.log(S, 'x', '„' + l.name + '“ не мина: ' + v.res.y + ' „за“ от ' + (v.need ? v.need + ' нужни' : v.res.present + ' присъстващи') + '.', 'down'); };
+/* Тема за обещание към партия: само такава, по която още не дължиш закон на никого */
+Q.wordFor = function (S, p) { var V = V_(S), me = S.parties[p].issues; return G.ISSUES.slice().sort(function (a, b) { return Math.abs(me[b.id]) - Math.abs(me[a.id]); }).filter(function (i) { return Q.LAWS.some(function (l) { return l.i === i.id && sg(l.d) === sg(me[i.id]) && !S.m.state.laws[l.id] && !l.maj; }) && !V.prom.some(function (x) { return x.issue === i.id && !x.done && x.dir === sg(me[i.id]) || x.to === p && x.issue === i.id; }); })[0]; };
 function payDeals(S, pr) { var V = V_(S); for (var p in pr.deals) { var d = pr.deals[p]; if (d === 'money') { S.m.state.run -= .06; V.off.inst = (V.off.inst || 0) - .8; } if (V.sat[p] !== undefined) V.sat[p] = Math.min(100, V.sat[p] + 5); G.fx.apply(S, { rel: rl(p, 5) });
-  if (d === 'word') { var is = G.ISSUES.slice().sort(function (a, b) { return Math.abs(S.parties[p].issues[b.id]) - Math.abs(S.parties[p].issues[a.id]); }).filter(function (i) { return Q.LAWS.some(function (l) { return l.i === i.id && sg(l.d) === sg(S.parties[p].issues[i.id]) && !S.m.state.laws[l.id] && !l.maj; }) && !V.prom.some(function (x) { return x.to === p && x.issue === i.id; }); })[0]; if (is) { var dir = sg(S.parties[p].issues[is.id]); V.prom.push({ id: p + is.id + V.q, issue: is.id, dir: dir, to: p, text: is.name + ': закон за ' + (dir > 0 ? is.hi : is.lo), due: V.q + 4, done: false }); } } } }
+  if (d === 'word') { var is = Q.wordFor(S, p); if (is) { var dir = sg(S.parties[p].issues[is.id]); V.prom.push({ id: p + is.id + V.q, issue: is.id, dir: dir, to: p, text: is.name + ': закон за ' + (dir > 0 ? is.hi : is.lo), due: V.q + 4, done: false }); } } } }
 /* един закон се връща най-много веднъж в цялата игра */
 function vetoRoll(S, l) { var old = S.m.vetoed || (S.m.vetoed = {}); if (l.maj === 'const' || old[l.id]) return false; var pr = K.president(S), c = .06 + .13 * Math.max(0, -(pr.lean[l.i] || 0) * sg(l.d)) * Math.abs(l.d), hit = G.chance(S, c); if (hit) old[l.id] = 1; return hit; }
 /* Обещанията към хората: освен изричните, и трите най-силни позиции от програмата. Закон, който вече е в сила, значи изпълнено обещание */
@@ -304,6 +306,7 @@ Q.risks = function (S) {
   var V = V_(S), g = S.gov, o = [], m = Q.total(S) - R.MAJORITY; if (!Q.inCab(S) && g.role !== 'support') return o;
   if (m < 0) o.push({ icon: 'users', t: 'Кабинетът няма мнозинство: ' + (m === -1 ? 'не достига ' : 'не достигат ') + G.pl(-m, 'място', 'места') + '.' }); else if (m < 3) o.push({ icon: 'users', t: m ? 'Запасът е само ' + G.pl(m, 'място', 'места') + '. Няколко отсъстващи стигат за загубен вот.' : 'Мнозинството е точно 121. Един отсъстващ стига за загубен вот.' });
   if (V.noBud) o.push({ icon: 'coins', t: 'Без нов бюджет: ' + G.pl(V.noBud, 'година', 'години') + '.' }); if (V.idle > 2) o.push({ icon: 'hourglass', t: 'Без нов закон или бюджет: ' + G.pl(V.idle, 'тримесечие', 'тримесечия') + '.' });
+  S.gov.cab.forEach(function (p) { if (p !== 'me' && V.sat[p] < 40) o.push({ icon: 'handshake', t: '„' + S.parties[p].name + '“ е недоволна партия: ' + Math.round(V.sat[p]) + ' от 100. Под 30 може да заплаши с напускане.' }); });
   if (S.m.state.ind.bal < -3) o.push({ icon: 'coins', t: 'Дефицитът е ' + G.pct(-S.m.state.ind.bal) + ' от БВП, над границата от 3%. ' + G.Economy.edpText(S) + ' Бизнесът губи доверие.' });
   if (V.q >= V.nc && V.q > 1) { var c = Q.ncAsk(S); if (c > .15) o.push({ icon: 'vote', t: 'Опозицията може да поиска вот на недоверие: шанс ' + pc(c) + ' на тримесечие. Шанс кабинетът да падне при такъв вот: ' + pc(Q.ncVote(S, { dry: 1 }).odds.p) + '.' }); } return o;
 };
@@ -530,7 +533,7 @@ E.nextCampaign = function (S, opt) {
 /* Какво остава от вота за следващия: общо правило за екрана на управлението и за новата кампания */
 function carryRows(S) { var V = V_(S), g = S.gov, kp = [['Навик: част от хората гласуват за същата партия', .58]], ga = V && V.appr && g ? Q.avg(V.appr) : 0, wr = g ? { pm: 1, partner: .8, support: .4 }[g.role] || 0 : 0;
   if (wr) kp.push([g.role === 'pm' ? 'Оценката за кабинета ти: ' + Math.round(ga) + '% одобрение' : 'Участваш в управлението, а кабинетът има ' + Math.round(ga) + '% одобрение', clamp((ga - 42) * .018, -.22, .22) * wr]); else if (g) kp.push([ga < 45 ? 'Опозиция на непопулярен кабинет' : 'Опозиция на харесван кабинет', clamp((45 - ga) * .008, -.06, .1)]);
-  if (V && V.rec && (V.rec.kept || V.rec.broken) && g && Q.inCab(S)) kp.push(['Обещания: ' + G.pl(V.rec.kept, 'спазено', 'спазени') + ', ' + G.pl(V.rec.broken, 'нарушено', 'нарушени'), clamp(.03 * V.rec.kept - .05 * V.rec.broken, -.15, .12)]);
+  if (V && V.rec && (V.rec.kept || V.rec.broken) && g && Q.inCab(S)) kp.push(['Обещания към хора и партии: ' + G.pl(V.rec.kept, 'спазено', 'спазени') + ', ' + G.pl(V.rec.broken, 'нарушено', 'нарушени'), clamp(.03 * V.rec.kept - .05 * V.rec.broken, -.15, .12)]);
   return kp; }
 Q.carry = function (S) { var f = S.result && S.result.share && S.result.share.me; if (!(f > 1) || !S.gov) return null; var kp = carryRows(S), k = clamp(G.sum(kp.map(function (x) { return x[1]; })), .35, .85); return { from: r1(f), to: r1(f * k), rows: kp.map(function (x) { return { n: x[0], v: r1(f * x[1]) }; }) }; };
 

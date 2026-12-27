@@ -47,8 +47,8 @@ A({ id: 'caravan', name: 'Кампаниен автобус', cat: 'buy', icon: 
   run: function (S) { var z = k(S, 'caravan', ''); used(S, 'caravan', ''); D(S).bus = S.week; return { text: 'Кампанийният автобус мина през десетки малки градове.', fx: { groups: nat(1.25 * z, { regions: 1.7, seniors: 1.2, families: .8, public: .6, lost: .7 }), ent: 2 }, tone: 'up' }; } });
 A({ id: 'film', name: 'Предизборен филм', cat: 'buy', icon: 'film', target: 'none', desc: 'Половин час за теб и хората, заради които влезе в политиката, излъчен по телевизията. Прави се само веднъж в кампанията.',
   cost: { money: 72000 }, can: function (S) { return peek(S).n.film ? 'Филмът вече е излъчен.' : true; },
-  preview: function () { return { groups: nat(2.2, ALL), trust: 1.5, ent: 4 }; },
-  run: function (S) { used(S, 'film', ''); return { text: 'Предизборният филм беше излъчен. Мнозина го гледаха докрай.', fx: { groups: nat(2.2 * G.range(S, .85, 1.15), ALL), trust: 1.5, ent: 4 }, tone: 'up' }; } });
+  preview: function () { return { groups: nat(1.8, ALL), trust: 1.5, ent: 4 }; },
+  run: function (S) { used(S, 'film', ''); return { text: 'Предизборният филм беше излъчен. Мнозина го гледаха докрай.', fx: { groups: nat(1.8 * G.range(S, .85, 1.15), ALL), trust: 1.5, ent: 4 }, tone: 'up' }; } });
 A({ id: 'callc', name: 'Телефонен център', cat: 'buy', icon: 'phone', target: 'none', perWeek: 1, desc: 'Оператори звънят на твоите избиратели и им напомнят да гласуват. Само през последните четири седмици, в районите със структура.',
   cost: { money: 24000 }, can: function (S) { return !G.Engine.isOfficial(S) ? 'Започва в последните четири седмици.' : !Object.keys(gotv(S)).length ? 'Нямаш структура в нито един район.' : true; },
   preview: function (S) { var n = Object.keys(gotv(S)).length; return 'Повече от твоите хора гласуват ' + G.v(G.pl(n, 'район', 'района')) + ' със структура.'; },
