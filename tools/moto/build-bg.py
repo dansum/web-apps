@@ -1,7 +1,7 @@
 """Прави docs/moto/src/bgtracks.js: A1 Motor Park край Самоков и улична писта в центъра на Варна.
    python3 -I tools/moto/build-bg.py <папка>
 В папката: a1.json от https://api.openstreetmap.org/api/0.6/map.json?bbox=23.531,42.308,23.545,42.321 и var_seg.json, var_b.json от overture.py.
-Данни: © OpenStreetMap contributors (ODbL), Overture Maps. Височина: AWS Terrain Tiles."""
+Данни: © OpenStreetMap contributors (ODbL), Overture Maps. За Варна трябва и osm.json. Височина: AWS Terrain Tiles."""
 import collections, heapq, json, math, os, sys, urllib.request
 import numpy as np
 from PIL import Image
@@ -56,14 +56,15 @@ W = max((e for e in J if e['type'] == 'way' and e.get('tags', {}).get('highway')
 p = np.array([pr(q) for q in g]); p = p if area(p) > 0 else p[::-1]; sp = spline(p, 3); sp, L = resample(sp, 3); sp = soften(smooth(sp, L, 5), 15)
 i = max(range(len(p)), key=lambda i: math.hypot(*(p[(i + 1) % len(p)] - p[i]))); a, b = p[i], p[(i + 1) % len(p)]; print('права', round(math.hypot(*(b - a))))
 _, sam, _ = finish('samokov', sp, pr, a + (b - a) * .45, 45, lambda h: 20 - h.min())
-# ── Варна: най-къс път по улиците през избрани кръстовища
-pr = Proj(27.916, 43.204); G = collections.defaultdict(dict); XY = {}; OK = ('primary', 'secondary', 'tertiary', 'residential', 'unclassified')
-for s in json.load(open(f'{src}/var_seg.json')):
-    if s['class'] not in OK: continue
-    c = [tuple(np.round(q[:2], 6)) for q in wkt.loads(s['g']).coords]
-    for u, v in zip(c, c[1:]):
-        if u == v: continue
-        XY[u] = pr(u); XY[v] = pr(v); w = math.dist(XY[u], XY[v]) * (1 if s['class'] != 'residential' else 1.6); G[u][v] = G[v][u] = min(w, G[u].get(v, 9e9))
+# ── Варна: по осите на избрани улици от OpenStreetMap (osm.json = слети отговори на /api/0.6/map.json за центъра)
+pr = Proj(27.916, 43.204); G = collections.defaultdict(dict); E = json.load(open(f'{src}/osm.json')); N = {e['id']: e for e in E if e['type'] == 'node'}; XY = {i: pr((e['lon'], e['lat'])) for i, e in N.items()}
+ways = [e for e in E if e['type'] == 'way']; tag = lambda e: e.get('tags', {}); EDGE = {}
+ROUTE = ['бул. Приморски', 'бул. Сливница', 'бул. Мария Луиза', 'бул. Съборни', 'бул. Христо Ботев', 'Бачо Киро', 'Козлодуй', 'Дунав', 'Девня']
+for e in ways:
+    t = tag(e); hw = t.get('highway')
+    if hw not in ('primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'pedestrian', 'footway') or t.get('area') == 'yes': continue
+    for u, v in zip(e['nodes'], e['nodes'][1:]):
+        if u in XY and v in XY: w = math.dist(XY[u], XY[v]) * (1 if t.get('name') in ROUTE else 9 if hw == 'footway' else 4); G[u][v] = G[v][u] = min(w, G[u].get(v, 9e9)); EDGE[u, v] = EDGE[v, u] = e
 def route(a, b):
     D = {a: 0}; prev = {}; Q = [(0, a)]
     while Q:
@@ -75,33 +76,88 @@ def route(a, b):
     r = [b]
     while r[-1] != a: r.append(prev[r[-1]])
     return r[::-1]
-VIA = [(27.9215, 43.2035), (27.9211, 43.2002), (27.9185, 43.19795), (27.9150, 43.1981), (27.9128, 43.1989), (27.9114, 43.1992), (27.9113, 43.2008), (27.9090, 43.2014), (27.9075, 43.2019), (27.9080, 43.2045), (27.9106, 43.2050), (27.9146, 43.2064), (27.9171, 43.2074), (27.9206, 43.2098), (27.9232, 43.2079), (27.9252, 43.2067)]
-near = [min(G, key=lambda u: math.dist(XY[u], pr(q))) for q in VIA]; path = []
-for a, b in zip(near, near[1:] + near[:1]): path += route(a, b)[:-1]
+VIA = [(27.9211, 43.2002), (27.9222, 43.2036), (27.9210, 43.2046), (27.9190, 43.2060), (27.9173, 43.2071), (27.9146, 43.2064), (27.9106, 43.2050), (27.9080, 43.2045), (27.9075, 43.2019), (27.9090, 43.2014), (27.9113, 43.2008), (27.9114, 43.1992), (27.9128, 43.1989), (27.9150, 43.1981), (27.9185, 43.19795)]
+comp, best = set(), set()
+for a in G:   # само най-голямата свързана част от мрежата
+    if a in comp: continue
+    st, me = [a], {a}
+    while st:
+        for v in G[st.pop()]:
+            if v not in me: me.add(v); st.append(v)
+    comp |= me; best = max(best, me, key=len)
+named = {u for (u, v), e in EDGE.items() if tag(e).get('name') in ROUTE and tag(e)['highway'] != 'footway'} & best
+near = [min(named, key=lambda u: math.dist(XY[u], pr(q))) for q in VIA]; path = []
+for i, (a, b) in enumerate(zip(near, near[1:] + near[:1])):
+    if i == 1: EDGE[a, b] = {'tags': {'highway': 'pedestrian', 'name': 'бул. Сливница'}}; path.append(a)   # площадът пред Морската градина е начертан само като площ
+    else: path += route(a, b)[:-1]
+again = True
+while again:   # махаме „отиване и връщане“ до избран връх встрани от пътя
+    again = False
+    for i in range(len(path)):
+        if path[i - 1] == path[(i + 1) % len(path)]: k = sorted({i, (i + 1) % len(path)}); path = [v for n_, v in enumerate(path) if n_ not in k]; again = True; break
 q = np.array([XY[u] for u in path]); V, L = resample(q, 3)
-# изчистваме връщания по същата улица и закръгляме кръстовищата
-ln = LinearRing(V); V, L = resample(np.array(LineString(V).simplify(4).coords), 3); V = soften(smooth(V, L, 11), 18)
-c, var, P = finish('varna', V, pr, np.array(pr((27.9236, 43.2048))), 55, lambda h: 4)
-print('най-ниска точка', min(var[2::3]))
-road = LinearRing(P); B = []; cath = None
+V, L = resample(np.array(LineString(V).simplify(2.5).coords), 3); V = soften(smooth(V, L, 6), 13.5)
+c, var, P = finish('varna', V, pr, np.array(pr((27.92125, 43.2004))), 45, lambda h: 4)
+# какво има по пътя: улица, ленти, посока, пешеходни пътеки, светофари (местата са в части от обиколката)
+seg = []; ed = [(u, v, EDGE[u, v]) for u, v in zip(path, path[1:] + path[:1])]; EL = [LineString([XY[u], XY[v]]) for u, v, _ in ed]
+for i, pt in enumerate(P):
+    e = tag(ed[min(range(len(EL)), key=lambda k: EL[k].distance(Point(pt)))][2]); ped = e['highway'] == 'pedestrian'
+    two = e.get('oneway') != 'yes'; row = [0 if ped else int(e.get('lanes', 2)) + (10 if two else 0), e.get('name', '')]
+    if not seg or seg[-1][1:] != row: seg.append([i] + row)
+k = 1
+while k < len(seg):   # къси парчета на кръстовищата поемат съседното
+    if (seg[k + 1][0] if k + 1 < len(seg) else len(P)) - seg[k][0] < 6 or not seg[k][2] or seg[k][1:] == seg[k - 1][1:]: del seg[k]
+    else: k += 1
+ring = LinearRing(P); on = {u for u in path}; at = lambda u: ring.project(Point(XY[u])) / ring.length
+def pick(kind, gap):
+    o = []
+    for f in sorted(at(u) for u in N if tag(N[u]).get('highway') == kind and (u in on or ring.distance(Point(XY[u])) < 4)):
+        if not o or (f - o[-1]) * ring.length > gap: o.append(round(f, 5))
+    return o
+print('възли', [(tag(EDGE[u, v]).get('name'), round(N[u]['lon'], 5), round(N[u]['lat'], 5)) for u, v in zip(near, near[1:]) if (u, v) in EDGE])
+cross, lights = pick('crossing', 16), pick('traffic_signals', 40)
+print('улици:', [(round(a / len(P), 3), b, n) for a, b, n in seg]); print('пътеки', len(cross), 'светофари', len(lights))
+road = LinearRing(P); B = []; LM = {}
+def place(poly): return affinity.affine_transform(poly, [pr.k[0], 0, 0, pr.k[1], -pr.o[0] * pr.k[0], -pr.o[1] * pr.k[1]])
+flat = lambda co: [round(float(v), 1) for p_ in co for v in (p_[0] - c[0], p_[1] - c[1])]
+from shapely import Polygon
+wp = {e['id']: e for e in ways}; poly = lambda i: Polygon([XY[n] for n in wp[i]['nodes']])
+for name, i in (('cathedral', 1177863780), ('obshtina', 983640688), ('hotel', 252604529), ('fkc', 505148375), ('gara', 91327367)): g = poly(i); LM[name] = flat(np.array(g.exterior.coords)[:-1]); print(name, 'до пътя', round(g.distance(road)), 'м, част от обиколката', round(road.project(g.centroid) / road.length, 3))
 for b in json.load(open(f'{src}/var_b.json')):
     g = wkt.loads(b['g'])
-    for poly in getattr(g, 'geoms', [g]):
-        m = affinity.affine_transform(poly, [pr.k[0], 0, 0, pr.k[1], -pr.o[0] * pr.k[0], -pr.o[1] * pr.k[1]]); d = m.distance(road); n = (b['names'] or {}).get('primary') or ''
-        if m.area < 30 or d > 150: continue
+    for q_ in getattr(g, 'geoms', [g]):
+        m = place(q_); d = m.distance(road); n = (b['names'] or {}).get('primary') or ''
+        if m.area < 30 or d > 170: continue
+        if any(m.intersection(poly(i)).area > .5 * m.area for i in (1177863780, 505148375, 252604529)): continue   # тези са отделни модели
         if d < 11.5:  # улицата е разширена до 14 м: отрязваме предната част на къщата, малките остатъци махаме
             m = m.difference(road.buffer(11.5)); m = max(getattr(m, 'geoms', [m]), key=lambda x: x.area)
             if m.area < 60: continue
         m = m.simplify(.8); e = np.array(m.exterior.coords)[:-1] - c
         if area(e) < 0: e = e[::-1]
         ctr = m.centroid; f = b['num_floors'] or (max(1, round(b['height'] / 3.1)) if b['height'] else 0) or (1 if m.area < 60 else [2, 3, 3, 4, 4, 5][int(abs(ctr.x * 7 + ctr.y * 13)) % 6])
-        if 'Успение' in n or 'катедрал' in n.lower(): cath = [round(ctr.x - c[0]), round(ctr.y - c[1])]; print('катедрала:', n, cath, round(m.area)); f = -4
         B.append([int(f)] + [round(float(v), 1) for v in e.ravel()])
-shore = [[round(float(v)) for v in np.array(pr(q)) - c] for q in [(27.905, 43.1955), (27.9205, 43.1950), (27.9245, 43.1995), (27.9330, 43.2075)]]
+# земята: улици [ширина, ленти, точки…], площи [вид, точки…] (1 зелено, 2 плочки, 3 пясък), дървета
+ST, AR, TR = [], [], []; W = {'primary': 11, 'secondary': 9, 'tertiary': 8, 'residential': 6.5, 'unclassified': 6.5, 'living_street': 6, 'service': 4, 'pedestrian': 9, 'footway': 2.4, 'steps': 2.4, 'path': 2, 'cycleway': 2.4, 'primary_link': 6, 'secondary_link': 6}
+for e in ways:
+    t = tag(e); co = [XY[n] for n in e['nodes'] if n in XY]
+    if len(co) < 2: continue
+    ln = LineString(co)
+    if ln.distance(road) > 220: continue
+    hw = t.get('highway'); kind = 0
+    if t.get('leisure') in ('park', 'garden', 'playground', 'pitch') or t.get('landuse') in ('grass', 'forest', 'flowerbed') or t.get('natural') in ('wood', 'scrub', 'grassland'): kind = 1
+    elif t.get('area') == 'yes' and hw or t.get('amenity') == 'parking' or t.get('place') == 'square': kind = 2
+    elif t.get('natural') in ('sand', 'beach'): kind = 3
+    if kind and co[0] == co[-1] and len(co) > 3: AR.append([kind] + [round(v) for v in flat(ln.simplify(1).coords)])
+    elif hw in W and t.get('tunnel') != 'yes': ST.append([max(W[hw], 3.1 * int(t.get('lanes', 0) or 0)), 0 if hw in ('pedestrian', 'footway', 'steps', 'path', 'cycleway', 'service') else int(t.get('lanes', 2))] + [round(v) for v in flat(ln.simplify(1).coords)])
+for i, e in N.items():
+    if tag(e).get('natural') == 'tree' and 12.5 < road.distance(Point(XY[i])) < 160: TR += [round(v) for v in flat([XY[i]])]
+coast = [e['id'] for e in ways if tag(e).get('natural') == 'coastline']; print('бряг', len(coast), 'улици', len(ST), 'площи', len(AR), 'дървета', len(TR) // 2)
+shore = [[round(float(v)) for v in np.array(pr(q)) - c] for q in [(27.905, 43.1958), (27.9175, 43.1962), (27.9215, 43.1967), (27.923, 43.1997), (27.9246, 43.2024), (27.9265, 43.2044), (27.9285, 43.2056), (27.934, 43.2085)]]
 print('сгради', len(B), 'точки', sum(len(b) // 2 for b in B))
 dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../docs/moto/src/bgtracks.js'); J = lambda v: json.dumps(v, separators=(',', ':'))
-open(dst, 'w', encoding='utf-8').write(f'// Български писти: x, y, височина през около 5 м, и сградите в центъра на Варна: [етажи, x, y, …]; −4 = Катедралата. Прави се от tools/moto/build-bg.py. Източници и лицензи: assets/CREDITS.md\nexport const BG = {{\n  samokov: {J(sam)},\n  varna: {J(var)},\n}};\nexport const VARNA = {{ shore: {J(shore)}, cathedral: {J(cath)}, buildings: {J(B)} }};\n')
+open(dst, 'w', encoding='utf-8').write(f'// Български писти: x, y, височина през около 5 м, и сградите в центъра на Варна: [етажи, x, y, …]. Прави се от tools/moto/build-bg.py. Източници и лицензи: assets/CREDITS.md\nexport const BG = {{\n  samokov: {J(sam)},\n  varna: {J(var)},\n}};\nexport const VARNA = {{ streets: {J(seg)}, n: {len(P)}, cross: {J(cross)}, lights: {J(lights)}, shore: {J(shore)}, marks: {J(LM)}, roads: {J(ST)}, areas: {J(AR)}, trees: {J(TR)}, buildings: {J(B)} }};\n')
 im = Image.new('RGB', (1000, 1000), 'white'); from PIL import ImageDraw; dr = ImageDraw.Draw(im); T = lambda x, y: (500 + x * .55, 500 - y * .55)
-for b in B: dr.polygon([T(*b[i:i + 2]) for i in range(1, len(b), 2)], fill='#c96' if b[0] > 0 else '#c0c')
+for b in B: dr.polygon([T(*b[i:i + 2]) for i in range(1, len(b), 2)], fill='#c96')
+for v in LM.values(): dr.polygon([T(*v[i:i + 2]) for i in range(0, len(v), 2)], fill='#c0c')
 dr.line([T(var[i], var[i + 1]) for i in range(0, len(var), 3)], fill='#d00', width=6); dr.line([T(*s) for s in shore], fill='#06c', width=3); dr.ellipse([T(var[0], var[1])[0] - 7, T(var[0], var[1])[1] - 7, T(var[0], var[1])[0] + 7, T(var[0], var[1])[1] + 7], fill='#0a0')
 dr.line([(150 + sam[i] * .25, 850 - sam[i + 1] * .25) for i in range(0, len(sam), 3)], fill='#00f', width=3); dr.ellipse([146 + sam[0] * .25, 846 - sam[1] * .25, 154 + sam[0] * .25, 854 - sam[1] * .25], fill='#0a0'); im.save(f'{src}/bg.png')

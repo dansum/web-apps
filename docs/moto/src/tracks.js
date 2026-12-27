@@ -42,7 +42,7 @@ export const TRACKS = [
   },
   // Истински трасета: измерена ос и релеф, а околността е измислена. theme – чий свят ползват; hills и mts – хълмове наблизо и планини на хоризонта.
   { id: 'samokov', name: tr('Самоков'), sub: tr('Истинска писта в България: A1 Motor Park в полето под Рила'), seed: 61, real: true, theme: 'rila', hills: 0.12, mts: 0.9, mood: { sun: [-0.4, 0.62, -0.5], zen: '#2a68ba', hor: '#bfd6e8', gnd: '#7d8a80', sunC: '#fff2da', cloud: 0.42, cloudC: '#ffffff', fog: '#bacfde', glow: '#ffe9c4', exp: 0.86 } },
-  { id: 'varna', name: tr('Варна'), sub: tr('Улична писта в центъра: истински улици и сгради, между Морската градина и Катедралата'), seed: 67, real: true, city: true, theme: 'cherno', palms: 0.04, hills: 0, mts: 0.25, run: '#77797c', mood: { sun: [-0.6, 0.6, -0.45], cloud: 0.4, sunC: '#fff0d4', fogD: 0.0005 } },
+  { id: 'varna', name: tr('Варна'), sub: tr('По улиците на центъра: „Приморски“, „Сливница“, „Мария Луиза“, „Бачо Киро“ и „Девня“'), seed: 67, real: true, city: true, theme: 'cherno', palms: 0.04, hills: 0, mts: 0.25, run: '#77797c', mood: { sun: [-0.6, 0.6, -0.45], cloud: 0.4, sunC: '#fff0d4', fogD: 0.0005 } },
   { id: 'catalunya', name: tr('Каталуния'), sub: tr('Истинско трасе в Испания: дълга права и бързи завои'), seed: 41, real: true, theme: 'cherno', sea: false, hills: 0.8, mts: 0.8, mood: { sun: [0.5, 0.55, 0.45], cloud: 0.38, hor: '#c3d6e4', sunC: '#fff0d2' } },
   { id: 'spielberg', name: tr('Шпилберг'), sub: tr('Истинско трасе в Австрия: малко завои, стръмни изкачвания'), seed: 43, real: true, theme: 'rila', hills: 0.9, mts: 1, mood: { sun: [-0.55, 0.6, 0.42], zen: '#2a66b8', hor: '#bcd6ea', gnd: '#7d8a80', sunC: '#fff3de', cloud: 0.5, cloudC: '#ffffff', fog: '#b9cfdf', glow: '#ffe9c4', exp: 0.86 } },
   { id: 'silverstone', name: tr('Силвърстоун'), sub: tr('Истинско трасе във Великобритания: равно, дълго и много бързо'), seed: 47, real: true, theme: 'cherno', sea: false, hills: 0.12, mts: 0.1, mood: { cloud: 0.72, zen: '#5f83ad', hor: '#ccd6dd', cloudC: '#eef1f4', sunI: 3.4, env: 1, fog: '#c3cfd8', glow: '#fff4e0' } },
@@ -140,6 +140,7 @@ export function buildTrack(def) {
   for (let i = 0; i < n; i++) {
     const c = T.k[i];
     if (Math.abs(c) > 0.0055) {
+      if (def.city && Math.abs(c) < 0.022) continue;   // в града състезателни бордюри има само в острите завои
       (c > 0 ? kl : kr)[i] = 1;
       const o = c > 0 ? kr : kl, w = c > 0 ? outR : outL;
       const nextStraight = Math.abs(T.k[(i + 6) % n]) < 0.0055, prevStraight = Math.abs(T.k[mod(i - 6, n)]) < 0.0055;
