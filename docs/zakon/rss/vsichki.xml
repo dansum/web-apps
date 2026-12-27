@@ -6,7 +6,7 @@
   <atom:link href="https://dansum.github.io/web-apps/zakon/rss/vsichki.xml" rel="self" type="application/rss+xml"/>
   <description>Изменения на Конституцията, кодексите и законите на сайта според „Държавен вестник“.</description>
   <language>bg</language>
-  <lastBuildDate>Thu, 24 Dec 2026 19:21:00 +0000</lastBuildDate>
+  <lastBuildDate>Sun, 27 Dec 2026 04:03:20 +0000</lastBuildDate>
   <item>
     <title>Кодекс на труда: Изчисляване на трудовия стаж (ДВ, бр. 99/2026)</title>
     <link>https://dansum.github.io/web-apps/zakon/#kodeks-1986-dv026-kt/!izm@99-2026</link>
@@ -197,6 +197,13 @@
     <description>Сменени думи навсякъде в текста. Например „или организация“ става „организация или ведомство“. Засегнати: чл. 40, чл. 45, чл. 79. В сила от 01.01.2026. За някои части датата е друга. Изменящ акт: Закон за бюджета на Националната здравноосигурителна каса за 2026 г.. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
   </item>
   <item>
+    <title>Закон за здравето: НОИ вижда здравните досиета за ТЕЛК (ДВ, бр. 68/2026)</title>
+    <link>https://dansum.github.io/web-apps/zakon/#zakon-2004-dv070-19423/!izm@68-2026</link>
+    <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#zakon-2004-dv070-19423/!izm@68-2026</guid>
+    <pubDate>Tue, 28 Jul 2026 12:00:00 +0000</pubDate>
+    <description>Добавени текстове в чл. 113а. Засегнати: чл. 28д, чл. 113а. В сила от 01.01.2026. За някои части датата е друга. Изменящ акт: Закон за бюджета на държавното обществено осигуряване за 2026 г.. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
+  </item>
+  <item>
     <title>Данъчно-осигурителен процесуален кодекс: Разкриване на данни и кредитни институции (ДВ, бр. 67/2026)</title>
     <link>https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@67-2026</link>
     <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@67-2026</guid>
@@ -349,13 +356,6 @@
     <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#zakon-1999-dv067-zv/!izm@52-2026</guid>
     <pubDate>Mon, 08 Jun 2026 12:00:00 +0000</pubDate>
     <description>Изменени в чл. 198л; добавени текстове в чл. 198а, 198л, 198п. Засегнати: чл. 198а, чл. 198л, чл. 198п. В сила от 08.06.2026. Изменящ акт: Закон за изменение и допълнение на Закона за водите. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
-  </item>
-  <item>
-    <title>Кодекс на труда: Уволнение при непремината проверка за почтеност (ДВ, бр. 51/2026)</title>
-    <link>https://dansum.github.io/web-apps/zakon/#kodeks-1986-dv026-kt/!izm@51-2026</link>
-    <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#kodeks-1986-dv026-kt/!izm@51-2026</guid>
-    <pubDate>Fri, 05 Jun 2026 12:00:00 +0000</pubDate>
-    <description>Променени са чл. 107а, чл. 330. Какво точно, не е известно: указанията не са разчетени. Засегнати: чл. 107а, чл. 330. В сила от 05.06.2026. Изменящ акт: Закон за противодействие на корупцията сред лица, заемащи публични длъжности. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
   </item>
 </channel>
 </rss>

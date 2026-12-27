@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="bg"><head><meta charset="utf-8">
 <title>Намери съкровищата</title>
-<meta name="claude:search" content="Трудна детска игра за намиране на скрити предмети в картинка (hidden object game) на български език. Детето търси 30 предмета в две претрупани триизмерни картинки: таван с библиотека и спяща котка и пиратски остров с кораб, сергия и водопад. Картинката се приближава и мести, списъкът с 30 предмета е отдолу, с картинки, сенки или само думи. Има подсказки, звезди и запазване на напредъка.">
+<meta name="claude:search" content="Трудна детска игра за намиране на скрити предмети в картинка (hidden object game) на български език. Детето търси 30 предмета в три претрупани триизмерни картинки: таван с библиотека и спяща котка, пиратски остров с кораб и водопад и космическа станция с планета и извънземни. Картинката се приближава и мести, списъкът с 30 предмета е отдолу, с картинки, сенки или само думи. Има подсказки, звезди и запазване на напредъка.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="../favicon.svg">
 <style>
@@ -9,6 +9,7 @@
 @font-face{font-family:Lato;src:url(fonts/lato-bold.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{color-scheme:dark;--bg:#1d110b;--wood:#3b2215;--card:#fff3da;--ink:#2b1810;--gold:#ffc94d;--btn:#5a3520;--done:#c98f2a;--tick:#14622f;--ok:#2f9e4f;--red:#b8323c;--white:#fff}
 body[data-p='1']{--bg:#0a3a4e;--wood:#0d5068;--btn:#17708c;--card:#fffaf0;--ink:#0a2a3a}
+body[data-p='2']{--bg:#12142e;--wood:#232650;--btn:#454a8c;--card:#f7f7ff;--ink:#1a1c3a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--card);font:16px/1.25 Lato,system-ui,sans-serif;overflow:hidden}
@@ -56,13 +57,14 @@ h1{margin:0 auto 0 0;font-size:clamp(20px,2.4vw,30px);line-height:1.05}
  #list{grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:78px;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}
  #list li{scroll-snap-align:start}#list i{width:50px}.words #list{grid-auto-columns:104px}}
 @media(max-width:620px){header{padding:6px 8px;gap:6px}header button{padding:4px 7px;font-size:14px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#cnt{font-size:16px;margin-right:auto}#new{margin-left:auto}footer{font-size:13px;padding:2px 8px 4px;gap:0 16px}footer img{height:22px}footer [data-ai-note]{margin:0;flex-basis:100%}footer .d4-ai{font-size:12px;line-height:1.2}#say{font-size:16px}}
-@media(max-height:500px){footer{padding:0 8px;font-size:12px;flex-wrap:nowrap}footer img{height:18px}footer a{padding:2px 0;white-space:nowrap}footer .d4-ai{font-size:12px;line-height:1.1}h1{display:none}#cnt{margin-right:auto}header{padding:3px 8px}#list{display:grid;grid-template-columns:none;grid-template-rows:auto;grid-auto-flow:column;grid-auto-columns:76px;overflow-x:auto;padding:4px 8px}#list i{width:38px}}
+@media(max-height:500px){header button{padding-left:9px!important;padding-right:9px!important;font-size:15px}footer{padding:0 8px;font-size:12px;flex-wrap:nowrap}footer img{height:18px}footer a{padding:2px 0;white-space:nowrap}footer .d4-ai{font-size:12px;line-height:1.1}h1{display:none}#cnt{margin-right:auto}header{padding:3px 8px}#list{display:grid;grid-template-columns:none;grid-template-rows:auto;grid-auto-flow:column;grid-auto-columns:76px;overflow-x:auto;padding:4px 8px}#list i{width:38px}}
+@media(max-height:500px) and (max-width:800px){header{gap:5px}header button{padding-left:7px!important;padding-right:7px!important;font-size:13.5px}#cnt{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.halo::after{animation:none}}
 </style></head>
 <body>
 <div id="app">
 <header><h1>Намери съкровищата</h1><span id="cnt">0 от 30</span>
-<div class="seg" id="pics" role="group" aria-label="Картинка"><button data-k="0">Таван</button><button data-k="1">Остров</button></div>
+<div class="seg" id="pics" role="group" aria-label="Картинка"><button data-k="0">Таван</button><button data-k="1">Остров</button><button data-k="2">Космос</button></div>
 <button id="hint">Подскажи ми</button>
 <div class="seg" id="modes" role="group" aria-label="Как изглежда списъкът"><button data-k="pics">Картинки</button><button data-k="shadow">Сенки</button><button data-k="words">Думи</button></div>
 <button id="snd">Звук: да</button><button id="new">Нова игра</button></header>
@@ -79,8 +81,8 @@ h1{margin:0 auto 0 0;font-size:clamp(20px,2.4vw,30px);line-height:1.05}
 {
 const $=i=>document.getElementById(i),N=30,RATIO=1.6,KEY='tavan-igra',view=$('view'),world=$('world');
 const names=Object.keys(NAMES), shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-// l: коя подредба (0,1 таван; 2,3 остров); other: спряната игра на другата картинка
-let st={l:0,want:[],got:[],hints:0,m:'pics',snd:true,other:null};const FILES=['tavan-1','tavan-2','ostrov-1','ostrov-2'],pic=()=>st.l>>1;
+// l: коя подредба (0,1 таван; 2,3 остров; 4,5 космос); rest: спрените игри на другите картинки, по номер на картинка
+let st={l:0,want:[],got:[],hints:0,m:'pics',snd:true,rest:{}};const FILES=['tavan-1','tavan-2','ostrov-1','ostrov-2','kosmos-1','kosmos-2'],pic=()=>st.l>>1;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 // ---- звук ----
 let ac;const tone=(...n)=>{if(!st.snd)return;try{ac??=new AudioContext();ac.resume();n.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.36)})}catch{}};
@@ -142,7 +144,7 @@ $('modes').onclick=e=>{const b=e.target.closest('button');if(b){st.m=b.dataset.k
 $('snd').onclick=()=>{st.snd=!st.snd;if(!st.snd)try{speechSynthesis.cancel()}catch{}ui();tone(523)};
 let sure;$('new').onclick=()=>{if(st.got.length&&st.got.length<N&&!sure){$('new').textContent='Сигурно ли е?';sure=setTimeout(()=>{sure=0;$('new').textContent='Нова игра'},3000);return}clearTimeout(sure);sure=0;$('new').textContent='Нова игра';deal()};
 $('next').onclick=()=>deal();
-$('pics').onclick=e=>{const b=e.target.closest('button'),p=b&&+b.dataset.k;if(!b||p===pic())return;const o=st.other,keep={l:st.l,want:st.want,got:st.got,hints:st.hints};st.other=st.got.length<N?keep:null;
+$('pics').onclick=e=>{const b=e.target.closest('button'),p=b&&+b.dataset.k;if(!b||p===pic())return;const o=st.rest[p],keep={l:st.l,want:st.want,got:st.got,hints:st.hints};st.rest={...st.rest,[pic()]:st.got.length<N?keep:null,[p]:null};
  first=true;if(good(o)&&o.l>>1===p&&o.got.length<N){Object.assign(st,o);draw()}else deal(p);size(false);first=false};
 // ---- зареждане на картинката с истински напредък ----
 const cache={};let want;
@@ -151,7 +153,7 @@ async function load(){const f=FILES[st.l]+'.webp';want=f;const bar=$('load').que
  if(want!==f)return;const im=$('img');im.onload=()=>{$('load').hidden=true};im.onerror=()=>{$('lt').textContent='Картинката не се зареди. Презаредете страницата.'};im.src=cache[f]}
 const good=d=>d&&SPOTS[d.l]&&d.want?.length===N&&d.want.every(k=>SPOTS[d.l][k])&&Array.isArray(d.got);
 const h=window.claude?.hot;h?.snapshot?.(()=>st);
-const start=d=>{if(!good(d))try{d=JSON.parse(localStorage.getItem(KEY))}catch{}if(good(d)&&d.got.length<N){st={...st,...d};draw()}else deal()};
+const start=d=>{if(!good(d))try{d=JSON.parse(localStorage.getItem(KEY))}catch{}if(!good(d))return deal();st={...st,...d,rest:d.rest||(good(d.other)?{[d.other.l>>1]:d.other}:{})};delete st.other;d.got.length<N?draw():deal()};
 h?.ready?h.ready(start):start(h?.data);
 }
 </script>
