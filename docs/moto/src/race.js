@@ -1,10 +1,11 @@
 // Правила на състезанието: решетка, светофар, обиколки, класиране, финал. Без графика.
+import { tr } from './lang.js';
 import { Bike, collide, drafting } from './physics.js';
 import { Driver } from './ai.js';
 import { clamp, rng, wrapAngle } from './util.js';
 
 export const DT = 1 / 120;
-const NAMES = ['Орлов', 'Вихров', 'Рибейро', 'Танака', 'Маркети', 'Дюран', 'Халберг', 'Стоев', 'Феран', 'Кестлер', 'О’Брайън'];
+const NAMES = ['Орлов', 'Вихров', 'Рибейро', 'Танака', 'Маркети', 'Дюран', 'Халберг', 'Стоев', 'Феран', 'Кестлер', 'О’Брайън'].map(n => tr(n));
 export const LEVELS = { easy: [0.8, 0.88], mid: [0.92, 0.97], hard: [0.98, 1.035] };
 
 export class Race {
@@ -17,7 +18,7 @@ export class Race {
       const slot = human ? Math.min(total - 1, Math.floor(total * 0.45) + i) : i - humans < Math.floor(total * 0.45) ? i - humans : i;
       const g = track.gridSlot(slot);
       b.place(g.s, g.d); b.dist = g.s - track.len; b.slot = slot;
-      b.human = human; b.name = human ? names[i] || `Играч ${i + 1}` : NAMES[(i - humans) % NAMES.length];
+      b.human = human; b.name = human ? names[i] || tr('Играч ' + (i + 1)) : NAMES[(i - humans) % NAMES.length];
       b.laps = []; b.best = null; b.lapStart = 0; b.done = null; b.maxLap = 0; b.wrong = 0; b.top = 0;
       if (human) b.assist = assists[i];
       else { const f = 1 - slot / total; b.driver = new Driver(b, lo + (hi - lo) * f + (r() - 0.5) * 0.015, i); b.react = 0.1 + r() * 0.25; b.powerK = 0.985; }

@@ -1,4 +1,5 @@
 // Всички текстури се рисуват в браузъра (процедурно), затова играта няма външни файлове с картинки.
+import { tr } from './lang.js';
 import * as THREE from 'three';
 import { clamp, rng, TAU } from './util.js';
 
@@ -92,8 +93,8 @@ export function surfaces() {
 
 // Измислени спонсори за рекламните пана
 const ADS = [
-  ['ВИХЪР', '#d3171e', '#fff'], ['ORBITA', '#f4f4f0', '#12306b'], ['БАЛКАН ОЙЛ', '#0b4d3a', '#f3e9c6'], ['TRAKTA', '#14161a', '#ff5a1f'],
-  ['ПЛАНИНСКА ВОДА', '#0f6fb7', '#fff'], ['HELIOS', '#f7c600', '#181818'], ['СКОК', '#fff', '#c4122f'], ['NORDWIND', '#1c2f5c', '#d8e6ff'],
+  [tr('ВИХЪР'), '#d3171e', '#fff'], ['ORBITA', '#f4f4f0', '#12306b'], [tr('БАЛКАН ОЙЛ'), '#0b4d3a', '#f3e9c6'], ['TRAKTA', '#14161a', '#ff5a1f'],
+  [tr('ПЛАНИНСКА ВОДА'), '#0f6fb7', '#fff'], ['HELIOS', '#f7c600', '#181818'], [tr('СКОК'), '#fff', '#c4122f'], ['NORDWIND', '#1c2f5c', '#d8e6ff'],
 ];
 export function adsTexture() {
   const [c, g] = canvas(4096, 128);
