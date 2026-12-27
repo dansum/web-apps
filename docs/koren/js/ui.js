@@ -3046,21 +3046,71 @@ window.KOREN = window.KOREN || {};
     box.appendChild(b);
   }
   // М-20: знаците се четат с думи („<“ → „по-малко“), за да не ги прескача гласът.
+  // „2/4“ → „две четвърти“ (за дроби и музикални размери).
+  var FR_N = ["", "една", "две", "три", "четири", "пет", "шест", "седем", "осем", "девет", "десет", "единайсет", "дванайсет"];
+  var FR_D = { 2: "втор", 3: "трет", 4: "четвърт", 5: "пет", 6: "шест", 8: "осм", 10: "десет", 16: "шестнайсет" };
+  function sayFrac(m, pre, a, b) { return FR_N[+a] && FR_D[b] ? pre + FR_N[+a] + " " + FR_D[b] + (+a === 1 ? "а" : "и") : m; }
   function sayable(t) {
-    return String(t || "")
+    t = String(t || "").replace(/(^|[^\d\/,.])(\d{1,2})\/(\d{1,2})(?![\d\/])/g, sayFrac).replace(/,?\s\/\s/g, ", ")
+      .replace(/(\d) ?°C?(?![а-яa-z])/gi, function (m, d, at, all) { return d + (d === "1" && !/\d/.test(all.charAt(at - 1)) ? " градус" : " градуса"); })
+      .replace(/(\d\s*)✦/g, "$1").replace(/✦/g, "звездичка")
+      // Скобите в сметка се казват, иначе „40 − (10 − 5)“ звучи като „40 − 10 − 5“. Скобите около един знак се махат.
+      .replace(/\s*\(\s*([+−·:<>=])\s*\)/g, function (m, s) { return ", " + { "+": "плюс", "−": "минус", "·": "по", ":": "делено", "<": "по-малко", ">": "по-голямо", "=": "равно" }[s]; })
+      .replace(/\(([^()]*[\d?…а-я] ?[+−·:] ?[\d?…а-я][^()]*)\)/gi, function (m, x) { return /\d|…|\?/.test(x) && !/[а-я]{4,}/i.test(x) ? "отваряме скоба " + x + " затваряме скоба" : m; });
+    return sayUnits(String(t || "").replace(/([?!…])\. /g, "$1 ").replace(/([а-я])\((?:а|на)\)/g, "$1"))
+      .replace(/=\s*(?:\?|…)\s+(?=(?:милиметра|сантиметра|дециметра|метра|километра|грама|килограма|литра|милилитра|часа|минути|секунди|единици|десетици|стотици|дни|седмици|месеца|години|стотинки|лева|евро)(?![а-я]))/g, "е равно на колко ")
       .replace(/(\d)\s*<\s*(?=\d)/g, "$1 е по-малко от ").replace(/(\d)\s*>\s*(?=\d)/g, "$1 е по-голямо от ")
       .replace(/</g, " по-малко ").replace(/>/g, " по-голямо ")
-      .replace(/(\d)–(?=\d)/g, "$1 до ").replace(/(\d|\?|…)(?:\s*−\s*| – )(?=\d|\?|…)/g, "$1 минус ").replace(/(^|[\s(])−\s*(?=\d)/g, "$1минус ")
-      .replace(/\s*·\s*(?=\d|\?|…)/g, " по ").replace(/(\d) : (?=\d|\?|…)/g, "$1 делено на ")
+      .replace(/(\d)–(?=\d)/g, "$1 до ").replace(/(\d|\?|…)(?:\s*−\s*| – )(?=\d|\?|…)/g, "$1 минус ").replace(/([\dа-яa-z)?…]) ?− ?(?=[(а-яa-z\d?…])/gi, "$1 минус ").replace(/(^|[\s(])−\s*(?=\d)/g, "$1минус ")
+      .replace(/\s*·\s*(?=[\d?…(а-яa-z])/gi, " по ").replace(/(\d|\)|[а-яa-z?…]) : (?=[\d?…(а-яa-z])/gi, "$1 делено на ")
       .replace(/\+/g, " плюс ").replace(/=\s*(\?|…)/g, "е равно на колко?").replace(/=/g, " е равно на ")
-      .replace(/→/g, ", ").replace(/[ \t]+/g, " ").trim();
+      .replace(/→/g, ", ").replace(/[ \t]+/g, " ")
+      .replace(/([а-я-]{4,}) \( ?\1 ?\)/gi, "$1").trim();
+  }
+  // „12 − 10 = ?“ в показаното решение става „12 − 10 = 2“. Смята само изрази с числа, скоби и + − · :
+  // Дробен или отрицателен резултат пишем само ако той е отговорът (или в израза вече има такива числа).
+  function doneSum(t, ex) {
+    ex = ex || {};
+    t = String(t);
+    if (/двоич|осмич|шестнайсет|остатък/i.test(t + " " + (ex.prompt || ""))) return t;
+    var ansr = [].concat(ex.answer).map(Number);
+    // „0,9 = ? %“ – превръщане в мярката на отговора.
+    if (ex.type === "number" && ex.unit && ansr.length === 1 && isFinite(ansr[0])) t = t.replace(/= \? ?([^\s\d?.]+)\.?\s*$/, function (m, un) { return un === ex.unit ? "= " + String(ansr[0]).replace(".", ",").replace("-", "−") + " " + un : m; });
+    return t.replace(/([\d\s.,()+−·:°]*[\d)°]) = \?(?=( [А-Я])?)/g, function (m, run, nxt, at) {
+      var before = t.slice(0, at), lead = /^(\s*[.;:,]\s+|\s+)?/.exec(run)[0], e = run.slice(lead.length).trim();
+      var cut = Math.max(e.lastIndexOf(". "), e.lastIndexOf(", "), e.search(/\d: [^:]*$/) + 1 || -1);   // „16 + 24. 40 + 5“ – само последният израз
+      var head = "";
+      if (cut >= 0) { head = e.slice(0, cut + 2); e = e.slice(cut + 2); }
+      else if (before && !/=$/.test(before) && !/^[.;:]\s/.test(lead) && !(/^,/.test(lead) && /[а-я]{2,}$/i.test(before)) && !/;$/.test(before) && !(lead && /(^|[ ,])(а|и)$/.test(before)) &&
+        !(/[а-я]{4,}$/.test(before) && lead && !/(корен|степен|число|числата|процента?)$/.test(before))) return m;
+      if (!/^(−?\d|\()/.test(e) || !/[+−·:]/.test(e.slice(1)) || (/^−/.test(e) && !head && before && !/=$/.test(before))) return m;
+      var js = e.replace(/°/g, "").replace(/(\d)[ \u00a0](?=\d{3}(\D|$))/g, "$1").replace(/(\d),(\d)/g, "$1.$2").replace(/−/g, "-").replace(/·/g, "*").replace(/:/g, "/");
+      if (!/^[\d\s.()+\-*\/]+$/.test(js) || /\d\s+\d|\/\/|\*\*|--|\+\+|(^|[^\d.])0\d/.test(js)) return m;
+      var v; try { v = Function("return (" + js.replace(/-/g, " - ") + ")")(); } catch (x) { return m; }
+      if (typeof v !== "number" || !isFinite(v)) return m;
+      v = Math.round(v * 1e6) / 1e6;
+      var isAns = ansr.some(function (a) { return Math.abs(a - v) < 1e-9; });
+      if (!isAns && ((Math.round(v) !== v && !(/,/.test(e) && Math.round(v * 1000) === v * 1000)) || (v < 0 && !/\(−|^−/.test(e)))) return m;
+      var out = String(Math.abs(v)).replace(".", ",");
+      if (Math.abs(v) >= 10000) out = out.replace(/^\d+/, function (d) { return d.replace(/\B(?=(\d{3})+$)/g, " "); });
+      return lead + head + e + " = " + (v < 0 ? "−" : "") + out + (/°$|°\)/.test(e) || /^\(?\d+°/.test(e) ? "°" : "") + (nxt ? "." : "");
+    }).replace(/([^=]) = \?\s*\.?\s*$/, "$1");   // каквото не може да се сметне, поне не свършва с въпрос
+  }
+  // Мерките и съкращенията – с цели думи: „5 см“ → „5 сантиметра“.
+  var UNITS = { "мм": ["милиметър", "милиметра"], "см": ["сантиметър", "сантиметра"], "дм": ["дециметър", "дециметра"], "м": ["метър", "метра"], "км": ["километър", "километра"], "г": ["грам", "грама"], "кг": ["килограм", "килограма"], "т": ["тон", "тона"], "л": ["литър", "литра"], "мл": ["милилитър", "милилитра"], "ч": ["час", "часа"], "мин": ["минута", "минути"], "сек": ["секунда", "секунди"], "ед": ["единица", "единици"], "дес": ["десетица", "десетици"], "ст": ["стотица", "стотици"] };
+  function sayUnits(t) {
+    return t.replace(/(^|[^\d.,])(\d[\d  ]*(?:,\d+)?|\?|…) ?(мм|см|дм|км|м|кг|г|т|мл|л|ч|мин|сек|ед|дес|ст)(?![а-яА-Я²³0-9\/])(\.(?=\s*[а-я+−·:=,;.)]))?/g, function (m, pre, n, u) {
+      n = n.trim();
+      if (u === "г" && /^\d{3,4}$/.test(n) && /г\./.test(m + t.charAt(arguments[arguments.length - 2] + m.length)) && !/(тежи|грам|кг|везна)/i.test(t)) return pre + n + " година";
+      return pre + n + " " + UNITS[u][n === "1" ? 0 : 1];
+    });
   }
   // Видимият текст с паузи между редовете (innerText пази блоковете: „Подсказка 1 от 2. Кажи…“).
   function speakText(el) {
     var t = el ? String(el.innerText || el.textContent || "") : "";
     return sayable(t.split(/\n+/).map(function (x) {
       if (/^\s*(?:🔊|⏹)?\s*(Прочети|Спри четенето)\s*$/u.test(x)) return ""; // надписът на самия бутон
-      x = x.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "") // T03-9: без емотикони
+      x = x.replace(/(\d\s*)✦/g, "$1").replace(/✦/g, "звездичка").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "") // T03-9: без емотикони
         .replace(/\s+/g, " ").replace(/^[.\s]+/, "").replace(/[.:]\s*$/, "").trim();
       return /[А-Я]{3}/.test(x) && x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x; // ГЛАВНИ от CSS
     }).filter(Boolean).join(". "));
@@ -3396,12 +3446,15 @@ window.KOREN = window.KOREN || {};
           hb.textContent = left > 0 ? "Още подсказка (" + left + ")" : "Няма още подсказки";
         }
         if (state.hintsShown >= 2) showLearnMore();
+        // Тази подсказка вече е казана като съвет: показваме и следващата, за да има нещо ново.
+        if (state.hintsShown <= (state.advised || 0) && state.hintsShown < hints.length) showHint();
       }
 
       function mentorMessage(ans) {
         if (!K.mentor || typeof K.mentor.onWrongAnswer !== "function") return "";
         var r = safe(function () { return K.mentor.onWrongAnswer(ex, ans, state.attemptNo, item.skillId, { confidence: state.confidence || null, session: session, hintsShown: state.hintsShown }); }, null);
         if (!r) return "";
+        if (r.hint >= 0) state.advised = Math.max(state.advised || 0, r.hint + 1);   // бухалът вече каза тази подсказка
         if (r.html) { var hm = inline(r.html); hm.isRich = true; return hm; }
         return typeof r === "string" ? r : (r.message || "");
       }
@@ -3450,6 +3503,10 @@ window.KOREN = window.KOREN || {};
               if (dg != null && decs > dg && isFinite(num)) expS = num.toFixed(dg);
               expS = expS.trim().replace(".", ",").replace(/^-/, "−");
             }
+            // Големите числа – с разстояние като в условието: „15 804“. Четирицифрените не (може да са години), двоичните също.
+            if (ex.type === "number" && !/двоич/i.test(String(ex.prompt || ""))) {
+              expS = expS.replace(/^([−-]?)(\d{5,})(?=$|[ ,])/, function (m, sg, d) { return sg + d.replace(/\B(?=(\d{3})+$)/g, "\u00a0"); });
+            }
             // Ключът на изпит може да има степени (<sup>2</sup>): показваме ги, а не етикетите.
             // Ключът може да има степени (<sup>2</sup>) или знаци като &lt;: показваме ги, а не кодовете.
             exp.appendChild(b); exp.appendChild(/[<&]/.test(expS) ? inline(expS) : document.createTextNode(expS));
@@ -3475,7 +3532,7 @@ window.KOREN = window.KOREN || {};
             var sb = document.createElement("b"); sb.textContent = "Как се стига до него:";
             st.appendChild(sb);
             var ol = document.createElement("ol");
-            hints.forEach(function (hh) { var li = document.createElement("li"); li.appendChild(inline(hh)); ol.appendChild(li); });
+            hints.forEach(function (hh) { var li = document.createElement("li"); li.appendChild(inline(doneSum(hh, ex))); ol.appendChild(li); });
             st.appendChild(ol);
             fb.appendChild(st);
           }
