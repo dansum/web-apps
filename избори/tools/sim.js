@@ -20,7 +20,7 @@ function play(seed) {
           for (const x of smp) { const C = G.clone(S); G.Actions.run(C, x[0].id, x[1]); const c = G.Actions.cost(S, x[0], x[1]); const s = (G.Model.national(C) - b0 + (C.money - S.money) / 4e5 + (C.xp - S.xp) / 400) / Math.max(1, c.ap) + (x[0].id === 'org' ? .06 : 0); if (s > best) { best = s; ch = x; } } }
       } else ch = G.pick(S, o);
       const r = G.Actions.run(S, ch[0].id, ch[1]); if (r.error) throw Error(r.error); flush();
-      if (S.ap <= 0) break;
+      if (S.ap <= (S.week <= 3 ? 1 : 0)) break;   /* до седмица 3 пази време за знаково обещание */
     }
     if (G.bot && strat !== 'idle') G.bot.forEach(f => f(S, skill));   /* модулите могат да добавят свое поведение за бота */
     flush(); const r = G.Engine.endWeek(S); if (r !== true) throw Error(r);

@@ -4,6 +4,11 @@
 'use strict';
 var R = G.RULES, M = G.Model = {};
 
+/* Най-важната тема за всяка група. Ако програмата е размита точно по нея, групата не се впечатлява от останалото (игри с S.soft от 3 нагоре) */
+var KEY = {}; for (var kg in G.IDEALS) { var kb = 0; G.IDEALS[kg].forEach(function (x, i) { var a = G.IDEALS[kg][kb]; if (Math.abs(x[0]) * x[1] > Math.abs(a[0]) * a[1]) kb = i; }); KEY[kg] = { i: G.ISSUE_IDS[kb], v: G.IDEALS[kg][kb][0] }; }
+M.KEY = KEY; M.KEY_K = .2;
+/* 0 = казваш точно каквото групата чака, 1 = нищо по темата или обратното */
+M.keyMiss = function (g, st) { var k = KEY[g]; return Math.max(0, Math.min(1, 1 - st * (k.v > 0 ? 1 : -1) / Math.abs(k.v))); };
 M.issueMatch = function (S, p, g) {
   var ideals = G.IDEALS[g], t = 0, w = 0;
   for (var i = 0; i < ideals.length; i++) {
@@ -11,7 +16,7 @@ M.issueMatch = function (S, p, g) {
     var st = p.issues[G.ISSUE_IDS[i]], vague = Math.abs(ideals[i][0]) >= .5 ? .35 * Math.max(0, 1 - Math.abs(st)) : 0; /* размита позиция не носи вот */
     t += k * (1 - Math.abs(ideals[i][0] - st) / 2 - vague); w += k;
   }
-  return t / w; /* около -1..1 */
+  return t / w - (S.soft > 2 ? M.KEY_K * M.keyMiss(g, p.issues[KEY[g].i]) : 0); /* около -1..1 */
 };
 /* Обща полезност без района: за всяка партия и група */
 /* Точки от структурите на партията в района */

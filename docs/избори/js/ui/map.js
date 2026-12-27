@@ -89,8 +89,11 @@ F.regions = function (S) {
   var nat = F.nat(S), out = {}, avg = {}, W = allW();
   S.order.forEach(function (p) { avg[p] = 0; G.REGIONS.forEach(function (r) { avg[p] += strong(S, p, r) * votersW(r) / W; }); });
   G.REGIONS.forEach(function (r) { var q = null; (S.polls || []).some(function (x) { if (x.reg && x.reg[r.id]) { q = x; return true; } });
-    if (q) { out[r.id] = fresh(S, q, r.id, nat); return; }
-    var s = {}, t = 0; S.order.forEach(function (p) { s[p] = (nat[p] || 0) * strong(S, p, r) / avg[p]; t += s[p]; }); S.order.forEach(function (p) { s[p] = 100 * s[p] / t; }); out[r.id] = { s: s, src: 'est' }; });
+    if (q && (q.rn && q.rn[r.id] || 400) >= 300) { out[r.id] = fresh(S, q, r.id, nat); return; }
+    var s = {}, t = 0; S.order.forEach(function (p) { s[p] = (nat[p] || 0) * strong(S, p, r) / avg[p]; t += s[p]; }); S.order.forEach(function (p) { s[p] = 100 * s[p] / t; });
+    /* малка извадка (80 души на район): тежи колкото една четвърт от оценката на щаба */
+    if (q) { var f = fresh(S, q, r.id, nat), k = q.rn[r.id] / (q.rn[r.id] + 240); for (var x in s) if (f.s[x] !== undefined) s[x] = k * f.s[x] + (1 - k) * s[x]; }
+    out[r.id] = { s: s, src: 'est' }; });
   return out;
 };
 /* грешка за конкретен дял: обявената е за дял около 50% */
