@@ -69,7 +69,7 @@ function endYear(){const c=C_,g=c.goal,ok=g&&gNow(g)>=g.n;let x=[0,0,0];if(ok)x=
 function newYear(){const c=C_;c.py=c.y;c.y={};c.goal=null;c.cy=0;c.st=-1;c.yr++;c.age++;c.yend=null;c.msg='';if(c.age>40)c.over=1;saveC();hub(c.over?'over':undefined)}
 
 // ---- екран ----
-function hub(v){menu();G.redraw=()=>carDraw();carV=v||(C_?(C_.over?'over':C_.st===4?'year':'hub'):'new');if(carV==='new')carPrev();else enter();if(F[0]){F[0].b.paint({helm:ME.main,shirt:ME.main,short:ME.main,glove:ME.main,...gear[0]})}show('car');trShow();camera(0,true);carDraw()}
+function hub(v){menu();setPlace(null);G.redraw=()=>carDraw();carV=v||(C_?(C_.over?'over':C_.st===4?'year':'hub'):'new');if(carV==='new')carPrev();else enter();if(F[0]){F[0].b.paint({helm:ME.main,shirt:ME.main,short:ME.main,glove:ME.main,...gear[0]})}show('car');trShow();camera(0,true);carDraw()}
 function trShow(){const on=G.scr==='car'&&G.mode==='menu'&&C_&&carV!=='new';if(on){trophies();const o=F[0].pos,z=G.scr==='car'&&carV==='aw';trG.position.set(o.x-(z?1.2:.98),0,o.z-(z?1.42:.98));trG.rotation.y=Math.PI/2}if(trG)trG.visible=on}
 let form={n:'',age:16,g:0,wc:1};
 function carDraw(){const B=$('cab'),A=$('caa'),c=C_,el=(t,cls,s)=>{const e=document.createElement(t);if(cls)e.className=cls;if(s!==undefined)e.textContent=s;return e},btn=(n,f,k='')=>{const b=el('button',k,L_(n));b.onclick=f;return b},P=(...x)=>B.append(...x);B.replaceChildren();A.replaceChildren();$('cat').textContent=c&&carV!=='new'?c.n:L_('Кариера');$('cas').textContent=c&&carV!=='new'?tr(`${c.age} години, ${c.yr}. година${c.cy<4&&c.st>=0?', '+L_(SEA[c.cy]).toLowerCase():''}`,`Age ${c.age}, year ${c.yr}${c.cy<4&&c.st>=0?', '+L_(SEA[c.cy]).toLowerCase():''}`):'';$('cax').hidden=carV==='new'||carV==='over'||carV==='st';
