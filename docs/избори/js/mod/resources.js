@@ -213,6 +213,8 @@ X.closeCost = function (S, rid) { var o = D(S).off.filter(function (x) { return 
 X.closeOffice = function (S, rid) { var v = X.closeCost(S, rid), r = D(S); if (v > S.money) return { error: 'Няма пари за неустойката: ' + G.eur(v) + '.' }; if (v) pay(S, v, 'field'); r.off = r.off.filter(function (x) { return x.rid !== rid; }); return { text: 'Офисът е закрит' + (v ? ' с неустойка ' + G.eur(v) : '') + '.' }; };
 
 /* ================= Резерв и заем ================= */
+/* Парите извън касата: резервът и това, което пътува обратно. За дарителите и те са пари */
+X.kept = function (S) { var r = D(S); return (r.reserve || 0) + (r.back || 0); };
 X.toReserve = function (S, n) { n = Math.round(Math.min(n, S.money)); if (n <= 0) return { error: 'Няма какво да се отдели.' }; S.money -= n; D(S).reserve += n; return { text: G.eur(n) + ' отиват в резерва.' }; };
 X.fromReserve = function (S, n) { var r = D(S); n = Math.round(Math.min(n, r.reserve)); if (n <= 0) return { error: 'Резервът е празен.' }; if (S.phase === 'campaign' && S.week >= S.weeks) return { error: 'В последната седмица парите не пристигат преди вота. Ако касата тръгне към минус, резервът сам покрива дупката.' }; r.reserve -= n; r.back += n; return { text: G.eur(n) + ' се връщат в касата в началото на следващата седмица.' }; };
 X.weekIncome = function (S) { return G.sum(G.Engine.income(S).filter(function (q) { return q.v > 0; }).map(function (q) { return q.v; })); };
@@ -328,7 +330,7 @@ G.on('weekStart', function (S) {
   r.pre = r.pre.filter(function (p) { return --p.left > 0 || S.week === 1; }); r.off.forEach(function (o) { if (o.min > 0) o.min--; });
   while (r.plan.teams.length > 1 && !X.crew(S, r.plan.teams.length).length) X.dropTeam(S);
   if (S.week === S.weeks - R.OFFICIAL_WEEKS + 1 && r.leaf > 0) { var h = Math.round(r.leaf / 2); r.leaf -= h; G.Engine.log(S, 'recycle', 'Партиите вече имат номера в бюлетината. ' + G.num(h) + ' листовки без номер вече не вършат работа.', 'down'); }
-  if (r.plan.auto && r.staff.length) X.template(S, official(S) && X.canTemplate(S, 'gotv') === true ? 'gotv' : r.plan.tpl === 'gotv' || !r.plan.tpl ? 'cities' : r.plan.tpl, true);
+  if (r.plan.auto && r.staff.length) { if (official(S) && X.canTemplate(S, 'gotv') === true && r.plan.tpl !== 'gotv') G.Engine.log(S, 'vote', 'Планът на екипите вече е „До урните“: последните седмици хората търсят сигурните гласове.'); X.template(S, official(S) && X.canTemplate(S, 'gotv') === true ? 'gotv' : r.plan.tpl === 'gotv' || !r.plan.tpl ? 'cities' : r.plan.tpl, true); }
 }, -5);
 /* площадът е подготвен, ако в района работи екип с организатор */
 G.addMods(function (S, pid, key, ctx) { if (pid !== 'me' || key !== 'act.rally' || !ctx.region || !S.m.res) return; var r = S.m.res; if (r.plan.teams.some(function (t) { return t.route.indexOf(ctx.region) >= 0 && r.staff.some(function (p) { return p.team === t.id && p.role === 'event'; }); })) return 1.15; });

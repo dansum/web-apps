@@ -45,3 +45,5 @@
 @media (hover: none) { .ev-kbd { display: none; } }
 @media (max-width: 860px) { .ev-opt { gap: 10px; padding: 12px; } .ev-line em { min-width: 0; } .ev-line { gap: 2px 10px; } .ev-end .btn { width: 100%; } }
 @media (prefers-reduced-motion: no-preference) { .ev-opt { transition: border-color .15s; } }
+
+.ev-head h1, .ev-body, .ev-opt strong, .scene-box p { overflow-wrap: anywhere; }

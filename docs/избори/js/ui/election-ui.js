@@ -60,7 +60,7 @@ function dayView(root, S) {
   function fill(id) { if (id === ABROAD || (o && o.only && o.only.indexOf(id) < 0)) return 'var(--panel2)'; return 'color-mix(in srgb, var(--link) ' + Math.round(8 + 55 * (x.turn[id][h] - mn) / (mx - mn || 1)) + '%, var(--land))'; }
   html += '<section class="card el-mapc"><h3>' + U.icon('map') + (it.time && +it.time.slice(0, 2) < (h ? 16 : 11) ? 'Очаквана активност към ' : 'Активност към ') + (h ? '16' : '11') + ' ч.: ' + G.pct(avg[h]) + ' средно</h3>' + map({ fill: fill, sel: ui.reg || undefined, interactive: true, name: 'Избирателна активност по райони',
       label: function (id) { return ui.multi[id] ? '+' + ui.multi[id] : id === ABROAD ? '' : G.pct(x.turn[id][h], 0); }, title: function (id) { return U.regionName(id) + (id === ABROAD ? '<br>Няма твои екипи' : '<br>Активност ' + G.pct(x.turn[id][h]) + (sig[id] ? '<br>' + G.pl(sig[id], 'сигнал', 'сигнала') : '')); } }) +
-    '<p class="muted small">Числото показва каква част са гласували. По-тъмният цвят значи повече. ' + (pick === 'multi' ? '' + (U.phone() ? 'Докосни' : 'Щракни') + ' район, за да пратиш екип.' : pick === 'region' ? '' + (U.phone() ? 'Докосни' : 'Щракни') + ' район, за да го избереш.' : '' + (U.phone() ? 'Докосни' : 'Щракни') + ' район за подробности.') + '</p>' + (ui.reg ? regInfo(S, ui.reg, x, avg, h, es) : '') + '</section></div>';
+    '<p class="muted small">Числото показва каква част са гласували. ' + (U.theme === 'dark' ? 'По-светлият' : 'По-тъмният') + ' цвят значи повече. ' + (pick === 'multi' ? '' + (U.phone() ? 'Докосни' : 'Щракни') + ' район, за да пратиш екип.' : pick === 'region' ? '' + (U.phone() ? 'Докосни' : 'Щракни') + ' район, за да го избереш.' : '' + (U.phone() ? 'Докосни' : 'Щракни') + ' район за подробности.') + '</p>' + (ui.reg ? regInfo(S, ui.reg, x, avg, h, es) : '') + '</section></div>';
   root.innerHTML = html;
   function choose(id) { if (!id) { ui.reg = null; return U.refresh(); } if (id === ABROAD) return U.toast('Екипите ти са само в страната.'); if (pick === 'region' && o.only && o.only.indexOf(id) < 0) return U.toast('Опашки има само в големите градове.');
     if (pick === 'multi' && ui.reg === id || pick === 'multi' && !ui.multi[id]) { if (used >= x.teams) { if (ui.reg === id) U.toast('Няма повече свободни екипи.'); } else if ((ui.multi[id] || 0) < 3) ui.multi[id] = (ui.multi[id] || 0) + 1; } ui.reg = id; U.refresh(); }
@@ -191,6 +191,7 @@ function chart(S, res, h) {
 
 U.screen({ id: 'election', name: 'Избори', icon: 'vote', order: 1, phases: ['election'], render: function (root, S) {
   stop(); var x = m(S); if (!x || !x.stage || x.stage === 'closed') x = E.begin(S);
+  if (ui.st !== x.stage) { ui.st = x.stage; setTimeout(function () { window.scrollTo(0, 0); }, 0); }
   if (x.stage === 'day') dayView(root, S); else if (x.stage === 'night') nightView(root, S); else reportView(root, S);
 } });
 })();

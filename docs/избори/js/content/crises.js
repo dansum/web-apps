@@ -291,7 +291,7 @@ step('bos5', 'boss', { tag: 'Контролиран вот', icon: 'gavel', head
   ] });
 
 C.chains.road = { name: 'Пътят с кръстовете', icon: 'triangle-alert' };
-step('roa1', 'road', { first: 1, w: [.1, .65], len: 5, tag: 'Региони', icon: 'triangle-alert', region: ruralR,
+step('roa1', 'road', { first: 1, w: [.1, .65], len: 5, tag: 'Региони', icon: 'route', region: ruralR,
   head: 'Четвърта катастрофа на един и същ завой',
   body: 'Хората в район {region} излизат на пътя с имената на близките си. Искат мантинела, осветление и срок. Държавата праща съболезнования, но не казва срок.',
   opts: [

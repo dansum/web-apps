@@ -107,7 +107,7 @@ V.moved = function (S, a) { var b = snap(S); return V.LIST.map(function (x) { re
 var choose0 = G.Events.choose;
 G.Events.choose = function (S, it, i) { var a = S.phase === 'campaign' ? snap(S) : null, r = choose0(S, it, i); if (a && r && !r.error) { r.folk = V.moved(S, a); var d = D(S), h = (G.Events.text ? G.Events.text(S, G.Events.get(it.id).head, it.c) : G.Events.get(it.id).head).replace(/[„“]/g, ''); d.dec = d.dec || {}; r.folk.forEach(function (m) { (d.dec[m.id] = d.dec[m.id] || []).push({ d: m.d, h: h }); }); } return r; };
 /* В управлението: животът спрямо началото на мандата */
-V.life = function (S, id) { var x = V.get(id), v = S.m.government; if (!v || !v.start || !S.m.state) return null; var I = G.Government.ind(x.life), d = (S.m.state.ind[x.life] - v.start[x.life]) * (I.low ? -1 : 1), lim = I.d ? .3 : 2; return { ind: I, k: d > lim ? 1 : d < -lim ? -1 : 0, mood: v.appr ? v.appr[x.g] : 50, t: d > lim ? x.good : d < -lim ? x.bad : 'Засега при мен всичко е както преди.' }; };
+V.life = function (S, id) { var x = V.get(id), v = S.m.government; if (!v || !v.start || !S.m.state) return null; var I = G.Government.ind(x.life), d = (S.m.state.ind[x.life] - v.start[x.life]) * (I.low ? -1 : 1), lim = I.d ? .3 : 2; return { ind: I, k: d > lim ? 1 : d < -lim ? -1 : 0, mood: v.appr ? v.appr[x.g] : 50, t: d > lim ? x.good : d < -lim ? x.bad : v.prom && v.prom.some(function (y) { var l = y.done === 'kept' && y.law && G.Government.law(y.law); return l && l.ind && l.ind[x.life]; }) ? 'Обещаното е направено. При мен промяната още е малка, но я има.' : 'Засега при мен всичко е както преди.' }; };
 
 /* ---- Кое на какво влияе: тема → група → резултат ---- */
 V.links = function (S) {
