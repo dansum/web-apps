@@ -118,7 +118,7 @@ const boxerBody=`c=cK; roughnessFactor=.5;float wd=.2+uB;
  float so=1.-e_(.285,p.y);c=mix(c,vec3(.86),so);roughnessFactor=mix(roughnessFactor,.85,so);
  float bo=1.-e_(.235,p.y);vec3 bc=cF;float la=step(ax-.105,.02)*step(.085,ax)*step(.02,p.z)*step(.5,fract(p.y*42.+p.z*20.))*step(.07,p.y);bc=mix(bc,vec3(.9),la);bc=mix(bc,vec3(.9),1.-e_(.022,p.y));bc=mix(bc,cT,e_(.218,p.y));c=mix(c,bc,bo);roughnessFactor=mix(roughnessFactor,.45,bo);
  float sk_=(1.-sh)*(1.-so);c=mix(c,c*vec3(1.06,.84,.8),sk_*.35*nz(p*.6));if(uT<.5){float vn=smoothstep(.93,1.,sin(p.x*62.+sin(p.y*41.)*2.2+p.z*30.))*smoothstep(.22,.4,ax)*step(1.0,p.y);c=mix(c,c*vec3(.84,.9,.98),vn*.35*sk_);gB=max(gB,pore(p)*.12*sk_);}wet(p,sk_*(1.-uT));if(p.y>.618&&p.y<1.03&&ax<.26)discard;`;
-const refBody=`c=cK;roughnessFactor=.5;float t=dot(vec2(ax-.18,p.y-1.43),vec2(.707,-.707));float ar=e_(.21,ax);float sl=mix(1.,1.-e_(uL,t),ar)*(1.-e_(1.475+.03*step(p.z,0.),p.y));c=mix(c,cS,sl*step(.9,p.y));
+const refBody=`c=cK;roughnessFactor=.5;float t=dot(vec2(ax-.18,p.y-1.43),vec2(.707,-.707));float ar=e_(.21,ax);float sl=mix(1.,1.-e_(uL,t),ar)*(1.-e_(1.497+.022*smoothstep(.03,-.03,p.z)+1.7*max(ax-.046,0.),p.y));c=mix(c,cS,sl*step(.9,p.y));
  float vv=(1.-e_(.012+(p.y-1.15)*.16,ax))*step(0.,p.z)*step(1.15,p.y)*step(.4,uL)*sl;c=mix(c,vec3(.85),vv);c=mix(c,cF,vv*(1.-e_(.016,ax)));
  roughnessFactor=mix(.5,.85,sl);c=mix(c,cH,(1.-e_(1.0,p.y))*(1.-ar*step(1.,p.y)));c=mix(c,vec3(.05),(1.-e_(1.03,p.y))*e_(1.,p.y)*(1.-e_(.2,ax)));c=mix(c,vec3(.01),1.-e_(.09,p.y));`;
 const faceC=`c=cK;roughnessFactor=.5;float fr=step(.0,p.z);
@@ -176,7 +176,7 @@ class Body{
       if(k.lash||k.fem){const a=rigid(lazy('lash',()=>new THREE.TorusGeometry(.0155,.0011,6,20,Math.PI)),new THREE.MeshBasicMaterial({color:'#140c0a'}),l);a.rotation.x=Math.PI/2;a.castShadow=false}}
     if(k.ref||k.tail)rigid(lazy('hair'+!!k.tail,()=>hairGeo(k.tail)),new THREE.MeshPhysicalMaterial({color:k.hair,roughness:.6}),this.head);
     if(!k.ref)rigid(lazy('g',gearGeo),mat(`c=cS;float w=(1.-e_(.017,abs(p.y-.163)))*e_(.05,p.z);c=mix(c,cT,w);`,.36,{clearcoat:.3},U(u.cHelm)),this.head);
-    else if(!k.suit&&!k.nobow){const t=new THREE.MeshStandardMaterial({color:'#0a0a0c'});for(const s of[1,-1]){const b=rigid(new THREE.ConeGeometry(.022,.05,12),t,this.bones[3]);b.rotation.z=s*Math.PI/2;b.position.set(s*.02,-.035,.066)}}
+    else if(!k.suit&&!k.nobow){const t=new THREE.MeshStandardMaterial({color:'#0a0a0c'});for(const s of[1,-1]){const b=rigid(new THREE.ConeGeometry(.022,.05,12),t,this.bones[3]);b.rotation.z=s*Math.PI/2;b.scale.z=.5;b.position.set(s*.022,-.035,.08)}const kn=rigid(new THREE.SphereGeometry(.0095,12,10),t,this.bones[3]);kn.position.set(0,-.035,.083)}
     this.gl=[-1,1].map(s=>{const h=new THREE.Group();g.add(h);rigid(lazy((k.ref?'hd':'gl')+s,()=>(k.ref?handGeo:gloveGeo)(s)),k.ref?mat('c=cK;',.5,{},U()):mat(gloveC,.3,{clearcoat:.55,clearcoatRoughness:.3},U(u.cGlove)),h);return h});
     for(const o of this.bones)o.scale.setScalar(this.s);this.hs=ty?(k.ref?1.45:1.5):1;for(const o of this.gl)o.scale.setScalar(this.s*(ty?(k.ref?1.25:1.28):1));
     if(ty){// тъмен контур: обърната обвивка, леко издута
