@@ -4,9 +4,9 @@
   <title>Данъци · Законите във времето</title>
   <link>https://dansum.github.io/web-apps/zakon/#teme/danatsi</link>
   <atom:link href="https://dansum.github.io/web-apps/zakon/rss/tema-danatsi.xml" rel="self" type="application/rss+xml"/>
-  <description>Данък върху доходите, ДДС, корпоративен данък, местни данъци и такси, данъчни проверки и ревизии, митници, акцизи.</description>
+  <description>Данък върху доходите, ДДС, корпоративен данък, местни данъци и такси, данъчни проверки и ревизии, митници, акцизи, надвнесен акциз за коли.</description>
   <language>bg</language>
-  <lastBuildDate>Sun, 27 Dec 2026 16:52:06 +0000</lastBuildDate>
+  <lastBuildDate>Sun, 27 Dec 2026 18:47:42 +0000</lastBuildDate>
   <item>
     <title>Закон за акцизите и данъчните складове: Временно нулев акциз за пропан-бутана и метана (ДВ, бр. 90/2026)</title>
     <link>https://dansum.github.io/web-apps/zakon/#zakon-2005-dv091-1027/!izm@90-2026</link>
@@ -50,7 +50,7 @@
     <description>Изменени в чл. 37, 38, 39. Засегнати: чл. 37, чл. 38, чл. 39. В сила от 01.01.2026. За някои части датата е друга. Изменящ акт: Закон за държавния бюджет на Република България за 2026 г.. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
   </item>
   <item>
-    <title>Данъчно-осигурителен процесуален кодекс: Разкриване на данни и кредитни институции (ДВ, бр. 67/2026)</title>
+    <title>Данъчно-осигурителен процесуален кодекс: Банковият надзор може да иска данъчни данни (ДВ, бр. 67/2026)</title>
     <link>https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@67-2026</link>
     <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#kodeks-2005-dv105-1225/!izm@67-2026</guid>
     <pubDate>Fri, 24 Jul 2026 12:00:00 +0000</pubDate>
@@ -190,7 +190,7 @@
     <description>Сменени думи в чл. 71к. Например в чл. 71к „14-то число“ става „края“. Засегнати: чл. 71к. В сила от 12.08.2025 (3 дни след обнародването). Изменящ акт: Закон за изменение и допълнение на Закона за въвеждане на еврото в Република България. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
   </item>
   <item>
-    <title>Закон за данък върху добавената стойност: ДДС при финансови услуги (ДВ, бр. 64/2025)</title>
+    <title>Закон за данък върху добавената стойност: Без ДДС за управление на еврофондове (ДВ, бр. 64/2025)</title>
     <link>https://dansum.github.io/web-apps/zakon/#zakon-2006-dv063-zdvds/!izm@64-2025</link>
     <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#zakon-2006-dv063-zdvds/!izm@64-2025</guid>
     <pubDate>Tue, 05 Aug 2025 12:00:00 +0000</pubDate>
@@ -281,7 +281,7 @@
     <description>Добавени текстове в чл. 77, 77б. Засегнати: чл. 77, чл. 77б. В сила от 01.10.2024 (3 дни след обнародването). Изменящ акт: Закон за изменение и допълнение на Търговския закон. Заглавието е анализирано от ИИ и затова може да е грешно.</description>
   </item>
   <item>
-    <title>Закон за местните данъци и такси: Отлагане на новата такса смет (ДВ, бр. 81/2024)</title>
+    <title>Закон за местните данъци и такси: Новата такса смет се отлага за 2026 (ДВ, бр. 81/2024)</title>
     <link>https://dansum.github.io/web-apps/zakon/#zakon-1997-dv117-zmdt/!izm@81-2024</link>
     <guid isPermaLink="true">https://dansum.github.io/web-apps/zakon/#zakon-1997-dv117-zmdt/!izm@81-2024</guid>
     <pubDate>Tue, 24 Sep 2024 12:00:00 +0000</pubDate>

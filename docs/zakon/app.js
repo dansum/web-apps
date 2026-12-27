@@ -74,7 +74,7 @@ function nominative(g) {
 }
 function actTitle(a) {
   const dup = IDX.acts.filter(x => x.title === a.title).length > 1;
-  return a.title + (dup ? ' (' + a.path.split('/')[1] + ')' : '');
+  return a.title + (dup ? ' (' + a.path.split('/')[1] + (a.till ? ', отменен' : '') + ')' : '');
 }
 
 /* ---------------- short titles of the amendments, written by AI (data/titles.json) ---------------- */
@@ -116,7 +116,7 @@ const promptOf = (what, text, list) => `Обясни ми на прост чов
 ${list ? '2. Кажи накратко за какво е всяка промяна. Не обяснявай какво значи на практика, ако текстът не го казва. Кратките заглавия са от ИИ и може да са грешни. Датите са на обнародване, а не на влизане в сила.' : '2. Кажи кого засяга и какво значи на практика. Дай един пример от ежедневието.'}
 3. Обясни трудните думи.
 4. Ползвай само текста по-долу. Ако нещо липсва или не е ясно, кажи го и не гадай.
-5. Накрая напомни, че това не е правен съвет.
+5. Накрая напомни, че това не е правен съвет и че сроковете и сумите трябва да се проверят в официалния текст.
 
 Страница: ${location.href}
 
@@ -152,7 +152,7 @@ function actPrompt() {
       A.meta.in.slice(0, 5).map(([p, n]) => `- ${nm(p)} го назовава (${n})`), A.meta.out.slice(0, 20).map(([p, n]) => `- той назовава ${nm(p)} (${n})`)));
   }
   const ny = notYet(S.key), c = curState(S.key), when = S.at != null && A.H ? evName(S.at) : 'в редакцията от ' + fmt(ST[S.si].date);
-  setPrompt(`${label(S.key).replace(/^[А-Я](?=[а-я])/, c => c.toLowerCase())} от ${T}`, `Текст ${when}:\n` + (S.at != null ? 'Това не е официален текст. Сглобен е от програма и може да има грешки. Кажи ми го в отговора.\n' : '') + (ny ? `Част от текста още не е в сила. Промяната влиза в сила на ${fmt(ny[1])}. Кажи ми го в отговора.\n` : '') + (c.t ? plain(c.t) : 'Текстът към тази дата липсва или не е възстановен.'));
+  setPrompt(`${label(S.key).replace(/^[А-Я](?=[а-я])/, c => c.toLowerCase())} от ${T}`, `Текст ${when}:\n` + (S.at != null ? 'Това не е официален текст. Сглобен е от програма и може да има грешки. Кажи ми го в отговора.\n' : '') + (ny ? `Част от текста още не е в сила. Промяната влиза в сила на ${fmt(ny[1])}. Кажи ми го в отговора.\n` : '') + (MONEY.test(c.t || '') ? EURO + ' Кажи ми го в отговора.\n' : '') + (c.t && voidText(S.key, c.t) ? voidText(S.key, c.t) + ' Кажи ми го в отговора.\n' : '') + (c.t ? plain(c.t) : 'Текстът към тази дата липсва или не е възстановен.'));
 }
 
 /* ---------------- model: versions ---------------- */
@@ -200,7 +200,7 @@ const evOptT = i => evOpt(i) + (ttlOf(A.amend[i]) && i ? ' · ' + ttlOf(A.amend[
 
 /* ---------------- entry into force (tools/zakon/inforce.py) ---------------- */
 const plus3 = d => { if (!d) return null; const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 4); return x.toISOString().slice(0, 10); };
-const F_SRC = { n: 'според бележката в днешния текст', a: 'според заключителните разпоредби на изменящия закон', k: 'изменящият закон не казва друго, затова влиза в сила 3 дни след обнародването (чл. 5, ал. 5 от Конституцията)' };
+const F_SRC = { n: 'според бележката в днешния текст', a: 'според заключителните разпоредби на изменящия закон', k: 'изменящият закон не казва друго, затова влиза в сила на четвъртия ден: 3 дни след обнародването, без да се брои денят на обнародването (чл. 5, ал. 5 от Конституцията)' };
 const F_WHY = {
   parts: 'Различни части от разпоредбата влизат в сила на различни дати.',
   partial: 'Изменящият закон има общо правило и изключения за отделни части на своите параграфи. Програмата не може да прецени дали тази промяна е от изключенията.',
@@ -220,11 +220,12 @@ function forceHtml(k, i) {
 }
 /* a published change that is not in force yet: [event, date] of the earliest one in the shown text */
 function notYet(k) {
-  const t = today();
+  const past = S.at != null && A.H && S.at !== nowAt(k), t = past ? A.amend[S.at].date || today() : today();
   return (A.H?.f?.[k] || []).filter(x => x[1] && x[1] > t && x[0] > 0 && (S.at == null || x[0] <= S.at)).sort((x, y) => x[0] - y[0])[0] || null;
 }
 function notYetHtml(k) {
   const x = notYet(k); if (!x) return '';
+  if (x[1] <= today()) return `<div class="note warn"><b>Към ${fmt(A.amend[S.at].date)} част от този текст още не е била в сила.</b> Промяната от ДВ, бр. ${esc(A.amend[x[0]].dv)} е в сила от ${fmt(x[1])}. Дотогава е важал предишният текст. <a href="#${A.slug}/${k}@${dvh(x[0] - 1)}">Виж предишния текст</a></div>`;
   return `<div class="note warn"><b>Внимание: част от този текст още не е в сила.</b> Промяната от ДВ, бр. ${esc(A.amend[x[0]].dv)} влиза в сила на ${fmt(x[1])}. Дотогава важи предишният текст. <a href="#${A.slug}/${k}@${dvh(x[0] - 1)}">Виж предишния текст</a></div>`;
 }
 /* the general date of a whole amendment */
@@ -290,6 +291,98 @@ function chips(notes) {
       return i != null ? `<a class="chip${e.court ? ' court' : ''}" href="${evH(i)}" title="${esc(n)}">${t}</a>` : `<span class="chip${e.court ? ' court' : ''}" title="${esc(n)}">${t}</span>`;
     }).join('');
   }).join('') + '</div>';
+}
+
+/* ---------------- provisions declared unconstitutional ---------------- */
+const dvN = dv => { const [n, y] = dv.split('/'); return +y * 1000 + +n; };
+const V_RX = /(изречени[ея][^,;()]{0,30}|(?:изм|доп|нов[аои]?)\.?\s+от\s+ДВ,\s*бр\.\s*\d+\s+от\s+\d{4}\s*г\.\s+е\s+)?обяв(?:ен[аои]?|ени)\s+за\s+противоконституцион[а-я]+((?:(?!бр\.).)*)бр\.\s*(\d+)\s+от\s+(\d{4})/i;
+/* {dv, all, am, txt} of a legislator's note, or null when the provision has been changed after the decision */
+function voidOf(note) {
+  const m = note.match(V_RX); if (!m) return null;
+  const rest = note.slice(m.index + m[0].length).replace(/в сила от [\d.]+/g, '');
+  if (/(?:^|[^а-я])(?:изм|нов[аои]?|отм)(?:\.|\s|,)/i.test(rest)) return null;
+  const am = /\sе\s+$/.test(m[1] || ''), all = !m[1] && !/част|относно|предл|думи/i.test(m[2]);
+  const q = m[2].match(/["„“]([^"”“]+)["”“]/);
+  return { dv: +m[3] + '/' + m[4], all, am, txt: q ? q[1] : (m[1] && !am ? m[1].trim() : '') };
+}
+const voidHtml = v => `<span class="void">${v.all ? 'Обявено за противоконституционно' : v.am ? 'Едно от измененията на този текст е обявено за противоконституционно' : v.txt ? 'Част от текста („' + esc(v.txt.replace(/^["„]|["“”]$/g, '')) + '“) е обявена за противоконституционна' : 'Част от този текст е обявена за противоконституционна'}${v.dv ? ` (ДВ, бр. ${esc(v.dv)})` : ''}${v.am ? '. Проверете дали текстът тук го отчита.' : v.all ? ', не се прилага' : ' и не се прилага'}</span>`;
+/* decisions of 2026 that the texts in the source do not mention: read from the decisions themselves (caselaw/2026) */
+const VOID_MORE = {
+  'zakon-2007-dv041-3690': { dv: '60/2026', u: { 'art-251-02': 'в ал. 2, изречение първо: „както и за производства за нарушения на чл. 15 от Закона за защита на конкуренцията“', 'art-251-03': 'ал. 1, т. 6', 'art-251-04': 'в ал. 2: „или нарушения на чл. 15 от Закона за защита на конкуренцията“, и цялата ал. 9' } },
+  'zakon-2018-dv062-zaridsnpnp': { dv: '70/2026', u: { 'art-004': 'в ал. 3: „с изключение на тези по глава четвърта „а““', 'art-027-01': 'в ал. 3: „както и в лице, извършващо съхраняване, транспорт или търговия на едро и дребно с нефт и продукти от нефтен произход“', 'art-027-03': 'части от ал. 1, т. 1 и от ал. 10, както и целите ал. 3 – 9' } },
+  'zakon-2007-dv064-4034': { dv: '99/2026', u: { 'art-218': 'в ал. 2: „60 на сто от основното месечно възнаграждение на народен представител“' } },
+};
+const voidMore = k => { const x = VOID_MORE[A.slug]; return x && x.u[k] && (S.at == null || S.at === nowAt(k) || dvN(A.amend[S.at].dv) >= dvN(x.dv)) ? [x.dv, x.u[k]] : null; };
+/* the notes are only in the latest text: for a past date they are taken from it, when the decision had been published */
+function pastVoids(k, P) {
+  if (S.at == null || !A.H) return;
+  const N = parse(k, A.files[k] ? latest(k) : ''), at = dvN(A.amend[S.at].dv);
+  const ok = ns => ns.map(voidOf).filter(v => v && dvN(v.dv) <= at);
+  P.voids = ok(N.art);
+  for (const p of P.paras) {
+    const q = N.paras.find(x => x.num === p.num && x.sec === p.sec); if (!q) continue;
+    p.voids = ok(q.notes);
+    for (const it of p.items) { const j = q.items.find(x => x.num === it.num); if (j) it.voids = ok(j.notes); }
+  }
+}
+const voids = x => (x.voids || x.notes.map(voidOf).filter(Boolean)).map(voidHtml).join('');
+
+function voidText(k, t) {
+  const P = parse(k, t); pastVoids(k, P); const out = [], vm = voidMore(k);
+  const add = (x, where) => { for (const v of x.voids || (x.notes || []).map(voidOf).filter(Boolean)) out.push(`${where}: ${v.all ? 'обявено за противоконституционно' : 'част от текста е обявена за противоконституционна'} (ДВ, бр. ${v.dv}), не се прилага.`); };
+  add({ notes: P.art, voids: P.voids }, 'Целият член');
+  for (const p of P.paras) { add(p, p.num ? 'Ал. ' + p.num : 'Текстът'); for (const it of p.items) add(it, (p.num ? 'Ал. ' + p.num + ', ' : '') + 'т. ' + it.num); }
+  if (vm) out.push(`Обявено за противоконституционно (ДВ, бр. ${vm[0]}), не се прилага: ${vm[1]}.`);
+  return out.join(' ');
+}
+
+/* ---------------- what the reader should know about this text ---------------- */
+const MONEY = /\d[\d ]*\s*(?:лв\.|лева)|(?:хил\.|хиляди|млн\.|милиона?)\s+(?:лв\.|лева)/;
+const EURO = 'Сумите в левове се смятат за суми в евро от 1 януари 2026 г.: разделете на 1,95583 (чл. 11 – 13 от Закона за въвеждане на еврото в Република България). Проверете дали законът вече не определя нова сума.';
+const CRISIS = '<b>В опасност ли сте? Обадете се на 112.</b> ';
+const ADVICE = {
+  'zakon-2005-dv027-zzdnzidbgsg': CRISIS + 'Молба за защита от домашно насилие се подава в съда до 3 месеца от случая, а при обективна пречка – до 6 месеца (чл. 10 от закона). При подаване не се плаща такса.',
+  'zakon-2003-dv046-zbth': CRISIS, 'zakon-2000-dv048-zzd': CRISIS,
+  'kodeks-1968-dv026-nk': 'За престъпление важи законът, който е бил в сила в деня на извършването. Ако законът се промени, преди присъдата да влезе в сила, прилага се по-благоприятният (чл. 2 от Наказателния кодекс). Проверете и датата на влизане в сила.',
+  'zakon-1969-dv092-zann': 'За нарушение важи законът, който е бил в сила в деня на извършването. Ако законът се промени, преди наказателното постановление да влезе в сила, прилага се по-благоприятният (чл. 3 от закона). Проверете и датата на влизане в сила.',
+};
+const ADVICE_U = {
+  'zakon-2006-dv095-2858/art-022-03': '<b>За 2026 г. сумите са други.</b> Според § 3 от Закона за държавния бюджет за 2026 г. (ДВ, бр. 69/2026) облекчението е 3067,75 евро за едно дете, 6135,50 евро за две и 9203,25 евро за три и повече деца.',
+  'zakon-2006-dv095-2858/art-022-04': '<b>За 2026 г. сумата е друга:</b> 6135,50 евро според § 3 от Закона за държавния бюджет за 2026 г. (ДВ, бр. 69/2026).',
+  'kodeks-1986-dv026-kt/art-358': '<b>Сроковете за дело са кратки.</b> При уволнение попитайте веднага адвокат, синдикат или Инспекцията по труда.',
+  'kodeks-1986-dv026-kt/art-344': '<b>Сроковете за дело са кратки</b> (чл. 358). При уволнение попитайте веднага адвокат, синдикат или Инспекцията по труда.',
+};
+function adviceHtml(k, tx) {
+  const vm = voidMore(k), out = [];
+  if (A.meta.till) out.push(`<b>Този кодекс е отменен.</b> Заменен е с нов, обнародван в ДВ, бр. ${esc(A.meta.till)}.`);
+  if (ADVICE[A.slug]) out.push(ADVICE[A.slug]);
+  if (ADVICE_U[A.slug + '/' + k] && (S.at == null || S.at === nowAt(k))) out.push(ADVICE_U[A.slug + '/' + k]);
+  if (vm) out.push(`<b>Обявено за противоконституционно и не се прилага</b> (решение на Конституционния съд, ДВ, бр. ${esc(vm[0])}): ${esc(vm[1])}.`);
+  let h = out.map(x => `<div class="note warn">${x}</div>`).join('');
+  if (MONEY.test(tx || '')) h += `<div class="note">${EURO}</div>`;
+  return h;
+}
+/* the last known wording of what is not rebuilt: the whole unit, or its lines marked with ⟨?⟩ */
+function lastKnown(k, at) {
+  const s = (A.H?.u[k] || []).filter(([i]) => i <= at);
+  const cur = s.length ? s[s.length - 1][1] : 0;
+  if (cur === 0) return '';
+  const dv = i => esc(A.amend[i].dv), after = j => s[j + 1] ? s[j + 1][0] : s[j][0];
+  const box = (j, what, body) => `<details class="lk"><summary>Последният известен текст${what}</summary><div class="note warn"><b>Това е старият текст, преди ДВ, бр. ${dv(after(j))}. Той вече е променен.</b> Програмата не можа да приложи промяната. <a href="${evH(after(j))}">Виж указанието</a> и проверете в „Държавен вестник“.</div><div class="law">${body}</div></details>`;
+  if (cur === null) {
+    for (let j = s.length - 1; j >= 0; j--) if (typeof s[j][1] === 'string') return box(j, '', s[j][1].split('\n').slice(1).filter(x => x.trim()).map(x => `<div class="p">${unkify(esc(x.replace(/^## /, '')))}</div>`).join(''));
+    return '';
+  }
+  const lines = t => { const m = new Map(); let al = ''; for (const l of t.split('\n').slice(1)) { const a = l.match(/^\((\d+[а-я]?)\)/), b = l.match(/^(\d+[а-я]?\.|[а-я]\))/); if (a) al = a[0]; const id = a ? a[0] : b ? al + ' ' + b[0] : ''; if (id && !m.has(id)) m.set(id, l); } return m; };
+  const gaps = [...lines(cur)].filter(([, l]) => l.includes(UNK)).map(([id]) => id);
+  return gaps.slice(0, 12).map(id => {
+    for (let j = s.length - 2; j >= 0; j--) {
+      if (typeof s[j][1] !== 'string') continue;
+      const l = lines(s[j][1]).get(id);
+      if (l && !l.includes(UNK)) return box(j, ' на ' + (id.startsWith('(') ? 'ал. ' + id.slice(1).replace(/\)\s*/, ', т. ').replace(/, т\. $/, '') : id), `<div class="p">${esc(l)}</div>`);
+    }
+    return '';
+  }).join('');
 }
 
 /* ---------------- rule 2: structure ---------------- */
@@ -456,7 +549,8 @@ function describe(k, a, b) {
 }
 
 /* ---------------- home ---------------- */
-const ABBR = { 'zakon-2003-dv008-zkfn': 'ЗКФН', 'zakon-1972-dv094-zgv': 'ЗГВ', 'zakon-1999-dv023-zpb': 'ЗПБ', 'zakon-2014-dv061-zzr': 'ЗЗР', 'zakon-2002-dv063-zbiyae': 'ЗБИЯЕ', 'zakon-2002-dv092-zbn': 'ЗБН', 'zakon-1999-dv086-ztip': 'ЗТИП', 'zakon-2002-dv028-zpsk': 'ЗПСК', 'zakon-2000-dv029-zlr': 'ЗЛР', 'zakon-2020-dv051-zuav': 'ЗУАВ', 'zakon-2005-dv046-zsomsaamslaz': 'ЗСОМСА', 'zakon-1991-dv085-zban': 'ЗБАН', 'zakon-2007-dv031-3514': 'ЗЛПХМ', 'zakon-2007-dv041-3690': 'ЗЕС', 'zakon-2013-dv015-14142': 'ЗПФ', 'zakon-2018-dv020-77832': 'ЗПУПС', 'zakon-2026-dv051-166967': 'ЗПК', 'zakon-2018-dv027-77757': 'ЗМИП', 'zakon-2010-dv073-9914': 'ЗОБВВПИ', 'zakon-2009-dv025-17813': 'ЗИНЗС', 'zakon-2024-dv070-165589': 'ЗВЕРБ', 'zakon-2016-dv059-20984': 'ЗКНИП', 'zakon-2015-dv035-15191': 'ЗЕЕ', 'zakon-2011-dv035-11317': 'ЗЕВИ', 'zakon-2007-dv046-3791': 'ЗМИ', 'zakon-2012-dv026-13713': 'ЗХаз', 'zakon-2025-dv031-165848': 'ЗИДПУ', 'zakon-2023-dv011-164632': 'ЗЗЛПСПОИН', 'zakon-2008-dv102-12141': 'ЗЗК', 'zakon-2026-dv032-166824': 'ЗОТ', 'zakon-2005-dv091-1027': 'ЗАДС', 'zakon-2021-dv023-163477': 'ЗПЦСЦУПС', 'zakon-2015-dv095-15501': 'ЗСч', 'zakon-2018-dv094-78098': 'ЗКС', 'zakon-2025-dv054-166260': 'ЗНФЛ', 'zakon-2006-dv102-2971': 'ЗЗБ', 'zakon-2018-dv010-77752': 'ЗЧОД', 'zakon-2015-dv012-15118': 'ЗСП', 'zakon-2006-dv102-2973': 'ЗДРДОПБГДСРСБНА', 'zakon-2016-dv038-15565': 'ЗЕИ', 'zakon-2010-dv038-9818': 'ЗРАСРБ', 'zakon-2021-dv009-163380': 'ЗБЖЕ', 'zakon-2008-dv102-12062': 'ЗНССПЕЕН', 'zakon-2008-dv069-7281': 'ЗКСД', 'zakon-2012-dv031-13844': 'ЗМл', 'zakon-2006-dv051-2096': 'ЗЕТ', 'zakon-2016-dv033-15643': 'ЗРЖМ', 'zakon-2004-dv096-18469': 'ЗООРПСМ', 'zakon-2004-dv110-18126': 'ЗМед', 'zakon-2011-dv016-10068': 'ЗОПБ',
+const ABBR = { 'zakon-2018-dv015-77846': 'ЗПФИ', 'zakon-2015-dv062-15435': 'ЗВПКИИП', 'zakon-2011-dv077-13584': 'ЗДКИСДПКИ', 'zakon-2012-dv045-13789': 'ЗВСН', 'zakon-2025-dv054-165936': 'ЗПКА', 'zakon-2019-dv098-157029': 'ЗМГО', 'zakon-2016-dv095-42141': 'ЗНФО', 'zakon-2022-dv025-163886': 'ЗПО', 'zakon-2025-dv050-165829': 'ЗЛОККК', 'zakon-2021-dv021-163480': 'ЗДСИЦДС', 'zakon-2018-dv021-77744': 'ЗЕСМФИ', 'zakon-2013-dv015-14101': 'ЗЗНН', 'zakon-2005-dv027-15110': 'ЗГМО', 'zakon-2015-dv061-15267': 'ЗНСО', 'zakon-2015-dv079-15269': 'ЗДАР', 'zakon-2008-dv013-4752': 'ЗППК', 'zakon-2016-dv033-15672': 'ЗТМТМ', 'zakon-2012-dv014-13706': 'ЗСВДЗН', 'zakon-2011-dv026-10078': 'ЗЕКПСОИТДУ', 'zakon-2024-dv039-165305': 'ЗННИИ', 'zakon-2016-dv076-42247': 'ЗПМПЗФИ', 'zakon-2015-dv101-15516': 'ЗУСЕСИФ', 'zakon-2006-dv055-2160': 'ЗФ', 'zakon-2008-dv043-5130': 'ЗОПОЕЩ', 'zakon-2021-dv021-163316': 'ЗИП', 'zakon-2011-dv008-9867': 'ЗБАБХ', 'zakon-2017-dv085-74375': 'ЗДП', 'zakon-2016-dv103-42252': 'ЗПТ', 'zakon-2010-dv015-9749': 'ЗПИИРКОРНФС', 'zakon-2010-dv015-9812': 'ЗДПУ', 'zakon-2012-dv020-13761': 'ЗРВСРБ', 'zakon-2006-dv029-1639': 'ЗГК', 'zakon-2015-dv062-15143': 'ЗГВБ', 'zakon-2005-dv046-385': 'ЗЕЕЗА', 'zakon-2018-dv016-77874': 'ЗЕЗР', 'zakon-2026-dv016-166718': 'ЗОИБПАУ', 'zakon-2007-dv057-3920': 'ЗНАФ', 'zakon-2019-dv045-156895': 'ЗПИИСАНЛС', 'zakon-2007-dv078-4183': 'ЗДипС', 'zakon-2015-dv088-15268': 'ЗВР', 'zakon-2020-dv009-156960': 'ЗМР', 'zakon-2012-dv025-13783': 'ЗПИИСРРП', 'zakon-2006-dv033-1708': 'ЗДФИ', 'zakon-2019-dv079-157027': 'ЗППр', 'zakon-2005-dv018-14899': 'ЗРВКУ', 'zakon-2006-dv075-2527': 'ЗСОМФ', 'zakon-2011-dv048-12703': 'ЗВП', 'zakon-2005-dv103-1178': 'ЗМец', 'zakon-2016-dv033-15441': 'ЗПИИАНМПП', 'zakon-2007-dv089-4376': 'ЗПоч', 'zakon-2008-dv098-10763': 'ЗНО', 'zakon-2005-dv074-820': 'ЗЗШОС', 'zakon-2010-dv019-9826': 'ЗДПД', 'zakon-2008-dv098-10760': 'ЗДФГУДПС', 'zakon-2008-dv050-5256': 'ЗРР', 'zakon-2006-dv106-3040': 'ЗУЗСО', 'zakon-2005-dv034-15233': 'ЗОД', 'zakon-2007-dv048-3805': 'ЗУЧК', 'zakon-2005-dv088-993': 'ЗНС', 'zakon-2019-dv028-156840': 'ЗЗТТ', 'zakon-2016-dv044-19126': 'ЗЦОРХВ', 'zakon-2006-dv108-3061': 'ЗКСт', 'zakon-2009-dv037-20604': 'ЗПР', 'zakon-2015-dv061-15270': 'ЗУФСЗНС', 'zakon-2012-dv040-13918': 'ЗСВТС', 'zakon-2006-dv068-2394': 'ЗДФО', 'zakon-2015-dv041-15289': 'ЗЕЗЗ', 'zakon-2004-dv037-21121': 'ЗГВРСНР', 'zakon-2011-dv099-13732': 'ЗБТА', 'zakon-2006-dv021-1523': 'ЗФУКПС', 'zakon-2004-dv103-18357': 'ЗЗЛЗВНП', 'zakon-2008-dv043-5134': 'ЗББР', 'zakon-2015-dv029-15213': 'ЗФСАКМ', 'zakon-2005-dv027-15109': 'ЗВВ', 'zakon-2008-dv102-12061': 'ЗИТ', 'zakon-2009-dv019-16943': 'ЗТранс', 'zakon-2011-dv026-10073': 'ЗУТОССР', 'zakon-1949-dv182-zls': 'ЗЛС', 'zakon-2000-dv010-zzvvhvs': 'ЗЗВВХВС', 'zakon-2006-dv096-zpoopzpeszid': 'ЗПООПЗПЕС', 'zakon-2003-dv020-zppm': 'ЗППМ', 'zakon-1998-dv079-zrkzgt': 'ЗРКЗГТ', 'zakon-2018-dv062-zaridsnpnp': 'ЗАРИДСНПНП', 'zakon-2002-dv046-zi': 'ЗИ', 'zakon-2005-dv100-znaoos': 'ЗНАООС', 'zakon-2005-dv074-zarpodmzidbg': 'ЗАРПОДМ', 'zakon-2000-dv008-zzhokthvtp': 'ЗЗХОКТХВТП', 'zakon-2002-dv047-zski': 'ЗСКИ',
+  'zakon-2003-dv008-zkfn': 'ЗКФН', 'zakon-1972-dv094-zgv': 'ЗГВ', 'zakon-1999-dv023-zpb': 'ЗПБ', 'zakon-2014-dv061-zzr': 'ЗЗР', 'zakon-2002-dv063-zbiyae': 'ЗБИЯЕ', 'zakon-2002-dv092-zbn': 'ЗБН', 'zakon-1999-dv086-ztip': 'ЗТИП', 'zakon-2002-dv028-zpsk': 'ЗПСК', 'zakon-2000-dv029-zlr': 'ЗЛР', 'zakon-2020-dv051-zuav': 'ЗУАВ', 'zakon-2005-dv046-zsomsaamslaz': 'ЗСОМСА', 'zakon-1991-dv085-zban': 'ЗБАН', 'zakon-2007-dv031-3514': 'ЗЛПХМ', 'zakon-2007-dv041-3690': 'ЗЕС', 'zakon-2013-dv015-14142': 'ЗПФ', 'zakon-2018-dv020-77832': 'ЗПУПС', 'zakon-2026-dv051-166967': 'ЗПКор', 'zakon-2018-dv027-77757': 'ЗМИП', 'zakon-2010-dv073-9914': 'ЗОБВВПИ', 'zakon-2009-dv025-17813': 'ЗИНЗС', 'zakon-2024-dv070-165589': 'ЗВЕРБ', 'zakon-2016-dv059-20984': 'ЗКНИП', 'zakon-2015-dv035-15191': 'ЗЕЕ', 'zakon-2011-dv035-11317': 'ЗЕВИ', 'zakon-2007-dv046-3791': 'ЗМИ', 'zakon-2012-dv026-13713': 'ЗХаз', 'zakon-2025-dv031-165848': 'ЗИДПУ', 'zakon-2023-dv011-164632': 'ЗЗЛПСПОИН', 'zakon-2008-dv102-12141': 'ЗЗК', 'zakon-2026-dv032-166824': 'ЗОТ', 'zakon-2005-dv091-1027': 'ЗАДС', 'zakon-2021-dv023-163477': 'ЗПЦСЦУПС', 'zakon-2015-dv095-15501': 'ЗСч', 'zakon-2018-dv094-78098': 'ЗКС', 'zakon-2025-dv054-166260': 'ЗНФЛ', 'zakon-2006-dv102-2971': 'ЗЗБ', 'zakon-2018-dv010-77752': 'ЗЧОД', 'zakon-2015-dv012-15118': 'ЗСмП', 'zakon-2006-dv102-2973': 'ЗДРДОПБГДСРСБНА', 'zakon-2016-dv038-15565': 'ЗЕИ', 'zakon-2010-dv038-9818': 'ЗРАСРБ', 'zakon-2021-dv009-163380': 'ЗБЖЕ', 'zakon-2008-dv102-12062': 'ЗНССПЕЕН', 'zakon-2008-dv069-7281': 'ЗКСД', 'zakon-2012-dv031-13844': 'ЗМл', 'zakon-2006-dv051-2096': 'ЗЕТ', 'zakon-2016-dv033-15643': 'ЗРЖМ', 'zakon-2004-dv096-18469': 'ЗООРПСМ', 'zakon-2004-dv110-18126': 'ЗМед', 'zakon-2011-dv016-10068': 'ЗОПБ',
   'zakon-2003-dv107-ze': 'ЗЕ', 'zakon-2006-dv059-zki': 'ЗКИ', 'zakon-2009-dv035-zovs': 'ЗОВСРБ', 'zakon-1998-dv015-zm': 'ЗМ', 'zakon-2005-dv087-zvd': 'ЗВД', 'zakon-2000-dv097-zzht': 'ЗЖТ', 'zakon-1998-dv058-zpzp': 'ЗПЗП', 'zakon-2000-dv012-zmpvvpp': 'ЗМПВВППРБ', 'zakon-2000-dv065-zzh': 'ЗЖ', 'zakon-1997-dv097-znizidbg': 'ЗНИ', 'zakon-2020-dv028-zmdvipornsmg': 'ЗМДВИП', 'zakon-1996-dv100-zoz': 'ЗОЗ', 'zakon-1999-dv083-vz': 'ВЗ', 'zakon-2024-dv013-zbnb': 'ЗБНБ', 'zakon-2003-dv055-zoarakvsd': 'ЗОАРАКСД', 'zakon-2003-dv057-zp': 'ЗПч', 'zakon-1999-dv114-zpptsk': 'ЗППЦК', 'zakon-2007-dv064-4034': 'ЗСВ', 'zakon-2014-dv053-14662': 'ЗМВР', 'zakon-2020-dv052-77797': 'ЗХ', 'zakon-2012-dv053-13631': 'ЗУО', 'zakon-2011-dv019-10047': 'ЗГ', 'zakon-2013-dv030-14039': 'ЗТ', 'zakon-2010-dv018-9663': 'ЗПК', 'zakon-2004-dv055-19994': 'ЗАдв', 'zakon-2008-dv013-4750': 'ЗЗЖ', 'zakon-2005-dv028-15118': 'ЗПП', 'zakon-2009-dv044-21933': 'ЗПУГДВМС', 'zakon-2005-dv079-891': 'ЗПрП', 'zakon-2018-dv105-78259': 'ЗЛП',
   'zakon-1999-dv030-zkvnvp': 'ЗКНВП', 'zakon-2002-dv054-zub': 'ЗУБ', 'zakon-2009-dv019-zkn': 'ЗКН', 'zakon-1996-dv044-zds': 'ЗДС', 'zakon-1996-dv104-znndzidbg': 'ЗННД', 'zakon-2003-dv046-zbth': 'ЗБТХ', 'zakon-1998-dv083-zsolldmzidbg': 'ЗСОЛЛДМ', 'zakon-1973-dv027-zna': 'ЗНА', 'zakon-1998-dv130-za': 'ЗА', 'zakon-1999-dv050-zzrk': 'ЗЗРК', 'zakon-1990-dv021-zukts': 'ЗУКТС', 'zakon-2001-dv034-zedeuuzidbg': 'ЗЕДЕУУ', 'zakon-2006-dv034-ztrryulntszi': 'ЗТР', 'zakon-1995-dv063-zatu': 'ЗАТУРБ', 'zakon-1991-dv050-zpgrrl': 'ЗПГРРЛ', 'zakon-1996-dv035-zozz': 'ЗОЗЗ', 'zakon-1998-dv133-zzt': 'ЗЗТ', 'zakon-2002-dv077-zbr': 'ЗБР', 'zakon-1996-dv045-zchav': 'ЗЧАВ', 'zakon-2000-dv078-zlod': 'ЗЛОД', 'zakon-2001-dv041-zra': 'ЗРА', 'zakon-2000-dv064-zpu': 'ЗПУ', 'zakon-1999-dv082-zap': 'ЗАвП', 'zakon-2000-dv026-zp': 'ЗП', 'zakon-2002-dv045-zzki': 'ЗЗКИ', 'zakon-1993-dv101-zttsti': 'ЗТТСТИ', 'zakon-1999-dv084-zmsp': 'ЗМСП', 'zakon-2018-dv091-zpssi': 'ЗПССИ', 'zakon-1997-dv095-zsrs': 'ЗСРС', 'zakon-2000-dv108-zzdpdpordmuz': 'ЗЗДПДП',
   'zakon-2018-dv086-zfvs': 'ЗФВС', 'zakon-1958-dv013-zbsppmnziibg': 'ЗБППМН', 'zakon-1998-dv153-zch': 'ЗЧРБ', 'zakon-1988-dv060-zodovzidbgsg': 'ЗОДОВ', 'zakon-1996-dv044-zos': 'ЗОС', 'zakon-2009-dv042-zob': 'ЗОБ', 'zakon-2004-dv070-19423': 'ЗЗдр', 'zakon-1999-dv062-zlz': 'ЗЛЗ', 'zakon-1998-dv056-zsp': 'ЗСП', 'zakon-2001-dv112-znz': 'ЗНЗ', 'zakon-1997-dv124-zzbut': 'ЗЗБУТ', 'zakon-2003-dv048-106191': 'ЗОмб', 'zakon-2016-dv013-15520': 'ЗОП', 'zakon-2006-dv105-3005': 'ЗКПО', 'zakon-2009-dv006-14584': 'ЗУЕС', 'zakon-2018-dv105-78250': 'ЗХУ', 'zakon-2019-dv024-156809': 'ЗСУ', 'zakon-2007-dv046-zeu': 'ЗЕУ', 'zakon-1998-dv138-zrt': 'ЗРТ', 'zakon-2002-dv091-zoos': 'ЗООС', 'zakon-1999-dv067-zv': 'ЗВ', 'zakon-2000-dv034-zkir': 'ЗКИР', 'zakon-1991-dv017-zspzz': 'ЗСПЗЗ', 'zakon-2002-dv032-zspd': 'ЗСПД', 'zakon-1996-dv089-znch': 'ЗНЧ', 'zakon-1993-dv056-zapsmp': 'ЗАПСП', 'zakon-1991-dv077-zmsma': 'ЗМСМА', 'zakon-1999-dv067-zds': 'ЗДСл', 'zakon-1969-dv092-zann': 'ЗАНН', 'kodeks-1986-dv026-kt': 'КТ', 'kodeks-1999-dv110-65242': 'КСО', 'kodeks-1968-dv026-nk': 'НК', 'kodeks-2005-dv086-973': 'НПК', 'kodeks-2007-dv059-3951': 'ГПК', 'kodeks-2006-dv030-1655': 'АПК',
@@ -517,10 +611,12 @@ function home(only) {
 }
 function about() {
   return `<h2 class="grp" id="za">Как е направено</h2><div class="law" style="font-size:16px">
-  <p>Текстовете са от отворения запис <a href="https://github.com/lexifina/bulgaria-law" target="_blank" rel="noopener">lexifina/bulgaria-law</a>. Той пази всяка редакция като промяна в git. За кодексите и Конституцията има няколко редакции. За законите има само днешният текст.</p>
+  <p>Текстовете са от отворения запис <a href="https://github.com/lexifina/bulgaria-law" target="_blank" rel="noopener">lexifina/bulgaria-law</a>. Той пази всяка редакция като промяна в git. За кодексите и Конституцията има няколко редакции. За повечето закони има един консолидиран текст до определен брой на „Държавен вестник“, а за другите – само приетият. По-новите изменения е добавила програма. Затова текстът може да се различава от официалния. Официален е само текстът в „Държавен вестник“.</p>
+  <p>Някои суми, прагове и срокове се определят за всяка година с друг закон, например със Закона за държавния бюджет. Тук те не винаги личат. Няма и наредби на министерства и общини. За местни данъци и такси проверете наредбата на вашата община.</p>
+  <p>${EURO}</p>
   <p>Историята на законите е изградена от два източника. Първият са бележките в текста, например „(Изм. - ДВ, бр. 16 от 2026 г.)“. Вторият са самите изменящи закони от същия брой на „Държавен вестник“. От тях е извадено какво точно се променя.</p>
   <p>Краткото описание на всяка промяна е направено по шаблон от тези указания, без да се измисля нищо. Програмата, която чете текстовете, е писана с изкуствен интелект. Затова може да има грешки. Изменения отпреди 2003 г. са само от бележките в текста и техният стар текст обикновено не е възстановен.</p>
-  <p>Кратките заглавия на промените (3–5 думи) са анализирани от ИИ и затова може да са грешни. ИИ е чел извадка от указанията и темите на засегнатите членове. Когато указанията ги няма в източника, заглавието казва само за какво са засегнатите членове.</p>
+  <p>Кратките заглавия на промените (обикновено 3–7 думи) са анализирани от ИИ и затова може да са грешни. ИИ е чел извадка от указанията и темите на засегнатите членове. Когато указанията ги няма в източника, заглавието казва само за какво са засегнатите членове.</p>
   <p>Връзката „Обясни тази страница на прост език“ отваря Claude или ChatGPT с готов промпт. В него е текстът от страницата. Отговорът е на съответната услуга и също може да е грешен.</p>
   ${consHtml()}</div>`;
 }
@@ -539,7 +635,7 @@ function consHtml() {
   <h3>Изменения, по-нови от текста в източника</h3>
   <p>При някои закони източникът има по-нови изменения, които още не са отразени в текста му. Програмата ги прилага към него. Засегнатите членове имат предупреждение, че текстът не е официален.</p>
   <h3>Дата на влизане в сила</h3>
-  <p>Датите в списъците са датите на обнародване в „Държавен вестник“. Кога влиза в сила всяка промяна, е показано при нея. Източниците, по ред: бележката в днешния текст („в сила от …“); заключителните разпоредби на изменящия закон, с изключенията за отделни параграфи; ако законът не казва нищо – 3 дни след обнародването (чл. 5, ал. 5 от Конституцията).</p>
+  <p>Датите в списъците са датите на обнародване в „Държавен вестник“. Кога влиза в сила всяка промяна, е показано при нея. Източниците, по ред: бележката в днешния текст („в сила от …“); заключителните разпоредби на изменящия закон, с изключенията за отделни параграфи; ако законът не казва нищо – 3 дни след обнародването (чл. 5, ал. 5 от Конституцията). Денят на обнародването не се брои, а третият ден изтича в 24:00 ч. Затова законът важи от четвъртия ден.</p>
   <p>Когато датата не е ясна, сайтът го казва и дава възможните дати и причината. Например различни части на члена влизат в сила на различни дати или изменящият закон има изключения само за части от своите параграфи.</p>
   <h3>Изменения чрез други закони</h3>
   <p>Освен законите „за изменение и допълнение“ програмата чете и преходните и заключителните разпоредби на другите закони от същия брой, например на закона за бюджета. Ако в един брой има няколко такива закона, при изменението са показани всички.</p>`;
@@ -554,7 +650,7 @@ function followBox(k) {
   const f = folGet(), on = !!(f[A.slug] && k in f[A.slug]);
   if (on && f[A.slug][k] !== nCh(k)) { f[A.slug][k] = nCh(k); folSet(f); }  // seen now
   return `<section><h3>Следене</h3><button class="btn${on ? ' on' : ''}" data-follow="${k}">${on ? 'Спри да следиш този член' : 'Следи този член'}</button>
-    <p class="cnt">${on ? 'Следите този член. ' : ''}Следените членове са на началната страница, а новите изменения по тях са отбелязани. Пази се само в този браузър. За известия ползвайте <a href="rss/${A.slug}.xml">емисията RSS</a> на акта.</p></section>`;
+    <p class="cnt">${on ? 'Следите този член. ' : ''}Следените членове са на началната страница, а новите изменения по тях са отбелязани. Пази се само в този браузър. Ако друг човек ползва това устройство, той ще вижда какво следите. За известия ползвайте <a href="rss/${A.slug}.xml">емисията RSS</a> на акта.</p></section>`;
 }
 async function folHome() {
   const f = folGet(), slugs = Object.keys(f).filter(s => Object.keys(f[s]).length && IDX.acts.find(a => a.slug === s));
@@ -691,9 +787,21 @@ function actHead() {
   return `<a class="back" href="#">← Всички актове</a><div class="act"><h1>${esc(actTitle(m))}</h1>
   <p class="facts">${plural(m.amend, 'изменение', 'изменения')} в „Държавен вестник“ · ${A.enacted ? `официалният текст в източника е само от приемането (ДВ, бр. ${esc(A.amend[0].dv)}), по-новият е сглобен от програма и не е официален` : esc(c.label)} · <a href="${GHT + A.path}" target="_blank" rel="noopener">източник</a> · <a href="rss/${A.slug}.xml" title="Емисия RSS с измененията на този акт">RSS</a></p>
   ${m.till ? `<p class="note">Този кодекс е отменен. Заменен е с нов, обнародван в „Държавен вестник“, бр. ${esc(m.till)}.</p>` : ''}
+  ${gapsNote()}${courtNote()}
   ${laterOf().length ? `<p class="note">Текстът в източника още не отразява ${plural(laterOf().length, 'по-ново изменение', 'по-нови изменения')}: ${laterOf().map(e => `<a href="${evH(e.i)}">ДВ, бр. ${esc(e.dv)}</a>`).join(', ')}. Програмата ги е приложила към засегнатите членове.</p>` : ''}
   ${timeline()}
   <nav class="tabs">${t('text', 'Текст')}${t('izm', 'Изменения (' + m.amend + ')')}${A.H ? t('sr', 'Сравни дати') : A.commits.length > 1 ? t('sr', 'Сравни редакции') : ''}${t('vr', 'Връзки')}</nav></div>${S.tab === 'text' && phone.matches ? '' : AI_SLOT}`;
+}
+/* how many articles have no full text now; decisions of the Constitutional Court that the text does not show */
+function gapsNote() {
+  if (!A.enacted || !A.H) return '';
+  const [f, p, t] = A.H.cov[A.amend.length - 1], no = t - f - p;
+  return p + no ? `<p class="note">От ${t} члена ${no ? `${no} ${no === 1 ? 'няма' : 'нямат'} последен текст` : ''}${no && p ? ', а ' : ''}${p ? `на ${p} липсва част` : ''}. При тях е показан последният известен текст с предупреждение.</p>` : '';
+}
+function courtNote() {
+  const xs = A.enacted ? A.amend.filter(e => !e.touched.length && /Конституционн/.test(e.sum || '')) : [];
+  const more = VOID_MORE[A.slug], ex = more && !xs.some(e => e.dv === more.dv) ? `<p class="note warn">С решение на Конституционния съд (ДВ, бр. ${more.dv}) са обявени за противоконституционни части от ${Object.keys(more.u).map(k => `<a href="${uh(k)}">${esc(label(k))}</a>`).join(', ')}.</p>` : '';
+  return ex + (xs.length ? `<p class="note warn">По този ${A.meta.kind === 'zakon' ? 'закон' : 'кодекс'} има ${xs.length === 1 ? 'решение' : 'решения'} на Конституционния съд, ${xs.length === 1 ? 'което не е отразено' : 'които не са отразени'} в текста: ${xs.map(e => `<a href="${evH(e.i)}">ДВ, бр. ${esc(e.dv)}</a>`).join(', ')}. Част от текста може да не се прилага.</p>` : '');
 }
 function tocHtml() {
   const q = S.q.trim().toLowerCase(); let n = 0, h = '';
@@ -714,8 +822,9 @@ function tocHtml() {
 function paraHtml(k, P, pi) {
   const id = 'p-' + (P.num || (P.sec || 'x' + pi).replace(/\s/g, '')), lab = (P.sec ? P.sec + '. ' : '') + (P.num ? '(' + P.num + ')' : '');
   let h = `<div class="p" id="${esc(id)}">${lab ? `<span class="n">${esc(lab)}</span>` : ''}${chips(P.notes)}`;
+  if (!P.struck) h += voids(P);
   if (P.text) h += P.struck ? `<span class="void">Обявено за противоконституционно, не се прилага</span><span class="struck">${linkify(k, P.text, P.num)}</span>` : unkify(linkify(k, P.text, P.num));
-  for (const it of P.items) h += `<div class="it" id="${esc(id)}-t-${esc(it.num)}">${chips(it.notes)}${esc(it.num)}${/\d/.test(it.num) ? '.' : ')'} ${it.struck ? '<span class="struck">' : ''}${unkify(linkify(k, it.text, P.num))}${it.struck ? '</span>' : ''}</div>`;
+  for (const it of P.items) h += `<div class="it" id="${esc(id)}-t-${esc(it.num)}">${chips(it.notes)}${it.struck ? '' : voids(it)}${esc(it.num)}${/\d/.test(it.num) ? '.' : ')'} ${it.struck ? '<span class="struck">' : ''}${unkify(linkify(k, it.text, P.num))}${it.struck ? '</span>' : ''}</div>`;
   if (P.num) h += `<button class="cite" data-p="${esc(P.num)}">цитат</button>`;
   return h + '</div>';
 }
@@ -797,24 +906,25 @@ function textTab() {
     const s = A.H.u[k] || [];
     const later = s.find(([i, t]) => i > S.at && typeof t === 'string');
     art = `<div class="unit"><h2>${esc(label(k))}</h2>${c.st === 'abs'
-      ? `<div class="note">Към ${esc(evName(S.at))} тази разпоредба я няма в текста.${later ? ` Появява се ${esc(evName(later[0]))}.` : ''}</div>`
-      : `<div class="note">Текстът към ${esc(evName(S.at))} не е възстановен. ${esc(unkWhy(k, S.at)) || (S.at > A.H.latest || A.enacted ? 'Някое от указанията на изменящите закони не може да се приложи сигурно.' : '') || 'Старият текст не може да се изведе от указанията на изменящите закони.'} Вижте „Текстът във времето“ на тази страница.</div>`}</div>`;
+      ? `<div class="note">${esc(evName(S.at).replace(/^./, c => c.toUpperCase()))} тази разпоредба я няма в текста.${later ? ` Появява се ${esc(evName(later[0]))}.` : ''}</div>`
+      : `<div class="note">Текстът ${esc(evName(S.at))} не е възстановен. ${esc(unkWhy(k, S.at)) || (S.at > A.H.latest || A.enacted ? 'Някое от указанията на изменящите закони не може да се приложи сигурно.' : '') || 'Старият текст не може да се изведе от указанията на изменящите закони.'} Вижте „Текстът във времето“ на тази страница.</div>${adviceHtml(k, '')}${lastKnown(k, S.at)}`}</div>`;
   } else if (!past && (!v || !v.text)) {
     const first = vs.find(x => x.text);
     art = `<h2>${esc(label(k))}</h2><div class="note">Към ${fmt(ST[S.si].date)} г. тази разпоредба я няма в текста.${first ? ` Има я в редакцията от ${fmt(A.commits[first.ci].date)} г.` : ''}</div>`;
   } else {
     const tx = past ? c.t : v.text;
     const P = parse(k, tx);
+    pastVoids(k, P);
     const evs = A.amend.filter(e => e.touched.includes(k)).length;
     const metaL = past ? `Текст ${esc(evName(S.at))}` : esc(A.commits[v.ci].label);
     art = `<div class="unit"><h2>${esc(P.title)}</h2>${P.cap ? `<p class="cap">${unkify(esc(P.cap))}</p>` : ''}${P.sub ? `<p class="cap">${esc(P.sub)}</p>` : ''}
       <div class="meta"><span>${metaL}</span><span>${evs ? plural(evs, 'изменение', 'изменения') + (A.enacted ? '' : ' според бележките') : 'Без изменения' + (A.enacted ? '' : ' според бележките')}</span></div>
-      ${notYetHtml(k)}
+      ${notYetHtml(k)}${adviceHtml(k, tx)}${voids({ notes: P.art, voids: P.voids })}
       ${past ? `<div class="note rb">${A.enacted ? (S.at === 0 ? 'Текстът, както е приет.' : `<b>Това не е официален текст.</b> Източникът пази ${A.meta.kind === 'zakon' ? 'закона' : 'кодекса'} само както е приет. Програмата е приложила към него измененията едно по едно${S.at === nowAt() ? ' до последното намерено' : ''}. Може да има грешки. Проверете в официален източник.${lostHtml()}`) : S.at > A.H.latest ? `<b>Това не е официален текст.</b> Последният текст в източника е отпреди ДВ, бр. ${esc(A.amend[A.H.latest + 1].dv)}. Програмата е приложила към него по-новите изменения. Може да има грешки. Проверете в официален източник.` : `Възстановен текст. Програмата е приложила в обратен ред указанията на изменящите закони към днешния текст${A.H.anchors.length > 1 ? ' и към по-старите официални редакции' : ''}.`} Бележките на законодателя не са показани.${c.st === 'part' ? ' Частите с надпис „текстът не е възстановен“ не могат да се изведат от указанията. ' + unkWhy(k, S.at) : ''} Датите са датите на обнародване. Кога влиза в сила всяка промяна, пише в „Текстът във времето“.</div>${(() => { const s = A.H.u[k] || []; let j = -1; for (const [x] of s) if (x <= S.at) j = x; return j > 0 ? forceHtml(k, j) : ''; })()}` : ''}
       ${S.ev != null && A.amend[S.ev].touched.includes(k) ? `<div class="note">Тази разпоредба е изменена на ${fmt(A.amend[S.ev].date)} (ДВ ${esc(A.amend[S.ev].dv)}). ${esc(A.amend[S.ev].sum || '')}</div>` : ''}
       ${P.art.length ? chips(P.art) : ''}
       ${/Източникът не дава текста/.test(tx) ? '<div class="note">Източникът не дава текста, действащ на тази дата.</div>' : ''}
-      <div class="law">${P.paras.map((p, i) => paraHtml(k, p, i)).join('')}</div></div>`;
+      <div class="law">${P.paras.map((p, i) => paraHtml(k, p, i)).join('')}</div>${past && tx.includes(UNK) ? lastKnown(k, S.at) : ''}</div>`;
   }
   const shown = past ? c.t : v && v.text;
   let side = '';

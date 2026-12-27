@@ -13,6 +13,7 @@ import re
 
 MONTHS = {m: i + 1 for i, m in enumerate(
     'януари февруари март април май юни юли август септември октомври ноември декември'.split())}
+EURO = datetime.date(2026, 1, 1)  # Bulgaria adopts the euro
 NUMW = {'един': 1, 'една': 1, 'едно': 1, 'два': 2, 'две': 2, 'три': 3, 'четири': 4, 'пет': 5, 'шест': 6,
         'седем': 7, 'осем': 8, 'девет': 9, 'десет': 10, 'единадесет': 11, 'дванадесет': 12, 'четиринадесет': 14,
         'петнадесет': 15, 'двадесет': 20, 'тридесет': 30, 'шестдесет': 60, 'деветдесет': 90}
@@ -50,7 +51,13 @@ def parse_when(expr, pub):
     m = re.match(r'^от\s+(\d{1,2})\.(\d{1,2})\.(\d{4})', e)
     if m:
         return datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1))), None
-    if re.match(r'^(?:от\s+)?(?:деня|датата)\s+на\s+(?:обнародван|публикуван)е(?:то)?', e):
+    if re.match(r'^(?:от\s+|на\s+)?датата,?\s+(?:определена\s+)?(?:в|с)\s+решение\s+на\s+съвета[^.;]{0,60}приемането\s+на\s+еврото', e) or \
+            re.match(r'^(?:от|на)\s+датата\s+на\s+(?:въвеждане|приемане)(?:то)?\s+на\s+еврото', e):
+        return EURO, 'от датата на въвеждане на еврото'
+    if re.search(r'(?:обнародван|публикуван)е(?:то)?\s+на\s+(?:съобщени|решени|уведомлени|становищ|регламент|акт)', e[:140]):
+        x = re.sub(r'\s+', ' ', expr).strip().rstrip('.')
+        return None, x if len(x) <= 120 else re.sub(r'[\s,]+\S*$', '', x[:120]) + '…'
+    if re.match(r'^(?:от\s+|в\s+)?(?:деня|датата)\s+на\s+(?:обнародван|публикуван)е(?:то)?', e):
         return pub, 'от деня на обнародването'
     if re.match(r'^от\s+деня,?\s+следващ\s+(?:деня\s+на\s+)?обнародването', e):
         return (pub + datetime.timedelta(days=1)) if pub else None, 'от деня след обнародването'
@@ -117,11 +124,19 @@ def refs_of(subj):
     return pars, partial
 
 
-def act_rules(text, pub):
+# later laws that move the date on which an earlier amending law enters into force: (path of the amending law, old, new)
+MOVED = [('zakon/2019/dv024-156809', '1 януари 2020 г.', '1 юли 2020 г.'),   # ДВ, бр. 101 от 2019 г.
+         ('zakon/2020/dv105-163431', 'януари 2022 г.', 'април 2022 г.')]      # ДВ, бр. 8 от 2022 г., § 9
+
+
+def act_rules(text, pub, path=''):
     """Rules of one act: {'gen': (date, label) or None, 'exc': [(pars, partial, date, label)], 'said': bool}."""
     out = {'gen': None, 'exc': [], 'said': False}
     if not text:
         return out
+    for p, old, new in MOVED:
+        if path.rstrip('/').endswith(p):
+            text = re.sub(r'(в\s+сила\s+от\s+(?:1\s+)?)' + re.escape(old).replace(r'\ ', r'\s+'), lambda m: re.sub(r'(?:1\s+)?$', '', m[1]) + (new if new[0] == '1' else '1 ' + new), text)
     # a consolidated text also keeps the final provisions of later acts ("КЪМ ЗАКОНА ЗА ИЗМЕНЕНИЕ …"): not this act's own
     own = re.search(r'\n\s*(?:-{10,}\s*\n\s*(?:Законът|Кодексът) е приет|(?!\d+\.|[а-я]\)|§|\()[^\n]{0,60}(?:РАЗПОРЕДБ|[Рр]азпоредб)[^\n]{0,20}\s*\n?\s*(?:КЪМ|[Кк]ъм) (?:ЗАКОН|КОДЕКС|[Зз]акон|[Кк]одекс|[А-Я]+ЯТ?А? (?:ПРОЦЕСУАЛЕН )?КОДЕКС))', text)
     if own:
