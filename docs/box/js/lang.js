@@ -1,4 +1,4 @@
-const VER='3.1';
+const VER='3.2';
 // дневник за режима „За разработчици“
 const LOG=[],T00=performance.now();function dbg(m){LOG.push(((performance.now()-T00)/1000).toFixed(1)+'s '+m);if(LOG.length>120)LOG.shift()}
 // ===== Език: ключът е българският текст =====
@@ -32,3 +32,5 @@ function setLang(l){lang=l;try{localStorage.boksLang=l}catch(e){}
   for(const[n,s,d]of fixed)n.data=d.replace(s,()=>L_(s));
   const a=document.querySelectorAll('#sup a');a[0].firstChild.alt=l==='en'?'Education Without Backpacks':'Образование без раници';a[1].href=l==='en'?'https://obr.education/en/donate/':'https://obr.education/stani-daritel/';
   document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l))}
+
+Object.assign(EN,{'Умора':'Tiredness','Барчето пада много бързо!':'The bar drops very fast!','Барчето пада бързо.':'The bar drops fast.','Барчето пада бавно.':'The bar drops slowly.','Графиката спря. Кариерата ти е запазена.':'The graphics stopped. Your career is saved.','Презареди играта':'Reload the game'});
