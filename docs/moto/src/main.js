@@ -5,6 +5,7 @@ import { TRACKS, buildTrack, at, heightAt, toWorld, outline } from './tracks.js'
 import { World } from './world.js';
 import { BikeModel, NUMBERS, loadModels } from './bike3d.js';
 import { loadAds } from './textures.js';
+import { loadCathedral } from './city.js';
 import { Effects } from './effects.js';
 import { View } from './post.js';
 import { Hud } from './hud.js';
@@ -102,7 +103,7 @@ let loading = null;
 async function loadWorld() {
   const key = opt.track + opt.q; if (world?.key === key) return; if (loading) await loading; if (world?.key === key) return;
   return loading = (async () => {
-    const was = mode; mode = 'load'; $('load').lastElementChild.textContent = tr('Подготвям „{0}“…', TRACKS.find(t => t.id === opt.track).name); $('load').hidden = false; try { await Promise.all([nextFrame(), loadModels(), loadAds()]); } catch (e) { $('load').lastElementChild.textContent = tr('Моделите не се заредиха. Провери връзката и презареди страницата.'); throw e; }
+    const was = mode; mode = 'load'; $('load').lastElementChild.textContent = tr('Подготвям „{0}“…', TRACKS.find(t => t.id === opt.track).name); $('load').hidden = false; try { await Promise.all([nextFrame(), loadModels(), loadAds(), opt.track === 'varna' && loadCathedral()]); } catch (e) { $('load').lastElementChild.textContent = tr('Моделите не се заредиха. Провери връзката и презареди страницата.'); throw e; }
     track = getTrack(opt.track); if (world) { fx.dispose(); models.forEach(m => m.root.removeFromParent()); world.dispose(); } views.forEach(v => v.dispose()); views = [];
     world = new World(renderer, track, QUALITY[opt.q]); world.key = key; fx = new Effects(world); $('load').hidden = true; mode = was === 'load' ? 'menu' : was; scale = 1; loading = null;
   })();

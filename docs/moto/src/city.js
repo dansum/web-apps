@@ -5,6 +5,13 @@ import { VARNA } from './bgtracks.js';
 import { tr } from './lang.js';
 import { clamp, mod, rng } from './util.js';
 import * as TX from './textures.js';
+import { glb } from './bike3d.js';
+
+let CATH = null;
+export async function loadCathedral() {   // „Varna Cathedral“ от minty_refresh, CC BY 4.0 (assets/CREDITS.md)
+  if (CATH) return;
+  try { const at = f => new URL('../assets/' + f, import.meta.url).href, [m, t, n] = await Promise.all([glb(at('cathedral.glb')), ...['cathedral.jpg', 'cathedral-normal.jpg'].map(f => new THREE.TextureLoader().loadAsync(at(f)))]); t.flipY = n.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; CATH = { g: m.g.cathedral, map: t, n }; } catch { /* остава опростеният модел */ }
+}
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), CELL = 8, SHOP = 6, RIB = 4, HOTEL = 5;
 const WALLS = ['#f3e3c3', '#ecd2b4', '#e9e4d8', '#d9c7a8', '#e3b99a', '#cfd6d2', '#f1ead9', '#d8a58a', '#c9d3dc', '#efe0b8'];
@@ -97,7 +104,14 @@ export class City {
       const n = Math.atan2(-uz, ux); for (const f of [0, Math.PI]) this.plate(tr('ХОТЕЛ ЧЕРНО МОРЕ'), V(0, top + 3.4, 8.6).applyAxisAngle(V(0, 1, 0), n + f).add(V(cx, 0, cz)), n + f, 30, 3.6, '#103a6e', null); }
     // Фестивален и конгресен център: кафяв нисък корпус и кръгла зала със зелен покрив
     { const p = this.marks.fkc, [low, g] = base(p), H = g + 8.5; block(p, 3, '#8a6a52', low - 2, H, 2, 4); c.set('#8c8a78'); flat(p, H); const x = p[0][0] - 13.4, z = p[0][1] + 4.7, at = y => new THREE.Matrix4().makeTranslation(x, y, z); kit.add(new THREE.CylinderGeometry(19, 19, 15, 40, 1, true), '#6b4f3d', at(g + 7)); kit.add(new THREE.CylinderGeometry(19.6, 19.6, 1, 40), '#54685f', at(g + 14.4)); kit.add(new THREE.ConeGeometry(19.2, 3.2, 40), '#79ab9b', at(g + 16.4)); for (let i = 0; i < 40; i++) kit.box(0.35, 14, 0.5, 0, g + 7, 19.1, '#8a6a52', new THREE.Matrix4().makeRotationY(i * Math.PI / 20).setPosition(x, 0, z)); }
-    { const p = this.marks.cathedral, xs = p.map(q => q[0]), zs = p.map(q => q[1]); this.cathedral(kit, Math.min(...xs) + 22.7, w.ground((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2), (Math.min(...zs) + Math.max(...zs)) / 2); }
+    { // сканираният модел; ако не се е заредил, остава опростеният
+      const p = this.marks.cathedral; let A = 0, X = 0, Z = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length], q = a[0] * b[1] - b[0] * a[1]; A += q; X += (a[0] + b[0]) * q; Z += (a[1] + b[1]) * q; }); X /= 3 * A; Z /= 3 * A;
+      if (CATH) { const m = new THREE.Mesh(CATH.g, new THREE.MeshStandardMaterial({ map: CATH.map, normalMap: CATH.n, normalMapType: THREE.ObjectSpaceNormalMap, roughness: 0.85 })); m.position.set(X, w.ground(X, Z) + 0.05, Z); m.castShadow = m.receiveShadow = true; w.group.add(m);
+        // плътна основа зад местата, които дърветата са закрили при сканирането
+        const n = p.length, sg = A > 0 ? 1 : -1, y = w.ground(X, Z), dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * sg, (b[0] - a[0]) / l * sg]; }, core = p.map((a, i) => { const u = dir(p[(i + n - 1) % n], a), v = dir(a, p[(i + 1) % n]), l = Math.hypot(u[0] + v[0], u[1] + v[1]) || 1; return [a[0] + (u[0] + v[0]) / l * 1.9, a[1] + (u[1] + v[1]) / l * 1.9]; });
+        c.set('#b5a68e'); core.forEach((a, i) => { const b = core[(i + 1) % n]; tri(roof, [[a[0], y - 2, a[1]], [b[0], y + 12.5, b[1]], [b[0], y - 2, b[1]]]); tri(roof, [[a[0], y - 2, a[1]], [a[0], y + 12.5, a[1]], [b[0], y + 12.5, b[1]]]); }); c.set('#6d6a66'); flat(core, y + 12.5); }
+      else { const xs = p.map(q => q[0]); this.cathedral(kit, Math.min(...xs) + 22.7, w.ground(X, Z), Z); }
+    }
 
     const mesh = (o, mat) => { if (!o.P.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.C, 3)); if (o.U) g.setAttribute('uv', new THREE.Float32BufferAttribute(o.U, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; w.group.add(m); };
     walls.forEach((o, i) => mesh(o, new THREE.MeshStandardMaterial({ map: i < SHOP ? TX.facadeTexture(i) : TX.shopTexture(), vertexColors: true, roughness: i === 3 ? 0.35 : 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })));
