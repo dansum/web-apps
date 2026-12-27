@@ -90,7 +90,7 @@ V.reason = function (S, id, a, b) {
   var up = a.gap > b.gap, L = WHY[best][up ? 0 : 1], t = L[Math.abs(h32(id + S.week + S.cycle)) % L.length]; if (V.get(id).f) t = t.replace('чувал', 'чувала'); return { k: best, up: up, t: (b.rival === 'oth' ? (up ? t.replace(/„\{p\}“/g, 'другите партии').replace(/^други/, 'Други') : t.replace(/„\{p\}“/g, 'другите партии')) : t.replace('{p}', S.parties[b.rival].name)).replace(/„„/g, '„').replace(/““/g, '“') };
 };
 /* Ако промяната идва главно от едно решение, човекът казва точно кое */
-function decided(S, id, mv) { var q = ((D(S).dec || {})[id] || []).filter(function (x) { return x.d * mv > 0; }).sort(function (x, y) { return Math.abs(y.d) - Math.abs(x.d); })[0]; return q && Math.abs(q.d) > Math.abs(mv) * .45 ? { k: 'dec', t: (mv > 0 ? 'Харесва ми какво решихте за „' : 'Не ми харесва какво решихте за „') + q.h + '“.' } : null; }
+function decided(S, id, mv) { var q = ((D(S).dec || {})[id] || []).filter(function (x) { return x.d * mv > 0; }).sort(function (x, y) { return Math.abs(y.d) - Math.abs(x.d); })[0]; return q && Math.abs(q.d) > Math.abs(mv) * .45 ? { k: 'dec', t: (mv > 0 ? 'Харесва ми какво реши за „' : 'Не ми харесва какво реши за „') + q.h + '“.' } : null; }
 function note(S, id, a, b) {
   var d = D(S), L = d.diary[id] = d.diary[id] || [], from = V.state(a), to = V.state(b), mv = a.gap - b.gap; if (from === to && Math.abs(mv) < 1.6) return null;
   var w = decided(S, id, mv) || V.reason(S, id, a, b), e = { c: S.cycle, w: S.week - 1, up: mv > 0 ? 1 : 0, k: w.k, t: w.t, s: from === to ? -1 : to }; L.unshift(e); if (L.length > 14) L.length = 14; return e;

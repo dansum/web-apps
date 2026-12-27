@@ -251,6 +251,7 @@ function week(S) {
   /* 3. ритъм: средно около 1,2 сцени, най-много 3 заедно с чуждите */
   var want = G.weighted(S, [0, 1, 2, 3], function (k) { return [.12, .47, .34, .07][k]; }); if (m.last >= 3) want = Math.min(want, 1); if (m.last === 0) want = Math.max(want, 1);
   var room = Math.min(want - urgent, 3 - n0 - urgent);
+  if (S.cycle === 1 && S.week <= 3 && S.m.meta && S.m.meta.ease) room = Math.min(room, S.week - 1 - n0 - urgent); /* постепенно начало: една ситуация във втората седмица, най-много две в третата */
   if (own) room = 0;
   if (S.week === 2 && S.cycle === 1 && S.mode !== 'real' && room > 0 && fresh(S, X.get('presser'))) { put(S, X.get('presser')); room--; }
   if (room > 0 && m.turn - m.lastCond > 1 && G.chance(S, .5)) {
