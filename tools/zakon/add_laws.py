@@ -26,6 +26,7 @@ OLDER = {'zakon-1950-dv275-zzd': ['275/1950', '69/1951', '92/1952', '85/1963', '
 def local_version(lex, path):
     rd = open(os.path.join(lex, path, 'README.md'), encoding='utf-8').read()
     title = re.sub(r'\s*\((?:ДВ|[Зз]агл).*', '', rd.split('\n')[0].lstrip('# ').strip())
+    title = title.replace('века българия', 'века България')
     sha = subprocess.run(['git', '-C', lex, 'rev-parse', 'HEAD'], capture_output=True, check=True, text=True).stdout.strip()
     m = re.search(r'newest amendment it names, ДВ бр\. (\d+) от (\d{4})', rd)
     if m:
