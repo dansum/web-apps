@@ -3,6 +3,7 @@ import { tr } from './lang.js';
 import { clamp, fmtTime } from './util.js';
 import { RPM_MAX } from './physics.js';
 import { LIVERIES } from './bike3d.js';
+import { streetAt } from './city.js';
 
 const FONT = '"Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif';
 export class Hud {
@@ -27,6 +28,8 @@ export class Hud {
     this.set(this.c, fmtTime(race.phase === 'grid' ? 0 : b.done != null ? b.done : race.time - b.lapStart)); this.set(this.b, b.best == null ? '' : tr('Последна {0}, най-добра {1}', fmtTime(b.laps.at(-1)), fmtTime(b.best)));
     if (this.msgT > 0) { this.msgT -= dt; if (this.msgT <= 0) { this.set(this.m, ''); this.set(this.ms, ''); } }
     else if (b.wrong > 0.8) { this.set(this.m, tr('Обратна посока')); this.msgT = 0.3; }
+    // в града показваме на коя улица си
+    if (race.T.def.city && race.phase !== 'grid' && this.msgT <= 0) { const n = streetAt(race.T, b.s); if (n && n !== this.st) { this.st = n; this.set(this.ms, tr(n)); this.msgT = 2; } }
     this.lamps.hidden = race.phase !== 'grid'; if (race.phase === 'grid') [...this.lamps.children].forEach((e, i) => e.classList.toggle('on', i < race.lights));
     if (!race.solo && race.phase === 'race' && (this.gt = (this.gt || 0) - dt) <= 0) { this.gt = 0.4; const a = race.order[b.pos - 2], z = race.order[b.pos], f = (o, s) => o ? `${s}${(Math.abs(o.dist - b.dist) / Math.max(12, b.v)).toFixed(1)} ${tr('с')}  ${o.name}` : ''; this.gap.innerHTML = ''; for (const t of [f(a, '−'), f(z, '+')]) { const d = document.createElement('div'); d.textContent = t; this.gap.append(d); } }
     this.gauge(b); this.map(race, b);

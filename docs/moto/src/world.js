@@ -5,6 +5,7 @@ import { HALF, KERB, at, heightAt } from './tracks.js';
 import { clamp, fbm, lerp, mod, rng, smooth, TAU } from './util.js';
 import * as TX from './textures.js';
 import { makeSky } from './sky.js';
+import { City } from './city.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const col = c => new THREE.Color(c);
@@ -40,6 +41,29 @@ function patch(mat, uniforms, vHead, vBody, fHead, fMap, extra = '') {
   return mat;
 }
 
+// Градска маркировка: ленти, пешеходни пътеки, стоп линии, стрелки, паркоместа, капаци на шахти; тротоар и плочник
+const CITY_ROAD = `
+  float ci=floor(S/dsM); vec4 mk=texelFetch(tM,ivec2(int(mod(ci,float(textureSize(tM,0).x))),0),0); float fr=S-ci*dsM, q=mk.r+fr, ar=mk.b+fr, two=step(9.5,mk.g), nl=mk.g-10.*two, ped=1.-step(.5,mk.g);
+  float wS=fwidth(S)*.75+1e-4, wd=fwidth(d)*.75+1e-4, wear=(.62+.5*nz2.b)*(1.-.35*smoothstep(.5,.8,ns.r)); vec3 wh=vec3(.74)*wear; float grid=step(len-S,84.)+step(S,3.);
+  if(a<7.02){
+    if(ped>.5){ vec2 t=vec2(d/.4,S/.4+floor(mod(d/.4,2.))*.5), e=abs(fract(t)-.5), et=fwidth(t); float jn=max(smoothstep(.46-et.x,.49,e.x),smoothstep(.46-et.y,.49,e.y))*(1.-smoothstep(.15,.6,max(et.x,et.y))); float bd2=bw(a,3.2,4.1,wd); vec2 id=floor(t); float v=fract(sin(dot(id,vec2(12.9,78.2)))*43758.5);
+      vec3 pv=mix(vec3(.40,.345,.285),vec3(.33,.17,.125),bd2)*(.8+.22*v)*(.75+.45*nz2.r); pv*=1.-.5*jn; c=mix(c,pv,.88); ro=.78; }
+    else if(grid<.5){
+      float m=0., ds=bw(mod(S,8.),0.,3.,wS), on=step(4.6,abs(q));
+      if(two>.5&&nl>2.5) m=max(m,bw(abs(a-.17),0.,.065,wd)); else if(nl>3.5||nl<2.5) m=max(m,bw(a,-1.,.075,wd)*ds);
+      if(nl>3.5||two>.5&&nl>2.5) m=max(m,bw(a,3.33,3.47,wd)*ds); else if(nl>2.5) m=max(m,bw(a,2.26,2.40,wd)*ds);
+      if(nl<2.5){ m=max(m,bw(a,4.33,4.43,wd)); m=max(m,step(4.38,a)*step(a,6.7)*bw(mod(S,5.6),0.,.11,wS)); }
+      m*=on;
+      m=max(m,bw(abs(q),-1.,2.,wS)*bw(mod(d+.25,1.),0.,.5,wd)*step(a,6.4));          // пешеходна пътека
+      float half1=two>.5?step(d,-.1):1.; m=max(m,bw(q,-3.7,-3.25,wS)*half1*step(a,6.4)); if(two>.5) m=max(m,bw(q,3.25,3.7,wS)*step(.1,d)*step(a,6.4));
+      if(ar>0.&&ar<5.&&abs(q)>4.6&&(two<.5||d<0.)){ float lw=nl>3.5||two>.5&&nl>2.5?3.4:nl>2.5?4.66:nl<2.5?4.38:7.; float x=abs((fract((d+(nl>2.5&&nl<3.5&&two<.5?2.33:0.))/lw)-.5)*lw); float in1=step(a,nl<2.5?4.3:6.6); m=max(m,in1*max(bw(x,-1.,.09,wd)*bw(ar,0.,3.4,wS),step(3.2,ar)*bw(x,-1.,(5.-ar)*.27,wd))); }
+      c=mix(c,wh,m*.92); ro=mix(ro,.55,m);
+      // шахти и закърпени ленти
+      float cell=floor(S/31.); vec2 mh=vec2(S-(cell+.5)*31.+sin(cell*7.)*11.,d-sin(cell*13.)*3.); float rr=length(mh); float me=1.-smoothstep(.33,.36,rr); c=mix(c,vec3(.10)*(.7+.6*step(.5,fract(rr*9.))),me*.9);
+      float pc=floor(S/47.), px=S-(pc+.5)*47., pd=d-sin(pc*5.)*4.; float pt=step(abs(px),2.+3.*fract(pc*.37))*step(abs(pd),1.1); c*=1.-.22*pt*(1.-m); }
+  } else if(km<.5){ // тротоар: бордюр и плочки
+    vec2 t=vec2(d/.5,S/.5), e=abs(fract(t)-.5), et=fwidth(t); float jn=max(step(.46,e.x),step(.46,e.y))*(1.-smoothstep(.12,.5,max(et.x,et.y))); float v=fract(sin(dot(floor(t),vec2(12.9,78.2)))*43758.5);
+    c=vec3(.33,.31,.285)*(.82+.2*v)*(.72+.5*nz2.r)*(1.-.4*jn); float cb=bw(a,7.,7.28,wd); c=mix(c,vec3(.47,.46,.44)*(.7+.4*nz2.g)*(1.-.5*bw(mod(S,1.),0.,.03,wS)),cb); ro=.86; }`;
 export class World {
   constructor(renderer, T, quality) {
     this.T = T; this.q = quality; this.id = T.def.theme || T.def.id; this.sea0 = this.id === 'cherno' && T.def.sea !== false; const { hills = 1, mts = 1 } = T.def; this.hills = hills; this.mts = mts; this.group = new THREE.Group();
@@ -56,9 +80,10 @@ export class World {
     this.pts = []; for (let i = 0; i < T.n; i += 5) this.pts.push([T.x[i], T.z[i], T.y[i], Math.max(T.extL[i], T.extR[i]), i]);
     this.cx = this.pts.reduce((a, p) => a + p[0], 0) / this.pts.length; this.cz = this.pts.reduce((a, p) => a + p[1], 0) / this.pts.length;
     this.R = Math.max(960, this.pts.reduce((a, p) => Math.max(a, Math.abs(p[0] - this.cx), Math.abs(p[1] - this.cz)), 0) + 300); // голямата писта иска по-голям терен
+    if (T.def.city) this.city = new City(this);
     const tm = this.times = {}, run = (n, f = this[n]) => { const t = performance.now(); f.call(this); tm[n] = Math.round(performance.now() - t); };
     run('ribbon'); run('terrain'); if (this.sea0) run('sea');
-    run('barriers'); run('structures'); run('trees'); if (quality.grass) run('tufts');
+    run('barriers'); if (this.city) run('town', () => this.city.build(Kit)); run('structures'); run('trees'); if (quality.grass) run('tufts');
     scene.traverse(o => { if (o !== scene && o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
   }
 
@@ -77,6 +102,7 @@ export class World {
       h += smooth(34, 170, d) * (hills * 34 + 3) * hk + smooth(30, 70, d) * small * 3;
       h += mk * smooth(60, 260, d) * smooth(700, 2300, R) * (this.sea0 ? smooth(-300, 500, z) : 1) * (60 + 330 * (1 - Math.abs(fbm(x * 0.0013 + 1, z * 0.0013 + 2, 5) * 2 - 1)));
       if (!this.sea0) return h;
+      if (this.city) return lerp(h, -9, smooth(-85, 25, this.city.sea(x, z)));
       const shore = -372 + (fbm(x * 0.006, 4, 3) - 0.5) * 46; h = lerp(h, -9, smooth(shore, shore - 78, z));
     } else {
       const dune = 1 - Math.abs(fbm(x * 0.0035 + z * 0.001, z * 0.006, 3) * 2 - 1);
@@ -90,12 +116,13 @@ export class World {
     const { T, s } = this, n = T.n, id = this.id;
     const cols = [-1, -0.97, -0.6, -0.3, 'kr', 'ki', -HALF, -HALF / 2, 0, HALF / 2, HALF, 'li', 'lr', 0.3, 0.6, 0.97, 1], W = cols.length;
     const uni = { tAsph: { value: s.asph }, tAsphN: { value: s.asphN }, tGrass: { value: id === 'desert' ? s.sand : s.grass }, tGrassN: { value: id === 'desert' ? s.sandN : s.grassN }, tGrav: { value: s.gravel }, tGravN: { value: s.gravelN }, tNoise: { value: s.noise },
-      kA: { value: col({ cherno: '#c81420', rila: '#c81420', desert: '#0b7f8c' }[id]) }, kB: { value: col('#e9e9e4') }, gT: { value: col({ cherno: '#c6cc9a', rila: '#aebb8e', desert: '#c9b492' }[id]) }, len: { value: T.len }, runC: { value: col({ cherno: '#1c5b9e', rila: '#4b4d50', desert: '#1c6a70' }[id]) } };
+      kA: { value: col({ cherno: '#c81420', rila: '#c81420', desert: '#0b7f8c' }[id]) }, kB: { value: col('#e9e9e4') }, gT: { value: col({ cherno: '#c6cc9a', rila: '#aebb8e', desert: '#c9b492' }[id]) }, len: { value: T.len }, runC: { value: col(T.def.run || { cherno: '#1c5b9e', rila: '#4b4d50', desert: '#1c6a70' }[id]) } };
+    if (this.city) Object.assign(uni, { tM: { value: this.city.roadData() }, dsM: { value: T.ds } });
     const mat = this.roadMat = patch(new THREE.MeshStandardMaterial(), uni,
       'attribute vec2 aT; attribute vec2 aK; attribute vec4 aR; attribute float aL; varying vec2 vT; varying vec2 vK; varying vec4 vR; varying float vL;',
       'vT=aT; vK=aK; vR=aR; vL=aL;',
       `varying vec2 vT; varying vec2 vK; varying vec4 vR; varying float vL;
-       uniform sampler2D tAsph,tAsphN,tGrass,tGrassN,tGrav,tGravN,tNoise; uniform vec3 kA,kB,gT,runC; uniform float len;
+       ${this.city ? 'uniform sampler2D tM; uniform float dsM;' : ''} uniform sampler2D tAsph,tAsphN,tGrass,tGrassN,tGrav,tGravN,tNoise; uniform vec3 kA,kB,gT,runC; uniform float len;
        float band(float x,float a,float b){ float w=fwidth(x)*.75+1e-4; return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x)); }
        float bw(float x,float a,float b,float w){ return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x)); }`,
       `float d=vT.x, a=abs(d), S=vT.y; bool lf=d>0.; float kb=lf?vK.x:vK.y; float ra=lf?vR.x:vR.y; float rg=lf?vR.z:vR.w;
@@ -130,6 +157,7 @@ export class World {
        float km=step(.5,kb)*(1.-smoothstep(-.02,.02,a-8.3)); float kq=S/1.6; float w=fwidth(kq); float kt=abs(fract(kq*.5)-.5)*2.; float ks=smoothstep(.5-w,.5+w,kt);
        vec3 kc=mix(kA,kB,ks)*(.66+.4*nz2.b)*(1.-.45*smoothstep(.45,.75,ns.r)); o=mix(o,kc,km); ob=mix(ob,vec2(0.)+bp*.4,km); oro=mix(oro,.5,km);
        c=mix(c,o,out0); bp=mix(bp,ob,out0); ro=mix(ro,oro,out0);
+       ${this.city ? CITY_ROAD : ''}
        diffuseColor.rgb=c; sRough=ro; float fade=1./(1.+length(vViewPosition)*.035); sBump=bp*fade;`);
     const chunk = 60;
     for (let c0 = 0; c0 < n; c0 += chunk) {
@@ -153,14 +181,15 @@ export class World {
 
   terrainMat() {
     const { s, id } = this, desert = id === 'desert';
-    return patch(new THREE.MeshStandardMaterial(), { tG: { value: desert ? s.sand : s.grass }, tGN: { value: desert ? s.sandN : s.grassN }, tR: { value: s.rock }, tRN: { value: s.rockN }, tS: { value: s.sand }, tNoise: { value: s.noise }, gT: { value: col({ cherno: '#bcc48c', rila: '#98a878', desert: '#c9b492' }[id]) } },
+    return patch(new THREE.MeshStandardMaterial(), { tG: { value: desert ? s.sand : s.grass }, tGN: { value: desert ? s.sandN : s.grassN }, tR: { value: s.rock }, tRN: { value: s.rockN }, tS: { value: s.sand }, tC: { value: this.city?.tex }, cB: { value: V(...(this.city?.view || [0, 0, 0])) }, tNoise: { value: s.noise }, gT: { value: col({ cherno: '#bcc48c', rila: '#98a878', desert: '#c9b492' }[id]) } },
       'attribute float aD; varying float vD2;', 'vD2=aD;',
-      'varying float vD2; uniform sampler2D tG,tGN,tR,tRN,tS,tNoise; uniform vec3 gT;',
+      (this.city ? 'uniform sampler2D tC; uniform vec3 cB;' : '') + 'varying float vD2; uniform sampler2D tG,tGN,tR,tRN,tS,tNoise; uniform vec3 gT;',
       `vec3 nz=texture2D(tNoise,vW.xz*.0065).rgb, nz2=texture2D(tNoise,vW.xz*.05).rgb; vec3 Ng=normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); float up=abs(Ng.y); float dist=length(vViewPosition);
        vec3 g1=texture2D(tG,vW.xz*.31).rgb, g2=texture2D(tG,vW.zx*.047).rgb; vec3 c=mix(g1,g2,clamp(.35+dist*.002,0.,.8))*gT*(.5+.95*nz.r)*(.78+.44*nz2.g);
        vec2 b=(texture2D(tGN,vW.xz*.31).xy-.5)*1.1/(1.+dist*.03);
        ${id === 'rila' ? 'c=mix(c, c*vec3(.55,.62,.5), smoothstep(.45,.7,nz.g)*smoothstep(50.,120.,vD2));' : ''}
        ${id === 'cherno' ? 'c=mix(c,vec3(.33,.27,.13)*(.6+.7*nz2.r),smoothstep(.5,.75,nz.b*.5+nz.g*.5)*.6);' : ''}
+       ${this.city ? 'vec2 cu=(vW.xz-cB.xy)*cB.z; if(cu.x>0.&&cu.y>0.&&cu.x<1.&&cu.y<1.){ vec4 ct=texture2D(tC,cu); c=mix(c,ct.rgb*(.72+.4*nz2.r+.2*nz.g),ct.a); b*=1.-ct.a; }' : ''}
        vec3 r1=mix(texture2D(tR,vW.xz*.06).rgb, texture2D(tR,vec2(vW.x+vW.z,vW.y)*.018).rgb,.6)*(.6+.6*nz.g); float rk=smoothstep(${desert ? '.80,.66' : '.86,.70'},up+(nz2.g-.5)*.14);
        c=mix(c,r1*${desert ? 'vec3(.9,.62,.42)' : 'vec3(.85)'},rk); b=mix(b,(texture2D(tRN,vW.xz*.06).xy-.5)*1.4,rk);
        ${this.sea0 ? 'float sd=smoothstep(4.2,2.4,vW.y+(nz2.r-.5)*2.); c=mix(c,texture2D(tS,vW.xz*.12).rgb*.92,sd*(1.-rk*.5)); c*=mix(1.,.55,smoothstep(.9,.1,vW.y));' : ''}
@@ -214,7 +243,7 @@ export class World {
         vec3 nW=normalize(vec3(w.x,1.,w.y)); normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.08,.26,smoothstep(100.,2500.,length(vViewPosition)));');
     };
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(9000, 4200).rotateX(-Math.PI / 2), mat); m.position.set(this.cx, 0, -2350); m.receiveShadow = false; this.group.add(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(9000, 4200).rotateX(-Math.PI / 2), mat); m.position.set(this.cx, 0, -2350); if (this.city) { m.scale.z = 2.2; m.position.z = this.cz; } m.receiveShadow = false; this.group.add(m);
     this.tick.push(dt => { uni.t.value += dt; });
   }
 
@@ -247,14 +276,14 @@ export class World {
     const cushion = [[0.75, 0, 0], [0, 0, 0], [-0.12, 0.35, 0.3], [-0.12, 0.8, 0.7], [0, 1.15, 0.95], [0.3, 1.25, 1], [0.8, 1.15, 1]];
     for (const side of [1, -1]) {
       const gr = side > 0 ? T.gravL : T.gravR, straight = i => { const s = i * T.ds; return s < 330 || s > T.len - 330; };
-      const isAir = i => gr[i] > 0.6, adZone = i => straight(i) || fbm(i * 0.012 + side * 9, 3, 2) > 0.44;
+      const isAir = i => (this.city ? (side > 0 ? T.tyreL : T.tyreR)[i] > 0.7 : gr[i] > 0.6), adZone = i => straight(i) || this.city && !isAir(i) || fbm(i * 0.012 + side * 9, 3, 2) > 0.44;
       this.strip(wall, side, adZone, ads, { u: 1 / 32 });
       this.strip(armco, side, i => !adZone(i) || !adZone((i + 1) % T.n), steel);
       this.strip(cushion, side, isAir, air, { u: 1 / 4.4, off: -0.85 });
-      this.strip([[0.5, 0.9, 0], [0.5, 3.6, 2.2], [0.15, 4.0, 2.6]], side, i => straight(i) || gr[i] > 0.3, fence, { u: 1 / 1.25, shadow: false });
+      this.strip([[0.5, 0.9, 0], [0.5, 3.6, 2.2], [0.15, 4.0, 2.6]], side, i => this.city ? isAir(i) : straight(i) || gr[i] > 0.3, fence, { u: 1 / 1.25, shadow: false });
       // стълбове на оградата и предпазната шина
       const k = new Kit();
-      for (let i = 0; i < T.n; i += 2) { const f = straight(i) || gr[i] > 0.3; if (!f && i % 4) continue; const e = side * ((side > 0 ? T.extL : T.extR)[i] - 0.44), x = T.x[i] + T.tz[i] * e, z = T.z[i] - T.tx[i] * e, y = heightAt(T, i * T.ds, e); k.box(0.09, f ? 3.7 : 1, 0.09, x, y + (f ? 1.85 : 0.45), z, '#84898e'); }
+      for (let i = 0; i < T.n; i += 2) { const f = this.city ? isAir(i) : straight(i) || gr[i] > 0.3; if (!f && i % 4) continue; const e = side * ((side > 0 ? T.extL : T.extR)[i] - 0.44), x = T.x[i] + T.tz[i] * e, z = T.z[i] - T.tx[i] * e, y = heightAt(T, i * T.ds, e); k.box(0.09, f ? 3.7 : 1, 0.09, x, y + (f ? 1.85 : 0.45), z, '#84898e'); }
       const m = k.build(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.7 })); m.castShadow = false; this.group.add(m);
     }
   }
@@ -270,6 +299,7 @@ export class World {
     const crowd = [], hue = ['#d3202a', '#f2f2f2', '#1b4fa0', '#f3c21b', '#20222a', '#2e8b57', '#ea6a1c', '#9fb7d6'];
     const stand = (s, side, len, rows, roof) => {
       const i = Math.floor(mod(s, T.len) / T.ds) % T.n, e = (side > 0 ? T.extL : T.extR)[i] + 5, M = this.frame(s, side * e), c = V(side * (rows * 0.5), 0, 0).applyMatrix4(M);
+      if (this.city && [-len / 2, 0, len / 2].some(z => { const p = V(side * 6, 0, z).applyMatrix4(M); return this.city.hit(p.x, p.z, 7) || this.near(p.x, p.z).d < Math.abs(e) + 2; })) return;
       if (roof === 2 && T.def.real && this.near(c.x, c.z).d < Math.abs(e) + 1) return;
       if (roof !== 2 && !this.clear(V(side * 9, 0, 0).applyMatrix4(M).x, V(side * 9, 0, 0).applyMatrix4(M).z, 8)) return;
       for (let z = -len / 2; z <= len / 2; z += 14) { const p = V(side * 7, 0, z).applyMatrix4(M); (this.solid ||= []).push([p.x, p.z, 15]); }
@@ -288,7 +318,7 @@ export class World {
     slow.forEach((i, q) => { if (q % 2 === 0) for (const o of [26, -30]) stand(i * T.ds + o, -Math.sign(T.k[i]), 24, 10, q % 4 === 0 ? 1 : 0); });
 
     // Боксове
-    { const e = Math.max(T.extL[0], 15) + 7, M = this.frame(20, e), L = 170;
+    if (!this.city) { const e = Math.max(T.extL[0], 15) + 7, M = this.frame(20, e), L = 170;
       for (let z = -L / 2; z <= L / 2; z += 14) { const p = V(6, 0, z).applyMatrix4(M); this.solid.push([p.x, p.z, 17]); }
       k.box(13, 4.4, L, 6.5, 1.6, 0, '#d9dcdf', M); k.box(14.5, 0.35, L + 2, 5.8, 3.95, 0, '#f3f4f5', M); k.box(10, 3.2, L - 4, 7.5, 5.7, 0, '#20262e', M); k.box(13, 0.3, L, 6, 7.4, 0, '#f3f4f5', M); k.box(0.3, 1, L, 0.1, 8, 0, '#c81420', M);
       for (let q = 0; q < 14; q++) { const z = -L / 2 + 8 + q * 11.9; k.box(0.2, 3, 8.2, -0.08, 1.5, z, '#15181d', M); k.box(0.24, 0.6, 8.6, -0.12, 3.35, z, ['#c81420', '#1b4fa0', '#f3c21b', '#0b7f5a', '#ea6a1c', '#20222a', '#7a2bbf'][q % 7], M); glow.box(0.05, 0.1, 7, -0.2, 2.85, z, '#fff3d6', M); for (let w = 0; w < 4; w++) k.box(0.1, 2.6, 0.12, 2.42, 5.7, z - 4 + w * 2.9, '#c9ced4', M); }
@@ -307,9 +337,9 @@ export class World {
         [200, 100, 50].forEach((q, j) => { const s = e * T.ds - q, side = -Math.sign(T.k[i]), ii = Math.floor(mod(s, T.len) / T.ds) % T.n, d = side * ((side > 0 ? T.extL : T.extR)[ii] - 2.2), M = this.frame(s, d, 0.2); const m = new THREE.Mesh(pg, boards[j]); m.applyMatrix4(M.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI).setPosition(0, 1.2, 0))); m.castShadow = true; this.group.add(m); k.box(0.1, 1.2, 0.1, 0, 0.4, 0.08, '#555', M); k.box(1.15, 1.15, 0.05, 0, 1.2, 0.04, '#777', M); }); } }
     // Маршалски постове, знамена, прожектори
     const flags = ['#c81420', '#ffffff', '#f3c21b', '#1b4fa0', '#1f9c5a'];
-    for (let s = 60; s < T.len; s += 185) { const i = Math.floor(s / T.ds) % T.n, side = (s / 185 | 0) % 2 ? 1 : -1, d = side * ((side > 0 ? T.extL : T.extR)[i] + 2.4), M = this.frame(s, d), p = V(0, 0, 0).applyMatrix4(M); if (this.near(p.x, p.z).d < Math.abs(d) - 1.5) continue; if (this.solid.some(o => Math.hypot(o[0] - p.x, o[1] - p.z) < o[2])) continue;
+    for (let s = 60; s < T.len; s += 185) { const i = Math.floor(s / T.ds) % T.n, side = (s / 185 | 0) % 2 ? 1 : -1, d = side * ((side > 0 ? T.extL : T.extR)[i] + 2.4), M = this.frame(s, d), p = V(0, 0, 0).applyMatrix4(M); if (this.near(p.x, p.z).d < Math.abs(d) - 1.5) continue; if (this.city?.hit(p.x, p.z, 2) || this.solid.some(o => Math.hypot(o[0] - p.x, o[1] - p.z) < o[2])) continue;
       k.box(2, 1.9, 2.4, 0, 1, 0, '#e07a1c', M); k.box(2.05, 0.7, 1.9, 0, 1.5, 0, '#1b222a', M); k.box(2.4, 0.15, 2.8, 0, 2.05, 0, '#f0f0f0', M); }
-    for (let q = 0; q < 14; q++) { const M = this.frame(-150 + q * 24, T.extL[0] + 5.5); k.tube(V(0, 0, 0), V(0, 12, 0), 0.07, '#d5d8db', M); k.box(0.04, 1.5, 2.3, 0, 11, -1.2, flags[q % 5], M); }
+    for (let q = 0; q < 14; q++) { const M = this.frame(-150 + q * 24, this.city ? -T.extR[0] - 1.5 : T.extL[0] + 5.5); k.tube(V(0, 0, 0), V(0, 12, 0), 0.07, '#d5d8db', M); k.box(0.04, 1.5, 2.3, 0, 11, -1.2, flags[q % 5], M); }
     if (night) {
       const spr = [], tex = TX.softDot();
       for (let s = 0, side = 1; s < T.len; s += 62, side = -side) { const i = Math.floor(s / T.ds) % T.n, d = side * ((side > 0 ? T.extL : T.extR)[i] + 3), M = this.frame(s, d), H = 17, p = V(0, 0, 0).applyMatrix4(M); if (this.near(p.x, p.z).d < Math.abs(d) - 2) continue;
@@ -334,17 +364,18 @@ export class World {
   trees() {
     const { id, r, T } = this, kinds = { cherno: ['palm', 'pine2', 'oak'], rila: ['fir', 'fir', 'oak'], desert: ['palm'] }[id], models = {};
     for (const k of new Set(kinds)) models[k] = treeModel(k);
-    const cells = new Map(), want = Math.round({ cherno: 1100, rila: 3600, desert: 130 }[id] * this.q.trees);
+    const cells = new Map(), want = Math.round({ cherno: 1100, rila: 3600, desert: 130 }[id] * this.q.trees * (this.city ? 1.3 : 1));
     let placed = 0;
     for (let tries = 0; tries < want * 14 && placed < want; tries++) {
       let x, z;
       if (tries % 3) { const p = this.pts[r() * this.pts.length | 0], a = r() * TAU, d = p[3] + 8 + r() * r() * 190; x = p[0] + Math.cos(a) * d; z = p[1] + Math.sin(a) * d; }
       else { x = this.cx + (r() - 0.5) * (this.R * 2 - 40); z = this.cz + (r() - 0.5) * (this.R * 2 - 40); }
-      if (fbm(x * 0.012 + 40, z * 0.012, 2) < (id === 'rila' ? 0.36 : 0.5)) continue;
-      const y = this.ground(x, z); if (y < 1.6 && this.sea0 || !this.clear(x, z, 7)) continue;
-      const palmy = T.def.palms ? r() < T.def.palms : this.sea0 && y < 9 && z < -250, kind = id === 'cherno' ? (palmy ? 'palm' : r() < 0.5 ? 'pine2' : 'oak') : id === 'rila' ? (r() < 0.86 ? 'fir' : 'oak') : 'palm';
+      if (fbm(x * 0.012 + 40, z * 0.012, 2) < (id === 'rila' ? 0.36 : this.city ? 0.3 : 0.5)) continue;
+      const y = this.ground(x, z); if (y < 1.6 && this.sea0 || !this.clear(x, z, this.city ? 3 : 7) || this.city && (!this.city.green(x, z) || this.city.hit(x, z, 4))) continue;
+      const palmy = T.def.palms != null ? r() < T.def.palms : this.sea0 && y < 9 && z < -250, kind = id === 'cherno' ? (palmy ? 'palm' : r() < 0.5 ? 'pine2' : 'oak') : id === 'rila' ? (r() < 0.86 ? 'fir' : 'oak') : 'palm';
       const key = kind + Math.round(x / 130) + ',' + Math.round(z / 130); (cells.get(key) || cells.set(key, { kind, l: [] }).get(key)).l.push([x, y - 0.15, z, r() * TAU, 0.72 + r() * 0.62]); placed++;
     }
+    for (const [x, z] of this.city?.trees || []) { const key = 'oak' + Math.round(x / 130) + ',' + Math.round(z / 130); (cells.get(key) || cells.set(key, { kind: 'oak', l: [] }).get(key)).l.push([x, this.ground(x, z) - 0.15, z, r() * TAU, 0.62 + r() * 0.35]); }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0), c = new THREE.Color();
     for (const { kind, l } of cells.values()) {
       const mk = parts => parts.map(([g, mat], pi) => { const im = new THREE.InstancedMesh(g, mat, l.length); l.forEach((t, i) => { im.setMatrixAt(i, m.compose(V(t[0], t[1], t[2]), q.setFromAxisAngle(up, t[3]), V(t[4], t[4] * (0.92 + (t[3] % 0.2)), t[4]))); if (pi) im.setColorAt(i, c.setHSL(0.2 + (t[3] * 7 % 1) * 0.12, 0.25, 0.62 + (t[4] * 13 % 1) * 0.25)); }); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); this.group.add(im); return im; });
