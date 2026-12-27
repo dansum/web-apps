@@ -1,4 +1,5 @@
 // Главен модул: екрани, камери, цикъл на играта.
+import { tr, lang, place } from './lang.js';
 import * as THREE from 'three';
 import { TRACKS, buildTrack, at, heightAt, toWorld } from './tracks.js';
 import { World } from './world.js';
@@ -47,12 +48,12 @@ const rows = () => [
   { k: 'split', t: 'Екран', o: [['v', 'Ляво и дясно'], ['h', 'Горе и долу']], off: !two() },
   { k: 'line', t: 'Идеална линия', o: [[1, 'Показвай'], [0, 'Скрий']] },
   { k: 'q', t: 'Графика', o: [['low', 'Бърза'], ['mid', 'Средна'], ['high', 'Висока']] },
-].filter(r => !r.off).sort((a, b) => phone ? rank(a) - rank(b) : 0);
+].map(r => ({ ...r, t: tr(r.t), o: r.o.map(([v, n]) => [v, tr(n)]) })).filter(r => !r.off).sort((a, b) => phone ? rank(a) - rank(b) : 0);
 const rank = r => ['track', 'dev0', 'gas', 'sens', 'players', 'dev1'].indexOf(r.k) + 1 || 99;
 function trackCard(id) {
   const T = getTrack(id), p = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < T.n; i += 6) { const x = -T.x[i], y = -T.z[i]; p.push(x.toFixed(0) + ',' + y.toFixed(0)); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const rec = store.get('rec', {})[id];
-  return `<svg viewBox="${x0 - 30} ${y0 - 30} ${x1 - x0 + 60} ${y1 - y0 + 60}" aria-hidden="true"><polygon points="${p.join(' ')}"/></svg><b>${T.def.name}</b><small>${T.def.sub}</small><small>${(T.len / 1000).toFixed(2).replace('.', ',')} км${rec ? '<br>Рекорд ' + fmtTime(rec) : ''}</small>`;
+  return `<svg viewBox="${x0 - 30} ${y0 - 30} ${x1 - x0 + 60} ${y1 - y0 + 60}" aria-hidden="true"><polygon points="${p.join(' ')}"/></svg><b>${T.def.name}</b><small>${T.def.sub}</small><small>${(T.len / 1000).toFixed(2).replace('.', lang === 'bg' ? ',' : '.')} ${tr('км')}${rec ? `<br>${tr('Рекорд')} ` + fmtTime(rec) : ''}</small>`;
 }
 function drawMenu() {
   const R = rows(); focus = clamp(focus, 0, R.length);
@@ -67,7 +68,7 @@ function setOpt(k, v) {
 }
 $('rows').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; focus = rows().findIndex(r => r.k === b.dataset.k); drawMenu(); setOpt(b.dataset.k, b.dataset.v); $('rows').querySelector(`[data-k="${b.dataset.k}"][data-v="${opt[b.dataset.k]}"]`)?.focus({ preventScroll: true }); });
 $('go').addEventListener('click', () => startRace());
-$('keyrows').innerHTML = [['Газ', 'W', '↑', 'RT или A'], ['Спирачка', 'S', '↓', 'LT или B'], ['Завой', 'A и D', '← и →', 'Ляв стик'], ['Камера', 'C', '/', 'Y'], ['Поглед назад', 'Q', 'Десен Shift', 'LB'], ['Пауза', 'Esc', 'Esc', 'Start']].map(r => '<tr>' + r.map((c, i) => `<${i ? 'td' : 'th'}>${c}</${i ? 'td' : 'th'}>`).join('') + '</tr>').join('');
+$('keyrows').innerHTML = [['Газ', 'W', '↑', 'RT или A'], ['Спирачка', 'S', '↓', 'LT или B'], ['Завой', 'A и D', '← и →', 'Ляв стик'], ['Камера', 'C', '/', 'Y'], ['Поглед назад', 'Q', 'Десен Shift', 'LB'], ['Пауза', 'Esc', 'Esc', 'Start']].map(r => '<tr>' + r.map((c, i) => `<${i ? 'td' : 'th'}>${tr(c)}</${i ? 'td' : 'th'}>`).join('') + '</tr>').join('');
 // Жироскоп: иска разрешение; ако няма данни, връщаме копчетата и казваме защо
 let note = '';
 const perms = phone && window.claude?.use ? window.claude.use('permissions').catch(() => null) : null;   // отрано, за да не губим докосването при iOS
@@ -78,7 +79,7 @@ async function useTilt() {
   if (!ok) { opt.dev0 = 'touch'; store.set('opt', opt); note = window.isSecureContext ? 'Жироскопът не е достъпен тук. Отвори играта в браузъра на телефона и разреши достъп до движението. Дотогава са включени копчетата.' : 'Жироскопът работи само през https. Включени са копчетата.'; if (mode === 'menu') drawMenu(); }
   return ok;
 }
-function padText() { if (phone && opt.dev0 !== 'auto') { const s = note || (opt.dev0 === 'tilt' ? 'Дръж телефона легнал и го върти като волан.' : 'Карай с палците. По-удобно е с легнал телефон.'); if ($('pads').textContent !== s) $('pads').textContent = s; return; } const p = input.pads(), n = p.length; const s = input.blocked ? 'Тази страница няма достъп до джойпади. Пусни играта локално или карай с клавиатура.' : !n ? 'Няма открит джойпад. Свържи го и натисни копче.' : `Открит${n > 1 ? 'и' : ''}: ${p.map((q, i) => `джойпад ${i + 1}`).join(' и ')}. Менюто се управлява и с него.`; if ($('pads').textContent !== s) $('pads').textContent = s; }
+function padText() { if (phone && opt.dev0 !== 'auto') { const s = tr(note || (opt.dev0 === 'tilt' ? 'Дръж телефона легнал и го върти като волан.' : 'Карай с палците. По-удобно е с легнал телефон.')); if ($('pads').textContent !== s) $('pads').textContent = s; return; } const p = input.pads(), n = p.length; const s = tr(input.blocked ? 'Тази страница няма достъп до джойпади. Пусни играта локално или карай с клавиатура.' : !n ? 'Няма открит джойпад. Свържи го и натисни копче.' : n > 1 ? 'Открити: джойпад 1 и джойпад 2. Менюто се управлява и с тях.' : 'Открит: джойпад 1. Менюто се управлява и с него.'); if ($('pads').textContent !== s) $('pads').textContent = s; }
 
 function menuEvent(e) {
   const R = rows();
@@ -99,7 +100,7 @@ let loading = null;
 async function loadWorld() {
   const key = opt.track + opt.q; if (world?.key === key) return; if (loading) await loading; if (world?.key === key) return;
   return loading = (async () => {
-    const was = mode; mode = 'load'; $('load').lastElementChild.textContent = `Подготвям „${TRACKS.find(t => t.id === opt.track).name}“…`; $('load').hidden = false; try { await Promise.all([nextFrame(), loadModels()]); } catch (e) { $('load').lastElementChild.textContent = 'Моделите не се заредиха. Провери връзката и презареди страницата.'; throw e; }
+    const was = mode; mode = 'load'; $('load').lastElementChild.textContent = tr('Подготвям „{0}“…', TRACKS.find(t => t.id === opt.track).name); $('load').hidden = false; try { await Promise.all([nextFrame(), loadModels()]); } catch (e) { $('load').lastElementChild.textContent = tr('Моделите не се заредиха. Провери връзката и презареди страницата.'); throw e; }
     track = getTrack(opt.track); if (world) { fx.dispose(); models.forEach(m => m.root.removeFromParent()); world.dispose(); } views.forEach(v => v.dispose()); views = [];
     world = new World(renderer, track, QUALITY[opt.q]); world.key = key; fx = new Effects(world); $('load').hidden = true; mode = was === 'load' ? 'menu' : was; scale = 1; loading = null;
   })();
@@ -127,10 +128,10 @@ function goPhone() { if (!phone) return; try { document.documentElement.requestF
 async function startRace() {
   if (mode === 'load' || startRace.busy) return; sound.start(); goPhone(); if (opt.dev0 === 'tilt' && !input.tilt.live) { startRace.busy = true; try { await useTilt(); } finally { startRace.busy = false; } if (mode === 'load') return; }
   clearTimeout(setOpt.t); $('menu').hidden = $('result').hidden = $('pause').hidden = true; await loadWorld();
-  const n = opt.players; setRace(new Race(track, { humans: n, ai: opt.ai, laps: opt.laps, level: opt.level, assists: [ASSIST[opt.as0], ASSIST[opt.as1]], names: n === 2 ? ['Играч 1', 'Играч 2'] : ['Ти'] }));
+  const n = opt.players; setRace(new Race(track, { humans: n, ai: opt.ai, laps: opt.laps, level: opt.level, assists: [ASSIST[opt.as0], ASSIST[opt.as1]], names: n === 2 ? [tr('Играч 1'), tr('Играч 2')] : [tr('Ти')] }));
   setupViews(n); huds = views.map((v, i) => new Hud($('huds'), i)); input.touch.forEach(t => t?.dispose()); input.autogas = !!opt.gas; input.sens = opt.sens;
   input.touch = huds.map((h, i) => touchDev(devs()[i]) ? new TouchPad(h, i, devs()[i], !!opt.gas, (a, player) => handle([{ a, player }])) : null); layout(); $('huds').hidden = false; fx.line.visible = !!opt.line; world.setLights(0); mode = 'race'; input.hits.length = 0; document.activeElement?.blur?.();
-  huds.forEach((h, i) => h.say(note && !i ? 'Копчета вместо жироскоп' : track.def.name, note && !i ? 'Жироскопът не е достъпен тук' : n === 2 ? `Играч ${i + 1}` : '', 2.5)); note = '';
+  huds.forEach((h, i) => h.say(note && !i ? tr('Копчета вместо жироскоп') : track.def.name, note && !i ? tr('Жироскопът не е достъпен тук') : n === 2 ? tr('Играч ' + (i + 1)) : '', 2.5)); note = '';
 }
 function pause(p) { if (p && mode === 'race') { mode = 'pause'; input.touch.forEach(t => t?.reset()); $('pause').hidden = false; sheetEvent($('pause'), {}); } else if (!p && mode === 'pause') { mode = 'race'; $('pause').hidden = true; document.activeElement?.blur?.(); } }
 async function toMenu() { input.touch.forEach(t => t?.dispose()); input.touch = []; $('pause').hidden = $('result').hidden = true; $('huds').hidden = true; $('split').hidden = true; await loadWorld(); drawMenu(); attract(); }
@@ -138,12 +139,12 @@ document.addEventListener('visibilitychange', () => document.hidden && !qs.has('
 
 function showResults() {
   const R = race.results(), H = race.bikes.filter(b => b.human), w = H.slice().sort((a, b) => a.pos - b.pos)[0];
-  $('rtitle').textContent = race.solo ? 'Край на тренировката' : H.length > 1 ? (w.pos === 1 ? `Победи ${w.name}` : `${w.name} е по-напред`) : w.pos === 1 ? 'Победа!' : `${w.pos}-о място`;
-  const t = $('rtable'); t.innerHTML = '<thead><tr><th>№</th><th>Пилот</th><th>Време</th><th>Най-добра обиколка</th></tr></thead>'; const tb = t.createTBody(), t0 = R[0].time;
-  R.forEach((r, i) => { const tr = tb.insertRow(); if (r.b.human) tr.className = 'me'; for (const c of [i + 1, `${r.b.name}  (${NUMBERS[r.b.id]})`, i ? `+${(r.time - t0).toFixed(3)}${r.est ? ' *' : ''}` : fmtTime(r.time), fmtTime(r.best)]) tr.insertCell().textContent = c; });
+  $('rtitle').textContent = race.solo ? tr('Край на тренировката') : H.length > 1 ? (w.pos === 1 ? tr('Победи {0}', w.name) : tr('{0} е по-напред', w.name)) : w.pos === 1 ? tr('Победа!') : place(w.pos);
+  const t = $('rtable'); t.innerHTML = '<thead><tr>' + ['№', 'Пилот', 'Време', 'Най-добра обиколка'].map(h => `<th>${tr(h)}</th>`).join('') + '</tr></thead>'; const tb = t.createTBody(), t0 = R[0].time;
+  R.forEach((r, i) => { const row = tb.insertRow(); if (r.b.human) row.className = 'me'; for (const c of [i + 1, `${r.b.name}  (${NUMBERS[r.b.id]})`, i ? `+${(r.time - t0).toFixed(3)}${r.est ? ' *' : ''}` : fmtTime(r.time), fmtTime(r.best)]) row.insertCell().textContent = c; });
   const best = Math.min(...H.map(b => b.best ?? 1e9)), rec = store.get('rec', {}), fresh = best < 1e9 && (!rec[track.def.id] || best < rec[track.def.id]);
   if (fresh) { rec[track.def.id] = best; store.set('rec', rec); }
-  $('rnote').textContent = [fresh ? `Нов рекорд на пистата: ${fmtTime(best)}.` : rec[track.def.id] ? `Рекорд на пистата: ${fmtTime(rec[track.def.id])}.` : '', `Максимална скорост: ${H.map(b => (H.length > 1 ? b.name + ' ' : '') + Math.round(b.top * 3.6) + ' км/ч').join(', ')}.`, R.some(r => r.est) ? '* Изчислено време.' : ''].filter(Boolean).join(' ');
+  $('rnote').textContent = [fresh ? tr('Нов рекорд на пистата: {0}.', fmtTime(best)) : rec[track.def.id] ? tr('Рекорд на пистата: {0}.', fmtTime(rec[track.def.id])) : '', tr('Максимална скорост: {0}.', H.map(b => (H.length > 1 ? b.name + ' ' : '') + Math.round(b.top * 3.6) + ' ' + tr('км/ч')).join(', ')), R.some(r => r.est) ? tr('* Изчислено време.') : ''].filter(Boolean).join(' ');
   $('result').hidden = false; mode = 'result'; sheetEvent($('result'), {});
 }
 
@@ -189,9 +190,9 @@ function handle(events) {
 function raceEvents() {
   for (const e of race.events.splice(0)) {
     if (mode === 'menu') continue; const i = e.bike ? race.bikes.indexOf(e.bike) : -1, h = e.bike?.human ? huds[i] : null;
-    if (e.type === 'light') { world.setLights(e.n); sound.beep(440); } if (e.type === 'go') { world.setLights(0); sound.beep(880, 0.6); huds.forEach(q => q.say('Старт!', '', 1.2)); }
-    if (e.type === 'lap' && h) { h.say(fmtTime(e.lap), e.rec ? 'Най-добра обиколка' : '', 2.6); if (e.bike.laps.length === race.laps - 1) h.set(h.ms, 'Последна обиколка'); }
-    if (e.type === 'finish' && h) h.say(race.solo ? 'Финал' : `${e.bike.pos}-о място`, fmtTime(e.lap), 6); if (e.type === 'crash' && h) { h.say('Падане', e.bike.crashWhy, 2); input.rumble(i, devs()[i], two(), 1, 1, 500); if (input.touch[i]) navigator.vibrate?.(250); }
+    if (e.type === 'light') { world.setLights(e.n); sound.beep(440); } if (e.type === 'go') { world.setLights(0); sound.beep(880, 0.6); huds.forEach(q => q.say(tr('Старт!'), '', 1.2)); }
+    if (e.type === 'lap' && h) { h.say(fmtTime(e.lap), e.rec ? tr('Най-добра обиколка') : '', 2.6); if (e.bike.laps.length === race.laps - 1) h.set(h.ms, tr('Последна обиколка')); }
+    if (e.type === 'finish' && h) h.say(race.solo ? tr('Финал') : place(e.bike.pos), fmtTime(e.lap), 6); if (e.type === 'crash' && h) { h.say(tr('Падане'), e.bike.crashWhy, 2); input.rumble(i, devs()[i], two(), 1, 1, 500); if (input.touch[i]) navigator.vibrate?.(250); }
   }
 }
 function frame(now) {
@@ -218,4 +219,4 @@ function orbit(v, b, dt) { v.oa = (v.oa ?? b.h + 2.6) + dt * 0.35; const c = v.c
 
 if (qs.has('q')) opt.q = qs.get('q'); if (qs.has('track')) opt.track = qs.get('track');
 if (qs.has('test')) window.game = { opt, step, startRace, toMenu, showResults, input, renderer, get race() { return race; }, get world() { return world; }, get views() { return views; }, get mode() { return mode; }, set tv(v) { tv = v; }, stop() { mode = 'load'; }, at };
-drawMenu(); loadWorld().then(() => { attract(); window.gameReady = true; requestAnimationFrame(frame); }).catch(e => { console.error(e); $('load').lastElementChild.textContent = 'Играта не тръгна: ' + e.message; });
+drawMenu(); loadWorld().then(() => { attract(); window.gameReady = true; requestAnimationFrame(frame); }).catch(e => { console.error(e); $('load').lastElementChild.textContent = tr('Играта не тръгна: {0}', e.message); });

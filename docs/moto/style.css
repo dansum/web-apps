@@ -100,3 +100,5 @@ h1,h2{font:italic 900 clamp(46px,7.6vh,76px)/.86 var(--num);margin:0;letter-spac
 .hud.has-touch .msg{top:calc(2.5cqmin + 100px)}
 #credits{font-size:14px;margin:0;opacity:.8}#credits a{color:inherit}
 #site{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;font-size:15px}#site a{color:inherit;padding:6px 0}#site img{display:block;height:40px}#site [data-ai-note]{flex-basis:100%}
+#menu header{position:relative}#lang{position:absolute;right:0;top:0;display:flex;gap:4px}#lang button{font:600 15px/1 inherit;font-family:inherit;min-width:44px;min-height:40px;border:0;border-radius:6px;background:rgba(0,0,0,.09);color:inherit;cursor:pointer}#lang [aria-pressed=true]{background:#121317;color:#fff}
+#menu[hidden]~#d4c{display:none!important}

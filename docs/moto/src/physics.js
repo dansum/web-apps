@@ -1,5 +1,6 @@
 // Физика на мотора: наклонът определя завоя (a = g·tan φ), а „кръгът на триене“ дели сцеплението
 // между завиване, газ и спирачка. Всичко е в СИ. Работи и в Node (виж tests/).
+import { tr } from './lang.js';
 import { HALF, project, toWorld, heightAt, surfaceAt, at } from './tracks.js';
 import { clamp, damp, lerp, mod, smooth, wrapAngle } from './util.js';
 
@@ -105,11 +106,11 @@ export class Bike {
     const risky = Math.abs(this.lean) > 0.5 && v > 12;
     if (this.assist === 0) {
       this.over = over > 0.1 && risky ? this.over + dt * (1 + over * 3) : Math.max(0, this.over - dt * 2);
-      if (this.over > 0.55) return this.crash('Загубено сцепление');
+      if (this.over > 0.55) return this.crash(tr('Загубено сцепление'));
     }
     // На трева или чакъл има кратък гратис да изправиш мотора; без помощи е почти никакъв
     this.loose = S.rough > 0.7 && Math.abs(this.lean) > 0.62 && v > 16 ? (this.loose || 0) + dt : 0;
-    if (this.assist < 2 && this.loose > (this.assist ? 0.45 : 0.08)) return this.crash('Падане извън асфалта');
+    if (this.assist < 2 && this.loose > (this.assist ? 0.45 : 0.08)) return this.crash(tr('Падане извън асфалта'));
 
     // Завиване
     const vv = Math.max(this.v, 4);
@@ -162,7 +163,7 @@ export class Bike {
     const into = Math.sin(herr) * (L ? 1 : -1) * this.v;    // скорост към мантинелата
     const i = this.proj.i, push = (Math.abs(this.d) - lim) * (L ? -1 : 1);
     this.x += T.tz[i] * push; this.z -= T.tx[i] * push; this.d += push;
-    if (into > 9 && this.assist < 2) { this.crash('Удар в мантинелата'); return; }
+    if (into > 9 && this.assist < 2) { this.crash(tr('Удар в мантинелата')); return; }
     if (into > 0) {
       this.h = wrapAngle(T.h[i] + (L ? -1 : 1) * 0.06); this.v *= clamp(1 - into * 0.05, 0.35, 0.97); this.hit = Math.max(this.hit, clamp(into / 9, 0.15, 1));
       this.lean *= 0.5;
@@ -202,7 +203,7 @@ export function collide(bikes) {
     if (Math.abs(lon) > 1.35) {                    // опашка–гума
       const [r, f] = lon > 0 ? [a, b] : [b, a], dv = r.v - f.v, p = (1.95 - Math.abs(lon)) * 0.5;
       r.x -= Math.sin(r.h) * p; r.z -= Math.cos(r.h) * p; r.locate(0.01);
-      if (dv > 0) { r.v -= dv * 0.7; f.v += dv * 0.25; if (dv > 18) r.crash('Удар отзад'); r.hit = Math.max(r.hit, clamp(dv / 14, 0.1, 1)); }
+      if (dv > 0) { r.v -= dv * 0.7; f.v += dv * 0.25; if (dv > 18) r.crash(tr('Удар отзад')); r.hit = Math.max(r.hit, clamp(dv / 14, 0.1, 1)); }
     } else {
       const p = (0.72 - Math.abs(lat)) * 0.5 * (lat >= 0 ? 1 : -1);
       a.x -= c * p; a.z += s * p; b.x += c * p; b.z -= s * p; a.locate(0.01); b.locate(0.01);

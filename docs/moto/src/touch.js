@@ -1,4 +1,5 @@
 // Телефон: копчета на екрана и волан с накланяне (жироскоп).
+import { tr } from './lang.js';
 import { clamp } from './util.js';
 
 export const isTouch = () => navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches;
@@ -35,7 +36,7 @@ const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="curren
 // Копчетата живеят в уредите на съответния играч, така че и на разделен екран всеки натиска в своята половина.
 export class TouchPad {
   constructor(hud, player, kind, autogas, onTap) {
-    this.s = new Set(); this.kind = kind; const e = this.el = document.createElement('div'), tilt = kind === 'tilt', b = (k, l, t) => `<button type="button" tabindex="-1" data-t="${k}" aria-label="${l}">${t}</button>`;
+    this.s = new Set(); this.kind = kind; const e = this.el = document.createElement('div'), tilt = kind === 'tilt', b = (k, l, t) => `<button type="button" tabindex="-1" data-t="${k}" aria-label="${tr(l)}">${t[0] === '<' ? t : tr(t)}</button>`;
     e.className = `touch ${kind}`;
     e.innerHTML = `<div class="tl">${tilt ? b('brake', 'Спирачка', 'Спирачка') : b('left', 'Наляво', svg('left')) + b('right', 'Надясно', svg('right'))}</div><div class="tr">${tilt ? '' : b('brake', 'Спирачка', 'Спирачка')}${autogas ? '' : b('gas', 'Газ', 'Газ')}</div><div class="tt">${b('view', 'Смени камерата', svg('view'))}${b('pause', 'Пауза', svg('pause'))}</div>`;
     hud.el.append(e); hud.el.classList.add('has-touch');

@@ -1,4 +1,5 @@
 // Мотор и пилот: готови модели (assets/CREDITS.md), пребоядисани за всеки отбор; пилотът се навежда с обратна кинематика.
+import { tr } from './lang.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp, lerp, smooth, TAU } from './util.js';
@@ -9,9 +10,9 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const paintUV = (p, side) => { const f = clamp((p.z + 1.05) / 2.1, 0, 1); return [side > 0 ? (1 - f) * 0.5 : 0.5 + f * 0.5, clamp(p.y / 1.25, 0, 1)]; };
 
 export const LIVERIES = [
-  ['#c4101a', '#f5f5f3', '#101114', 'ВИХЪР'], ['#0f3fa6', '#f2c500', '#0b0f1c', 'ORBITA'], ['#ef5a10', '#14161a', '#f4f4f4', 'TRAKTA'], ['#0a7d52', '#f0f0ec', '#0b1712', 'БАЛКАН'],
-  ['#f3f3f1', '#d11a3a', '#17181c', 'СКОК'], ['#15171b', '#38c8e8', '#dfe3e6', 'NORDWIND'], ['#f2bd00', '#121316', '#fff', 'HELIOS'], ['#6b1fb0', '#f5f5f5', '#130a1d', 'NOVA'],
-  ['#0c8fb4', '#ff6a13', '#07181e', 'АРДА'], ['#7f0f1c', '#e8c37a', '#160507', 'МИСИЯ'], ['#8fc31f', '#111411', '#fff', 'ZEFIR'], ['#c9ccd1', '#c4101a', '#1a1c20', 'ГРОМ'],
+  ['#c4101a', '#f5f5f3', '#101114', tr('ВИХЪР')], ['#0f3fa6', '#f2c500', '#0b0f1c', 'ORBITA'], ['#ef5a10', '#14161a', '#f4f4f4', 'TRAKTA'], ['#0a7d52', '#f0f0ec', '#0b1712', tr('БАЛКАН')],
+  ['#f3f3f1', '#d11a3a', '#17181c', tr('СКОК')], ['#15171b', '#38c8e8', '#dfe3e6', 'NORDWIND'], ['#f2bd00', '#121316', '#fff', 'HELIOS'], ['#6b1fb0', '#f5f5f5', '#130a1d', 'NOVA'],
+  ['#0c8fb4', '#ff6a13', '#07181e', tr('АРДА')], ['#7f0f1c', '#e8c37a', '#160507', tr('МИСИЯ')], ['#8fc31f', '#111411', '#fff', 'ZEFIR'], ['#c9ccd1', '#c4101a', '#1a1c20', tr('ГРОМ')],
 ];
 export const NUMBERS = [7, 21, 33, 58, 11, 77, 4, 89, 16, 42, 63, 95];
 
