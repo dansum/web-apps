@@ -164,7 +164,7 @@ def main():
         fn = os.path.join(data, it['slug'] + '.json')
         a = json.load(open(fn, encoding='utf-8'))
         amend = [{'what': 'обн.', 'dv': lo, 'date': published(lex, a['path']) or known.get(lo), 'touched': []}]
-        B.BORN[a['gen']] = lo
+        B.born_in(a['gen'], lo, issues)
         fnd = find(a['gen'], lo, hi, issues)
         have = {dv for dv, _ in fnd}
         miss = [dv for dv in cited(a['gen'], fnd) if dv not in have and order(lo) < order(dv) and (not hi or order(dv) < order(hi))]
