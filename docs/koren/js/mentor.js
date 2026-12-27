@@ -2250,13 +2250,35 @@ window.KOREN = window.KOREN || {};
     "Провери знаците: минус по минус дава плюс, минус по плюс дава минус. Важи ли това на всяка стъпка?"];
   // Едно-единствено действие: „ред на действията“ и „на части“ не пасват (−9 · 9).
   var ONE_OP_Q = ["Пресметни действието още веднъж, бавно. После провери с обратното действие.", "Кое действие показва знакът между двете числа? Пресметни го още веднъж."];
-  function opsCount(ex) { return (plain(ex.prompt).match(/[\d)]\s*[+\-−–·*×:]\s*(?=[(\-−–]?\s*\d)/g) || []).length; }
+  function opsCount(ex) { return (plain(ex.prompt).match(/[\d)]\s*[+\-−–·*×:]\s*(?=[(\-−–\s]*\d)/g) || []).length; }
   // Съвет за знаците само когато в условието или в отговора има минус.
   function exprQ(ex) {
     if (opsCount(ex) < 2) return ONE_OP_Q;
     return exprSigns(ex);
   }
   function exprSigns(ex) { return /[−–-]\s*[\d(a-z]/i.test(plain(ex.prompt)) || numAnswers(ex).some(function (x) { return x < 0; }) ? EXPR_Q : EXPR_Q.slice(0, 2); }
+  // Съвет за знака според задачата: температура, координати, умножение/деление или няколко стъпки.
+  function signQ(ex) {
+    var P = plain(ex.prompt).toLowerCase(), q = ["Помисли за знака: трябва ли резултатът да е положителен или отрицателен? Защо?"];
+    if (/температур|градус|°c/.test(P)) return ["Над или под нулата е температурата? Как показваш това в отговора?"];
+    if (/координат|абсцис|ординат/.test(P)) return ["От коя страна на нулата е точката по тази ос? Как показваш това в отговора?"];
+    if (/[·×]|\d\)?\s*:\s*[(\-−–]*\d|умнож|раздел|произведен|частно/.test(P)) q.push("Провери знаците: колко отрицателни числа умножаваш или делиш? Какъв става знакът на резултата?");
+    if (opsCount(ex) >= 2) q.push("Провери знака на всяка стъпка. Къде плюс може да е станал минус или обратно?");
+    return q;
+  }
+  // Вярна междинна стъпка ли е числото? Гледаме сметките в подсказките и обяснението („60 · 120“, „= 500 Wh“).
+  function isMidStep(ex, u, tol) {
+    var t = [].concat(ex.hints || [], ex.explanation || []).map(plain).join(" | ").replace(/\u00a0/g, " ").replace(/(\d) (?=\d{3}(?!\d))/g, "$1");
+    var N = function (s) { return Number(s.replace(",", ".")); }, m, re = /(\d+(?:,\d+)?) ([·:+−]) (\d+(?:,\d+)?)/g;
+    while ((m = re.exec(t))) {
+      re.lastIndex = m.index + m[1].length;
+      var pre = t.slice(0, m.index).replace(/\s+$/, ""), before = /[а-яa-z]\s*:$/i.test(pre) ? "" : pre.slice(-1), after = t.slice(m.index + m[0].length).replace(/^\s+/, "").charAt(0), x = N(m[1]), y = N(m[3]);
+      if (/[:^\-−,.\d]/.test(before) || (/[+−]/.test(m[2]) && /[·:]/.test(before + after)) || /[²³⁴]/.test(after)) continue;
+      var v = m[2] === "·" ? x * y : m[2] === ":" ? (y ? x / y : NaN) : m[2] === "+" ? x + y : x - y;
+      if (!isNaN(v) && near(v, u, tol)) return true;
+    }
+    return false;
+  }
   function numberHint(ex, ua, subj) {
     ua = String(ua == null ? "" : ua).replace(/^\s*\(\s*([-+−–]?[\d.,]+)\s*\)\s*$/, "$1");
     var u = parseNum(ua), tol = Number(ex.tolerance) || 0, all = numAnswers(ex);
@@ -2273,17 +2295,15 @@ window.KOREN = window.KOREN || {};
       // правилната единица вече се приема от ядрото — съдим само по числото
       return numberHint(ex, String(u), subj);
     }
-    if (a !== 0 && u !== 0 && nearAny(-u)) return { kind: "sign", q: pick([
-      "Помисли за знака: трябва ли резултатът да е положителен или отрицателен? Защо?",
-      "Провери знаците: колко отрицателни числа умножаваш или делиш? Какъв става знакът на резултата?",
-      "Провери знака на всяка стъпка. Къде плюс може да е станал минус или обратно?"]) };
+    if (a !== 0 && u !== 0 && nearAny(-u)) return { kind: "sign", q: pick(signQ(ex)) };
     // T04-2: числов израз без неизвестно („(−15) : 3 − 1“) – съвети за реда на действията и знаците, не за „ключови думи“.
     var PX = plain(ex.prompt).toLowerCase();
     // Само при предмети със сметки: „2-5“ в полето „Страници“ или двоично 100 − 1 не са такъв израз.
-    var isExpr = (!subj || subj === "math" || subj === "physics" || subj === "chemistry" || subj === "nature") && PX.length < 140 && /[\d)]\s*[+\-−–·*×:]\s*[(\-−–]?\s*\d/.test(PX) && !/(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|=\s*\?|колко (пъти|души|деца|лв|лева|км|кг|см|м|km|kg|cm|m)\b/.test(PX);
+    var isExpr = (!subj || subj === "math" || subj === "physics" || subj === "chemistry" || subj === "nature") && PX.length < 140 && /[\d)]\s*[+\-−–·*×:]\s*[(\-−–\s]*\d/.test(PX) && !/(^|[^a-zа-я])[a-z]([^a-z]|$)|уравнени|=\s*\?|колко (пъти|души|деца|лв|лева|км|кг|см|м|km|kg|cm|m)\b/.test(PX);
     var nums = numsInPrompt(ex.prompt);
     if (nums.some(function (x) { return near(x, u, tol); }) && !nums.some(function (x) { return nearAny(x); }))
-      return subj === "history" ? { kind: "copied", q: "Това число е в условието, но там е за друго. За кое събитие пита въпросът?" }
+      // По история и при броене („колко пъти“, „колко от“) съвпадението е случайно: казваме подсказката на задачата.
+      return subj === "history" || /колко (пъти|от)(?![а-я])/.test(PX) ? null
         : { kind: "copied", q: "Това число вече е в условието. Какво трябва да направиш с него, за да стигнеш до търсеното?" };
     // Въпрос за факт („Колко национални парка има…?“): без числа в условието няма сметка — питаме за урока.
     if (!nums.length && subj !== "math") return { kind: "recall", q: pick(RECALL_Q) };
@@ -2307,6 +2327,8 @@ window.KOREN = window.KOREN || {};
       "Събери неизвестните от едната страна, а числата – от другата. Смени ли знака на всяко пренесено число?",
       "Провери стъпката, в която делиш на коефициента пред x. Знакът му плюс ли е или минус?"]) };
     if (subj === "math" && /(^|[^a-z])[xyabn]([^a-z]|$)/.test(P0)) { var hq0 = hsMathHint(P0); if (hq0) return { kind: "math-topic", q: pick(hq0) }; }
+    // вярна междинна стъпка?
+    if (subj !== "it" && !nearAny(u) && isMidStep(ex, u, tol)) return { kind: "midstep", q: "Това е вярна междинна стъпка. Каква стъпка остава, за да стигнеш до търсеното?" };
     // избрано друго действие?
     if (subj !== "it") for (var i = 0; i < nums.length; i++) for (var j = 0; j < nums.length; j++) {
       if (i === j) continue;
@@ -2332,7 +2354,7 @@ window.KOREN = window.KOREN || {};
     // М-28: без „последните две действия“ и „закръглена“ – задачата може да няма нито едно от тях.
     // Обикновено след „Много близо си!“ идва подсказката на самата задача (вж. feedback).
     if (rel <= 0.05 || Math.abs(u - a) <= 1) return { kind: "close", q: hasUnknown
-      ? "Разликата е малка. Направи проверка: ако заместиш отговора си в условието, сходи ли се?"
+      ? (/<code>/.test(String(ex.prompt)) ? "Много близо си. Проследи програмата още веднъж, ред по ред." : "Разликата е малка. Направи проверка: ако заместиш отговора си в условието, излиза ли сметката?")
       : /закръгл|приблизително|с точност|≈/.test(P) ? "Много близо си. Провери как закръгли отговора." : "Много близо си. Прочети пак условието и провери още веднъж." };
     if (rel > 0.5) return { kind: "far", q: pick([
       "Направи груба оценка: приблизително колко трябва да е отговорът? Твоят по-голям или по-малък е от нея?",
@@ -2540,7 +2562,7 @@ window.KOREN = window.KOREN || {};
   M._leaks = leaks;
   // Съвети, които са за самата грешка на ученика (знак, единица, правопис…), а не общи за темата.
   var DIAGNOSTIC = {};
-  ("empty format letters sign copied operation order unit magnitude duration close wrong-unit multi-empty multi-extra multi-missing " +
+  ("midstep empty format letters sign copied operation order unit magnitude duration close wrong-unit multi-empty multi-extra multi-missing " +
    "words-spelling concept-spelling concept-partial math-words math-order math-format math-interval math-root math-pi spelling too-long partial")
     .split(" ").forEach(function (k) { DIAGNOSTIC[k] = 1; });
   var SAFE_GENERIC = ["Какво точно се пита в задачата? Опиши го с твои думи.", "Прочети условието отново. Какво е дадено и какво се търси?",
@@ -2630,6 +2652,8 @@ window.KOREN = window.KOREN || {};
     // М-28: иначе казваме подсказката на самата задача, защото „близо“ не показва какво да се провери.
     if (r && r.kind === "close") {
       var near1 = ex.hints && ex.hints[Math.max(+o.hintsShown || 0, n - 1)];
+      // „36 : (−4)“ → −8: знакът вече е верен, затова подсказка само за знака не помага.
+      if (near1 && /знак/i.test(near1) && !/\d/.test(plain(near1)) && ex.hints[1] && near1 !== ex.hints[1]) near1 = ex.hints[1];
       if (near1 && !leaks(plain(near1), ex)) r = { kind: "close", q: "Много близо си! " + plain(near1), own: true, raw: "Много близо си! " + near1 };
       else if (skObj && +skObj.grade <= 2) r = { kind: "close", q: SIMPLE_CLOSE };
     }
@@ -2637,7 +2661,7 @@ window.KOREN = window.KOREN || {};
       kind: "invalid", suggestHint: false, guessing: false, subject: subj, invalid: true };
     // М-04: до 5. клас няма отрицателни числа, а до 4. клас – и десетична запетая.
     if (r && !invalid && skObj && ex.type === "number") {
-      if (r.kind === "sign" && +skObj.grade <= 5) r = { kind: "sign", q: "Тук няма минус пред числото. Кое число търсим?" };
+      if (r.kind === "sign" && +skObj.grade <= 5 && !numAnswers(ex).some(function (x) { return x < 0; })) r = { kind: "sign", q: "Тук няма минус пред числото. Кое число търсим?" };
       else if ((r.kind === "order" && +skObj.grade <= 5) || ((r.kind === "magnitude" || r.kind === "unit") && +skObj.grade <= 4)) r = { kind: "young", q: SIMPLE_Q };
     }
     // Г-15: общият съвет по вид задача често не пасва. Тогава казваме следващата подсказка на самата задача.

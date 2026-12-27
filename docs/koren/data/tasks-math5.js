@@ -191,8 +191,8 @@
     g.W = R(ox + g.x[1] * u + 26); g.H = R(oy - g.y[0] * v + 12);
     var X = function (x) { return ox + u * x; }, Y = function (y) { return oy - v * y; };
     g.P = function (x, y) { return [X(x), Y(y)]; };
-    for (n = Math.ceil(g.x[0]); n <= g.x[1]; n++) if (n) { s += L([X(n), Y(g.y[0])], [X(n), Y(g.y[1])], "ln-thin", FAINT); /* при ситна мрежа „−1“ на двете оси се застъпват */ if (n % e === 0 && !(n === -1 && u < 26 && v < 26 && e === 1 && ey === 1) && !(g.noX && g.noX(n))) { var a = g.xl ? g.xl(n) : fmt(n); t += T(X(n) - (n < 0 ? 3 : 0), Y(0) + 17, a, "t-s t-m"); lab.push([a, [X(n) - (n < 0 ? 3 : 0), Y(0) + 17], [X(n) - (n < 0 ? 3 : 0), Y(0) - 7]]); } }
-    for (n = Math.ceil(g.y[0]); n <= g.y[1]; n++) if (n) { s += L([X(g.x[0]), Y(n)], [X(g.x[1]), Y(n)], "ln-thin", FAINT); if (n % ey === 0) { t += T(X(0) - 7, Y(n) + 4.5, fmt(n), "t-s t-e"); var w = fmt(n).length * 3.7; lab.push([fmt(n), [X(0) - 7 - w, Y(n) + 4.5], [X(0) + 7 + w, Y(n) + 4.5]]); } }
+    for (n = Math.ceil(g.x[0]); n <= g.x[1]; n++) if (n) { s += L([X(n), Y(g.y[0])], [X(n), Y(g.y[1])], "ln-thin", FAINT); if (n % e === 0 && !(g.noX && g.noX(n))) { var a = g.xl ? g.xl(n) : fmt(n); t += T(X(n) - (n === -1 ? 7 : n < 0 ? 3 : 0), Y(0) + 17, a, "t-s t-m"); lab.push([a, [X(n) - (n === -1 ? 7 : n < 0 ? 3 : 0), Y(0) + 17], [X(n) - (n === -1 ? 7 : n < 0 ? 3 : 0), Y(0) - 7]]); } }
+    for (n = Math.ceil(g.y[0]); n <= g.y[1]; n++) if (n) { s += L([X(g.x[0]), Y(n)], [X(g.x[1]), Y(n)], "ln-thin", FAINT); if (n % ey === 0) { t += T(X(0) - 5, Y(n) + 4.5, fmt(n), "t-s t-e"); var w = fmt(n).length * 3.7; lab.push([fmt(n), [X(0) - 5 - w, Y(n) + 4.5], [X(0) + 7 + w, Y(n) + 4.5]]); } }
     s += L([X(g.x[0]) - 8, Y(0)], [X(g.x[1]) + 16, Y(0)], "ln", ' marker-end="url(#n)"') + L([X(0), Y(g.y[0]) + 8], [X(0), Y(g.y[1]) - 16], "ln", ' marker-end="url(#n)"');
     var xy = T(X(g.x[1]) + 17, Y(0) - 9, "x", "t-b t-m") + T(X(0) + 13, Y(g.y[1]) - 9, "y", "t-b t-m");
     g.base = s + xy; g.lab = lab; if (!g.noO) lab.push(["O", [X(0) - 10, Y(0) + 16], [X(0) + 10, Y(0) + 16], [X(0) - 10, Y(0) - 7], [X(0) + 10, Y(0) - 7]]);

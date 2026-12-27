@@ -512,6 +512,7 @@ table.data th { background: var(--bg); font-weight: 700; font-size: .85rem; colo
 .lesson-block table, .prompt table { border-collapse: collapse; margin: 8px 0; }
 .lesson-block td, .lesson-block th, .prompt td, .prompt th { border: 1px solid var(--line); padding: 4px 10px; }
 .prompt table { font-size: 1rem; }
+.prompt td, .prompt th { overflow-wrap: normal; word-break: normal; } /* таблицата се плъзга, думите и числата не се разсичат */
 .prompt th { background: var(--bg); font-weight: 700; }
 .lesson-block ul, .lesson-block ol { padding-left: 1.3em; margin: .3em 0 .8em; }
 .side-card h3 { font-size: 1rem; margin-bottom: 8px; }
