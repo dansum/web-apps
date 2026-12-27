@@ -23,6 +23,7 @@
   {"ev": [[бр., дата], ...], "u": {ключ: [[i, текст | null | 0], ...]}, "cov": [...], "check": {...}}
   i е поредният номер на изменението, от което важи текстът; null = неизвестен; 0 = няма такава разпоредба.
 """
+import zlib
 import json
 import multiprocessing
 import os
@@ -333,6 +334,8 @@ R_LETTER = re.compile(r'["„“][а-я]{1,3}["“”](?=[\s,.;:)]|$)')
 def goes_on(s, i):
     """The quoted text continues on the next line with the next point, and that line is not an instruction."""
     m = re.match(r'\s*;[ \t]*\n\s*((?:\(\d+[а-я]?\)|\d+[а-я]?\.|[а-я]{1,2}\))\s[^\n]*)', s[i:])
+    if not m:  # „… Агенция „Национална сигурност“.⏎(2) …“: the next paragraph of the same quotation
+        m = re.match(r'\s*\.[ \t]*\n\s*(\(\d+[а-я]?\)\s[^\n]*)', s[i:])
     return bool(m and not R_NEXT.match(m[1]) and not re.search(r'["„“]\s+(?:навсякъде\s+)?се\s|\sсе\s+(?:изменя|създава|отменя|добавя|заличава)(?:т)?\b|създава(?:т)?\s+се', m[1]))
 
 
@@ -418,6 +421,12 @@ R_INS_PUNCT = re.compile(r'след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+се\
                          r'(?!\s+и\s+(?:се|текстът|текста))')
 # "след „А“ се добавя „Б“ и се поставя запетая": the comma comes after the added words
 R_TAIL_PUNCT = re.compile(r',?\s+(?:и|като)\s+(?:след\s+(?:него|нея|тях)\s+)?се\s+поставя\s+(запетая|точка\s+и\s+запетая|точка)(?!\s+и\s+се)')
+# "запетаята след думата „А“ се заличава / се заменя с „Б“": only the comma goes, not the word
+R_COMMA_OF = re.compile(r'(?:[Зз]апетаята\s+след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'|след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+запетаята)'
+                        r'\s+се\s+(?:заличава|заменя\s+със?\s+(?:' + WORDS + r'\s+)?' + QC_ + ')')
+R_CONJ_OF = re.compile(r'съюзът\s+' + QC_ + r'\s+след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+се\s+(?:(заличава)|заменя\s+със?\s+(?:запетая|(?:' + WORDS + r'\s+)?' + QC_ + '))')
+R_INS_COMMAS = re.compile(r'след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s+се\s+поставя\s+(запетая|наклонена\s+черта)\s*(?:,|и)\s*(?:се\s+добавя(?:т)?|добавя(?:т)?\s+се)\s+(?:'
+                          + WORDS + r'\s+)?' + QC_ + r'(\s+и\s+се\s+поставя\s+запетая)?')
 R_DEL_COMMA = re.compile(r'след\s+(?:' + WORDS + r'\s+)?' + QC_ + r'\s*,?\s+(?P<zap>запетаята\s+и\s+)?(?:' + WORDS + r')\s+' + QC_ + r'\s+се\s+заличава(?:т)?')
 R_REPL_COMMA = re.compile(r'(?:' + WORDS + r'\s+)?' + QC_ + r'\s+се\s+заменя(?:т)?\s+със?\s+запетая')
 # „А“ [и запетаята пред тях] се заменят с „Б“ [и пред тях се поставя запетая]
@@ -767,12 +776,33 @@ R_AGENCY = re.compile(r'(?<=[\s(])"(?=\S)([^"\n]{0,60}[Аа]генция(?:та)
 R_AFTER = re.compile(r'^(?:§\s*\d+[а-я]?\.|\d+[а-я]?\.)?\s*След\s+чл\.\s*' + NUM + r'\s+(?:се\s+създава(?:т)?|създава(?:т)?\s+се)\s+(?:допълнителн|преходн|заключителн|приложени)')
 
 
+R_EVERY_LIST = re.compile(r'(?m)^(§\s*\d+[а-я]?\.\s*(?:Навсякъде\s+в\s+(?:закона|кодекса)|В\s+останалите\s+текстове\s+на\s+(?:закона|кодекса)))(\s+думите)?:[ \t]*\n((?:(?!§).+\n?)+)')
+
+
+def every_list(m):
+    """"Навсякъде в закона:⏎1. думите „А“ се заменят с „Б“;": every point is for the whole act."""
+    def one(x):
+        w = x[2]
+        if w[:1] in '"„“' and m[2]:
+            w = 'думите ' + w
+        return f'{x[1]} Навсякъде в закона {w[:1].lower() + w[1:]}'
+    return m[1] + ':\n' + re.sub(r'(?m)^(\d+[а-я]?\.)[ \t]+((?:["„“]|[Дд]умите|[Дд]умата|[Аа]бревиатур|[Сс]ъкращени|[Нн]аименовани).*)', one, m[3])
+
+
+# в буква „а“ думите …: only that letter
+R_IN_LETTER = re.compile(r'(?<!преди )(?<!преди\n)буква\s*(' + Q + r')\s*,?\s+(?:думите|думата|числото|числата|изразът|след\s+дум|накрая)')
+
+
 def parse_instructions(excerpt):
     """Amending text -> list of ops. Each op: dict(k=kind, ctx=context, ...)."""
+    excerpt = R_EVERY_LIST.sub(every_list, excerpt)
+    excerpt = re.sub(r'(?<=[.\s])В\s+заглавието\s+и\s+навсякъде\s+в\s+(чл\.\s*\d+[а-я]?)\s+(?=дум)', r'Навсякъде в \1 ', excerpt)
     excerpt = re.sub(r'(?<=\s)(?:с|са)\s+(?=(?:заменя|заличава)т?\s)', 'се ', excerpt).replace('добвя', 'добавя')  # misprints in the gazette
     excerpt = R_AGENCY.sub(lambda m: '"' + m[1] + ' ' + INNER + m[2] + INNER + '"', excerpt)
     excerpt = re.sub(r'^([aeopcx])\)(?=\s)', lambda m: m[1].translate(B.LATIN) + ')', excerpt, flags=re.M)
     excerpt = re.sub(r',,(?=\(\d|(?:\d+[а-я]?|[а-я])[.)]\s)', '„', excerpt)
+    excerpt = re.sub(r'(се\s+добавят?\s+)("[^\n]*?")(?=\s+и\s+се\s+поставя\s+запетая)', lambda m: m[0] if m[2].count('"') % 2 == 0 or 'се ' in m[2] else m[0] + '"', excerpt)
+    excerpt = re.sub(r'(?m)(се\s+добавят?\s+)("[^\n]*"[а-я]")([;.])$', lambda m: m[0] if m[2].count('"') % 2 == 0 or 'се ' in m[2] else m[1] + m[2] + '"' + m[3], excerpt)
     excerpt = re.sub(r'(?m)(се\s+добавя[т]?\s+"[^"\n]*буква\s+"[а-я]")\.$', r'\1".', excerpt)  # one closing mark for the letter and the insertion
     excerpt = re.sub(r'(Чл\.\s*\d+[а-я])\.(\d{1,2})(?=\.?\s*[\s(])', r'\1\2', excerpt)
     masked, qs = protect(inner_quotes(R_SEC_LETTER.sub(r'\1 \2', excerpt)))
@@ -806,10 +836,19 @@ def parse_instructions(excerpt):
                             stack[lv] = {**{x: y for x, y in ctx.items() if x not in ('t', 'b')[('al', 't', 'b').index(lvl):]}, lvl: b}
             continue
         its = expand_targets(item_ops(s, qs, ctx), s, qs, parent, ctx)
+        lt = R_IN_LETTER.search(s)
+        if lt and len(re.findall(r'букв[аи]', s)) == 1:
+            for o in its:
+                if o['k'] in ('repl', 'ins', 'del', 'append') and not o['ctx'].get('b') and not o['ctx'].get('every') and (o['ctx'].get('t') or o['ctx'].get('al')):
+                    o['ctx'] = dict(o['ctx'], b=letters(lt[1], qs))
         for o in its:
             o['_item'] = (len(ops), s[:40])
             o['_par'] = cur_par
         ops.extend(its)
+    glob = {p for o in ops if o['k'] == 'repl' and o['ctx'].get('every') for p in o['pairs']}
+    for o in ops:
+        if o['k'] == 'repl' and not o['ctx'].get('every') and o['pairs'] and all(p in glob for p in o['pairs']):
+            o['dup'] = True
     return ops
 
 
@@ -892,6 +931,7 @@ def item_ops(s, qs, ctx):
     ops, used = [], []
     if not re.search(r'[Сс]ъздава(?:т)?\s+се|[Нн]аименованието', s[:s.find(QO)] if QO in s else ''):
         s = R_SEC_NAME.sub(r'\1', s)
+    s = re.sub(r'\bпреди(?=\s+(?:думите|думата)\s+' + Q + r'\s+се\s+(?:добавя|поставя))', 'пред', s)
 
     def take(m, op):
         used.append((m.start(), m.end()))
@@ -959,6 +999,19 @@ def item_ops(s, qs, ctx):
         if free(m) and not re.search(QRX, s[m.start():m.end()]):
             ns = [ORD.get(x, 0) for x in re.findall(r'първо|второ|трето|четвърто|пето|шесто|седмо|последно', m.group(0))]
             take(m, {'k': 'sent_del', 'ns': ns})
+    for m in R_COMMA_OF.finditer(s):
+        if free(m):
+            x = qv(qs, m.group(1) or m.group(2))
+            take(m, {'k': 'repl', 'pairs': [(f'{x},', x if not m.group(3) else f'{x} {qv(qs, m.group(3))}')]})
+    for m in R_CONJ_OF.finditer(s):
+        if free(m):
+            c, x = qv(qs, m.group(1)), qv(qs, m.group(2))
+            take(m, {'k': 'repl', 'pairs': [(f'{x} {c}', x if m.group(3) else f'{x} {qv(qs, m.group(4))}' if m.group(4) else f'{x},')]})
+    for m in R_INS_COMMAS.finditer(s):
+        if free(m) and (m.group(4) or m.group(2) != 'запетая'):
+            z = qv(qs, m.group(3)).strip(' ,')
+            take(m, {'k': 'ins', 'where': 'след', 'a': qv(qs, m.group(1)), 'p': None, 'raw': True,
+                     'z': (', ' if m.group(2) == 'запетая' else '/') + z + (',' if m.group(4) else '')})
     for m in R_CONJ.finditer(s):  # след думите „А“ съюзът „и“ се заменя със запетая
         if free(m):
             x, y = qv(qs, m.group(1)), qv(qs, m.group(2))
@@ -1199,7 +1252,7 @@ def text_op(u, op, fwd):
             u['blocks'][i][1] = None
             hit = True
             continue
-        if nt != t:
+        if nt != t or op['k'] == 'append' or op['k'] == 'repl' and already(t, op, fwd):
             u['blocks'][i][1] = nt
             hit = True
     if not hit and not unknown:
@@ -1285,6 +1338,11 @@ def swap_words(body, x, y, alone, every=False):
     return out if hits else None
 
 
+def already(t, op, fwd):
+    """The new words are there and the old ones are not: a change for the whole act in the same law has done it."""
+    return fwd and op.get('dup') and all(len(y.split()) > 1 and y in t and not wb(x).search(t) and not near(x, t) for x, y in op['pairs'])
+
+
 def word_op(t, op, fwd, sent):
     mk, body = split_marker(t)
     if sent:
@@ -1309,6 +1367,8 @@ def word_op(t, op, fwd, sent):
                 if v and op['comma'] in ('post', 'both'):
                     body = re.sub('(' + re.escape(v) + r')\s*,', r'\1', body)
         pairs = op['pairs'] if fwd else [(b, a) for a, b in op['pairs']]
+        if already(body, op, fwd):
+            return t
         if len(pairs) == 1 or len({x for x, _ in pairs}) < len(pairs):
             out = body
             for x, y in (pairs if fwd else list(reversed(pairs))):
@@ -1410,6 +1470,8 @@ def word_op(t, op, fwd, sent):
         if fwd:
             p = b[-1] if b and b[-1] in '.;:,' else ''
             core = b[:-1] if p else b
+            if len(z.split()) > 1 and core.endswith(' ' + z.rstrip('.;:')):  # the change for the whole act has already added it
+                return t
             if z[-1:] in '.;:' and sep:
                 return mk + core + sep + ' ' + z
             if z[:1] in ',.;:':
@@ -2083,7 +2145,27 @@ def emptied(nu, u, fwd):
 NONINV = {'u_rew', 'rew', 'rep', 'u_rep', 'del', 'sent_rew', 'sent_del', 'trunc', 'intro_rew', 'cap_rew'}
 
 
-def build_hist(a, lex, anchors_only_latest=False):
+# Texts the program cannot rebuild, filled in by AI from the instruction itself (popalni.py):
+# {act: {unit: {issue: {"crc": of the text before, "d": [[from line, to line, [new lines]]]}}}}
+FILLED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'filled.json')
+FILLED = json.load(open(FILLED_FILE, encoding='utf-8')) if os.path.exists(FILLED_FILE) else {}
+
+
+def crc(t):
+    return zlib.crc32(t.encode('utf-8'))
+
+
+def fill(x, before):
+    """The text after the change, or None when the text before is not the one the entry was written for."""
+    if crc(before) != x['crc']:
+        return None
+    L = before.split('\n')
+    for i, j, new in reversed(x['d']):
+        L[i:j] = new
+    return '\n'.join(L)
+
+
+def build_hist(a, lex, anchors_only_latest=False, only=None):
     events = a['amend']
     n = len(events)
     if n == 0:
@@ -2263,8 +2345,18 @@ def build_hist(a, lex, anchors_only_latest=False):
             return 0
         return sum(1 for _, t in u['blocks'] if t is None) + (1 if u.get('cap') is None else 0)
 
+    filled, mine = {}, FILLED.get(a['slug'], {})
+
     def step(u, k, i, fwd):
         nu = step0(u, k, i, fwd)
+        x = mine.get(k, {}).get(events[i]['dv']) if fwd else None
+        x = x if x and (x.get('force') or n_unk(nu)) else None  # "force": the program has a text, but a wrong one
+        if x:
+            before = '' if u is ABSENT else render(u) if u is not None and known(u) else None
+            t = fill(x, before) if before is not None else None
+            if t:
+                nu = parse_unit(t)
+                filled.setdefault(k, []).append(i)
         if not fwd and n_unk(nu) > n_unk(u):
             # why the text before event i is not known: the reason is shown with the text
             kinds = {o['k'] for o in ev_ops[i].get(k, [])}
@@ -2317,6 +2409,8 @@ def build_hist(a, lex, anchors_only_latest=False):
             # no instruction and no note: assume unchanged (the notes list every changed part)
             return u
         return u
+    if only:
+        all_keys = [k for k in all_keys if k in only] or list(only)
     # --- reconstruct
     states = {k: [None] * n for k in all_keys}
     conflicts = 0
@@ -2371,7 +2465,7 @@ def build_hist(a, lex, anchors_only_latest=False):
             states[k][i] = cur
     return {'states': states, 'keys': all_keys, 'anchors': anchors, 'models': models, 'stats': stats,
             'why': why, 'confl': confl, 'ev_ops': ev_ops, 'ev_glob': ev_glob, 'ev_rules': ev_rules, 'latest_notes': latest_notes,
-            'conflicts': conflicts, 'latest': latest_i}
+            'conflicts': conflicts, 'latest': latest_i, 'filled': filled}
 
 
 def check(a, lex):
@@ -2522,7 +2616,8 @@ def to_json(a, r):
     why = {k: sorted([j, c] for j, c in d.items()) for k, d in r['why'].items() if k in u}
     force, ef = inforce_data(a, r, u)
     confl = {k: sorted(v) for k, v in r['confl'].items() if k in u}
-    return {'ev': [[e['dv'], e.get('date')] for e in events], 'u': u, 'cov': cov, 'why': why, 'confl': confl,
+    more = {'filled': {k: v for k, v in r['filled'].items() if k in u}} if r['filled'] else {}
+    return {**more, 'ev': [[e['dv'], e.get('date')] for e in events], 'u': u, 'cov': cov, 'why': why, 'confl': confl,
             'f': force, 'ef': ef,
             'anchors': sorted(r['anchors']), 'latest': r['latest']}
 
