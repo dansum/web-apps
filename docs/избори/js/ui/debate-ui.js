@@ -22,7 +22,7 @@ var LOOK = {
   eco:   { hair: 'M33 80C24 40 36 10 60 10s37 30 27 70l-10-3c5-16 6-31 1-42-10-1-20-5-27-12-3 9-8 13-9 21-1 12 0 22 3 33z', brow: 0, extra: '<path class="f-l" d="M40 60c-6 3-7 9-3 13 5-2 6-8 3-13z"/>' }
 };
 function figure(S, pid, calm, talk) {
-  var p = S.parties[pid], k = LOOK[pid] || LOOK.me, hot = calm < 25 ? 2 : calm < 50 ? 1 : 0, b = (k.brow || 0) + hot, w = k.wide ? 6 : 0;
+  var p = S.parties[pid], k = LOOK[pid !== 'me' && (G.byId(G.RIVALS, pid) || {}).look || pid] || LOOK.me, hot = calm < 25 ? 2 : calm < 50 ? 1 : 0, b = (k.brow || 0) + hot, w = k.wide ? 6 : 0;
   var brow = '<path class="f-s" d="M45 ' + (38 + Math.min(b, 0)) + 'l11 ' + (b * 1.4) + 'M75 ' + (38 + Math.min(b, 0)) + 'l-11 ' + (b * 1.4) + '"/>';
   var mouth = k.nomouth && !talk && hot < 2 ? '' : talk || hot > 1 ? '<ellipse class="f-h" cx="60" cy="' + (k.nomouth ? 65 : 62) + '" rx="' + (hot > 1 ? 7 : 5) + '" ry="' + (hot > 1 ? 5 : 3.5) + '"/>' : '<path class="f-s" d="M53 61q7 ' + (hot ? -1 : 4) + ' 14 0"/>';
   var glass = k.glass ? '<g class="f-s">' + (k.glass > 1 ? '<rect x="42" y="41" width="15" height="10" rx="2"/><rect x="63" y="41" width="15" height="10" rx="2"/>' : '<circle cx="50" cy="46" r="8"/><circle cx="70" cy="46" r="8"/>') + '<path d="M57 45h6"/></g>' : '';
@@ -30,6 +30,7 @@ function figure(S, pid, calm, talk) {
     '<path class="f-f" d="' + (k.jaw ? 'M37 36c0-15 9-23 23-23s23 8 23 23v18c0 11-9 19-23 19s-23-8-23-19z' : 'M37 38c0-16 9-25 23-25s23 9 23 25c0 21-10 35-23 35S37 59 37 38z') + '"/><g class="f-h"><circle cx="50" cy="46" r="2.4"/><circle cx="70" cy="46" r="2.4"/></g>' + brow + glass + mouth + '<path class="f-h" d="' + k.hair + '"/>' + (k.extra || '') +
     (hot > 1 ? '<path class="f-w" d="M88 26c4 6 4 10 0 11-4-1-4-5 0-11z"/>' : '') + '</svg>';
 }
+U.figure = figure;
 function calmBar(v, name) { return '<span class="db-calm' + (v < 26 ? ' low' : '') + '" role="img" aria-label="Спокойствие ' + name + ': ' + v + ' от 100">' + U.icon('waves') + '<span class="bar"><i style="width:' + v + '%"></i></span><b>' + v + '</b></span>'; }
 /* Малка графика на настроението: над линията залата е с теб */
 function spark(d, g, w, h) {
