@@ -24,18 +24,19 @@
     --learn: #1f8a5b;
     --tools: #7a4fd6;
     --physical: #0f7f96;
+    --politics: #b3305f;
     --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #121418; --card: #1b1e24; --ink: #eceef2; --muted: #9aa0ad;
-      --line: #2a2e36; --accent: #7d9bff; --games: #ff8a5c; --learn: #4fd09a; --tools: #b394ff; --physical: #5fd0e6;
+      --line: #2a2e36; --accent: #7d9bff; --games: #ff8a5c; --learn: #4fd09a; --tools: #b394ff; --physical: #5fd0e6; --politics: #ff8fb3;
       --shadow: none;
     }
   }
   :root[data-theme="dark"] {
     --bg: #121418; --card: #1b1e24; --ink: #eceef2; --muted: #9aa0ad;
-    --line: #2a2e36; --accent: #7d9bff; --games: #ff8a5c; --learn: #4fd09a; --tools: #b394ff; --physical: #5fd0e6;
+    --line: #2a2e36; --accent: #7d9bff; --games: #ff8a5c; --learn: #4fd09a; --tools: #b394ff; --physical: #5fd0e6; --politics: #ff8fb3;
     --shadow: none;
   }
   * { box-sizing: border-box; }
@@ -75,42 +76,56 @@
 
   header { padding: 14px 0 0; }
   .lede { color: var(--muted); font-size: 17px; max-width: 620px; margin: 0; }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 16px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 18px 0 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sort { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+  .sort svg { flex: none; }
+  .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .chip {
     border: 1px solid var(--line); background: var(--card); color: var(--ink);
     border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer;
   }
   .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .chip .n { opacity: .6; margin-left: 4px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; padding-bottom: 48px; }
+  /* Cards: 1 per row on a phone, then 2, 3 and 4 on a computer */
+  #list { padding-bottom: 40px; }
+  .group + .group { margin-top: 26px; }
+  .group > h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 18px; line-height: 1.3; }
+  .group > h2::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .group > h2 .n { color: var(--muted); font-size: 14px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  @media (min-width: 520px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 760px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 960px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .card {
-    display: flex; flex-direction: column; gap: 10px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-    padding: 20px; color: inherit; text-decoration: none; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-wrap: break-word;
+    background: var(--card); border: 1px solid var(--line); border-radius: 13px;
+    padding: 13px 14px; color: inherit; text-decoration: none; box-shadow: var(--shadow);
     transition: transform .15s ease, border-color .15s ease;
   }
   .card:hover, .card:focus-visible { transform: translateY(-2px); border-color: var(--accent); outline: none; }
-  .card .head { display: flex; align-items: center; gap: 12px; }
+  .card .head { display: flex; align-items: center; gap: 10px; }
+  .card .head > div { min-width: 0; }
   .icon {
-    flex: none; width: 44px; height: 44px; border-radius: 12px;
-    display: grid; place-items: center; font-size: 22px;
+    flex: none; width: 36px; height: 36px; border-radius: 10px;
+    display: grid; place-items: center; font-size: 19px;
     background: color-mix(in srgb, var(--c) 14%, transparent);
   }
-  .card h2 { font-size: 18px; margin: 0; line-height: 1.25; }
-  .tag { font-size: 12px; font-weight: 600; color: var(--c); text-transform: uppercase; letter-spacing: .06em; }
-  .card p { margin: 0; color: var(--muted); font-size: 15px; flex: 1; }
-  body.short .card p { font-size: 17px; color: var(--ink); }
-  body.title-only .grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-  body.title-only .card { padding: 14px 16px; gap: 0; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px; }
-  .meta span { font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; color: var(--muted); }
-  .open { font-weight: 600; font-size: 14px; color: var(--accent); }
-  .foot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .upd { font-size: 12px; color: var(--muted); }
+  .card h3 { font-size: 15.5px; margin: 0; line-height: 1.25; }
+  .tag { font-size: 11px; line-height: 1.4; font-weight: 600; color: var(--c); text-transform: uppercase; letter-spacing: .05em; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; flex: 1; }
+  body.short .card p { color: var(--ink); }
+  body.title-only .card { padding: 10px 12px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px; }
+  .meta span { font-size: 11.5px; line-height: 1.4; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--muted); }
+  .open { font-weight: 600; font-size: 13px; color: var(--accent); }
+  .foot { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 8px; flex-wrap: wrap; }
+  .upd { font-size: 11.5px; color: var(--muted); }
   .games { --c: var(--games); }
   .learn { --c: var(--learn); }
   .tools { --c: var(--tools); }
   .physical { --c: var(--physical); }
+  .politics { --c: var(--politics); }
   [hidden] { display: none !important; }
   footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 14px; }
   footer a { color: var(--accent); }
@@ -142,15 +157,22 @@
   </header>
 
   <main>
+    <div class="controls">
     <div class="filters" role="group" id="filters">
       <button class="chip" type="button" data-f="all" aria-pressed="true"><span class="t"></span><span class="n"></span></button>
-      <button class="chip" type="button" data-f="games" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
       <button class="chip" type="button" data-f="learn" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
+      <button class="chip" type="button" data-f="games" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
       <button class="chip" type="button" data-f="physical" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
+      <button class="chip" type="button" data-f="politics" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
       <button class="chip" type="button" data-f="tools" aria-pressed="false"><span class="t"></span><span class="n"></span></button>
     </div>
+    <button class="chip sort" id="sort" type="button">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
+      <span id="sort-t"></span>
+    </button>
+    </div>
 
-    <div class="grid" id="grid"></div>
+    <div id="list"></div>
   </main>
 
   <footer id="footer"></footer>
@@ -162,8 +184,8 @@
   /* ---------- Interface text ---------- */
   var UI = {
     bg: {
-      brand: 'ДЧ', updated: 'Обновено', langLabel: 'Език', lenLabel: 'Текст', full: 'Пълен', short: 'Кратък', title: 'Само заглавие',
-      filterLabel: 'Филтър по вид', all: 'Всички', games: 'Игри', learn: 'Учене', physical: 'Физически свят', tools: 'Инструменти',
+      brand: 'ДЧ', updated: 'Обновено', added: 'Добавено', sort: { orig: 'Подредба: оригинална', 'new': 'Подредба: първо най-новите' }, langLabel: 'Език', lenLabel: 'Текст', full: 'Пълен', short: 'Кратък', title: 'Само заглавие',
+      filterLabel: 'Филтър по вид', all: 'Всички', games: 'Игри', learn: 'Учене', physical: 'Физически свят', politics: 'Политика', tools: 'Инструменти',
       open: 'Отвори →', theme: { auto: 'Тема: автоматична', light: 'Тема: светла', dark: 'Тема: тъмна' },
       lede: {
         full: 'Игри, симулации и учебни приложения, които работят направо в браузъра — без инсталация и без регистрация. Избери проект и започни.',
@@ -172,8 +194,8 @@
       footer: '<a class="donate" href="https://obr.education/stani-daritel/" target="_blank" rel="noopener">Стани дарител на „Образование без раници“</a> · ДЧ · проекти на <a href="https://github.com/dansum/web-apps">dansum/web-apps</a> в GitHub · <button type="button" class="ck" onclick="d4Consent.reset()">Бисквитки</button>'
     },
     en: {
-      brand: 'D4', updated: 'Updated', langLabel: 'Language', lenLabel: 'Text', full: 'Full', short: 'Short', title: 'Title only',
-      filterLabel: 'Filter by type', all: 'All', games: 'Games', learn: 'Learning', physical: 'Physical world', tools: 'Tools',
+      brand: 'D4', updated: 'Updated', added: 'Added', sort: { orig: 'Order: original', 'new': 'Order: newest first' }, langLabel: 'Language', lenLabel: 'Text', full: 'Full', short: 'Short', title: 'Title only',
+      filterLabel: 'Filter by type', all: 'All', games: 'Games', learn: 'Learning', physical: 'Physical world', politics: 'Politics', tools: 'Tools',
       open: 'Open →', theme: { auto: 'Theme: auto', light: 'Theme: light', dark: 'Theme: dark' },
       lede: {
         full: 'Games, simulations and learning apps that run right in the browser — nothing to install, no sign-up. Pick a project and get started.',
@@ -182,8 +204,8 @@
       footer: '<a class="donate" href="https://obr.education/en/donate/" target="_blank" rel="noopener">Donate to Education Without Backpacks</a> · D4 · projects from <a href="https://github.com/dansum/web-apps">dansum/web-apps</a> on GitHub · <button type="button" class="ck" onclick="d4Consent.reset()">Cookies</button>'
     },
     de: {
-      brand: 'D4', updated: 'Aktualisiert', langLabel: 'Sprache', lenLabel: 'Text', full: 'Lang', short: 'Kurz', title: 'Nur Titel',
-      filterLabel: 'Nach Art filtern', all: 'Alle', games: 'Spiele', learn: 'Lernen', physical: 'Physische Welt', tools: 'Werkzeuge',
+      brand: 'D4', updated: 'Aktualisiert', added: 'Hinzugefügt', sort: { orig: 'Reihenfolge: original', 'new': 'Reihenfolge: neueste zuerst' }, langLabel: 'Sprache', lenLabel: 'Text', full: 'Lang', short: 'Kurz', title: 'Nur Titel',
+      filterLabel: 'Nach Art filtern', all: 'Alle', games: 'Spiele', learn: 'Lernen', physical: 'Physische Welt', politics: 'Politik', tools: 'Werkzeuge',
       open: 'Öffnen →', theme: { auto: 'Design: automatisch', light: 'Design: hell', dark: 'Design: dunkel' },
       lede: {
         full: 'Spiele, Simulationen und Lern-Apps, die direkt im Browser laufen — ohne Installation und ohne Anmeldung. Wähle ein Projekt und leg los.',
@@ -194,10 +216,11 @@
   };
 
   /* ---------- Projects ---------- */
-  // kind: games | learn | physical | tools.  tag/title/full/short/meta per language.
+  // kind: games | learn | physical | politics | tools.  tag/title/full/short/meta per language.
+  // added = the day the project first appeared here; used by the “newest first” order.
   // physical = Физически свят: walks through real places and experiments with physical AI.
   var PROJECTS = [
-    { href: 'bum/', icon: '💥', kind: 'learn',
+    { href: 'bum/', icon: '💥', kind: 'learn', added: '2026-11-13',
       bg: { tag: 'Учене', title: 'БУМ – Български успехи с математика', meta: ['БГ', '110 истории'],
         full: 'Истории за българи, които променят света с математика и наука: „10 БУМа“ с най-важните приноси, „СтоБУМ“ със сто истории с филтри и „КилоБУМ“ с интервюта.',
         short: 'Кратки истории за българи, които са направили нещо голямо с математика. Всеки ден има нов „БУМ на деня“.' },
@@ -207,7 +230,7 @@
       de: { tag: 'Lernen', title: 'BUM – Bulgarische Erfolge mit Mathematik', meta: ['BG', '110 Geschichten'],
         full: 'Geschichten über Bulgarinnen und Bulgaren, die die Welt mit Mathematik und Wissenschaft verändert haben: die zehn wichtigsten Beiträge, hundert Erfolgsgeschichten mit Filtern und Interviews.',
         short: 'Kurze Geschichten über Menschen aus Bulgarien, die mit Mathe etwas Großes geschafft haben. Jeden Tag gibt es einen neuen „BUM des Tages“.' } },
-    { href: 'koren/', icon: '🌳', kind: 'learn',
+    { href: 'koren/', icon: '🌳', kind: 'learn', added: '2026-12-04',
       bg: { tag: 'Учене', title: 'Корен – учи стъпка по стъпка', meta: ['17 предмета', '1.–12. клас', 'БГ'],
         full: 'Платформа за учене с дърво на знанието по стандартите на МОН: 1699 умения по 17 предмета за 1.–12. клас. Тест за ниво, който отключва много умения наведнъж, препитване на наученото с времето, учене по реда на учебник, ментор и напредък като в Кан Академия. „Клончета“ събират уменията по предмет, клас, тема, изпит (НВО, ДЗИ) и стандарт на МОН. Има истински изпити, тест за напредъка, видеа и статии при затруднение, 3D преживявания, Сократов ментор с ИИ и игра с точки „Успех“ и аватар.',
         short: 'Учиш умение след умение по 17 предмета или по клончета: тема, изпит, учебник. Решаваш истински изпити, гледаш видеа и 3D сцени и събираш точки „Успех“.' },
@@ -217,7 +240,7 @@
       de: { tag: 'Lernen', title: 'Koren – Schritt für Schritt lernen', meta: ['17 Fächer', '1.–12. Klasse', 'BG'],
         full: 'Eine Lernplattform mit Wissensbaum nach den bulgarischen Bildungsstandards: 1.699 Fähigkeiten in 17 Fächern für die Klassen 1–12. Einstufungstests, die viele Fähigkeiten auf einmal freischalten, Wiederholungsprüfungen mit der Zeit, Lernen in der Reihenfolge eines Schulbuchs, ein Mentor und Fortschritt wie bei Khan Academy. „Zweige“ bündeln Fähigkeiten nach Fach, Klasse, Thema, Prüfung (nationale Prüfungen) und Standard. Dazu echte frühere Prüfungen, ein Fortschrittstest, Videos und Artikel bei Schwierigkeiten, 3D-Erlebnisse, ein sokratischer KI-Mentor und ein Spiel mit „Erfolg“-Punkten und Avatar.',
         short: 'Lerne Fähigkeit für Fähigkeit in 17 Fächern oder nach Zweigen: Thema, Prüfung, Schulbuch. Löse echte Prüfungen, schau Videos und 3D-Szenen und sammle „Erfolg“-Punkte.' } },
-    { href: 'chp/', icon: '🌍', kind: 'learn',
+    { href: 'chp/', icon: '🌍', kind: 'learn', added: '2026-10-22',
       bg: { tag: 'Учене', title: 'Човекът и природата в 3D', meta: ['3.–6. клас', 'БГ'],
         full: 'Курсове по „Човекът и природата“ за 3.–6. клас по учебните програми на МОН, с 3D интерактивни упражнения.',
         short: 'Уроци за растения, животни, вода, въздух и магнити. Въртиш 3D картинки и решаваш задачи.' },
@@ -227,7 +250,7 @@
       de: { tag: 'Lernen', title: 'Mensch und Natur in 3D', meta: ['Klasse 3–6', 'BG'],
         full: 'Kurse im Fach „Mensch und Natur“ für die Klassen 3–6 nach dem bulgarischen Lehrplan, mit interaktiven 3D-Übungen.',
         short: 'Lernen über Pflanzen, Tiere, Wasser, Luft und Magnete. Du drehst 3D-Bilder und löst Aufgaben.' } },
-    { href: 'history/', icon: '🏛️', kind: 'learn',
+    { href: 'history/', icon: '🏛️', kind: 'learn', added: '2026-11-08',
       bg: { tag: 'Учене', title: 'История в 3D', meta: ['3.–10. клас', 'БГ'],
         full: 'Курсове по история за 3.–10. клас по учебните програми на МОН, с карти, линии на времето, музейни витрини и възстановени места.',
         short: 'От траките до наши дни. Подреждаш събития, разкопаваш могила и пускаш вода по римски акведукт.' },
@@ -238,7 +261,7 @@
         full: 'Geschichtskurse für die Klassen 3–10 nach dem bulgarischen Lehrplan, mit Karten, Zeitleisten, Museumsvitrinen und rekonstruierten Orten.',
         short: 'Von den Thrakern bis heute. Du ordnest Ereignisse, gräbst einen Hügel aus und lässt Wasser durch ein römisches Aquädukt fließen.' } },
 
-    { href: 'Varna/', icon: '🏙️', kind: 'games',
+    { href: 'Varna/', icon: '🏙️', kind: 'games', added: '2026-10-24',
       bg: { tag: 'Игра', title: 'Варна строи', meta: ['5. клас', 'БГ / EN'],
         full: 'Игра за строене на град, вдъхновена от Варна. Учениците откриват кои фактори са важни, за да живеят хората добре в един град.',
         short: 'Строиш свой град като Варна. Разбираш какво трябва на хората, за да са щастливи.' },
@@ -249,7 +272,7 @@
         full: 'Ein Städtebauspiel, inspiriert von der Stadt Warna. Die Schülerinnen und Schüler entdecken, was wichtig ist, damit Menschen gut in einer Stadt leben.',
         short: 'Bau deine eigene Stadt wie Warna. Finde heraus, was Menschen brauchen, um glücklich zu sein.' } },
 
-    { href: 'Varna/malki.html', icon: '🧸', kind: 'games',
+    { href: 'Varna/malki.html', icon: '🧸', kind: 'games', added: '2026-11-08',
       bg: { tag: 'Игра', title: 'Весело градче', meta: ['6 години', 'БГ / EN'],
         full: 'Много проста версия на „Варна строи“ за деца, които тепърва се учат да четат. Къщите се усмихват, когато наблизо има училище, парк, магазин и лекар.',
         short: 'Слагаш къщи, училище и парк. Правиш всички къщи весели.' },
@@ -260,29 +283,29 @@
         full: 'Eine sehr einfache Version von „Warna baut“ für Kinder, die gerade lesen lernen. Die Häuser lächeln, wenn eine Schule, ein Park, ein Laden und ein Arzt in der Nähe sind.',
         short: 'Stell Häuser, eine Schule und einen Park hin. Mach alle Häuser froh.' } },
 
-    { href: 'vot/', icon: '🗳️', kind: 'games',
-      bg: { tag: 'Игра', title: 'Политически цели и избори', meta: ['Тийнейджъри', 'БГ', 'Офлайн'],
+    { href: 'vot/', icon: '🗳️', kind: 'politics', added: '2026-09-22',
+      bg: { tag: 'Политика', title: 'Политически цели и избори', meta: ['Тийнейджъри', 'БГ', 'Офлайн'],
         full: 'Създай партия, реагирай на десет новини и спечели изборите. Игра за тийнейджъри за това как работи политиката в България.',
         short: 'Правиш своя партия. Реагираш на новини. Опитваш да спечелиш изборите.' },
-      en: { tag: 'Game', title: 'Political Goals and Elections', meta: ['Teens', 'BG', 'Offline'],
+      en: { tag: 'Politics', title: 'Political Goals and Elections', meta: ['Teens', 'BG', 'Offline'],
         full: 'Found a party, react to ten news stories and win the election. A game for teenagers about how politics works in Bulgaria.',
         short: 'Start your own party. React to the news. Try to win the election.' },
-      de: { tag: 'Spiel', title: 'Politische Ziele und Wahlen', meta: ['Jugendliche', 'BG', 'Offline'],
+      de: { tag: 'Politik', title: 'Politische Ziele und Wahlen', meta: ['Jugendliche', 'BG', 'Offline'],
         full: 'Gründe eine Partei, reagiere auf zehn Meldungen aus den Nachrichten und gewinne die Wahl. Ein Spiel für Jugendliche darüber, wie Politik in Bulgarien funktioniert.',
         short: 'Gründe deine eigene Partei. Reagiere auf Neuigkeiten. Versuch, die Wahl zu gewinnen.' } },
 
-    { href: 'избори/', icon: '🏛️', kind: 'games',
-      bg: { tag: 'Игра', title: '240: играта на властта', meta: ['15+ години', 'БГ', 'Офлайн'],
+    { href: 'избори/', icon: '🏛️', kind: 'politics', added: '2026-12-23',
+      bg: { tag: 'Политика', title: '240: играта на властта', meta: ['15+ години', 'БГ', 'Офлайн'],
         full: 'Голямата игра за избори: водиш партия 10 седмици, обикаляш 31 района, спориш в дебати, броиш гласовете, правиш коалиция и управляваш. Обещанията ти местят икономиката за 20 години напред. Има и режим за час.',
         short: 'Водиш партия към изборите. Харчиш пари, обикаляш страната и спориш. После управляваш.' },
-      en: { tag: 'Game', title: '240: The Power Game', meta: ['Age 15+', 'BG', 'Offline'],
+      en: { tag: 'Politics', title: '240: The Power Game', meta: ['Age 15+', 'BG', 'Offline'],
         full: 'The big election game: lead a party for 10 weeks, tour 31 districts, debate, count the votes, build a coalition and govern. Your promises move the economy for the next 20 years. Includes a classroom mode.',
         short: 'Lead a party to the election. Spend money, tour the country and debate. Then govern.' },
-      de: { tag: 'Spiel', title: '240: Das Spiel um die Macht', meta: ['Ab 15 Jahren', 'BG', 'Offline'],
+      de: { tag: 'Politik', title: '240: Das Spiel um die Macht', meta: ['Ab 15 Jahren', 'BG', 'Offline'],
         full: 'Das große Wahlspiel: Führe eine Partei 10 Wochen lang, bereise 31 Wahlkreise, debattiere, zähle die Stimmen, bilde eine Koalition und regiere. Deine Versprechen verändern die Wirtschaft für 20 Jahre. Mit Unterrichtsmodus.',
         short: 'Führe eine Partei zur Wahl. Gib Geld aus, reise durchs Land und debattiere. Dann regierst du.' } },
 
-    { href: 'chesslearn/', icon: '♞', kind: 'games',
+    { href: 'chesslearn/', icon: '♞', kind: 'games', added: '2026-09-20',
       bg: { tag: 'Игра', title: 'Шах игрище', meta: ['6+ години', 'БГ / EN', 'Офлайн'],
         full: 'Малки шахматни игри за деца около шестгодишна възраст. Работят офлайн, на английски и български.',
         short: 'Лесни игри с шахматни фигури. За малки деца. Учиш как се движат фигурите.' },
@@ -293,7 +316,7 @@
         full: 'Kleine Schachspiele für Kinder im Alter von etwa sechs Jahren. Sie funktionieren offline, auf Englisch und Bulgarisch.',
         short: 'Einfache Spiele mit Schachfiguren. Für kleine Kinder. Lerne, wie die Figuren ziehen.' } },
 
-    { href: 'blackhole/', icon: '🕳️', kind: 'games',
+    { href: 'blackhole/', icon: '🕳️', kind: 'games', added: '2026-11-07',
       bg: { tag: 'Игра', title: 'Дупката', meta: ['Android', '3D', 'Без реклами', 'Офлайн'],
         full: '3D игра без реклами: управляваш дупка в земята и гълташ всичко по-малко от нея — пейки, коли, къщи, блокове. Нива и битка срещу 4 дупки на компютъра.',
         short: 'Ти си дупка в земята. Гълташ разни неща и ставаш все по-голяма. Няма реклами.' },
@@ -304,7 +327,7 @@
         full: 'Ein 3D-Spiel ohne Werbung: Du steuerst ein Loch im Boden und verschluckst alles, was kleiner ist — Bänke, Autos, Häuser, Hochhäuser. Mit Levels und einem Kampf gegen 4 vom Computer gesteuerte Löcher.',
         short: 'Du bist ein Loch im Boden. Schluck Sachen und werde immer größer. Keine Werbung.' } },
 
-    { href: 'kosmos-vr/', icon: '🚀', kind: 'games',
+    { href: 'kosmos-vr/', icon: '🚀', kind: 'games', added: '2026-11-15',
       bg: { tag: 'Игра', title: 'Към кораба', meta: ['Cardboard', '3D', 'БГ'],
         full: 'Разходка в космоса за очила Google Cardboard. Стоиш до голям кораб сред звезди, планета и сияния. Натискаш копчето на очилата и летиш натам, накъдето гледаш.',
         short: 'Слагаш телефона в очила и си в космоса. Гледаш наоколо и летиш до кораба.' },
@@ -315,7 +338,7 @@
         full: 'Ein Weltraumspaziergang für Google Cardboard. Du schwebst neben einem großen Raumschiff zwischen Sternen, einem Planeten und Polarlichtern. Drück den Knopf an der Brille und flieg dorthin, wohin du schaust.',
         short: 'Steck dein Handy in die Brille und du bist im Weltall. Schau dich um und flieg zum Raumschiff.' } },
 
-    { href: 'moto/', icon: '🏍️', kind: 'games',
+    { href: 'moto/', icon: '🏍️', kind: 'games', added: '2026-12-27',
       bg: { tag: 'Игра', title: 'Мото дуел', meta: ['Телефон', 'Джойпад', '3D', 'БГ / EN'],
         full: 'Тримерно състезание с мотори за един или двама на един екран. Десет писти, сред които истинската писта в Самоков, центърът на Варна, Каталуния и Силвърстоун. Кара се с клавиатура, джойпад или телефон: с копчета на екрана или с накланяне. Има до 10 компютърни съперника и три нива на помощ.',
         short: 'Караш състезателен мотор по десет писти. Може и с приятел на същия екран. На телефон завиваш, като го накланяш.' },
@@ -326,7 +349,7 @@
         full: 'Ein 3D-Motorradrennen für eine oder zwei Personen auf einem Bildschirm. Zehn Strecken, darunter die echte Rennstrecke in Samokow, das Zentrum von Warna, Catalunya und Silverstone. Gefahren wird mit Tastatur, Gamepad oder Handy, mit Tasten auf dem Bildschirm oder durch Neigen. Bis zu 10 Computergegner und drei Hilfestufen.',
         short: 'Fahr Motorradrennen auf zehn Strecken. Das geht auch zu zweit auf einem Bildschirm. Auf dem Handy lenkst du durch Neigen.' } },
 
-    { href: 'box/', icon: '🥊', kind: 'games',
+    { href: 'box/', icon: '🥊', kind: 'games', added: '2026-12-24',
       bg: { tag: 'Игра', title: 'Бокс на ринга', meta: ['Джойпад', '3D', 'БГ / EN'],
         full: 'Тримерен боксов мач за деца, с джойпад или клавиатура. Избираш съперник, категория и цветове на екипа и се боксираш в три рунда. Може и двама на един екран. Има кариера от новак до шампион, обучение, история, мини игри, турнири за мъже и жени и турнир за клас. Героите са реалистични или анимационни.',
         short: 'Боксираш се на истински ринг с джойпад или клавиатура. Може и с приятел. Победителят получава колан.' },
@@ -337,7 +360,7 @@
         full: 'Ein 3D-Boxkampf für Kinder, mit Gamepad oder Tastatur. Du wählst Gegner, Gewichtsklasse und Farben und boxt drei Runden. Zu zweit geht es auch auf einem Bildschirm. Mit Karriere, Training, Geschichte, Minispielen, Turnieren für Männer und Frauen und einem Klassenturnier. Die Figuren sind realistisch oder im Comicstil.',
         short: 'Boxe im Ring mit Gamepad oder Tastatur. Das geht auch zu zweit. Der Sieger bekommt einen Gürtel.' } },
 
-    { href: 'shooter/', icon: '🦖', kind: 'games',
+    { href: 'shooter/', icon: '🦖', kind: 'games', added: '2026-09-23',
       bg: { tag: 'Игра', title: 'Дино аркада', meta: ['Камера', 'БГ'],
         full: 'Аркадна стрелба по динозаври. Целиш се с ръка пред камерата — показалецът е цевта, палецът е спусъкът. Може и с мишка или пръст. Има и тенис срещу Дино.',
         short: 'Стреляш по динозаври с ръка пред камерата. Може и с мишката. Има и тенис.' },
@@ -348,7 +371,7 @@
         full: 'Ein Arcade-Schießspiel mit Dinosauriern. Du zielst mit der Hand vor der Kamera — der Zeigefinger ist der Lauf, der Daumen der Abzug. Maus oder Finger gehen auch. Dazu gibt es Tennis gegen Dino.',
         short: 'Schieß mit der Hand vor der Kamera auf Dinos. Mit der Maus geht es auch. Du kannst auch Tennis spielen.' } },
 
-    { href: 'forest-fire-sim_202511/', icon: '🔥', kind: 'learn',
+    { href: 'forest-fire-sim_202511/', icon: '🔥', kind: 'learn', added: '2025-11-29',
       bg: { tag: 'Симулация', title: 'Симулация на горски пожари', meta: ['БГ'],
         full: 'Интерактивна симулация на горски пожар: дърветата растат, мълнии палят огън, а пожарникарите го гасят. Настройките могат да се променят.',
         short: 'Мълния пали гората. Гледаш как огънят минава от дърво на дърво и как пожарникарите го гасят.' },
@@ -359,7 +382,7 @@
         full: 'Eine interaktive Waldbrand-Simulation: Bäume wachsen, Blitze lösen Feuer aus und die Feuerwehr löscht sie. Die Einstellungen lassen sich ändern.',
         short: 'Ein Blitz setzt den Wald in Brand. Schau zu, wie das Feuer von Baum zu Baum springt und die Feuerwehr es löscht.' } },
 
-    { href: 'gaiasky/', icon: '🌌', kind: 'learn',
+    { href: 'gaiasky/', icon: '🌌', kind: 'learn', added: '2026-12-03',
       bg: { tag: 'Учене', title: 'Звезден полет', meta: ['Cardboard', '3D', 'БГ / EN / DE'],
         full: '109 401 истински звезди с реалните им разстояния, в 3D за очила Google Cardboard или само на телефона. Огледай се и лети между звездите с джойпад, с копчето на очилата или с бутоните на екрана. Пише името на звездата, която гледаш, и колко е далеч. Може да покаже съзвездията: западните и тези на 29 култури от цял свят.',
         short: 'Слагаш телефона в очила и летиш между истинските звезди. Можеш да стигнеш до Сириус.' },
@@ -370,7 +393,7 @@
         full: '109.401 echte Sterne in ihren echten Entfernungen, in 3D für Google Cardboard oder nur auf dem Handy. Schau dich um und flieg mit einem Gamepad, dem Knopf an der Brille oder den Knöpfen auf dem Bildschirm zwischen den Sternen. Du siehst den Namen des Sterns, den du anschaust, und wie weit er entfernt ist. Es kann die Sternbilder zeigen: die westlichen und die von 29 Kulturen aus aller Welt.',
         short: 'Steck dein Handy in die Brille und flieg zwischen echten Sternen. Du kannst bis zum Sirius fliegen.' } },
 
-    { href: 'kub/', icon: '🧊', kind: 'learn',
+    { href: 'kub/', icon: '🧊', kind: 'learn', added: '2026-11-29',
       bg: { tag: 'Симулация', title: 'Хиляда кубчета', meta: ['3D', 'БГ / EN / DE'],
         full: 'Построй фигура от 20 до 20 000 кубчета: кула, пирамида, замък, лабиринт и още 11. Избери масата на кубчетата и на топката и удари фигурата. Има звук, два изгледа едновременно и запис на 10-секунден клип.',
         short: 'Строиш кула или замък от кубчета и ги събаряш с топка. Избираш колко тежат кубчетата.' },
@@ -381,7 +404,7 @@
         full: 'Bau eine Figur aus 20 bis 20.000 Würfeln: Turm, Pyramide, Burg, Labyrinth und 11 weitere. Wähle die Masse der Würfel und des Balls und triff die Figur. Mit Ton, zwei Ansichten gleichzeitig und einem 10-Sekunden-Clip zum Speichern.',
         short: 'Bau einen Turm oder eine Burg aus Würfeln und wirf sie mit einem Ball um. Du bestimmst, wie schwer die Würfel sind.' } },
 
-    { href: 'сал_202610/', icon: '📊', kind: 'learn',
+    { href: 'сал_202610/', icon: '📊', kind: 'learn', added: '2026-10-10',
       bg: { tag: 'Изследване', title: 'Доказателства за добро ползване на технологии в клас', meta: ['БГ / EN'],
         full: 'Интерактивна графика на размера на ефекта от изследвания на технологии и други интервенции в образованието, по статията на Сал Кан.',
         short: 'Графика, която показва кое помага на децата да учат по-добре.' },
@@ -392,7 +415,7 @@
         full: 'Ein interaktives Diagramm der Effektstärken aus Studien zu Technik und anderen Maßnahmen in der Bildung, nach dem Artikel von Sal Khan.',
         short: 'Ein Diagramm, das zeigt, was Kindern beim Lernen hilft.' } },
 
-    { href: 'robolab/', icon: '🦾', kind: 'physical',
+    { href: 'robolab/', icon: '🦾', kind: 'physical', added: '2026-11-30',
       bg: { tag: 'Симулация', title: 'Робо-лаборатория', meta: ['Физика MuJoCo', 'Джойпад', 'ИИ', 'БГ / EN / DE'],
         full: 'Стая с истинска физика (MuJoCo): количка и ръка, която взима кубчета. Управляваш ги с клавиатура, джойпад или пръст. Или оставяш Claude или друг езиков модел да ги води само по снимките от камерите им.',
         short: 'Караш робот-количка и ръка в стая с истинска физика. Или оставяш изкуствен интелект да ги води.' },
@@ -403,7 +426,7 @@
         full: 'Ein Raum mit echter Physik (MuJoCo): ein Roboterwagen und ein Arm, der Klötze greift. Steuere sie mit Tastatur, Gamepad oder Finger. Oder lass Claude oder ein anderes Sprachmodell sie nur nach ihren Kamerabildern steuern.',
         short: 'Fahr einen Roboterwagen und einen Arm in einem Raum mit echter Physik. Oder lass eine KI steuern.' } },
 
-    { href: 'whatif/', icon: '⚙️', kind: 'physical',
+    { href: 'whatif/', icon: '⚙️', kind: 'physical', added: '2026-11-25',
       bg: { tag: 'Изследване', title: 'Какво би станало, ако…?', meta: ['500 опита', 'БГ / EN'],
         full: '50 индустриални машини и 10 мисловни опита: нагряване до 1000 °C, удар с чук, течен азот, мълния, падане, Луната и др. За всеки опит има картинка, описание и оценка. Данните служат и за обучение на физически изкуствен интелект.',
         short: 'Какво става с багер на Луната или с робот в пещ? Гледаш 500 опита с машини.' },
@@ -414,7 +437,7 @@
         full: '50 Industriemaschinen und 10 Gedankenexperimente: Erhitzen auf 1000 °C, ein Schlag mit dem Vorschlaghammer, flüssiger Stickstoff, Blitz, ein Sturz, der Mond und mehr. Zu jedem Versuch gibt es ein Bild, eine Beschreibung und eine Bewertung. Die Daten eignen sich auch zum Training physischer KI.',
         short: 'Was passiert mit einem Bagger auf dem Mond oder einem Roboter im Ofen? Schau dir 500 Versuche mit Maschinen an.' } },
 
-    { href: 'razhodka/', icon: '🏘️', kind: 'physical',
+    { href: 'razhodka/', icon: '🏘️', kind: 'physical', added: '2026-11-30',
       bg: { tag: 'Разходка', title: 'Разходка около бл. 142, Варна', meta: ['БГ / EN'],
         full: 'Разходка пеша в радиус 1 км около блок 142 в ж.к. „Младост“, Варна, по реалните данни на OpenStreetMap. Три стила: истински, по Ван Гог и по Майстора. С адреси над сградите, дъжд, звуци и джойпад.',
         short: 'Разхождаш се из ж.к. „Младост“ във Варна в 3D. Избираш стил: истински, Ван Гог или Майстора.' },
@@ -425,7 +448,7 @@
         full: 'Ein Spaziergang im Umkreis von 1 km um Block 142 im Viertel Mladost in Warna, nach echten OpenStreetMap-Daten. Drei Stile: echt, nach Van Gogh und nach dem Meister. Mit Adressen über den Gebäuden, Regen, Geräuschen und Gamepad.',
         short: 'Lauf in 3D durch das Viertel Mladost in Warna. Du wählst den Stil: echt, Van Gogh oder der Meister.' } },
 
-    { href: 'ul_serdika/', icon: '🏛️', kind: 'physical',
+    { href: 'ul_serdika/', icon: '🏛️', kind: 'physical', added: '2026-11-12',
       bg: { tag: 'Разходка', title: 'ул. „Сердика“ 20 в 3D', meta: ['3 стила', 'Джойпад', 'БГ / EN'],
         full: 'Разходка пеша в радиус 200 м около ул. „Сердика“ 20 в центъра на София, по реалните данни на OpenStreetMap: Баня баши джамия, синагогата, Минералната баня, Халите и ЦУМ. Три стила: истински, по Ван Гог и по Майстора. С трамваи, дъжд, звуци и адреси над сградите.',
         short: 'Разхождаш се по истинските улици около ул. „Сердика“ 20 в София. Избираш стил: истински, Ван Гог или Майстора.' },
@@ -436,7 +459,7 @@
         full: 'Ein Spaziergang im Umkreis von 200 m um die Serdika-Straße 20 im Zentrum von Sofia, nach echten OpenStreetMap-Daten: Banja-Baschi-Moschee, Synagoge, Mineralbad, Markthalle und ZUM. Drei Stile: echt, nach Van Gogh und nach dem Meister. Mit Straßenbahnen, Regen, Geräuschen und Adressen über den Gebäuden.',
         short: 'Lauf durch die echten Straßen um die Serdika-Straße 20 in Sofia. Du wählst den Stil: echt, Van Gogh oder der Meister.' } },
 
-    { href: 'walk/', icon: '🚶', kind: 'physical',
+    { href: 'walk/', icon: '🚶', kind: 'physical', added: '2026-10-15',
       bg: { tag: 'Разходка', title: 'Разходки по улиците', meta: ['EN'],
         full: 'Разходка из известни градове в 3D модела на Google Earth с клавиатура и мишка. Избери място от списъка или въведи координати.',
         short: 'Разхождаш се по улиците на големи градове в 3D. Ходиш с клавишите.' },
@@ -447,7 +470,7 @@
         full: 'Spaziere mit Tastatur und Maus durch berühmte Städte im 3D-Modell von Google Earth. Wähle einen Ort aus der Liste oder gib Koordinaten ein.',
         short: 'Lauf in 3D durch die Straßen großer Städte. Du gehst mit den Tasten.' } },
 
-    { href: 'care-training/', icon: '🩺', kind: 'tools',
+    { href: 'care-training/', icon: '🩺', kind: 'tools', added: '2026-10-03',
       bg: { tag: 'Инструмент', title: 'Годишно обучение за домашни грижи', meta: ['EN', 'Сертификат'],
         full: 'Обучение за домашни грижи: видео, тест от 10 въпроса и сертификат за изтегляне като PDF при успешно преминаване.',
         short: 'Урок за хора, които се грижат за болни или възрастни хора вкъщи. Гледаш видео и решаваш тест.' },
@@ -458,7 +481,7 @@
         full: 'Schulung für die häusliche Pflege: Video ansehen, Test mit 10 Fragen machen und nach dem Bestehen ein Zertifikat als PDF herunterladen.',
         short: 'Ein Kurs für Menschen, die kranke oder alte Menschen zu Hause pflegen. Video schauen und Test machen.' } },
 
-    { href: 'openrouter/', icon: '⚖️', kind: 'tools',
+    { href: 'openrouter/', icon: '⚖️', kind: 'tools', added: '2026-12-04',
       bg: { tag: 'Инструмент', title: 'Пет модела, един въпрос', meta: ['OpenRouter', 'ИИ', 'БГ'],
         full: 'Изпраща една и съща заявка към пет евтини езикови модела през OpenRouter. Отговорите идват едновременно и стоят един до друг, с време, токени и цена. Нужен е твой ключ за OpenRouter.',
         short: 'Задаваш един въпрос на пет изкуствени интелекта и виждаш кой как отговаря.' },
@@ -469,7 +492,7 @@
         full: 'Schickt dieselbe Anfrage über OpenRouter an fünf günstige Sprachmodelle. Die Antworten kommen gleichzeitig und stehen nebeneinander, mit Zeit, Tokens und Kosten. Du brauchst einen eigenen OpenRouter-Schlüssel.',
         short: 'Stell fünf KIs dieselbe Frage und sieh, wie jede antwortet.' } },
 
-    { href: 'otgore/', icon: '🌳', kind: 'tools',
+    { href: 'otgore/', icon: '🌳', kind: 'tools', added: '2026-12-12',
       bg: { tag: 'Инструмент', title: 'Отгоре', meta: ['Проба', '3 града', 'БГ'],
         full: 'Проба с истински снимки на центъра на Бяла, Варна и София: дървета до покривите на училища, детски градини, болници и обществени сгради. 10 сгради с клони над покрива, дървета до сгради с деца, озеленяване след строеж, 10 места с изчезнала зеленина и списък за огледи.',
         short: 'Повече дървета, по-малко риск за покривите. Виж го отгоре.' },
@@ -480,18 +503,18 @@
         full: 'Ein Pilot mit echten Bildern der Innenstädte von Bjala, Warna und Sofia: Bäume an den Dächern von Schulen, Kindergärten, Krankenhäusern und öffentlichen Gebäuden. 10 Gebäude mit Ästen über dem Dach, Bäume nahe an Gebäuden mit Kindern, Grün nach Neubauten, 10 Orte, an denen Grün verschwand, und eine Prüfliste.',
         short: 'Mehr Bäume, weniger Risiko für Dächer. Sieh es von oben.' } },
 
-    { href: 'zakon/', icon: '📜', kind: 'tools',
-      bg: { tag: 'Инструмент', title: 'Законите във времето', meta: ['279 акта', 'Право', 'БГ'],
+    { href: 'zakon/', icon: '📜', kind: 'politics', added: '2026-12-05',
+      bg: { tag: 'Политика', title: 'Законите във времето', meta: ['279 акта', 'Право', 'БГ'],
         full: 'Как се променят Конституцията, 14 кодекса и 264 закона: времева лента на измененията, кратко описание на всяка промяна, история на всеки член, сравнение на редакции като в Уикипедия и връзки между законите.',
         short: 'Виждаш кога и как е променен един закон. Не е правен съвет.' },
-      en: { tag: 'Tool', title: 'Laws Through Time', meta: ['279 acts', 'Law', 'BG'],
+      en: { tag: 'Politics', title: 'Laws Through Time', meta: ['279 acts', 'Law', 'BG'],
         full: 'How the Bulgarian Constitution, 14 codes and 264 laws change: a timeline of amendments, a short summary of each change, the history of every article, Wikipedia-style comparison of versions and links between laws.',
         short: 'See when and how a Bulgarian law was changed. Not legal advice.' },
-      de: { tag: 'Werkzeug', title: 'Gesetze im Wandel der Zeit', meta: ['279 Rechtsakte', 'Recht', 'BG'],
+      de: { tag: 'Politik', title: 'Gesetze im Wandel der Zeit', meta: ['279 Rechtsakte', 'Recht', 'BG'],
         full: 'Wie sich die bulgarische Verfassung, 14 Gesetzbücher und 264 Gesetze ändern: Zeitleiste der Änderungen, kurze Beschreibung jeder Änderung, Geschichte jedes Artikels, Vergleich der Fassungen wie bei Wikipedia und Verweise zwischen Gesetzen.',
         short: 'Sieh, wann und wie ein bulgarisches Gesetz geändert wurde. Keine Rechtsberatung.' } },
 
-    { href: '4ETA/', icon: '📖', kind: 'learn',
+    { href: '4ETA/', icon: '📖', kind: 'learn', added: '2026-12-11',
       bg: { tag: 'Учене', title: '4ETA – чета и разбирам', meta: ['300 задачи', 'ИИ', 'БГ'],
         full: 'Четене с разбиране в епохата на изкуствения интелект. Ученикът проверява дали преразказът на чатбот е верен спрямо текста и обяснява със свои думи. 20 умения с по три вида упражнения и случайни примери.',
         short: 'Учиш се да четеш внимателно и да хващаш грешките на изкуствения интелект.' },
@@ -502,7 +525,7 @@
         full: 'Leseverstehen im Zeitalter der künstlichen Intelligenz. Schüler prüfen, ob die Zusammenfassung eines Chatbots zum Text passt, und erklären ihn mit eigenen Worten. 20 Fähigkeiten mit je drei Übungsarten und zufälligen Beispielen.',
         short: 'Lerne, genau zu lesen und die Fehler der KI zu finden.' } },
 
-    { href: 'spasi-lavovete/', icon: '🦁', kind: 'games',
+    { href: 'spasi-lavovete/', icon: '🦁', kind: 'games', added: '2026-12-26',
       bg: { tag: 'Игра', title: 'Спаси лъвовете', meta: ['БГ', 'Топчета', '13 места'],
         full: 'Игра с топчета, в която помагаш на мама лъв да спаси лъвчетата си. Стреляш отдолу нагоре и събираш три еднакви. Мама лъв се усмихва при тройка и се натъжава, ако си пропуснал възможна. Всяко ниво е на различно място от картата на България. Има звезди и огнено топче.',
         short: 'Събираш три еднакви топчета и връщаш лъвчетата при мама лъв.' },
@@ -512,7 +535,7 @@
       de: { tag: 'Spiel', title: 'Rette die Löwen', meta: ['BG', 'Kugeln', '13 Orte'],
         full: 'Ein Kugelspiel, in dem du Mama Löwe hilfst, ihre Babys zu retten. Du schießt von unten nach oben und sammelst drei gleiche Kugeln. Mama Löwe lächelt bei einem Treffer und wird traurig, wenn du einen möglichen verpasst. Jedes Level ist ein anderer Ort auf der Bulgarienkarte. Mit Sternen und Feuerball.',
         short: 'Sammle drei gleiche Kugeln und bring die Löwenbabys zu Mama Löwe zurück.' } },
-    { href: 'nameri/', icon: '🔍', kind: 'games',
+    { href: 'nameri/', icon: '🔍', kind: 'games', added: '2026-12-27',
       bg: { tag: 'Игра', title: 'Намери съкровищата', meta: ['1.–4. клас', 'БГ', 'Без таймер'],
         full: 'Игра за намиране на скрити предмети. Търсиш 30 предмета в една от 13 претрупани картинки, например таван, пиратски остров, космос, кухня, музей, Коледа, ферма, морско дъно и сладкарница. Има и кабинет на 360 градуса, в който се оглеждаш около себе си. Списъкът може да е с картинки, със сенки или само с думи, за упражнение по четене. Има и лесна игра с 8 предмета за най-малките.',
         short: 'Търсиш 30 скрити предмета в 13 картинки и в кабинет, в който се оглеждаш на 360 градуса. Можеш да търсиш по картинка, по сянка или по дума.' },
@@ -535,11 +558,13 @@
     lang: load('d4-lang', ['bg', 'en', 'de'], 'bg'),
     len: load('d4-len', ['full', 'short', 'title'], 'short'),
     filter: 'all',
+    sort: load('d4-sort', ['orig', 'new'], 'orig'),
     theme: load('d4-theme', ['auto', 'light', 'dark'], 'auto')
   };
 
-  var grid = document.getElementById('grid');
-  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var list = document.getElementById('list');
+  var KINDS = ['learn', 'games', 'physical', 'politics', 'tools'];  // order of the groups
+  var chips = Array.prototype.slice.call(document.querySelectorAll('#filters .chip'));
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -559,36 +584,63 @@
     return x[2] + '.' + x[1] + '.' + x[0];
   }
 
+  function card(p) {
+    var t = UI[state.lang], d = p[state.lang];
+    var a = el('a', 'card ' + p.kind);
+    a.href = p.href;
+    var head = el('div', 'head');
+    head.appendChild(el('span', 'icon', p.icon));
+    var box = el('div');
+    box.appendChild(el('div', 'tag', d.tag));
+    box.appendChild(el('h3', null, d.title));
+    head.appendChild(box);
+    a.appendChild(head);
+    if (state.len === 'title') { a.title = d.short; return a; }  // title only: no text, no labels
+    a.appendChild(el('p', null, d[state.len]));
+    var meta = el('div', 'meta');
+    d.meta.forEach(function (m) { meta.appendChild(el('span', null, m)); });
+    a.appendChild(meta);
+    var foot = el('div', 'foot');
+    foot.appendChild(el('span', 'open', t.open));
+    // Newest first shows the date it sorts by; otherwise the date of the last change.
+    var isNew = state.sort === 'new';
+    var day = isNew ? p.added : UPDATED[p.href.split('/')[0]];
+    if (day) {
+      var when = el('time', 'upd', (isNew ? t.added : t.updated) + ' ' + fmtDate(day));
+      when.setAttribute('datetime', day);
+      foot.appendChild(when);
+    }
+    a.appendChild(foot);
+    return a;
+  }
+
+  function group(items, kind) {
+    var sec = el('section', 'group' + (kind ? ' ' + kind : ''));
+    if (kind) {
+      var h = el('h2', null, UI[state.lang][kind]);
+      h.appendChild(el('span', 'n', String(items.length)));
+      sec.appendChild(h);
+    }
+    var grid = el('div', 'grid');
+    items.forEach(function (p) { grid.appendChild(card(p)); });
+    sec.appendChild(grid);
+    list.appendChild(sec);
+  }
+
+  // Original order: grouped by kind. Newest first: one list, so the newest is always on top.
   function renderCards() {
-    var t = UI[state.lang];
-    grid.textContent = '';
-    PROJECTS.forEach(function (p) {
-      var d = p[state.lang];
-      var a = el('a', 'card ' + p.kind);
-      a.href = p.href;
-      a.hidden = state.filter !== 'all' && state.filter !== p.kind;
-      var head = el('div', 'head');
-      head.appendChild(el('span', 'icon', p.icon));
-      var box = el('div');
-      box.appendChild(el('div', 'tag', d.tag));
-      box.appendChild(el('h2', null, d.title));
-      head.appendChild(box);
-      a.appendChild(head);
-      if (state.len === 'title') { a.title = d.short; grid.appendChild(a); return; }  // title only: no text, no labels
-      a.appendChild(el('p', null, d[state.len]));
-      var meta = el('div', 'meta');
-      d.meta.forEach(function (m) { meta.appendChild(el('span', null, m)); });
-      a.appendChild(meta);
-      var foot = el('div', 'foot');
-      foot.appendChild(el('span', 'open', t.open));
-      var day = UPDATED[p.href.split('/')[0]];
-      if (day) {
-        var when = el('time', 'upd', t.updated + ' ' + fmtDate(day));
-        when.setAttribute('datetime', day);
-        foot.appendChild(when);
-      }
-      a.appendChild(foot);
-      grid.appendChild(a);
+    list.textContent = '';
+    var items = PROJECTS.filter(function (p) { return state.filter === 'all' || p.kind === state.filter; });
+    if (state.sort === 'new') {
+      items.sort(function (a, b) {
+        return a.added === b.added ? PROJECTS.indexOf(b) - PROJECTS.indexOf(a) : (a.added < b.added ? 1 : -1);
+      });
+      group(items);
+      return;
+    }
+    KINDS.forEach(function (k) {
+      var part = items.filter(function (p) { return p.kind === k; });
+      if (part.length) group(part, k);
     });
   }
 
@@ -620,6 +672,8 @@
       c.setAttribute('aria-pressed', String(f === state.filter));
     });
 
+    document.getElementById('sort-t').textContent = t.sort[state.sort];
+
     if (state.theme === 'auto') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', state.theme);
     var th = document.getElementById('theme');
@@ -643,6 +697,9 @@
   });
   chips.forEach(function (c) {
     c.addEventListener('click', function () { state.filter = c.dataset.f; render(); });
+  });
+  document.getElementById('sort').addEventListener('click', function () {
+    state.sort = state.sort === 'new' ? 'orig' : 'new'; save('d4-sort', state.sort); render();
   });
   document.getElementById('theme').addEventListener('click', function () {
     var modes = ['auto', 'light', 'dark'];
